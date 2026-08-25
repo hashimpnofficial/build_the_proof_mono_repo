@@ -1,0 +1,41 @@
+import type { PublicOpportunity } from '@/modules/opportunity/opportunity.repository.js';
+
+export function aPublicOpportunity(overrides: Partial<PublicOpportunity> = {}): PublicOpportunity {
+  return {
+    id: 'opportunity-1',
+    companyId: 'company-1',
+    slug: 'backend-engineer',
+    title: 'Backend Engineer',
+    description: null,
+    responsibilities: null,
+    requirements: null,
+    type: 'FULL_TIME',
+    workMode: 'REMOTE',
+    experienceLevel: 'MID',
+    officeId: null,
+    office: null,
+    locationText: null,
+    compensationMin: null,
+    compensationMax: null,
+    compensationCurrency: null,
+    compensationPeriod: null,
+    headcount: 1,
+    applicationDeadline: null,
+    hiringManagerId: null,
+    status: 'PUBLISHED',
+    createdAt: new Date('2026-08-01T09:00:00.000Z'),
+    updatedAt: new Date('2026-08-01T09:00:00.000Z'),
+    publishedAt: new Date('2026-08-01T09:00:00.000Z'),
+    closedAt: null,
+    archivedAt: null,
+    skills: [],
+    company: {
+      slug: 'orbit-commerce',
+      displayName: 'Orbit Commerce',
+      logoObjectId: null,
+      verificationStatus: 'VERIFIED',
+      isSuspended: false,
+    },
+    ...overrides,
+  } as PublicOpportunity;
+}

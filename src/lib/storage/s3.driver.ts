@@ -1,0 +1,124 @@
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  ListObjectsV2Command,
+  NotFound,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import type {
+  CreatePresignedUploadParams,
+  ObjectHead,
+  PresignedUpload,
+  StorageService,
+} from '@/lib/storage/storage.service.js';
+
+export interface S3DriverConfig {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  forcePathStyle: boolean;
+}
+
+const DEFAULT_UPLOAD_TTL_SECONDS = 15 * 60; // api/files.md: upload URLs are valid for 15 minutes.
+
+async function streamToBuffer(body: unknown): Promise<Buffer> {
+  if (!body) return Buffer.alloc(0);
+  const chunks: Buffer[] = [];
+  for await (const chunk of body as AsyncIterable<Buffer | Uint8Array>) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
+export function createS3Driver(config: S3DriverConfig): StorageService {
+  const client = new S3Client({
+    endpoint: config.endpoint,
+    region: config.region,
+    forcePathStyle: config.forcePathStyle,
+    credentials: {
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
+    },
+  });
+
+  return {
+    async createPresignedUpload(params: CreatePresignedUploadParams): Promise<PresignedUpload> {
+      const expiresInSeconds = params.expiresInSeconds ?? DEFAULT_UPLOAD_TTL_SECONDS;
+      const command = new PutObjectCommand({
+        Bucket: config.bucket,
+        Key: params.key,
+        ContentType: params.mimeType,
+      });
+      const uploadUrl = await getSignedUrl(client, command, { expiresIn: expiresInSeconds });
+
+      return {
+        objectId: params.objectId,
+        key: params.key,
+        uploadUrl,
+        expiresAt: new Date(Date.now() + expiresInSeconds * 1000),
+        requiredHeaders: { 'Content-Type': params.mimeType },
+      };
+    },
+
+    async createSignedReadUrl(key: string, expiresInSeconds = 3600): Promise<string> {
+      const command = new GetObjectCommand({ Bucket: config.bucket, Key: key });
+      return getSignedUrl(client, command, { expiresIn: expiresInSeconds });
+    },
+
+    async head(key: string): Promise<ObjectHead | null> {
+      try {
+        const result = await client.send(new HeadObjectCommand({ Bucket: config.bucket, Key: key }));
+        return {
+          contentLength: result.ContentLength ?? 0,
+          contentType: result.ContentType ?? 'application/octet-stream',
+          etag: result.ETag ?? '',
+        };
+      } catch (err) {
+        if (err instanceof NotFound) return null;
+        if (err instanceof Error && err.name === 'NotFound') return null;
+        throw err;
+      }
+    },
+
+    async readRange(key: string, bytes: number): Promise<Buffer> {
+      const result = await client.send(
+        new GetObjectCommand({ Bucket: config.bucket, Key: key, Range: `bytes=0-${bytes - 1}` }),
+      );
+      return streamToBuffer(result.Body);
+    },
+
+    async delete(key: string): Promise<void> {
+      await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
+    },
+
+    async deletePrefix(prefix: string): Promise<void> {
+      let continuationToken: string | undefined;
+      do {
+        const listed = await client.send(
+          new ListObjectsV2Command({
+            Bucket: config.bucket,
+            Prefix: prefix,
+            ContinuationToken: continuationToken,
+          }),
+        );
+        const keys = (listed.Contents ?? [])
+          .map((o) => o.Key)
+          .filter((key): key is string => typeof key === 'string');
+
+        // Single deletes, not the bulk DeleteObjects API: some S3-compatible
+        // providers (MinIO) require a Content-MD5 header on bulk delete that the
+        // SDK doesn't send by default. deletePrefix isn't a hot path.
+        for (const key of keys) {
+          await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
+        }
+
+        continuationToken = listed.IsTruncated ? listed.NextContinuationToken : undefined;
+      } while (continuationToken);
+    },
+  };
+}

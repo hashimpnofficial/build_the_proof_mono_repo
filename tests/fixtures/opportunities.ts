@@ -1,0 +1,35 @@
+import type { OpportunityWithRelations } from '@/modules/opportunity/opportunity.repository.js';
+
+export function anOpportunity(overrides: Partial<OpportunityWithRelations> = {}): OpportunityWithRelations {
+  return {
+    id: 'opportunity-1',
+    companyId: 'company-1',
+    slug: 'backend-engineer',
+    title: 'Backend Engineer',
+    description: null,
+    responsibilities: null,
+    requirements: null,
+    type: 'FULL_TIME',
+    workMode: 'HYBRID',
+    experienceLevel: 'MID',
+    officeId: 'office-1',
+    office: { id: 'office-1', label: 'Bengaluru HQ', city: 'Bengaluru', country: 'IN' },
+    locationText: null,
+    compensationMin: null,
+    compensationMax: null,
+    compensationCurrency: null,
+    compensationPeriod: null,
+    headcount: 1,
+    applicationDeadline: null,
+    hiringManagerId: null,
+    hiringManager: null,
+    status: 'DRAFT',
+    createdAt: new Date('2026-08-06T10:30:00.000Z'),
+    updatedAt: new Date('2026-08-06T10:30:00.000Z'),
+    publishedAt: null,
+    closedAt: null,
+    archivedAt: null,
+    skills: [],
+    ...overrides,
+  } as OpportunityWithRelations;
+}

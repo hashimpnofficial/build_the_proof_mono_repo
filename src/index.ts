@@ -1,0 +1,225 @@
+import { Router } from 'express';
+import { loadEnv } from '@/config/env.js';
+import { createPrismaCheckDb } from '@/health/check-db.js';
+import { createConsoleEmailSender } from '@/lib/email/console-email-sender.js';
+import { createConsoleInviteEmailSender } from '@/lib/email/console-invite-email-sender.js';
+import { parseDurationSeconds } from '@/lib/duration.js';
+import { createLogger } from '@/lib/logger.js';
+import { findActiveMemberships } from '@/lib/memberships.js';
+import { prisma } from '@/lib/prisma.js';
+import { createGracefulShutdown } from '@/lib/shutdown.js';
+import { createLocalDriver } from '@/lib/storage/local.driver.js';
+import { createLocalStorageRoutes } from '@/lib/storage/local-storage.routes.js';
+import { startOrphanSweepJob } from '@/lib/storage/orphan-sweep.js';
+import { createS3Driver } from '@/lib/storage/s3.driver.js';
+import type { StorageService } from '@/lib/storage/storage.service.js';
+import { createAuthController } from '@/modules/auth/auth.controller.js';
+import * as authRepo from '@/modules/auth/auth.repository.js';
+import { createAuthRoutes } from '@/modules/auth/auth.routes.js';
+import { createAuditController } from '@/modules/audit/audit.controller.js';
+import { createAuditRoutes } from '@/modules/audit/audit.routes.js';
+import { createCompanyController } from '@/modules/company/company.controller.js';
+import { createCompanyOfficeController } from '@/modules/company/company-office.controller.js';
+import { createCompanyOfficeService } from '@/modules/company/company-office.service.js';
+import { createCompanyMemberController } from '@/modules/company/company-member.controller.js';
+import { createCompanyMemberService } from '@/modules/company/company-member.service.js';
+import { createCompanyVerificationController } from '@/modules/company/company-verification.controller.js';
+import { createCompanyInviteController } from '@/modules/company/company-invite.controller.js';
+import { createCompanyInviteService } from '@/modules/company/company-invite.service.js';
+import { createInviteRoutes } from '@/modules/company/invite.routes.js';
+import { createAdminCompanyController } from '@/modules/company/admin-company.controller.js';
+import { createAdminCompanyService } from '@/modules/company/admin-company.service.js';
+import { createAdminCompanyRoutes } from '@/modules/company/admin-company.routes.js';
+import { findByLogoObjectId } from '@/modules/company/company.repository.js';
+import { createCompanyRoutes } from '@/modules/company/company.routes.js';
+import { createCompanyService } from '@/modules/company/company.service.js';
+import { createFileController } from '@/modules/file/file.controller.js';
+import { createFileRoutes } from '@/modules/file/file.routes.js';
+import { createFileService } from '@/modules/file/file.service.js';
+import { createSkillController } from '@/modules/skill/skill.controller.js';
+import { createSkillRoutes } from '@/modules/skill/skill.routes.js';
+import { createOpportunityController } from '@/modules/opportunity/opportunity.controller.js';
+import { createOpportunityRoutes } from '@/modules/opportunity/opportunity.routes.js';
+import {
+  createOpportunityService,
+  countOpportunitiesByCompany,
+  countOpportunitiesReferencingOffice,
+  hasPublishedOpportunity,
+} from '@/modules/opportunity/opportunity.service.js';
+import { createOpportunityPublicController } from '@/modules/opportunity/opportunity-public.controller.js';
+import { createOpportunityPublicService } from '@/modules/opportunity/opportunity-public.service.js';
+import { createOpportunityPublicRoutes } from '@/modules/opportunity/opportunity-public.routes.js';
+import { createProofService } from '@/modules/proof/proof.service.js';
+import { createProofController } from '@/modules/proof/proof.controller.js';
+import { createProofRoutes } from '@/modules/proof/proof.routes.js';
+import { createProofReviewService } from '@/modules/proof/proof-review.service.js';
+import { createProofReviewController } from '@/modules/proof/proof-review.controller.js';
+import { createProofReviewRoutes } from '@/modules/proof/proof-review.routes.js';
+import * as proofCurationService from '@/modules/proof/proof-curation.service.js';
+import { createProofCurationController } from '@/modules/proof/proof-curation.controller.js';
+import { createProofCurationRoutes } from '@/modules/proof/proof-curation.routes.js';
+import { createProofAnalyticsController } from '@/modules/proof/proof-analytics.controller.js';
+import { createProofAnalyticsRoutes } from '@/modules/proof/proof-analytics.routes.js';
+import { createProofPublicController } from '@/modules/proof/proof-public.controller.js';
+import { createProofPublicRoutes } from '@/modules/proof/proof-public.routes.js';
+import { createBuilderProfileController } from '@/modules/builder-profile/builder-profile.controller.js';
+import { createBuilderProfileRoutes } from '@/modules/builder-profile/builder-profile.routes.js';
+import { createBuilderPortfolioController } from '@/modules/builder-profile/builder-portfolio.controller.js';
+import { createBuilderPortfolioRoutes } from '@/modules/builder-profile/builder-portfolio.routes.js';
+import { createBuilderResumeService } from '@/modules/builder-profile/builder-resume.service.js';
+import { createBuilderResumeController } from '@/modules/builder-profile/builder-resume.controller.js';
+import { createBuilderResumeRoutes } from '@/modules/builder-profile/builder-resume.routes.js';
+import { applicationRoutes } from '@/modules/application/application.routes.js';
+import { proofTemplateRoutes } from '@/modules/proof-template/proof-template.routes.js';
+import { createServer } from '@/server.js';
+import type { Actor } from '@/types/actor.js';
+import type { StorageObject } from '@prisma/client';
+
+const env = loadEnv();
+const logger = createLogger({ level: env.LOG_LEVEL });
+
+const authController = createAuthController({
+  tokenConfig: {
+    jwtAccessSecret: env.JWT_ACCESS_SECRET,
+    accessTokenTtlSeconds: parseDurationSeconds(env.ACCESS_TOKEN_TTL),
+    refreshTokenTtlSeconds: parseDurationSeconds(env.REFRESH_TOKEN_TTL),
+  },
+  emailSender: createConsoleEmailSender(logger),
+});
+
+let storage: StorageService;
+let rootRoutes: Router | undefined;
+
+if (env.STORAGE_DRIVER === 's3') {
+  storage = createS3Driver({
+    endpoint: env.S3_ENDPOINT!,
+    region: env.S3_REGION!,
+    bucket: env.S3_BUCKET!,
+    accessKeyId: env.S3_ACCESS_KEY_ID!,
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY!,
+    forcePathStyle: env.S3_FORCE_PATH_STYLE,
+  });
+} else {
+  // env.ts refuses STORAGE_DRIVER=local when NODE_ENV=production.
+  const localRoutes = Router();
+  localRoutes.use('/__local-storage', createLocalStorageRoutes({ rootDir: '.storage', secret: env.JWT_ACCESS_SECRET }));
+  rootRoutes = localRoutes;
+  storage = createLocalDriver({
+    rootDir: '.storage',
+    baseUrl: `http://localhost:${env.PORT}`,
+    secret: env.JWT_ACCESS_SECRET,
+  });
+}
+
+// COMPANY_LOGO gets its own visibility/in-use rule (files.md §"Company logo": public
+// once the owning company is verified and not suspended, else owner-or-admin like
+// every other purpose) — every other purpose falls through to file.service.ts's default.
+async function isVisible({ object, actor }: { object: StorageObject; actor: Actor | null }): Promise<boolean> {
+  if (object.purpose === 'COMPANY_LOGO') {
+    const company = await findByLogoObjectId(object.id);
+    if (company && company.verificationStatus === 'VERIFIED' && !company.isSuspended) return true;
+  }
+  if (!actor) return false;
+  if (actor.platformRole === 'ADMIN') return true;
+  return actor.userId === object.uploadedById;
+}
+
+async function isInUse(objectId: string): Promise<boolean> {
+  return (await findByLogoObjectId(objectId)) !== null;
+}
+
+const fileService = createFileService({
+  storage,
+  bucket: env.S3_BUCKET ?? 'local',
+  publicUrlTtlSeconds: env.STORAGE_SIGNED_URL_TTL,
+  privateUrlTtlSeconds: env.STORAGE_PRIVATE_URL_TTL,
+  isVisible,
+  isInUse,
+});
+const fileController = createFileController({ fileService });
+const skillController = createSkillController();
+const auditController = createAuditController();
+// hasActiveApplications stays at its conservative default (always false)
+// until ticket 121 wires the real check.
+const companyController = createCompanyController({
+  companyService: createCompanyService({ fileService, hasPublishedOpportunity }),
+});
+const officeController = createCompanyOfficeController({
+  officeService: createCompanyOfficeService({ countReferencingOpportunities: countOpportunitiesReferencingOffice }),
+});
+const memberController = createCompanyMemberController({ memberService: createCompanyMemberService() });
+const inviteController = createCompanyInviteController({
+  inviteService: createCompanyInviteService({ fileService, inviteEmailSender: createConsoleInviteEmailSender(logger) }),
+});
+const companyVerificationController = createCompanyVerificationController({ fileService });
+// countApplications stays at its conservative default (every company reads 0)
+// until ticket 120 wires the real batch count.
+const adminCompanyController = createAdminCompanyController({
+  adminCompanyService: createAdminCompanyService({ countOpportunities: countOpportunitiesByCompany }),
+});
+const opportunityController = createOpportunityController({ opportunityService: createOpportunityService() });
+// getViewerContext stays at its conservative default (always null) until
+// ticket 120 wires the real check.
+const opportunityPublicController = createOpportunityPublicController({
+  opportunityPublicService: createOpportunityPublicService({ fileService }),
+});
+const proofController = createProofController({
+  proofService: createProofService({ fileService }),
+});
+const proofReviewController = createProofReviewController({
+  reviewService: createProofReviewService(),
+});
+const proofCurationController = createProofCurationController({
+  curationService: proofCurationService,
+});
+const proofAnalyticsController = createProofAnalyticsController();
+const proofPublicController = createProofPublicController();
+const builderProfileController = createBuilderProfileController({ fileService });
+const builderPortfolioController = createBuilderPortfolioController();
+const builderResumeService = createBuilderResumeService({ fileService });
+const builderResumeController = createBuilderResumeController({ resumeService: builderResumeService });
+
+const apiRoutes = Router();
+apiRoutes.use('/auth', createAuthRoutes(authController));
+apiRoutes.use(
+  '/companies',
+  createCompanyRoutes(companyController, officeController, memberController, inviteController, opportunityController, companyVerificationController),
+);
+apiRoutes.use(createInviteRoutes(inviteController));
+apiRoutes.use(createAdminCompanyRoutes(adminCompanyController, companyVerificationController));
+apiRoutes.use('/files', createFileRoutes(fileController));
+apiRoutes.use(createSkillRoutes(skillController));
+apiRoutes.use(createAuditRoutes(auditController));
+apiRoutes.use(createOpportunityRoutes(opportunityController));
+apiRoutes.use(createOpportunityPublicRoutes(opportunityPublicController));
+apiRoutes.use('/public/proofs', createProofPublicRoutes(proofPublicController));
+apiRoutes.use('/proofs', createProofAnalyticsRoutes(proofAnalyticsController));
+apiRoutes.use('/proofs', createProofRoutes(proofController, proofPublicController));
+apiRoutes.use('/proofs', createProofCurationRoutes(proofCurationController));
+apiRoutes.use('/review/proofs', createProofReviewRoutes(proofReviewController));
+apiRoutes.use('/builder-profile/resume', createBuilderResumeRoutes(builderResumeController));
+apiRoutes.use('/builder-profile', createBuilderProfileRoutes(builderProfileController));
+apiRoutes.use(createBuilderPortfolioRoutes(builderPortfolioController));
+apiRoutes.use(applicationRoutes);
+apiRoutes.use('/proof-templates', proofTemplateRoutes);
+
+const app = createServer({
+  env,
+  logger,
+  checkDb: createPrismaCheckDb(prisma),
+  getTokenVersion: (userId) => authRepo.findTokenVersion(userId),
+  getMemberships: (userId) => findActiveMemberships(userId),
+  routes: apiRoutes,
+  ...(rootRoutes ? { rootRoutes } : {}),
+});
+
+startOrphanSweepJob(storage, logger);
+
+const server = app.listen(env.PORT, () => {
+  logger.info({ port: env.PORT }, 'server listening');
+});
+
+const shutdown = createGracefulShutdown({ server, prisma, logger });
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

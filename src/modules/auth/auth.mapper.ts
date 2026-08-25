@@ -1,0 +1,81 @@
+import type { CompanyRole, User } from '@prisma/client';
+
+export interface UserDto {
+  id: string;
+  email: string;
+  displayName: string;
+  role: User['role'];
+  emailVerified: boolean;
+  createdAt: Date;
+}
+
+export function toUserDto(user: User): UserDto {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    role: user.role,
+    emailVerified: user.emailVerified,
+    createdAt: user.createdAt,
+  };
+}
+
+export interface MeDto {
+  id: string;
+  email: string;
+  displayName: string;
+  role: User['role'];
+  status: User['status'];
+  emailVerified: boolean;
+  createdAt: Date;
+  lastLoginAt: Date | null;
+  onboardingCompletedAt: Date | null;
+  builderProfile: { id: string; username: string } | null;
+  companyMemberships: Array<{ companyId: string; companyName: string; role: CompanyRole }>;
+}
+
+export interface MeInput extends User {
+  builderProfile: { id: string; username: string } | null;
+  companyMemberships: Array<{ companyId: string; role: CompanyRole; company: { displayName: string } }>;
+}
+
+export function toMeDto(user: MeInput): MeDto {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    role: user.role,
+    status: user.status,
+    emailVerified: user.emailVerified,
+    createdAt: user.createdAt,
+    lastLoginAt: user.lastLoginAt,
+    onboardingCompletedAt: user.onboardingCompletedAt,
+    builderProfile: user.builderProfile,
+    companyMemberships: user.companyMemberships.map((m) => ({
+      companyId: m.companyId,
+      companyName: m.company.displayName,
+      role: m.role,
+    })),
+  };
+}
+
+export interface AuthResponseDto {
+  user: UserDto;
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+export function toAuthResponseDto(input: {
+  user: User;
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}): AuthResponseDto {
+  return {
+    user: toUserDto(input.user),
+    accessToken: input.accessToken,
+    refreshToken: input.refreshToken,
+    expiresIn: input.expiresIn,
+  };
+}
