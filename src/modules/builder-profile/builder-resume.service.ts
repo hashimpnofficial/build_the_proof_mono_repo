@@ -2,8 +2,11 @@ import { NotFoundError } from '@/lib/errors.js';
 import type { Actor } from '@/types/actor.js';
 import { prisma } from '@/lib/prisma.js';
 import type { FileUrlDto } from '@/modules/file/file.mapper.js';
+import type { createFileService } from '@/modules/file/file.service.js';
 
-export function createBuilderResumeService(deps: { fileService: any }) {
+type FileService = ReturnType<typeof createFileService>;
+
+export function createBuilderResumeService(deps: { fileService: FileService }) {
   const { fileService } = deps;
 
   return {
@@ -57,7 +60,7 @@ export function createBuilderResumeService(deps: { fileService: any }) {
         throw new NotFoundError('RESUME_NOT_FOUND');
       }
 
-      return fileService.getDownloadUrl(profile.resumeObjectId, actor);
+      return fileService.getSignedUrl(profile.resumeObjectId, actor);
     },
 
     async deleteResume(actor: Actor) {

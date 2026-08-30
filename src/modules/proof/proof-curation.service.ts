@@ -4,7 +4,9 @@ import * as repo from './proof-curation.repository.js';
 import { enforceTransition } from './proof.state.js';
 import { findById } from './proof.repository.js';
 
-async function enforceOwnershipAndState(id: string, actor: Actor, action: any) {
+type CurationAction = 'feature' | 'unfeature' | 'archive' | 'restore';
+
+async function enforceOwnershipAndState(id: string, actor: Actor, action: CurationAction) {
   const proof = await findById(id);
   if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
   // Non-owner (and non-admin) gets 404, not 403 — a 403 would confirm the

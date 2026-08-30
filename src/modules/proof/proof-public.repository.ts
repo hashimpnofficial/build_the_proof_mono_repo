@@ -47,7 +47,7 @@ export async function listPublicProofs(
     verifiedBefore?: Date | undefined;
     limit: number;
     cursorId?: string | undefined;
-    cursorSortValue?: any;
+    cursorSortValue?: unknown;
     sort: 'verifiedAt' | 'views';
   },
   tx: Tx = prisma
@@ -153,9 +153,9 @@ export async function recordView(
       create: { proofId, views: 1 },
       update: { views: { increment: 1 } },
     });
-  } catch (e: any) {
+  } catch (e: unknown) {
     // If unique constraint fails, we just ignore it (already viewed today)
-    if (e.code !== 'P2002') throw e;
+    if (typeof e === 'object' && e !== null && (e as { code?: string }).code !== 'P2002') throw e;
   }
 }
 

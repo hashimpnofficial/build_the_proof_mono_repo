@@ -24,7 +24,7 @@ export function createBuilderPortfolioController() {
       const page = await listPublicProofs({
         ...query,
         ownerUsername: username, // injected by our route logic
-      } as any);
+      } as Parameters<typeof listPublicProofs>[0]);
 
       res.status(200).json(okList(page.items.map(toPublicProofDto), { nextCursor: page.nextCursor ?? null, hasMore: page.hasMore }));
     },

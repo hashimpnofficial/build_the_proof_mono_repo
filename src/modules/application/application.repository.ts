@@ -7,16 +7,19 @@ const includeRelations = {
   opportunity: {
     include: { company: true },
   },
-  builder: true, // we might need builder profile here if it exists in schema
+  builder: {
+    include: { builderProfile: true }, // Include builder profile for avatar/headline
+  },
   stageEvents: { orderBy: { createdAt: 'desc' as const } },
   proofs: { include: { proof: { select: { status: true } } } },
+  interviews: { orderBy: { scheduledAt: 'asc' as const } },
 };
 
 export async function createApplication(
   data: {
     opportunityId: string;
     builderId: string;
-    coverNote?: string;
+    coverNote?: string | undefined;
     proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotVerifiedAt: Date }[];
   },
   tx: Tx = prisma
@@ -50,7 +53,15 @@ export async function findById(id: string, tx: Tx = prisma) {
   });
 }
 
-export async function attachProof(applicationId: string, proofData: any, tx: Tx = prisma) {
+type AttachProofData = {
+  proofId: string;
+  snapshotTitle: string;
+  snapshotSummary: string;
+  snapshotSlug: string;
+  snapshotVerifiedAt: Date;
+};
+
+export async function attachProof(applicationId: string, proofData: AttachProofData, tx: Tx = prisma) {
   return tx.applicationProof.create({
     data: {
       applicationId,
@@ -166,7 +177,18 @@ export async function getStageCounts(companyId: string, opportunityId?: string, 
   return result;
 }
 
-export async function listCompanyApplications(companyId: string, filters: any, tx: Tx = prisma) {
+export async function listCompanyApplications(companyId: string, filters: {
+  opportunityId?: string;
+  stage?: string | string[];
+  hasProofs?: boolean;
+  appliedAfter?: string;
+  appliedBefore?: string;
+  q?: string;
+  skillId?: string | string[];
+  includeWithdrawn?: boolean;
+  limit?: number;
+  cursor?: string;
+}, tx: Tx = prisma) {
   const where: Prisma.ApplicationWhereInput = {
     opportunity: { companyId },
   };
@@ -176,7 +198,7 @@ export async function listCompanyApplications(companyId: string, filters: any, t
   }
   
   if (filters.stage) {
-    where.stage = { in: Array.isArray(filters.stage) ? filters.stage : [filters.stage] };
+    where.stage = { in: (Array.isArray(filters.stage) ? filters.stage : [filters.stage]) as ApplicationStage[] };
   }
 
   if (filters.hasProofs === true) {
@@ -210,12 +232,19 @@ export async function listCompanyApplications(companyId: string, filters: any, t
   return tx.application.findMany({
     where,
     orderBy: { createdAt: 'desc' },
-    take: filters.limit,
+    ...(filters.limit !== undefined ? { take: filters.limit } : {}),
     include: includeRelations,
   });
 }
 
-export async function listBuilderApplications(builderId: string, filters: any, tx: Tx = prisma) {
+export async function listBuilderApplications(builderId: string, filters: {
+  stage?: string | string[];
+  outcome?: 'HIRED' | 'REJECTED';
+  companySlug?: string;
+  includeWithdrawn?: boolean;
+  limit?: number;
+  cursor?: string;
+}, tx: Tx = prisma) {
   const where: Prisma.ApplicationWhereInput = {
     builderId,
   };
@@ -224,7 +253,7 @@ export async function listBuilderApplications(builderId: string, filters: any, t
     if (filters.outcome === 'HIRED') where.stage = 'HIRED';
     else if (filters.outcome === 'REJECTED') where.stage = 'REJECTED';
   } else if (filters.stage) {
-    where.stage = { in: Array.isArray(filters.stage) ? filters.stage : [filters.stage] };
+    where.stage = { in: (Array.isArray(filters.stage) ? filters.stage : [filters.stage]) as ApplicationStage[] };
   }
 
   if (filters.companySlug) {
@@ -238,7 +267,7 @@ export async function listBuilderApplications(builderId: string, filters: any, t
   return tx.application.findMany({
     where,
     orderBy: { createdAt: 'desc' },
-    take: filters.limit,
+    ...(filters.limit !== undefined ? { take: filters.limit } : {}),
     include: includeRelations,
   });
 }

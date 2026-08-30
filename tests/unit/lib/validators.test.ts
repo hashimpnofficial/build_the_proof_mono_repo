@@ -33,16 +33,16 @@ describe('email', () => {
 });
 
 describe('password', () => {
-  it('accepts a 12-character password (lower boundary)', () => {
-    expect(password.safeParse('a'.repeat(12)).success).toBe(true);
+  it('accepts an 8-character password (lower boundary)', () => {
+    expect(password.safeParse('aB1!5678').success).toBe(true);
   });
 
-  it('rejects an 11-character password', () => {
-    expect(password.safeParse('a'.repeat(11)).success).toBe(false);
+  it('rejects a 7-character password', () => {
+    expect(password.safeParse('aB1!567').success).toBe(false);
   });
 
   it('accepts a 128-character password (upper boundary)', () => {
-    expect(password.safeParse('a'.repeat(128)).success).toBe(true);
+    expect(password.safeParse('aB1!' + 'a'.repeat(124)).success).toBe(true);
   });
 
   it('rejects a 129-character password', () => {

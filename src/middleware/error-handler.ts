@@ -17,6 +17,7 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   EMAIL_ALREADY_REGISTERED: 'An account with this email already exists.',
   CONSTRAINT_VIOLATION: 'This request conflicts with an existing record.',
   REFERENCED_ENTITY_NOT_FOUND: 'A referenced record does not exist.',
+  INVALID_CREDENTIALS: 'Invalid email or password.',
 };
 
 function messageFor(code: ErrorCode): string {

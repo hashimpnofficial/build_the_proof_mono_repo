@@ -3,8 +3,13 @@ import { requireAuth, requirePlatformRole } from '@/middleware/authorize.js';
 import { validate } from '@/middleware/validate.js';
 import * as s from './proof.schema.js';
 import * as es from './proof-evidence.schema.js';
+import type { createProofController } from './proof.controller.js';
+import type { createProofPublicController } from './proof-public.controller.js';
 
-export function createProofRoutes(ctrl: any, publicCtrl?: any) {
+type ProofController = ReturnType<typeof createProofController>;
+type ProofPublicController = ReturnType<typeof createProofPublicController>;
+
+export function createProofRoutes(ctrl: ProofController, publicCtrl?: ProofPublicController) {
   const routes = Router();
 
   routes.post('/',

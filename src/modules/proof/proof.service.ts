@@ -1,5 +1,6 @@
 import { ConflictError, NotFoundError, ForbiddenError, ValidationError } from '@/lib/errors.js';
 import type { Actor } from '@/types/actor.js';
+import type { Prisma, ProofStatus } from '@prisma/client';
 import * as repo from './proof.repository.js';
 import * as policy from './proof.policy.js';
 import { slugify } from '@/lib/slug.js';
@@ -41,7 +42,38 @@ export async function getAttachableProof(proofId: string, ownerId: string): Prom
 }
 
 export function createProofService(deps: { fileService: FileService }) {
-  async function createProof(actor: Actor, data: any) {
+  type CreateProofData = {
+    title: string;
+    summary: string;
+    description: string;
+    skillCategoryId: string;
+    skillIds: string[];
+    templateId?: string;
+    roleTitle?: string;
+    challenge?: string;
+    contribution?: string;
+    outcome?: string;
+    timelineStart?: string;
+    timelineEnd?: string;
+    tools?: string[];
+    contentBlocks?: Prisma.InputJsonValue;
+  };
+
+  type UpdateProofData = Partial<Omit<CreateProofData, 'skillCategoryId'>> & { skillIds?: string[] };
+
+  type EvidenceUploadData = {
+    filename: string;
+    mimeType: string;
+    sizeBytes: number;
+  };
+
+  type ProofListFilters = {
+    status?: ProofStatus | ProofStatus[];
+    limit?: number;
+    cursor?: string;
+  };
+
+  async function createProof(actor: Actor, data: CreateProofData) {
     if (!policy.canCreateProof(actor)) {
       throw new ForbiddenError('CANNOT_CREATE_PROOF');
     }
@@ -80,8 +112,12 @@ export function createProofService(deps: { fileService: FileService }) {
           tools: data.tools,
           contentBlocks: data.contentBlocks,
         });
-      } catch (e: any) {
-        if (e.code === 'P2002' && e.meta?.target?.includes('slug')) {
+      } catch (e: unknown) {
+        if (
+          typeof e === 'object' && e !== null &&
+          (e as { code?: string; meta?: { target?: string[] } }).code === 'P2002' &&
+          (e as { meta?: { target?: string[] } }).meta?.target?.includes('slug')
+        ) {
           attempts++;
           slug = `${slugify(data.title)}-${Math.floor(Math.random() * 10000)}`;
           continue;
@@ -104,7 +140,7 @@ export function createProofService(deps: { fileService: FileService }) {
     }
   }
 
-  async function updateProof(actor: Actor, id: string, data: any) {
+  async function updateProof(actor: Actor, id: string, data: UpdateProofData) {
     const proof = await repo.findById(id);
     if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
     assertOwnerOrNotFound(actor, proof);
@@ -146,11 +182,11 @@ export function createProofService(deps: { fileService: FileService }) {
     return proof;
   }
 
-  async function listProofs(actor: Actor, filters: any) {
-    return repo.list(actor.userId, filters);
+  async function listProofs(actor: Actor, filters: ProofListFilters) {
+    return repo.list(actor.userId, { ...filters, limit: filters.limit ?? 50 });
   }
 
-  async function createEvidenceUploadUrl(actor: Actor, proofId: string, data: any) {
+  async function createEvidenceUploadUrl(actor: Actor, proofId: string, data: EvidenceUploadData) {
     const proof = await repo.findById(proofId);
     if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
     if (!policy.canEditProof(actor, proof)) throw new ConflictError('PROOF_NOT_EDITABLE');

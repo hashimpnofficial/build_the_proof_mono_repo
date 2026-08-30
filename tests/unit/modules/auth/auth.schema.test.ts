@@ -23,8 +23,8 @@ describe('registerBody', () => {
     expect(s.registerBody.safeParse({ ...valid, role }).success).toBe(false);
   });
 
-  it('rejects a password under 12 characters', () => {
-    expect(s.registerBody.safeParse({ ...valid, password: 'short' }).success).toBe(false);
+  it('rejects a password under 8 characters', () => {
+    expect(s.registerBody.safeParse({ ...valid, password: 'aB1!567' }).success).toBe(false);
   });
 
   it('rejects a displayName under 2 characters', () => {
@@ -81,19 +81,19 @@ describe('logoutBody', () => {
 describe('changePasswordBody', () => {
   it('accepts a valid payload', () => {
     expect(
-      s.changePasswordBody.safeParse({ currentPassword: 'x', newPassword: 'a'.repeat(12) }).success,
+      s.changePasswordBody.safeParse({ currentPassword: 'x', newPassword: 'aB1!5678' }).success,
     ).toBe(true);
   });
 
-  it('rejects a newPassword under 12 characters', () => {
-    expect(s.changePasswordBody.safeParse({ currentPassword: 'x', newPassword: 'short' }).success).toBe(
+  it('rejects a newPassword under 8 characters', () => {
+    expect(s.changePasswordBody.safeParse({ currentPassword: 'x', newPassword: 'aB1!567' }).success).toBe(
       false,
     );
   });
 
   it('rejects an empty currentPassword', () => {
     expect(
-      s.changePasswordBody.safeParse({ currentPassword: '', newPassword: 'a'.repeat(12) }).success,
+      s.changePasswordBody.safeParse({ currentPassword: '', newPassword: 'aB1!5678' }).success,
     ).toBe(false);
   });
 });
@@ -110,16 +110,16 @@ describe('requestPasswordResetBody', () => {
 
 describe('resetPasswordBody', () => {
   it('accepts a valid payload', () => {
-    expect(s.resetPasswordBody.safeParse({ token: 'abc', newPassword: 'a'.repeat(12) }).success).toBe(
+    expect(s.resetPasswordBody.safeParse({ token: 'abc', newPassword: 'aB1!5678' }).success).toBe(
       true,
     );
   });
 
-  it('rejects a newPassword under 12 characters', () => {
-    expect(s.resetPasswordBody.safeParse({ token: 'abc', newPassword: 'short' }).success).toBe(false);
+  it('rejects a newPassword under 8 characters', () => {
+    expect(s.resetPasswordBody.safeParse({ token: 'abc', newPassword: 'aB1!567' }).success).toBe(false);
   });
 
   it('rejects an empty token', () => {
-    expect(s.resetPasswordBody.safeParse({ token: '', newPassword: 'a'.repeat(12) }).success).toBe(false);
+    expect(s.resetPasswordBody.safeParse({ token: '', newPassword: 'aB1!5678' }).success).toBe(false);
   });
 });

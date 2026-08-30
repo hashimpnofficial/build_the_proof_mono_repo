@@ -3,6 +3,8 @@ import { requireAuth, requireCompanyRole } from '@/middleware/authorize.js';
 import { validate } from '@/middleware/validate.js';
 import * as ctrl from './application.controller.js';
 import * as s from './application.schema.js';
+import * as iSchema from './interview.schema.js';
+import * as interviewController from './interview.controller.js';
 
 export const applicationRoutes = Router();
 
@@ -72,3 +74,28 @@ applicationRoutes.get('/applications/:id/history',
   requireAuth,
   validate({ params: s.applicationIdParam }),
   ctrl.getHistory);
+
+applicationRoutes.post('/applications/:id/interviews',
+  requireAuth,
+  validate({ params: s.applicationIdParam, body: iSchema.createInterviewBody }),
+  interviewController.createInterview);
+
+applicationRoutes.patch('/applications/:id/interviews/:interviewId',
+  requireAuth,
+  validate({ params: iSchema.interviewIdParam, body: iSchema.updateInterviewBody }),
+  interviewController.updateInterview);
+
+applicationRoutes.delete('/applications/:id/interviews/:interviewId',
+  requireAuth,
+  validate({ params: iSchema.interviewIdParam }),
+  interviewController.deleteInterview);
+
+applicationRoutes.get('/applications/:id/interviews',
+  requireAuth,
+  validate({ params: s.applicationIdParam }),
+  interviewController.listInterviewsByApplication);
+
+applicationRoutes.get('/applications/:id/applicant-profile',
+  requireAuth,
+  validate({ params: s.applicationIdParam }),
+  ctrl.getApplicantProfile);

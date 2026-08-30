@@ -1,10 +1,17 @@
-import type { Application, ApplicationStageEvent, ApplicationProof, Opportunity, Company, User, ProofStatus } from '@prisma/client';
+import type { Application, ApplicationStageEvent, ApplicationProof, Opportunity, Company, User, ProofStatus, InterviewSchedule } from '@prisma/client';
+
+type BuilderProfileSnapshot = {
+  username?: string | null;
+  headline?: string | null;
+  avatarUrl?: string | null;
+};
 
 export type ApplicationFull = Application & {
   opportunity: Opportunity & { company: Company };
-  builder: User & { profile?: any }; // Depends on builder profile schema, assuming it's available via include
+  builder: User & { builderProfile?: BuilderProfileSnapshot | null };
   stageEvents: ApplicationStageEvent[];
   proofs: (ApplicationProof & { proof: { status: ProofStatus } })[];
+  interviews?: InterviewSchedule[];
 };
 
 export function toCompanyApplicationDto(app: ApplicationFull) {
@@ -23,10 +30,10 @@ export function toCompanyApplicationDto(app: ApplicationFull) {
     withdrawnAt: app.withdrawnAt,
     applicant: {
       id: app.builder.id,
-      username: app.builder.profile?.username || 'unknown',
+      username: app.builder.builderProfile?.username || 'unknown',
       displayName: app.builder.displayName,
-      headline: app.builder.profile?.headline || null,
-      avatarUrl: app.builder.profile?.avatarUrl || null,
+      headline: app.builder.builderProfile?.headline || null,
+      avatarUrl: app.builder.builderProfile?.avatarUrl || null,
       // Strictly no email or phone here, regardless of privacy settings
     },
     proofs: app.proofs.map(p => ({
@@ -45,6 +52,16 @@ export function toCompanyApplicationDto(app: ApplicationFull) {
       note: e.note, // internal note visible to company
       createdAt: e.createdAt,
     })),
+    interviews: app.interviews?.map(i => ({
+      id: i.id,
+      scheduledAt: i.scheduledAt,
+      durationMinutes: i.durationMinutes,
+      type: i.type,
+      location: i.location,
+      notes: i.notes,
+      status: i.status,
+      createdAt: i.createdAt,
+    })) || [],
   };
 }
 
@@ -86,5 +103,14 @@ export function toBuilderApplicationDto(app: ApplicationFull) {
       createdAt: e.createdAt,
       // Note is strictly omitted here
     })),
+    interviews: app.interviews?.map(i => ({
+      id: i.id,
+      scheduledAt: i.scheduledAt,
+      durationMinutes: i.durationMinutes,
+      type: i.type,
+      location: i.location,
+      status: i.status,
+      // Internal notes strictly omitted for builder
+    })) || [],
   };
 }

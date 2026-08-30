@@ -3,7 +3,7 @@ import { z } from 'zod';
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    PORT: z.coerce.number().int().positive().default(4000),
+    PORT: z.coerce.number().int().nonnegative().default(4000),
 
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
 
@@ -12,13 +12,18 @@ const envSchema = z
     ACCESS_TOKEN_TTL: z.string().default('15m'),
     REFRESH_TOKEN_TTL: z.string().default('30d'),
 
-    STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),
+    STORAGE_DRIVER: z.enum(['s3', 'local', 'cloudinary']).default('local'),
     S3_ENDPOINT: z.string().optional(),
     S3_REGION: z.string().optional(),
     S3_BUCKET: z.string().optional(),
     S3_ACCESS_KEY_ID: z.string().optional(),
     S3_SECRET_ACCESS_KEY: z.string().optional(),
     S3_FORCE_PATH_STYLE: z.coerce.boolean().default(false),
+    
+    CLOUDINARY_CLOUD_NAME: z.string().optional(),
+    CLOUDINARY_API_KEY: z.string().optional(),
+    CLOUDINARY_API_SECRET: z.string().optional(),
+
     STORAGE_SIGNED_URL_TTL: z.coerce.number().int().positive().default(3600),
     STORAGE_PRIVATE_URL_TTL: z.coerce.number().int().positive().default(300),
 
@@ -68,6 +73,23 @@ const envSchema = z
             code: z.ZodIssueCode.custom,
             path: [key],
             message: `${key} is required when STORAGE_DRIVER=s3`,
+          });
+        }
+      }
+    }
+
+    if (value.STORAGE_DRIVER === 'cloudinary') {
+      const required = [
+        'CLOUDINARY_CLOUD_NAME',
+        'CLOUDINARY_API_KEY',
+        'CLOUDINARY_API_SECRET',
+      ] as const;
+      for (const key of required) {
+        if (!value[key]) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `${key} is required when STORAGE_DRIVER=cloudinary`,
           });
         }
       }

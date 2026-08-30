@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { ApplicationStage } from '@prisma/client';
-import { decodeCursor } from '@/lib/cursor.js';
 
 export const applicationIdParam = z.object({
   id: z.string().uuid(),
