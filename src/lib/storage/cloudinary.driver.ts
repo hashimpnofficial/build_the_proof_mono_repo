@@ -94,7 +94,13 @@ export class CloudinaryDriver implements StorageService {
   }
 
   async readRange(key: string, bytes: number): Promise<Buffer> {
-    const res = await fetch(deliveryUrl(key), { headers: { Range: `bytes=0-${bytes - 1}` } });
+    // Resolve the authoritative (versioned) delivery URL from the Admin API
+    // rather than constructing one — a freshly uploaded object may not resolve
+    // by bare public_id yet.
+    const resource = await cloudinary.api.resource(key, { resource_type: RESOURCE_TYPE });
+    const url: string = resource.secure_url ?? deliveryUrl(key);
+
+    const res = await fetch(url, { headers: { Range: `bytes=0-${bytes - 1}` } });
     // 206 = range honoured; 200 = full body returned (still fine, we slice).
     if (res.status !== 200 && res.status !== 206) {
       throw new Error(`Cloudinary readRange failed for ${key}: ${res.status} ${res.statusText}`);
