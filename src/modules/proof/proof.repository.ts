@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma.js';
-import type { Prisma, PrismaClient, ProofStatus } from '@prisma/client';
+import { Prisma, type PrismaClient, type ProofStatus } from '@prisma/client';
 
 type Tx = Prisma.TransactionClient | PrismaClient;
 
@@ -31,7 +31,7 @@ export async function create(
     timelineStart?: Date | undefined;
     timelineEnd?: Date | undefined;
     tools?: string[] | undefined;
-    contentBlocks?: any;
+    contentBlocks?: Prisma.InputJsonValue | undefined;
   },
   tx: Tx = prisma
 ) {
@@ -51,7 +51,7 @@ export async function create(
       timelineStart: data.timelineStart ?? null,
       timelineEnd: data.timelineEnd ?? null,
       tools: data.tools || [],
-      contentBlocks: data.contentBlocks ?? null,
+      contentBlocks: data.contentBlocks ?? Prisma.JsonNull,
       skills: {
         createMany: {
           data: data.skillIds.map(id => ({ skillId: id })),

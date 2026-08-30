@@ -8,7 +8,33 @@ import { getAttachableProof } from '@/modules/proof/proof.service.js';
 import type { ApplicationStage } from '@prisma/client';
 import { prisma } from '@/lib/prisma.js';
 
-export async function createApplication(actor: Actor, opportunityId: string, data: any) {
+type CreateApplicationData = {
+  coverNote?: string;
+  proofIds?: string[];
+};
+
+type RejectApplicationData = {
+  reason: string;
+  candidateMessage?: string;
+  expectedUpdatedAt: string;
+};
+
+type ApplicationFilters = {
+  opportunityId?: string;
+  stage?: ApplicationStage | ApplicationStage[];
+  hasProofs?: boolean;
+  appliedAfter?: string;
+  appliedBefore?: string;
+  q?: string;
+  skillId?: string | string[];
+  includeWithdrawn?: boolean;
+  limit?: number;
+  cursor?: string;
+  companySlug?: string;
+  outcome?: 'HIRED' | 'REJECTED';
+};
+
+export async function createApplication(actor: Actor, opportunityId: string, data: CreateApplicationData) {
   const opp = await prisma.opportunity.findUnique({ 
     where: { id: opportunityId },
     include: { company: true }
@@ -46,10 +72,53 @@ export async function createApplication(actor: Actor, opportunityId: string, dat
       coverNote: data.coverNote,
       proofs
     });
-  } catch (e: any) {
-    if (e.code === 'P2002') throw new ConflictError('APPLICATION_ALREADY_EXISTS');
+  } catch (e: unknown) {
+    if (typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2002') {
+      throw new ConflictError('APPLICATION_ALREADY_EXISTS');
+    }
     throw e;
   }
+}
+
+export async function getApplicantProfile(actor: Actor, applicationId: string) {
+  const application = await repo.findById(applicationId);
+  if (!application) {
+    throw new NotFoundError('APPLICATION_NOT_FOUND');
+  }
+
+  // Allow either the applicant themselves or a company member who can manage/view applications
+  if (actor.userId !== application.builderId && !policy.canViewApplicationCompanySide(actor, application)) {
+    throw new ForbiddenError('APPLICATION_FORBIDDEN');
+  }
+
+  const profile = await prisma.builderProfile.findUnique({
+    where: { userId: application.builderId },
+    include: {
+      skills: { include: { skill: true } },
+      experience: { orderBy: [{ isCurrent: 'desc' }, { startDate: 'desc' }] },
+      education: { orderBy: [{ isCurrent: 'desc' }, { startDate: 'desc' }] },
+      socialLinks: true,
+      user: {
+        select: {
+          email: true,
+          displayName: true,
+        }
+      }
+    }
+  });
+
+  if (!profile) {
+    throw new NotFoundError('PROFILE_NOT_FOUND');
+  }
+
+  // If the profile is private, and it's not the owner, hide sensitive info
+  // Even if they applied, we respect privacy settings
+  if (actor.userId !== application.builderId) {
+    if (!profile.showEmail) (profile.user as { email: string | null }).email = null;
+    if (!profile.showPhone) profile.phone = null;
+  }
+
+  return profile;
 }
 
 export async function updateStage(actor: Actor, id: string, toStage: ApplicationStage, note?: string, expectedUpdatedAt?: Date) {
@@ -80,13 +149,15 @@ export async function updateStage(actor: Actor, id: string, toStage: Application
 
   try {
     return await repo.updateStage(id, app.stage, toStage, actor.userId, note, expectedUpdatedAt);
-  } catch (e: any) {
-    if (e.code === 'P2025') throw new ConflictError('CONCURRENT_MODIFICATION');
+  } catch (e: unknown) {
+    if (typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2025') {
+      throw new ConflictError('CONCURRENT_MODIFICATION');
+    }
     throw e;
   }
 }
 
-export async function rejectApplication(actor: Actor, id: string, data: any) {
+export async function rejectApplication(actor: Actor, id: string, data: RejectApplicationData) {
   const app = await repo.findById(id);
   if (!app) throw new NotFoundError('APPLICATION_NOT_FOUND');
   
@@ -98,8 +169,10 @@ export async function rejectApplication(actor: Actor, id: string, data: any) {
     return await repo.rejectApplication(
       id, app.stage, data.reason, data.candidateMessage, actor.userId, new Date(data.expectedUpdatedAt)
     );
-  } catch (e: any) {
-    if (e.code === 'P2025') throw new ConflictError('CONCURRENT_MODIFICATION');
+  } catch (e: unknown) {
+    if (typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2025') {
+      throw new ConflictError('CONCURRENT_MODIFICATION');
+    }
     throw e;
   }
 }
@@ -112,13 +185,15 @@ export async function bulkStage(actor: Actor, applicationIds: string[], toStage:
     try {
       await updateStage(actor, id, toStage);
       succeeded.push(id);
-    } catch (e: any) {
+    } catch (e: unknown) {
       let code = 'UNKNOWN_ERROR';
       if (e instanceof ForbiddenError) code = 'FORBIDDEN';
       else if (e instanceof ConflictError) code = 'CONFLICT';
       else if (e instanceof NotFoundError) code = 'NOT_FOUND';
       else if (e instanceof ValidationError) code = 'VALIDATION_ERROR';
-      else if (e.code) code = e.code;
+      else if (typeof e === 'object' && e !== null && (e as { code?: string }).code) {
+        code = (e as { code: string }).code;
+      }
       
       failed.push({ id, code });
     }
@@ -127,11 +202,11 @@ export async function bulkStage(actor: Actor, applicationIds: string[], toStage:
   return { succeeded, failed };
 }
 
-export async function getCompanyApplications(actor: Actor, companyId: string, filters: any) {
+export async function getCompanyApplications(actor: Actor, companyId: string, filters: ApplicationFilters) {
   return repo.listCompanyApplications(companyId, filters);
 }
 
-export async function getBuilderApplications(actor: Actor, filters: any) {
+export async function getBuilderApplications(actor: Actor, filters: ApplicationFilters) {
   return repo.listBuilderApplications(actor.userId, filters);
 }
 

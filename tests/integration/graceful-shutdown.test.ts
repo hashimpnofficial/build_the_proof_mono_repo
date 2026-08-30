@@ -14,7 +14,7 @@ describe('process bootstrap (AC-1)', () => {
       cwd: backendRoot,
       env: {
         ...process.env,
-        // DATABASE_URL deliberately omitted
+        DATABASE_URL: '', // Prevent tsx from loading it from .env
         JWT_ACCESS_SECRET: 'a'.repeat(32),
         JWT_REFRESH_SECRET: 'b'.repeat(32),
         PORT: '0',

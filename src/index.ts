@@ -12,6 +12,7 @@ import { createLocalDriver } from '@/lib/storage/local.driver.js';
 import { createLocalStorageRoutes } from '@/lib/storage/local-storage.routes.js';
 import { startOrphanSweepJob } from '@/lib/storage/orphan-sweep.js';
 import { createS3Driver } from '@/lib/storage/s3.driver.js';
+import { CloudinaryDriver } from '@/lib/storage/cloudinary.driver.js';
 import type { StorageService } from '@/lib/storage/storage.service.js';
 import { createAuthController } from '@/modules/auth/auth.controller.js';
 import * as authRepo from '@/modules/auth/auth.repository.js';
@@ -99,6 +100,8 @@ if (env.STORAGE_DRIVER === 's3') {
     secretAccessKey: env.S3_SECRET_ACCESS_KEY!,
     forcePathStyle: env.S3_FORCE_PATH_STYLE,
   });
+} else if (env.STORAGE_DRIVER === 'cloudinary') {
+  storage = new CloudinaryDriver();
 } else {
   // env.ts refuses STORAGE_DRIVER=local when NODE_ENV=production.
   const localRoutes = Router();

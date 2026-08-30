@@ -93,3 +93,9 @@ export async function getApplicationById(req: Request, res: Response) {
     res.json({ data: toBuilderApplicationDto(application) });
   }
 }
+
+export async function getApplicantProfile(req: Request, res: Response) {
+  const { id } = req.params as { id: string };
+  const profile = await service.getApplicantProfile(req.auth!, id);
+  res.json({ data: profile });
+}

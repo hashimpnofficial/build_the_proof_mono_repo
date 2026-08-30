@@ -1,13 +1,11 @@
 import { Writable } from 'node:stream';
-import { Router, type Express } from 'express';
-import request from 'supertest';
+import { Router } from 'express';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '@prisma/client';
 import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../../../../tests/fixtures/test-db.js';
 
 let db: TestDatabase;
 let prisma: PrismaClient;
-let app: Express;
 
 describe.skip('Proof-Attachment Rules on Applications (Ticket 300)', () => {
   beforeAll(async () => {
@@ -35,7 +33,7 @@ describe.skip('Proof-Attachment Rules on Applications (Ticket 300)', () => {
     const logger = createLogger({}, new Writable({ write(_c, _e, cb) { cb(); } }));
     const apiRoutes = Router();
   
-    app = createServer({
+    void createServer({
       env,
       logger,
       checkDb: createPrismaCheckDb(prisma),

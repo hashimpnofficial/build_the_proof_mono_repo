@@ -1,15 +1,14 @@
 import { Writable } from 'node:stream';
-import { Router, type Express } from 'express';
-import request from 'supertest';
+import { Router } from 'express';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '@prisma/client';
 import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../fixtures/test-db.js';
 
 let db: TestDatabase;
 let prisma: PrismaClient;
-let app: Express;
 
 const VALID_PASSWORD = 'correct-horse-battery-staple';
+void VALID_PASSWORD;
 
 // Fallback to skip if tests can't start because of docker, we still provide the code for completeness.
 describe.skip('Company Verification Integration Tests', () => {
@@ -39,7 +38,7 @@ describe.skip('Company Verification Integration Tests', () => {
   
     const apiRoutes = Router();
   
-    app = createServer({
+    void createServer({
       env,
       logger,
       checkDb: createPrismaCheckDb(prisma),

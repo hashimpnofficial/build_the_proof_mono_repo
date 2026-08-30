@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma.js';
-import type { Prisma, ProofStatus } from '@prisma/client';
 
 export async function featureProof(id: string, ownerId: string, actorId: string) {
   // Use SERIALIZABLE to strictly guard the limit

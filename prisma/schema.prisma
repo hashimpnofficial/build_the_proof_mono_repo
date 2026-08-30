@@ -204,6 +204,7 @@ model User {
   proofReviewLogs       ProofReview[]           @relation("ProofReviewerLog")
   builderProfile        BuilderProfile?
   savedProofs           ProofSave[]
+  InterviewSchedule     InterviewSchedule[]
 
   @@index([role, status])
   @@map("users")
@@ -588,6 +589,7 @@ model Application {
 
   stageEvents ApplicationStageEvent[]
   proofs      ApplicationProof[]
+  interviews  InterviewSchedule[]
 
   @@unique([opportunityId, builderId])
   @@index([opportunityId, stage, createdAt(sort: Desc), id(sort: Desc)])
@@ -904,4 +906,41 @@ model SocialLink {
 
   @@unique([profileId, label])
   @@map("social_links")
+}
+
+enum InterviewType {
+  PHONE
+  VIDEO
+  IN_PERSON
+  TECHNICAL
+  PANEL
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+model InterviewSchedule {
+  id            String      @id @default(uuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  scheduledAt     DateTime
+  durationMinutes Int
+  type            InterviewType
+  location        String?
+  notes           String?
+  status          InterviewStatus @default(SCHEDULED)
+
+  createdById String
+  createdBy   User   @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([applicationId, scheduledAt])
+  @@map("interview_schedules")
 }

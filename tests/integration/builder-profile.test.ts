@@ -1,15 +1,14 @@
 import { Writable } from 'node:stream';
-import { Router, type Express } from 'express';
-import request from 'supertest';
+import { Router } from 'express';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '@prisma/client';
 import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../fixtures/test-db.js';
 
 let db: TestDatabase;
 let prisma: PrismaClient;
-let app: Express;
 
 const VALID_PASSWORD = 'correct-horse-battery-staple';
+void VALID_PASSWORD; // Referenced when tests are implemented
 
 describe.skip('Builder Profile Integration Tests', () => {
   beforeAll(async () => {
@@ -38,7 +37,7 @@ describe.skip('Builder Profile Integration Tests', () => {
   
     const apiRoutes = Router();
   
-    app = createServer({
+    void createServer({
       env,
       logger,
       checkDb: createPrismaCheckDb(prisma),

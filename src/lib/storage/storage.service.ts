@@ -14,6 +14,8 @@ export interface PresignedUpload {
   uploadUrl: string;
   expiresAt: Date;
   requiredHeaders: Record<string, string>;
+  uploadMethod?: 'PUT' | 'POST';
+  formData?: Record<string, string>;
 }
 
 export interface ObjectHead {

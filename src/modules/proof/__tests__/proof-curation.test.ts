@@ -94,7 +94,7 @@ beforeEach(async () => {
   });
 });
 
-function uniqueEmail(label: string): string {
+function uniqueEmail(_label: string): string {
   return `-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
 }
 

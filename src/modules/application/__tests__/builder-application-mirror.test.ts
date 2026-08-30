@@ -48,7 +48,7 @@ describe('Builder Application Mirror (Ticket 123)', () => {
         role: 'BUILDER', status: 'ACTIVE', createdAt: new Date(), updatedAt: new Date(), lastLoginAt: null,
         heardAboutSource: null, heardAboutOther: null, onboardingCompletedAt: null,
         // Mocking the profile to prevent errors in mapper
-        profile: { username: 'b1', headline: 'Eng', avatarUrl: null } as any
+        builderProfile: { username: 'b1', headline: 'Eng', avatarUrl: null }
       },
       stageEvents: [
         {
@@ -57,7 +57,8 @@ describe('Builder Application Mirror (Ticket 123)', () => {
           createdAt: new Date()
         }
       ],
-      proofs: []
+      proofs: [],
+      interviews: []
     };
 
     const dto = toBuilderApplicationDto(mockApp);
@@ -65,7 +66,7 @@ describe('Builder Application Mirror (Ticket 123)', () => {
 
     // Verify key set is EXACTLY what is expected, explicitly omitting notes.
     const expectedKeys = [
-      'candidateMessage', 'coverNote', 'createdAt', 'id', 'opportunity', 
+      'candidateMessage', 'coverNote', 'createdAt', 'id', 'interviews', 'opportunity', 
       'opportunityId', 'proofs', 'stage', 'stageChangedAt', 'stageEvents', 
       'updatedAt', 'withdrawnAt'
     ].sort();
@@ -73,9 +74,9 @@ describe('Builder Application Mirror (Ticket 123)', () => {
     expect(dtoKeys).toEqual(expectedKeys);
 
     // Verify no nested data leaked
-    expect((dto as any).internalNote).toBeUndefined();
-    expect((dto as any).rejectionReason).toBeUndefined();
-    expect((dto.stageEvents[0] as any).note).toBeUndefined();
+    expect((dto as Record<string, unknown>).internalNote).toBeUndefined();
+    expect((dto as Record<string, unknown>).rejectionReason).toBeUndefined();
+    expect((dto.stageEvents[0] as Record<string, unknown>).note).toBeUndefined();
     
     // Verify candidateMessage (the authorized outbound message) IS included
     expect(dto.candidateMessage).toBe('Sorry, not a fit.');

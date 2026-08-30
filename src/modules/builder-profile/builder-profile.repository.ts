@@ -1,4 +1,4 @@
-import type { BuilderProfile, Prisma, PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from '@/lib/prisma.js';
 
 type Tx = Prisma.TransactionClient | PrismaClient;

@@ -1,7 +1,10 @@
 import type { Request, Response } from 'express';
 import { ok } from '@/lib/response.js';
+import type { createBuilderResumeService } from './builder-resume.service.js';
 
-export function createBuilderResumeController(deps: { resumeService: any }) {
+type ResumeService = ReturnType<typeof createBuilderResumeService>;
+
+export function createBuilderResumeController(deps: { resumeService: ResumeService }) {
   const { resumeService } = deps;
 
   return {

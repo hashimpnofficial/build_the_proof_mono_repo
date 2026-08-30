@@ -1,5 +1,5 @@
 import type { Actor } from '@/types/actor.js';
-import type { Application, Opportunity, Company, User } from '@prisma/client';
+import type { Application, Opportunity } from '@prisma/client';
 import { hasCompanyRole } from '@/modules/company/company.policy.js';
 
 type ApplicationWithRelations = Application & { opportunity: Opportunity };
