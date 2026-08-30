@@ -5,7 +5,7 @@ import { ArrowRight, BarChart3, BriefcaseBusiness, Check, Copy, Eye, ExternalLin
 import { LoadingSkeleton, VerificationBadge } from "@/components/common";
 import { getPublicBuilderProfile, getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
 import { roleAppHref } from "@/lib/role-apps";
-import type { PublicBuilderProfileDto, PublicProofDto } from "@/types";
+import type { ProofContentBlock, PublicBuilderProfileDto, PublicProofDto } from "@/types";
 
 export function HomePage() {
   const [proofs, setProofs] = useState<PublicProofDto[]>([]);
@@ -67,7 +67,7 @@ export function ProofDetailPage({ slug }: { slug: string }) {
   return <main id="main-content"><section className="page-section compact"><div className="container detail-grid"><article><div className="eyebrow">{proof.skills[0]?.name ?? "Proof"}</div><h1 className="page-title">{proof.title}</h1><p className="lede">{proof.summary}</p><div className="actions"><VerificationBadge value={proof.status}/>{proof.verifiedAt && <span className="tiny">Verified {new Date(proof.verifiedAt).toLocaleDateString()}</span>}</div><Panel title="About this work">
     {proof.contentBlocks && proof.contentBlocks.length > 0 ? (
       <div className="proof-blocks stack" style={{ marginBottom: 24 }}>
-        {proof.contentBlocks.map((block: any) => (
+        {proof.contentBlocks.map((block: ProofContentBlock) => (
           <div key={block.id} className="proof-block">
             {block.type === "heading" && <h3 style={{ marginTop: 24 }}>{block.value}</h3>}
             {block.type === "text" && <p style={{ whiteSpace: "pre-wrap" }} className="subtle">{block.value}</p>}

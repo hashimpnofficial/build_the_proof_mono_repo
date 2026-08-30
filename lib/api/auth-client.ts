@@ -66,13 +66,26 @@ export async function uploadResumeFile(accessToken: string, file: File): Promise
     method: "POST",
     body: JSON.stringify({ filename: file.name, contentType: file.type || "application/pdf", sizeBytes: file.size }),
   });
-  const { uploadUrl, objectId } = presign.data;
+  const { uploadUrl, objectId, uploadMethod, formData } = presign.data;
 
-  const uploadRes = await fetch(uploadUrl, {
-    method: "PUT",
-    headers: { "Content-Type": file.type || "application/pdf" },
-    body: file,
-  });
+  let uploadRes: Response;
+  if (uploadMethod === 'POST') {
+    const body = new FormData();
+    if (formData) {
+      for (const [k, v] of Object.entries(formData)) {
+        body.append(k, v as string);
+      }
+    }
+    body.append('file', file);
+    uploadRes = await fetch(uploadUrl, { method: 'POST', body });
+  } else {
+    uploadRes = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": file.type || "application/pdf" },
+      body: file,
+    });
+  }
+  
   if (!uploadRes.ok) {
     throw new ApiError(uploadRes.status, "Resume upload failed");
   }

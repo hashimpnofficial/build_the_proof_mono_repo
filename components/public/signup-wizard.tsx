@@ -347,7 +347,7 @@ export function SignupWizard() {
       {primarySkillCategoryId && <div className="field field-full">
         <label htmlFor="customSkill">Add a custom skill (optional)</label>
         <input id="customSkill" className="input" placeholder="e.g. Next.js, Figma, Rust" value={customSkill} onChange={(e) => setCustomSkill(e.target.value)}/>
-        <small>If you don't see your skill above, you can add one here. It will be pending admin approval.</small>
+        <small>If you don&apos;t see your skill above, you can add one here. It will be pending admin approval.</small>
       </div>}
 
       <div className="field field-full">
