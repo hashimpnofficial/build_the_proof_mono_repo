@@ -96,6 +96,14 @@ export interface Earning {
 // companies/contact/login/certificates), which are out of scope for the
 // Proof Builder / Company Management modules this backend implements.
 
+export interface ProofContentBlock {
+  id: string;
+  type: string;
+  value?: string;
+  url?: string;
+  caption?: string;
+}
+
 export interface PublicProofDto {
   id: string;
   slug: string;
@@ -109,7 +117,7 @@ export interface PublicProofDto {
   timelineStart: string | null;
   timelineEnd: string | null;
   tools: string[];
-  contentBlocks?: any[];
+  contentBlocks?: ProofContentBlock[];
   verifiedAt: string | null;
   status: string;
   owner: { username: string | null; avatarObjectId: string | null; visibility: string };
