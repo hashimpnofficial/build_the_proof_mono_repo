@@ -218,11 +218,24 @@ export async function updateCareerPage(companyId: string, input: { careerHeadlin
 }
 
 export async function uploadCompanyLogo(companyId: string, file: File) {
-  const { data: { uploadUrl, objectId } } = await apiClient(`/companies/${companyId}/logo/upload-url`, {
+  const { data: { uploadUrl, objectId, uploadMethod, formData } } = await apiClient(`/companies/${companyId}/logo/upload-url`, {
     method: 'POST',
     body: JSON.stringify({ filename: file.name, mimeType: file.type || 'image/png', sizeBytes: file.size }),
   });
-  await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'image/png' }, body: file });
+  
+  if (uploadMethod === 'POST') {
+    const body = new FormData();
+    if (formData) {
+      for (const [k, v] of Object.entries(formData)) {
+        body.append(k, v as string);
+      }
+    }
+    body.append('file', file);
+    await fetch(uploadUrl, { method: 'POST', body });
+  } else {
+    await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'image/png' }, body: file });
+  }
+  
   const res = await apiClient(`/companies/${companyId}/logo/${objectId}/complete`, { method: 'POST' });
   return res.data as CompanyDto;
 }
@@ -291,11 +304,24 @@ export async function submitVerification(companyId: string) {
 }
 
 export async function uploadVerificationDocument(companyId: string, file: File, label?: string) {
-  const { data: { uploadUrl, objectId } } = await apiClient(`/companies/${companyId}/verification/documents/upload-url`, {
+  const { data: { uploadUrl, objectId, uploadMethod, formData } } = await apiClient(`/companies/${companyId}/verification/documents/upload-url`, {
     method: 'POST',
     body: JSON.stringify({ filename: file.name, mimeType: file.type || 'application/pdf', sizeBytes: file.size }),
   });
-  await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/pdf' }, body: file });
+  
+  if (uploadMethod === 'POST') {
+    const body = new FormData();
+    if (formData) {
+      for (const [k, v] of Object.entries(formData)) {
+        body.append(k, v as string);
+      }
+    }
+    body.append('file', file);
+    await fetch(uploadUrl, { method: 'POST', body });
+  } else {
+    await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/pdf' }, body: file });
+  }
+  
   await apiClient(`/companies/${companyId}/verification/documents/${objectId}/complete`, { method: 'POST', body: JSON.stringify({ label }) });
 }
 
@@ -415,4 +441,25 @@ export async function listTalentProofs(params: ListTalentProofsParams = {}) {
 
   const res = await apiClient(`/public/proofs?${query.toString()}`);
   return { items: res.data as PublicProofDto[], hasMore: res.meta?.hasMore ?? false, nextCursor: res.meta?.nextCursor ?? null };
+}
+
+// INTERVIEWS & PROFILES (Added for Interview feature)
+export async function scheduleInterview(applicationId: string, data: { scheduledAt: string; durationMinutes: number; type: string; location?: string; notes?: string }) {
+  const res = await apiClient(`/applications/${applicationId}/interviews`, { method: 'POST', body: JSON.stringify(data) });
+  return res.data;
+}
+
+export async function updateInterview(applicationId: string, interviewId: string, data: Record<string, unknown>) {
+  const res = await apiClient(`/applications/${applicationId}/interviews/${interviewId}`, { method: 'PATCH', body: JSON.stringify(data) });
+  return res.data;
+}
+
+export async function cancelInterview(applicationId: string, interviewId: string) {
+  const res = await apiClient(`/applications/${applicationId}/interviews/${interviewId}`, { method: 'DELETE' });
+  return res.data;
+}
+
+export async function getApplicantProfile(applicationId: string) {
+  const res = await apiClient(`/applications/${applicationId}/applicant-profile`);
+  return res.data;
 }

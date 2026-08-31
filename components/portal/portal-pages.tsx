@@ -32,11 +32,13 @@ import {
   uploadVerificationDocument,
   useAppData,
   useAuthProfile,
+  getApplicantProfile,
+  scheduleInterview,
   type CompanyFormInput,
   type OfficeFormInput,
   type OpportunityFormInput,
 } from "@/lib/data";
-import type { CompanyApplicationDto, OpportunityDto, PublicProofDto, StageCounts } from "@/types";
+import type { CompanyApplicationDto, OpportunityDto, PublicProofDto, StageCounts, CandidateProfileDto } from "@/types";
 import { DataProfileProps, EmptyInline, Field, Panel, Textarea, Unknown } from "./shared";
 import { publicAppHref } from "@/lib/role-apps";
 import { LoginForm } from "@/components/auth/login-form";
@@ -580,6 +582,7 @@ function ApplicationsPage({ data }: DataProfileProps) {
   const [applications, setApplications] = useState<CompanyApplicationDto[]>(data.applications);
   const [message, setMessage] = useState("");
   const [stageCounts, setStageCounts] = useState<StageCounts | null>(null);
+  const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -623,11 +626,146 @@ function ApplicationsPage({ data }: DataProfileProps) {
             {APPLICATION_STAGES.map((s) => <option key={s} value={s}>{formatEnumLabel(s)}</option>)}
           </select>
         </td>
-        <td>{app.stage !== "REJECTED" && app.stage !== "HIRED" && <button className="btn btn-secondary btn-sm" onClick={() => handleReject(app)}>Reject</button>}</td>
+        <td className="actions">
+          <button className="btn btn-primary btn-sm" onClick={() => setSelectedAppId(app.id)}>Details</button>
+          {app.stage !== "REJECTED" && app.stage !== "HIRED" && <button className="btn btn-secondary btn-sm" style={{ marginLeft: 8 }} onClick={() => handleReject(app)}>Reject</button>}
+        </td>
       </tr>)}</tbody>
     </table></div>
     <EmptyInline items={applications} text="No applications yet."/>
+    
+    {selectedAppId && (
+      <ApplicationDetailModal 
+        app={applications.find(a => a.id === selectedAppId)!} 
+        onClose={() => setSelectedAppId(null)} 
+        onUpdate={(updated) => setApplications(prev => prev.map(a => a.id === updated.id ? updated : a))}
+      />
+    )}
   </>;
+}
+
+function ApplicationDetailModal({ app, onClose, onUpdate }: { app: CompanyApplicationDto, onClose: () => void, onUpdate: (app: CompanyApplicationDto) => void }) {
+  const [profile, setProfile] = useState<CandidateProfileDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [scheduling, setScheduling] = useState(false);
+  const [error, setError] = useState("");
+  const [interviewForm, setInterviewForm] = useState({ scheduledAt: "", durationMinutes: 60, type: "VIDEO", location: "" });
+
+  useEffect(() => {
+    getApplicantProfile(app.id)
+      .then(setProfile)
+      .catch(e => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [app.id]);
+
+  async function handleSchedule(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      setError("");
+      setScheduling(true);
+      const newInterview = await scheduleInterview(app.id, {
+        ...interviewForm,
+        scheduledAt: new Date(interviewForm.scheduledAt).toISOString()
+      });
+      setScheduling(false);
+      
+      const updatedApp = {
+        ...app,
+        stage: "INTERVIEW", // The backend auto-advances the stage
+        interviews: [...(app.interviews || []), newInterview]
+      };
+      
+      onUpdate(updatedApp as CompanyApplicationDto);
+      setInterviewForm({ scheduledAt: "", durationMinutes: 60, type: "VIDEO", location: "" });
+      alert("Interview scheduled successfully.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setScheduling(false);
+    }
+  }
+
+  return (
+    <div className="modal-overlay" style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+      <div className="modal-content panel" style={{ width: 600, maxHeight: '90vh', overflow: 'auto', padding: 24, backgroundColor: 'var(--panel-bg)', borderRadius: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
+          <h2 className="heading-2">Application Details</h2>
+          <button className="btn btn-secondary btn-sm" onClick={onClose}>Close</button>
+        </div>
+        
+        {error && <p className="badge badge-danger">{error}</p>}
+        {loading ? <p>Loading profile...</p> : profile ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <div>
+              <h3 className="heading-3">{profile.user.displayName}</h3>
+              <p className="tiny">@{profile.username} • {profile.location || 'No location'}</p>
+              <p style={{ marginTop: 8 }}>{profile.headline || 'No headline provided.'}</p>
+              {profile.user.email && <p className="tiny" style={{ marginTop: 4 }}>Email: {profile.user.email}</p>}
+              {profile.phone && <p className="tiny">Phone: {profile.phone}</p>}
+            </div>
+
+            <div>
+              <h4 className="heading-4" style={{ marginBottom: 8 }}>Experience</h4>
+              {profile.experience.length === 0 ? <p className="tiny">None listed.</p> : profile.experience.map(exp => (
+                <div key={exp.id} style={{ marginBottom: 8 }}>
+                  <strong>{exp.role}</strong> at {exp.company}
+                  <div className="tiny">{new Date(exp.startDate).getFullYear()} - {exp.isCurrent ? 'Present' : (exp.endDate ? new Date(exp.endDate).getFullYear() : '')}</div>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <h4 className="heading-4" style={{ marginBottom: 8 }}>Interviews</h4>
+              {app.interviews && app.interviews.length > 0 ? (
+                app.interviews.map(inv => (
+                  <div key={inv.id} className="panel" style={{ padding: 12, marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <strong>{inv.type}</strong> • {new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(inv.scheduledAt))} ({inv.durationMinutes}m)
+                      {inv.location && <div className="tiny"><MapPin size={12} style={{ display: 'inline', marginRight: 4 }}/>{inv.location}</div>}
+                    </div>
+                    <StatusBadge value={inv.status} />
+                  </div>
+                ))
+              ) : <p className="tiny">No interviews scheduled.</p>}
+            </div>
+
+            {!scheduling ? (
+              <button className="btn btn-primary" onClick={() => setScheduling(true)}>Schedule Interview</button>
+            ) : (
+              <form onSubmit={handleSchedule} className="panel" style={{ padding: 16 }}>
+                <h4 className="heading-4" style={{ marginBottom: 16 }}>New Interview</h4>
+                <div className="form-group">
+                  <label className="label">Date & Time</label>
+                  <input type="datetime-local" className="input" required min={new Date().toISOString().slice(0, 16)} value={interviewForm.scheduledAt} onChange={e => setInterviewForm({...interviewForm, scheduledAt: e.target.value})} />
+                </div>
+                <div className="form-group">
+                  <label className="label">Type</label>
+                  <select className="select" required value={interviewForm.type} onChange={e => setInterviewForm({...interviewForm, type: e.target.value})}>
+                    <option value="VIDEO">Video</option>
+                    <option value="PHONE">Phone</option>
+                    <option value="IN_PERSON">In Person</option>
+                    <option value="TECHNICAL">Technical</option>
+                    <option value="PANEL">Panel</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="label">Duration (minutes)</label>
+                  <input type="number" className="input" required min={15} max={480} value={interviewForm.durationMinutes} onChange={e => setInterviewForm({...interviewForm, durationMinutes: parseInt(e.target.value)})} />
+                </div>
+                <div className="form-group">
+                  <label className="label">Location / Link</label>
+                  <input type="text" className="input" value={interviewForm.location} onChange={e => setInterviewForm({...interviewForm, location: e.target.value})} />
+                </div>
+                <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+                  <button type="submit" className="btn btn-primary">Schedule</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => setScheduling(false)}>Cancel</button>
+                </div>
+              </form>
+            )}
+          </div>
+        ) : <p>Profile not found.</p>}
+      </div>
+    </div>
+  );
 }
 
 const TALENT_SORT_OPTIONS = [
@@ -723,7 +861,10 @@ function TalentPage({ data }: DataProfileProps) {
 function TalentProofCard({ proof }: { proof: PublicProofDto }) {
   const coverImage = proof.files.find((f) => f.kind === "LINK" && f.url)?.url;
   return <div className="card card-hover">
-    {coverImage && <img src={coverImage} alt="" style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: "12px 12px 0 0" }}/>}
+    {coverImage && (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={coverImage} alt="" style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: "12px 12px 0 0" }} />
+    )}
     <div className="card-pad">
       <div className="eyebrow">{proof.skills[0]?.name ?? "Proof"}</div>
       <h3 style={{ fontSize: 18, marginTop: 8 }}>{proof.title}</h3>
