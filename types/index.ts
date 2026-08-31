@@ -20,6 +20,7 @@ export interface User {
   email?: string; phone?: string; website?: string; education?: Education[];
   experience?: Experience[]; socialLinks?: SocialLink[];
   role?: UserRole; uid?: string; resumeUrl?: string;
+  onboardingStep?: number; onboardingCompletedAt?: string | null;
 }
 
 export interface Proof {
@@ -231,6 +232,37 @@ export interface CompanyApplicationDto {
   applicant: { id: string; username: string; displayName: string; headline: string | null; avatarUrl: string | null };
   proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotVerifiedAt: string; proofAvailable: boolean }[];
   stageEvents: { id: string; fromStage: ApplicationStageValue | null; toStage: ApplicationStageValue; actorId: string | null; note: string | null; createdAt: string }[];
+  interviews: InterviewDto[];
+}
+
+export interface InterviewDto {
+  id: string;
+  scheduledAt: string;
+  durationMinutes: number;
+  type: "PHONE" | "VIDEO" | "IN_PERSON" | "TECHNICAL" | "PANEL";
+  location: string | null;
+  notes: string | null;
+  status: "SCHEDULED" | "COMPLETED" | "CANCELLED" | "RESCHEDULED";
+  createdAt: string;
+}
+
+export interface CandidateProfileDto {
+  userId: string;
+  username: string;
+  headline: string | null;
+  bio: string | null;
+  location: string | null;
+  phone: string | null;
+  avatarObjectId: string | null;
+  resumeObjectId: string | null;
+  user: {
+    email: string | null;
+    displayName: string;
+  };
+  skills: { skill: { id: string; slug: string; name: string } }[];
+  experience: { id: string; company: string; role: string; startDate: string; endDate: string | null; isCurrent: boolean; description: string | null }[];
+  education: { id: string; institution: string; degree: string | null; field: string | null; startDate: string | null; endDate: string | null; isCurrent: boolean; description: string | null }[];
+  socialLinks: { id: string; label: string; url: string }[];
 }
 
 export interface StageCounts {
