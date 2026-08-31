@@ -25,7 +25,7 @@ async function run() {
   let changed = 0;
   for (const file of files) {
     let content = await fs.readFile(file, 'utf8');
-    let original = content;
+    const original = content;
     
     // Replace '@/lib/data' -> '@/lib/data'
     content = content.replace(/@\/lib\/firebase\/data/g, '@/lib/data');

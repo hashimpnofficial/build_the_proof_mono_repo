@@ -1,23 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, Fragment } from "react";
 import {
   Award,
   Briefcase,
   Check,
   Copy,
-  Eye,
+  MapPin as MapPinIcon,
   FileCheck2,
-  FileText,
-  Heart,
-  Image as ImageIcon,
-  MoreVertical,
   Plus,
-  Save,
   Send,
-  ShieldCheck,
-  Trash2,
   UploadCloud,
   X,
 } from "lucide-react";
@@ -61,7 +54,6 @@ import {
   DataProfileProps,
   EmptyInline,
   Field,
-  FeatureLine,
   FileRow,
   Panel,
   Textarea,
@@ -360,7 +352,6 @@ function ProofForm({ data }: DataProfileProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [templateId, setTemplateId] = useState<string>("");
   const [categoryId, setCategoryId] = useState<string>(
     data.skillCategories[0]?.id ?? ""
   );
@@ -745,6 +736,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
                       {block.type === "text" && <p style={{ whiteSpace: "pre-wrap" }}>{block.value}</p>}
                       {block.type === "image" && (
                         <figure style={{ margin: 0, marginTop: 16, marginBottom: 16 }}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={block.url} alt={block.caption || "Image"} style={{ maxWidth: "100%", borderRadius: "var(--radius)" }} />
                           {block.caption && <figcaption className="tiny subtle" style={{ marginTop: 8, textAlign: "center" }}>{block.caption}</figcaption>}
                         </figure>
@@ -988,13 +980,35 @@ function MyApplications({ data }: { data: DataProfileProps["data"] }) {
     <div className="data-wrap">
       <table className="data-table">
         <thead><tr><th>Opportunity</th><th>Company</th><th>Stage</th><th>Applied</th><th></th></tr></thead>
-        <tbody>{applications.map((app) => <tr key={app.id}>
-          <td><strong>{app.opportunity.title}</strong></td>
-          <td>{app.opportunity.company.displayName}</td>
-          <td><StatusBadge value={app.withdrawnAt ? "WITHDRAWN" : app.stage}/></td>
-          <td>{new Date(app.createdAt).toLocaleDateString()}</td>
-          <td>{!app.withdrawnAt && app.stage !== "HIRED" && app.stage !== "REJECTED" && <button className="btn btn-secondary btn-sm" onClick={() => handleWithdraw(app.id)}><X size={14}/> Withdraw</button>}</td>
-        </tr>)}</tbody>
+        <tbody>{applications.map((app) => (
+          <Fragment key={app.id}>
+            <tr>
+              <td><strong>{app.opportunity.title}</strong></td>
+              <td>{app.opportunity.company.displayName}</td>
+              <td><StatusBadge value={app.withdrawnAt ? "WITHDRAWN" : app.stage}/></td>
+              <td>{new Date(app.createdAt).toLocaleDateString()}</td>
+              <td>{!app.withdrawnAt && app.stage !== "HIRED" && app.stage !== "REJECTED" && <button className="btn btn-secondary btn-sm" onClick={() => handleWithdraw(app.id)}><X size={14}/> Withdraw</button>}</td>
+            </tr>
+            {app.interviews && app.interviews.length > 0 && (
+              <tr>
+                <td colSpan={5} style={{ padding: '12px 16px', backgroundColor: 'var(--panel-bg)', borderLeft: '4px solid var(--accent-1)' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <strong style={{ fontSize: '0.9em', color: 'var(--text-muted)' }}>SCHEDULED INTERVIEWS</strong>
+                    {app.interviews.map(inv => (
+                      <div key={inv.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', border: '1px solid var(--border)', borderRadius: 8, backgroundColor: 'var(--page-bg)' }}>
+                        <div>
+                          <strong>{inv.type}</strong> • {new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(inv.scheduledAt))} <span className="subtle">({inv.durationMinutes}m)</span>
+                          {inv.location && <div style={{ marginTop: 4, color: 'var(--text-muted)', fontSize: '0.9em' }}><MapPinIcon size={14} style={{ display: 'inline', marginRight: 6, verticalAlign: 'middle' }}/>{inv.location}</div>}
+                        </div>
+                        <StatusBadge value={inv.status} />
+                      </div>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            )}
+          </Fragment>
+        ))}</tbody>
       </table>
     </div>
     <EmptyInline items={applications} text="You haven't applied to anything yet."/>
