@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef } from "react";
-import { ArrowUp, ArrowDown, Trash2, Image as ImageIcon, Type, Heading, UploadCloud } from "lucide-react";
+import { ArrowUp, ArrowDown, Trash2, Image as ImageIcon, Type, Heading } from "lucide-react";
 
 export type Block = {
   id: string;
@@ -119,6 +119,7 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[], onChange: (
               )}
               {block.type === "image" && (
                 <div className="image-block" style={{ border: "1px solid var(--line)", borderRadius: "var(--radius)", padding: 8, background: "var(--surface-soft)" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={block.url} alt={block.caption || "Uploaded image"} style={{ maxWidth: "100%", borderRadius: "var(--radius-sm)" }} />
                   <input
                     className="input"

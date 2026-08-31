@@ -20,6 +20,7 @@ export interface User {
   email?: string; phone?: string; website?: string; education?: Education[];
   experience?: Experience[]; socialLinks?: SocialLink[];
   role?: UserRole; uid?: string; resumeUrl?: string;
+  onboardingStep?: number; onboardingCompletedAt?: string | null;
 }
 
 export interface Proof {
@@ -199,6 +200,17 @@ export interface BuilderApplicationDto {
   withdrawnAt: string | null;
   proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotVerifiedAt: string; proofAvailable: boolean }[];
   stageEvents: { id: string; fromStage: ApplicationStageValue | null; toStage: ApplicationStageValue; createdAt: string }[];
+  interviews?: InterviewDto[];
+}
+
+export interface InterviewDto {
+  id: string;
+  scheduledAt: string;
+  durationMinutes: number;
+  type: "PHONE" | "VIDEO" | "IN_PERSON" | "TECHNICAL" | "PANEL";
+  location: string | null;
+  status: "SCHEDULED" | "COMPLETED" | "CANCELLED" | "RESCHEDULED";
+  createdAt: string;
 }
 
 export interface PublicOpportunityDto {

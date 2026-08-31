@@ -7,6 +7,7 @@ import { portalConfig } from "@/lib/navigation";
 import { publicAppHref } from "@/lib/role-apps";
 import { useAuthProfile } from "@/lib/data";
 import { logout } from "@/lib/api/client";
+import { OnboardingFlow } from "@/components/auth/onboarding-flow";
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const config = portalConfig; const pathname = usePathname(); const [open,setOpen]=useState(false);
@@ -21,6 +22,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   if (!profile) {
     return <main className="fullscreen-login">{children}</main>;
+  }
+
+  if (profile.onboardingCompletedAt === null) {
+    return <main className="fullscreen-login"><OnboardingFlow profile={profile} /></main>;
   }
 
   return <div className="portal" style={{"--portal-accent":config.accent} as React.CSSProperties}>

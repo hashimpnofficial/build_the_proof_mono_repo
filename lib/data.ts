@@ -255,7 +255,7 @@ export async function getAnalyticsSummary() {
 // --- Evidence ---
 
 export async function uploadProofFile(proofId: string, file: File) {
-  const { data: { uploadUrl, objectId } } = await apiClient(`/proofs/${proofId}/files/upload-url`, {
+  const { data: { uploadUrl, objectId, uploadMethod, formData } } = await apiClient(`/proofs/${proofId}/files/upload-url`, {
     method: 'POST',
     body: JSON.stringify({
       filename: file.name,
@@ -264,11 +264,22 @@ export async function uploadProofFile(proofId: string, file: File) {
     })
   });
 
-  await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type || 'application/octet-stream' },
-    body: file
-  });
+  if (uploadMethod === 'POST') {
+    const body = new FormData();
+    if (formData) {
+      for (const [k, v] of Object.entries(formData)) {
+        body.append(k, v as string);
+      }
+    }
+    body.append('file', file);
+    await fetch(uploadUrl, { method: 'POST', body });
+  } else {
+    await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file
+    });
+  }
 
   await apiClient(`/proofs/${proofId}/files/${objectId}/complete`, { method: 'POST' });
 
@@ -291,7 +302,7 @@ export async function reorderEvidence(proofId: string, fileIds: string[]) {
 // --- Resume ---
 
 export async function uploadResume(file: File) {
-  const { data: { uploadUrl, objectId } } = await apiClient(`/builder-profile/resume/upload-url`, {
+  const { data: { uploadUrl, objectId, uploadMethod, formData } } = await apiClient(`/builder-profile/resume/upload-url`, {
     method: 'POST',
     body: JSON.stringify({
       filename: file.name,
@@ -300,11 +311,22 @@ export async function uploadResume(file: File) {
     })
   });
 
-  await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type || 'application/pdf' },
-    body: file
-  });
+  if (uploadMethod === 'POST') {
+    const body = new FormData();
+    if (formData) {
+      for (const [k, v] of Object.entries(formData)) {
+        body.append(k, v as string);
+      }
+    }
+    body.append('file', file);
+    await fetch(uploadUrl, { method: 'POST', body });
+  } else {
+    await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type || 'application/pdf' },
+      body: file
+    });
+  }
 
   await apiClient(`/builder-profile/resume/${objectId}/complete`, { method: 'POST' });
 
