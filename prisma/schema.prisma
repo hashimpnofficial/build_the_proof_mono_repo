@@ -185,6 +185,7 @@ model User {
   // GET /auth/me reports so a frontend can route dashboard vs. wizard.
   heardAboutSource      HeardAboutSource?
   heardAboutOther       String?
+  onboardingStep        Int          @default(0)
   onboardingCompletedAt DateTime?
 
   credential            AuthCredential?

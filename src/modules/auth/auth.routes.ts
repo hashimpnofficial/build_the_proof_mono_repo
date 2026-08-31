@@ -71,9 +71,13 @@ export function createAuthRoutes(controller: AuthController, rateLimiters: AuthR
     controller.requestPasswordReset,
   );
 
+  router.post('/google', validate({ body: s.googleLoginBody }), controller.googleLogin);
+
   router.post('/reset-password', validate({ body: s.resetPasswordBody }), controller.resetPassword);
 
   router.post('/survey', requireAuthenticated, validate({ body: s.surveyBody }), controller.submitSurvey);
+
+  router.post('/onboarding', requireAuthenticated, validate({ body: s.updateOnboardingBody }), controller.updateOnboardingProgress);
 
   return router;
 }

@@ -29,6 +29,7 @@ export interface MeDto {
   emailVerified: boolean;
   createdAt: Date;
   lastLoginAt: Date | null;
+  onboardingStep: number;
   onboardingCompletedAt: Date | null;
   builderProfile: { id: string; username: string } | null;
   companyMemberships: Array<{ companyId: string; companyName: string; role: CompanyRole }>;
@@ -49,6 +50,7 @@ export function toMeDto(user: MeInput): MeDto {
     emailVerified: user.emailVerified,
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt,
+    onboardingStep: user.onboardingStep,
     onboardingCompletedAt: user.onboardingCompletedAt,
     builderProfile: user.builderProfile,
     companyMemberships: user.companyMemberships.map((m) => ({

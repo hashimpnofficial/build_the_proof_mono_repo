@@ -12,6 +12,10 @@ const envSchema = z
     ACCESS_TOKEN_TTL: z.string().default('15m'),
     REFRESH_TOKEN_TTL: z.string().default('30d'),
 
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    GOOGLE_CALLBACK_URL: z.string().default('http://localhost:4000/api/v1/auth/google/callback'),
+
     STORAGE_DRIVER: z.enum(['s3', 'local', 'cloudinary']).default('local'),
     S3_ENDPOINT: z.string().optional(),
     S3_REGION: z.string().optional(),

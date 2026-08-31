@@ -1,4 +1,5 @@
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import express, { type Express, type Router } from 'express';
 import 'express-async-errors';
 import helmet from 'helmet';
@@ -36,8 +37,10 @@ export function createServer({
 
   app.use(requestContext(logger));
   app.use(helmet());
+  app.use(cookieParser());
   app.use(
     cors({
+      credentials: true,
       origin(origin, callback) {
         if (!origin || env.CORS_ORIGINS.includes(origin)) {
           callback(null, true);

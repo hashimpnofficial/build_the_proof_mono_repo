@@ -18,29 +18,55 @@ function requestMeta(req: Request): { userAgent: string | null; ipAddress: strin
 }
 
 export function createAuthController(deps: AuthControllerDeps) {
+  const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    maxAge: deps.tokenConfig.refreshTokenTtlSeconds * 1000,
+  };
+
   return {
     async register(req: Request, res: Response): Promise<void> {
       const result = await service.register(req.body, deps.tokenConfig, requestMeta(req));
+      res.cookie('refreshToken', result.refreshToken, cookieOptions);
       res.status(201).json(ok(toAuthResponseDto(result)));
     },
 
     async login(req: Request, res: Response): Promise<void> {
       const result = await service.login(req.body, deps.tokenConfig, requestMeta(req));
+      res.cookie('refreshToken', result.refreshToken, cookieOptions);
+      res.status(200).json(ok(toAuthResponseDto(result)));
+    },
+
+    async googleLogin(req: Request, res: Response): Promise<void> {
+      const result = await service.googleLogin(req.body, deps.tokenConfig, requestMeta(req));
+      res.cookie('refreshToken', result.refreshToken, cookieOptions);
       res.status(200).json(ok(toAuthResponseDto(result)));
     },
 
     async refresh(req: Request, res: Response): Promise<void> {
-      const result = await service.refresh(req.body, deps.tokenConfig, requestMeta(req));
+      const refreshToken = req.cookies?.refreshToken || req.body.refreshToken;
+      if (!refreshToken) {
+        res.status(401).json({ error: { message: 'Refresh token missing' } });
+        return;
+      }
+      const result = await service.refresh({ refreshToken }, deps.tokenConfig, requestMeta(req));
+      res.cookie('refreshToken', result.refreshToken, cookieOptions);
       res.status(200).json(ok(result));
     },
 
     async logout(req: Request, res: Response): Promise<void> {
-      await service.logout(req.body);
+      const refreshToken = req.cookies?.refreshToken || req.body.refreshToken;
+      if (refreshToken) {
+        await service.logout({ refreshToken });
+      }
+      res.clearCookie('refreshToken');
       res.status(204).end();
     },
 
     async logoutAll(req: Request, res: Response): Promise<void> {
       await service.logoutAll(req.auth!.userId);
+      res.clearCookie('refreshToken');
       res.status(204).end();
     },
 
@@ -67,6 +93,11 @@ export function createAuthController(deps: AuthControllerDeps) {
     async submitSurvey(req: Request, res: Response): Promise<void> {
       const user = await service.submitSurvey(req.auth!.userId, req.body);
       res.status(200).json(ok({ heardAboutSource: user.heardAboutSource, heardAboutOther: user.heardAboutOther }));
+    },
+
+    async updateOnboardingProgress(req: Request, res: Response): Promise<void> {
+      await service.updateOnboardingProgress(req.auth!.userId, req.body);
+      res.status(204).end();
     },
   };
 }

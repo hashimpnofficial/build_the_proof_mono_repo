@@ -59,6 +59,56 @@ export function updateLastLoginAt(userId: string, tx: Tx = prisma): Promise<User
   return tx.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
 }
 
+export function findOAuthAccount(
+  provider: 'GOOGLE',
+  providerAccountId: string,
+  tx: Tx = prisma
+) {
+  return tx.oAuthAccount.findUnique({
+    where: { provider_providerAccountId: { provider, providerAccountId } },
+    include: { user: true },
+  });
+}
+
+export function createOAuthAccount(
+  data: { userId: string; provider: 'GOOGLE'; providerAccountId: string },
+  tx: Tx = prisma
+) {
+  return tx.oAuthAccount.create({ data });
+}
+
+export function createUserWithOAuth(
+  data: { email: string; displayName: string; role: User['role']; provider: 'GOOGLE'; providerAccountId: string },
+  tx: Tx = prisma,
+): Promise<User> {
+  return tx.user.create({
+    data: {
+      email: data.email,
+      displayName: data.displayName,
+      role: data.role,
+      credential: { create: { passwordHash: null } },
+      oauthAccounts: {
+        create: { provider: data.provider, providerAccountId: data.providerAccountId },
+      },
+    },
+  });
+}
+
+export function updateOnboardingProgress(
+  userId: string,
+  step: number,
+  isComplete: boolean,
+  tx: Tx = prisma
+) {
+  return tx.user.update({
+    where: { id: userId },
+    data: {
+      onboardingStep: step,
+      ...(isComplete ? { onboardingCompletedAt: new Date() } : {}),
+    },
+  });
+}
+
 export function updateSurveyAnswers(
   userId: string,
   data: { heardAboutSource: User['heardAboutSource']; heardAboutOther: string | null },

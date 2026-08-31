@@ -19,13 +19,13 @@ export const loginBody = z
 
 export const refreshBody = z
   .object({
-    refreshToken: z.string().min(1),
+    refreshToken: z.string().min(1).optional(),
   })
   .strict();
 
 export const logoutBody = z
   .object({
-    refreshToken: z.string().min(1),
+    refreshToken: z.string().min(1).optional(),
   })
   .strict();
 
@@ -71,3 +71,17 @@ export const surveyBody = z
   });
 
 export type SurveyBody = z.infer<typeof surveyBody>;
+
+export const googleLoginBody = z
+  .object({
+    code: z.string().min(1),
+    app: z.enum(['builder', 'company']),
+  })
+  .strict();
+
+export const updateOnboardingBody = z
+  .object({
+    step: z.number().int().min(0),
+    isComplete: z.boolean().optional(),
+  })
+  .strict();

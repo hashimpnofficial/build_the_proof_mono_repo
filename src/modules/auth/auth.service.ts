@@ -10,6 +10,7 @@ import { hashPassword, isCommonPassword, verifyPassword } from '@/lib/password.j
 import { signAccessToken } from '@/lib/jwt.js';
 import { generateRefreshToken, hashRefreshToken } from '@/lib/refresh-token.js';
 import { prisma } from '@/lib/prisma.js';
+import { OAuth2Client } from 'google-auth-library';
 import type { EmailSender } from '@/lib/email/email-sender.js';
 import * as repo from './auth.repository.js';
 
@@ -25,6 +26,9 @@ export interface TokenConfig {
   jwtAccessSecret: string;
   accessTokenTtlSeconds: number;
   refreshTokenTtlSeconds: number;
+  googleClientId?: string;
+  googleClientSecret?: string;
+  googleCallbackUrl?: string;
 }
 
 export interface RequestMeta {
@@ -118,6 +122,67 @@ export async function login(input: LoginInput, config: TokenConfig, meta: Reques
   return { user: userWithCredential, ...tokens };
 }
 
+export interface GoogleLoginInput {
+  code: string;
+  app: 'builder' | 'company';
+}
+
+export async function googleLogin(input: GoogleLoginInput, config: TokenConfig, meta: RequestMeta = {}): Promise<AuthResult> {
+  if (!config.googleClientId || !config.googleClientSecret) {
+    throw new ValidationError('OAUTH_NOT_CONFIGURED');
+  }
+
+  const client = new OAuth2Client(
+    config.googleClientId,
+    config.googleClientSecret,
+    config.googleCallbackUrl
+  );
+
+  let payload;
+  try {
+    const { tokens } = await client.getToken(input.code);
+    const ticket = await client.verifyIdToken({
+      idToken: tokens.id_token!,
+      audience: config.googleClientId,
+    });
+    payload = ticket.getPayload();
+  } catch (err) {
+    throw new UnauthenticatedError('INVALID_OAUTH_CODE');
+  }
+
+  if (!payload || !payload.email || !payload.sub) {
+    throw new UnauthenticatedError('INVALID_OAUTH_CODE');
+  }
+
+  const email = payload.email;
+  const providerAccountId = payload.sub;
+  const displayName = payload.name ?? email.split('@')[0];
+  const role = input.app === 'builder' ? 'BUILDER' : 'COMPANY_USER';
+
+  return prisma.$transaction(async (tx) => {
+    let user = await repo.findUserByEmail(email, tx);
+
+    if (user) {
+      // Check if OAuth account exists, if not, link it
+      const oauthAccount = await repo.findOAuthAccount('GOOGLE', providerAccountId, tx);
+      if (!oauthAccount) {
+        await repo.createOAuthAccount({ userId: user.id, provider: 'GOOGLE', providerAccountId }, tx);
+      }
+    } else {
+      user = await repo.createUserWithOAuth({ email, displayName, role, provider: 'GOOGLE', providerAccountId }, tx);
+    }
+
+    if (user.status === 'SUSPENDED') {
+      throw new ForbiddenError('ACCOUNT_SUSPENDED');
+    }
+
+    await repo.updateLastLoginAt(user.id, tx);
+    const tokenVersion = (await repo.findTokenVersion(user.id, tx)) ?? 0;
+    const { refreshTokenId: _refreshTokenId, ...tokens } = await issueTokenPair(user, tokenVersion, config, meta, tx);
+    return { user, ...tokens };
+  });
+}
+
 export interface RefreshInput {
   refreshToken: string;
 }
@@ -188,6 +253,15 @@ export async function submitSurvey(userId: string, input: SubmitSurveyInput): Pr
     heardAboutSource: input.heardAboutSource,
     heardAboutOther: input.heardAboutOther ?? null,
   });
+}
+
+export interface UpdateOnboardingInput {
+  step: number;
+  isComplete?: boolean;
+}
+
+export async function updateOnboardingProgress(userId: string, input: UpdateOnboardingInput): Promise<User> {
+  return repo.updateOnboardingProgress(userId, input.step, input.isComplete ?? false);
 }
 
 export async function me(userId: string) {
