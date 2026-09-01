@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import type { EmailSender } from '@/lib/email/email-sender.js';
+import { UnauthenticatedError } from '@/lib/errors.js';
 import { ok } from '@/lib/response.js';
 import { toAuthResponseDto, toMeDto } from './auth.mapper.js';
 import * as service from './auth.service.js';
@@ -21,7 +22,7 @@ export function createAuthController(deps: AuthControllerDeps) {
   const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax' as const,
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
     maxAge: deps.tokenConfig.refreshTokenTtlSeconds * 1000,
   };
 
@@ -47,8 +48,7 @@ export function createAuthController(deps: AuthControllerDeps) {
     async refresh(req: Request, res: Response): Promise<void> {
       const refreshToken = req.cookies?.refreshToken || req.body.refreshToken;
       if (!refreshToken) {
-        res.status(401).json({ error: { message: 'Refresh token missing' } });
-        return;
+        throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
       }
       const result = await service.refresh({ refreshToken }, deps.tokenConfig, requestMeta(req));
       res.cookie('refreshToken', result.refreshToken, cookieOptions);
@@ -60,13 +60,13 @@ export function createAuthController(deps: AuthControllerDeps) {
       if (refreshToken) {
         await service.logout({ refreshToken });
       }
-      res.clearCookie('refreshToken');
+      res.clearCookie('refreshToken', cookieOptions);
       res.status(204).end();
     },
 
     async logoutAll(req: Request, res: Response): Promise<void> {
       await service.logoutAll(req.auth!.userId);
-      res.clearCookie('refreshToken');
+      res.clearCookie('refreshToken', cookieOptions);
       res.status(204).end();
     },
 
