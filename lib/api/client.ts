@@ -17,7 +17,11 @@ export async function publicApiClient(endpoint: string, options: RequestInit = {
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(`${API_URL}${endpoint}`, { ...options, headers });
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
 
   const contentType = response.headers.get('Content-Type');
   const isJson = contentType && contentType.includes('application/json');
