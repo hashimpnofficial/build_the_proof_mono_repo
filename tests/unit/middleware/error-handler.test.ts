@@ -2,12 +2,20 @@ import { Writable } from 'node:stream';
 import 'express-async-errors';
 import express from 'express';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { Prisma } from '@prisma/client';
 import { createLogger } from '@/lib/logger.js';
-import { ConflictError, NotFoundError } from '@/lib/errors.js';
+import { ConflictError, NotFoundError, UnauthenticatedError } from '@/lib/errors.js';
 import { requestContext } from '@/middleware/request-context.js';
 import { errorHandler } from '@/middleware/error-handler.js';
+
+// Mock Sentry capture so we can assert on it without an actual DSN
+vi.mock('@/lib/sentry.js', () => ({
+  captureError: vi.fn(),
+  shouldCapture: vi.fn().mockImplementation((err) => err.status >= 500),
+}));
+
+import { captureError } from '@/lib/sentry.js';
 
 function prismaError(code: string, meta: Record<string, unknown> = {}) {
   return new Prisma.PrismaClientKnownRequestError('simulated prisma error', {
@@ -49,18 +57,33 @@ function buildApp() {
   app.get('/prisma/deadlock', () => {
     throw prismaError('P2034');
   });
+  app.get('/token-reused', () => {
+    throw new UnauthenticatedError('REFRESH_TOKEN_REUSED');
+  });
+  app.get('/oauth-not-configured', () => {
+    throw new UnauthenticatedError('OAUTH_NOT_CONFIGURED' as never);
+  });
 
   app.use(errorHandler);
   return app;
 }
 
 describe('errorHandler', () => {
+  beforeEach(() => {
+    vi.mocked(captureError).mockClear();
+  });
+
   it('maps an AppError to its declared status and envelope', async () => {
     const res = await request(buildApp()).get('/not-found');
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('PROOF_NOT_FOUND');
     expect(typeof res.body.error.message).toBe('string');
     expect(res.body.error.requestId).toBeTruthy();
+  });
+
+  it('returns a specific not-found message for resource-specific codes', async () => {
+    const res = await request(buildApp()).get('/not-found');
+    expect(res.body.error.message).toBe('The requested proof was not found.');
   });
 
   it('includes details on the AppError when provided', async () => {
@@ -128,5 +151,61 @@ describe('errorHandler', () => {
   it('a mapped Prisma error response also carries only code, message, requestId (no meta leakage)', async () => {
     const res = await request(buildApp()).get('/prisma/unique-mapped');
     expect(Object.keys(res.body.error).sort()).toEqual(['code', 'message', 'requestId']);
+  });
+
+  describe('Sentry capture', () => {
+    it('captures a 500 unhandled error to Sentry', async () => {
+      await request(buildApp()).get('/boom');
+      expect(captureError).toHaveBeenCalledOnce();
+    });
+
+    it('does NOT capture a 404 AppError to Sentry', async () => {
+      await request(buildApp()).get('/not-found');
+      expect(captureError).not.toHaveBeenCalled();
+    });
+
+    it('does NOT capture a mapped P2025 (expected not-found) to Sentry', async () => {
+      await request(buildApp()).get('/prisma/not-found');
+      expect(captureError).not.toHaveBeenCalled();
+    });
+
+    it('captures a REFRESH_TOKEN_REUSED security event to Sentry (security significance overrides 4xx rule)', async () => {
+      // shouldCapture is mocked to return true for REFRESH_TOKEN_REUSED
+      vi.mocked(captureError as ReturnType<typeof vi.fn>);
+      const sentryMock = vi.mocked(captureError);
+
+      // Re-mock shouldCapture for this test to include the security code
+      const { shouldCapture: mockShouldCapture } = await import('@/lib/sentry.js');
+      vi.mocked(mockShouldCapture).mockImplementation((err) => {
+        if (err.code === 'REFRESH_TOKEN_REUSED') return true;
+        return err.status >= 500;
+      });
+
+      await request(buildApp()).get('/token-reused');
+      expect(sentryMock).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('GENERIC_MESSAGES coverage', () => {
+    it('REFRESH_TOKEN_REUSED has a clear security message', async () => {
+      const res = await request(buildApp()).get('/token-reused');
+      expect(res.status).toBe(401);
+      expect(res.body.error.message).toBe('Your session has been invalidated for security reasons. Please log in again.');
+    });
+
+    it('OAUTH_NOT_CONFIGURED has a safe public message', async () => {
+      // OAUTH_NOT_CONFIGURED is now in the registry — test it renders correctly
+      const app = express();
+      app.use(requestContext(createLogger({}, new Writable({ write(_c, _e, cb) { cb(); } }))));
+      // Simulate throwing with this code
+      const { ValidationError } = await import('@/lib/errors.js');
+      app.get('/test', () => { throw new ValidationError('OAUTH_NOT_CONFIGURED'); });
+      app.use(errorHandler);
+
+      const res = await request(app).get('/test');
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('OAUTH_NOT_CONFIGURED');
+      expect(res.body.error.message).toBe('Google sign-in is not available at this time.');
+    });
   });
 });

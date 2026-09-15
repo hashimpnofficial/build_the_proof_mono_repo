@@ -45,6 +45,7 @@ describe('toMeDto', () => {
         'createdAt',
         'lastLoginAt',
         'onboardingCompletedAt',
+        'onboardingStep',
         'builderProfile',
         'companyMemberships',
       ].sort(),

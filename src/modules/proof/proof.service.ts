@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ForbiddenError, ValidationError } from '@/lib/errors.js';
+import { ConflictError, NotFoundError, ForbiddenError, ValidationError, isUniqueConstraintOn } from '@/lib/errors.js';
 import type { Actor } from '@/types/actor.js';
 import type { Prisma, ProofStatus } from '@prisma/client';
 import * as repo from './proof.repository.js';
@@ -113,11 +113,7 @@ export function createProofService(deps: { fileService: FileService }) {
           contentBlocks: data.contentBlocks,
         });
       } catch (e: unknown) {
-        if (
-          typeof e === 'object' && e !== null &&
-          (e as { code?: string; meta?: { target?: string[] } }).code === 'P2002' &&
-          (e as { meta?: { target?: string[] } }).meta?.target?.includes('slug')
-        ) {
+        if (isUniqueConstraintOn(e, 'slug')) {
           attempts++;
           slug = `${slugify(data.title)}-${Math.floor(Math.random() * 10000)}`;
           continue;

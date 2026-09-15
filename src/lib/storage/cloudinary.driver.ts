@@ -120,6 +120,8 @@ export class CloudinaryDriver implements StorageService {
   async deletePrefix(prefix: string): Promise<void> {
     await cloudinary.api
       .delete_resources_by_prefix(prefix, { resource_type: RESOURCE_TYPE })
-      .catch(() => {});
+      .catch((err) => {
+        if (!isNotFound(err)) throw err;
+      });
   }
 }

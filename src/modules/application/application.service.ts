@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ValidationError, ForbiddenError } from '@/lib/errors.js';
+import { ConflictError, NotFoundError, ValidationError, ForbiddenError, isUniqueConstraintOn } from '@/lib/errors.js';
 import type { Actor } from '@/types/actor.js';
 import * as repo from './application.repository.js';
 import * as policy from './application.policy.js';
@@ -73,7 +73,7 @@ export async function createApplication(actor: Actor, opportunityId: string, dat
       proofs
     });
   } catch (e: unknown) {
-    if (typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2002') {
+    if (isUniqueConstraintOn(e, 'builderId')) {
       throw new ConflictError('APPLICATION_ALREADY_EXISTS');
     }
     throw e;
@@ -134,12 +134,8 @@ export async function updateStage(actor: Actor, id: string, toStage: Application
     throw new ConflictError((transition.reason as ErrorCode) || 'APPLICATION_INVALID_TRANSITION');
   }
 
-  if (transition.reason === 'APPLICATION_BACKWARD_STEP_INVALID' || (app.stage !== toStage && !transition.valid /* backwards */)) {
-    // Should be handled by valid == false above if step size is wrong
-  }
-
   // Check backward note requirement:
-  if (transition.valid && app.stage !== toStage) {
+  if (app.stage !== toStage) {
     const fromOrdinal = STAGE_ORDINALS[app.stage];
     const toOrdinal = STAGE_ORDINALS[toStage];
     if (toOrdinal === fromOrdinal - 1 && (!note || note.trim().length === 0)) {
@@ -150,6 +146,8 @@ export async function updateStage(actor: Actor, id: string, toStage: Application
   try {
     return await repo.updateStage(id, app.stage, toStage, actor.userId, note, expectedUpdatedAt);
   } catch (e: unknown) {
+    // P2025 here means the optimistic-lock WHERE clause matched no row —
+    // another request already advanced the stage.
     if (typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2025') {
       throw new ConflictError('CONCURRENT_MODIFICATION');
     }
@@ -186,15 +184,13 @@ export async function bulkStage(actor: Actor, applicationIds: string[], toStage:
       await updateStage(actor, id, toStage);
       succeeded.push(id);
     } catch (e: unknown) {
-      let code = 'UNKNOWN_ERROR';
-      if (e instanceof ForbiddenError) code = 'FORBIDDEN';
-      else if (e instanceof ConflictError) code = 'CONFLICT';
-      else if (e instanceof NotFoundError) code = 'NOT_FOUND';
-      else if (e instanceof ValidationError) code = 'VALIDATION_ERROR';
-      else if (typeof e === 'object' && e !== null && (e as { code?: string }).code) {
-        code = (e as { code: string }).code;
-      }
-      
+      // Use registered ErrorCode values so callers can handle these programmatically.
+      let code: ErrorCode = 'INTERNAL_ERROR';
+      if (e instanceof ForbiddenError) code = e.code;
+      else if (e instanceof ConflictError) code = e.code;
+      else if (e instanceof NotFoundError) code = e.code;
+      else if (e instanceof ValidationError) code = e.code;
+
       failed.push({ id, code });
     }
   }

@@ -3,6 +3,7 @@ import { ORPHAN_SWEEP_CRON, ORPHAN_SWEEP_MAX_AGE_MINUTES } from '@/config/consta
 import type { Logger } from 'pino';
 import * as fileRepo from '@/modules/file/file.repository.js';
 import type { StorageService } from '@/lib/storage/storage.service.js';
+import { captureJobError } from '@/lib/sentry.js';
 
 export interface SweepOrphansDeps {
   storage: Pick<StorageService, 'delete'>;
@@ -47,6 +48,7 @@ export function startOrphanSweepJob(storage: Pick<StorageService, 'delete'>, log
       })
       .catch((err: unknown) => {
         logger.error({ err }, 'orphan sweep failed');
+        captureJobError('orphan-sweep', err);
       });
   });
 }

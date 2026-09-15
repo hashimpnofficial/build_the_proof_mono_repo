@@ -43,6 +43,9 @@ const envSchema = z
 
     LOG_LEVEL: z.string().default('info'),
 
+    SENTRY_DSN: z.string().url().optional(),
+    SENTRY_ENVIRONMENT: z.string().default('development'),
+
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
   })

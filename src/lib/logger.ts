@@ -6,7 +6,7 @@ export interface CreateLoggerOptions {
 }
 
 const REDACT_PATHS = ['password', 'token', 'authorization', 'refreshToken', 'secret'];
-const REDACT_KEYS = ['password', 'token', 'authorization', 'refreshToken', 'secret'];
+const REDACT_KEYS = ['password', 'token', 'authorization', 'refreshToken', 'secret', 'apiKey', 'api_key', 'apiSecret', 'api_secret', 'clientSecret'];
 
 function wildcardPaths(): string[] {
   const paths = [...REDACT_PATHS];

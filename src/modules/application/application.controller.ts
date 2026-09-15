@@ -57,19 +57,19 @@ export async function getStageCounts(req: Request, res: Response) {
 export async function attachProofs(req: Request, res: Response) {
   const { id } = req.params as { id: string };
   await service.attachProofs(req.auth!, id, req.body.proofIds);
-  res.json({ success: true });
+  res.status(204).end();
 }
 
 export async function detachProof(req: Request, res: Response) {
   const { id, attachmentId } = req.params as { id: string; attachmentId: string };
   await service.detachProof(req.auth!, id, attachmentId);
-  res.json({ success: true });
+  res.status(204).end();
 }
 
 export async function withdrawApplication(req: Request, res: Response) {
   const { id } = req.params as { id: string };
   await service.withdrawApplication(req.auth!, id);
-  res.json({ success: true });
+  res.status(204).end();
 }
 
 export async function updateNotes(req: Request, res: Response) {

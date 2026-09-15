@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { loadEnv } from '@/config/env.js';
+import { initSentry, captureError } from '@/lib/sentry.js';
 import { createPrismaCheckDb } from '@/health/check-db.js';
 import { createConsoleEmailSender } from '@/lib/email/console-email-sender.js';
 import { createConsoleInviteEmailSender } from '@/lib/email/console-invite-email-sender.js';
@@ -77,7 +78,30 @@ import type { Actor } from '@/types/actor.js';
 import type { StorageObject } from '@prisma/client';
 
 const env = loadEnv();
+
+// Initialise Sentry as early as possible so unhandled rejections and uncaught
+// exceptions thrown during boot are also captured.
+initSentry({ dsn: env.SENTRY_DSN, environment: env.SENTRY_ENVIRONMENT });
+
 const logger = createLogger({ level: env.LOG_LEVEL });
+
+// Process-level safety net for errors that escape all async handlers.
+// express-async-errors patches Express routes, but non-Express async code
+// (cron callbacks, Promise chains outside middleware) can still produce
+// unhandled rejections. We log + capture + exit to avoid silent corruption.
+process.on('unhandledRejection', (reason: unknown) => {
+  logger.fatal({ err: reason }, 'unhandledRejection — exiting');
+  captureError(reason, { tags: { source: 'unhandledRejection' } });
+  process.exit(1);
+});
+
+process.on('uncaughtException', (err: Error) => {
+  logger.fatal({ err }, 'uncaughtException — exiting');
+  captureError(err, { tags: { source: 'uncaughtException' } });
+  process.exit(1);
+});
+
+
 
 const authController = createAuthController({
   tokenConfig: {

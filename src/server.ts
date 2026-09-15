@@ -60,6 +60,20 @@ export function createServer({
   }
   app.use('/api/v1', apiRoutes);
 
+  // Sentry's Express error handler must come BEFORE the custom error handler
+  // so Sentry captures the full request context. It is a no-op when Sentry
+  // is not initialised (no SENTRY_DSN configured) because setupExpressErrorHandler
+  // checks whether Sentry is initialised internally.
+  // Import is deferred to avoid loading @sentry/node at module level in tests
+  // where Sentry is never initialised.
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { setupExpressErrorHandler } = require('@sentry/node') as { setupExpressErrorHandler: (app: Express) => void };
+    setupExpressErrorHandler(app);
+  } catch {
+    // @sentry/node not available or not initialised — safe to skip.
+  }
+
   app.use(errorHandler);
 
   return app;

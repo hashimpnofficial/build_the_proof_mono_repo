@@ -57,7 +57,7 @@ export function createProofController(deps: { proofService: ProofService }) {
 
   async function reorderEvidence(req: Request, res: Response) {
     await proofService.reorderEvidence(req.auth!, req.params.id as string, req.body.fileIds);
-    res.json({ success: true });
+    res.status(204).end();
   }
 
   async function submitProof(req: Request, res: Response) {
