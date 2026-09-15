@@ -81,7 +81,7 @@ const env = loadEnv();
 
 // Initialise Sentry as early as possible so unhandled rejections and uncaught
 // exceptions thrown during boot are also captured.
-initSentry({ dsn: env.SENTRY_DSN, environment: env.SENTRY_ENVIRONMENT });
+initSentry({ ...(env.SENTRY_DSN ? { dsn: env.SENTRY_DSN } : {}), environment: env.SENTRY_ENVIRONMENT });
 
 const logger = createLogger({ level: env.LOG_LEVEL });
 

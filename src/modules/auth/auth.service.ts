@@ -156,7 +156,7 @@ export async function googleLogin(input: GoogleLoginInput, config: TokenConfig, 
 
   const email = payload.email;
   const providerAccountId = payload.sub;
-  const displayName = payload.name ?? email.split('@')[0];
+  const displayName = payload.name ?? email.split('@')[0] ?? 'User';
   const role = input.app === 'builder' ? 'BUILDER' : 'COMPANY_USER';
 
   return prisma.$transaction(async (tx) => {
