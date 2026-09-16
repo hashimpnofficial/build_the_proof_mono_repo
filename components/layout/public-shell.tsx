@@ -2,70 +2,62 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  ArrowRight,
-  Disc as Discord,
   Instagram,
   Linkedin,
   Menu,
   Search,
-  ShieldCheck,
   Twitter,
   X,
   Youtube,
 } from "lucide-react";
 
-const NAV_LINKS = [
-  { label: "Workshops", href: "/#workshops" },
-  { label: "Proof Gallery", href: "/proofs" },
-  { label: "For Companies", href: "/companies" },
-  { label: "Resources", href: "/how-it-works" },
-  { label: "Pricing", href: "/#faq" },
-];
-
 export function PublicHeader() {
   const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   return (
-    <header className="public-header">
-      <div className="container public-nav">
-        <Link className="brand" href="/">
-          <span className="brand-mark">
-            <ShieldCheck size={20} strokeWidth={2.4} />
-          </span>
-          <span>Build The Proof</span>
+    <header className="public-header" style={{ background: "rgba(255, 255, 255, 0.95)", borderBottom: "1px solid #e5e7eb" }}>
+      <div className="container public-nav" style={{ gap: 20 }}>
+        {/* Logo matching photo */}
+        <Link href="/" className="brand" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.05, textDecoration: "none" }}>
+          <span style={{ fontSize: 17, fontWeight: 900, color: "#111827", letterSpacing: "-0.03em" }}>Build</span>
+          <span style={{ fontSize: 17, fontWeight: 900, color: "#111827", letterSpacing: "-0.03em" }}>The Proof</span>
         </Link>
 
-        <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation">
-          {NAV_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              className="nav-link"
-              href={item.href}
-              onClick={() => setOpen(false)}
-            >
-              {item.label}
-            </Link>
-          ))}
+        {/* Center Navigation Links */}
+        <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation" style={{ gap: 24, marginInline: "auto" }}>
+          <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/proofs" onClick={() => setOpen(false)}>
+            Explore
+          </Link>
+          <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/#programs" onClick={() => setOpen(false)}>
+            Programs
+          </Link>
+          <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/companies" onClick={() => setOpen(false)}>
+            For Companies
+          </Link>
         </nav>
 
-        <div className="actions" style={{ gap: 12 }}>
-          <Link
-            href="/proofs"
-            className="nav-search-btn"
-            aria-label="Search proofs and workshops"
-            title="Search"
-          >
-            <Search size={17} />
-          </Link>
+        {/* Search Pill Input */}
+        <div className="header-search-wrap">
+          <Search className="header-search-icon" size={16} />
+          <input
+            type="text"
+            className="header-search-input"
+            placeholder="Search proofs, skills, projects or people..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search proofs, skills, projects or people"
+          />
+        </div>
 
-          <Link className="btn btn-secondary btn-sm" href="/login">
-            Sign in
+        {/* Right CTAs */}
+        <div className="actions" style={{ gap: 14 }}>
+          <Link className="btn-blue-pill text-xs px-4 py-2 font-medium" href="/user/proofs/new">
+            Create Proof
           </Link>
-
-          <Link className="btn btn-sm" href="/signup">
-            Get started
+          <Link href="/login" style={{ fontSize: 14, fontWeight: 600, color: "#111827", padding: "8px 10px", textDecoration: "none" }}>
+            Sign In
           </Link>
-
           <button
             type="button"
             className="mobile-toggle"
@@ -82,119 +74,47 @@ export function PublicHeader() {
 }
 
 export function PublicFooter() {
-  const [subscribed, setSubscribed] = useState(false);
-  const [email, setEmail] = useState("");
-
-  function handleSubscribe(e: React.FormEvent) {
-    e.preventDefault();
-    if (email) {
-      setSubscribed(true);
-      setEmail("");
-    }
-  }
-
   return (
-    <footer className="public-footer">
-      <div className="container">
-        <div className="footer-5col-grid">
-          {/* Column 1: Brand & Bio */}
-          <div>
-            <Link className="brand" href="/" style={{ color: "#ffffff", marginBottom: 16 }}>
-              <span className="brand-mark">
-                <ShieldCheck size={20} strokeWidth={2.4} />
-              </span>
-              <span>Build The Proof</span>
-            </Link>
-            <p style={{ color: "#9ca3af", fontSize: 13, lineHeight: 1.6, maxWidth: 280, margin: "14px 0 0" }}>
-              The modern platform for hands-on learning, verifiable projects, and real opportunities.
-            </p>
-            <div className="footer-social-row">
-              <a href="https://twitter.com" target="_blank" rel="noreferrer" className="footer-social-btn" aria-label="Twitter">
-                <Twitter size={16} />
-              </a>
-              <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="footer-social-btn" aria-label="LinkedIn">
-                <Linkedin size={16} />
-              </a>
-              <a href="https://youtube.com" target="_blank" rel="noreferrer" className="footer-social-btn" aria-label="YouTube">
-                <Youtube size={16} />
-              </a>
-              <a href="https://discord.com" target="_blank" rel="noreferrer" className="footer-social-btn" aria-label="Discord">
-                <Discord size={16} />
-              </a>
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="footer-social-btn" aria-label="Instagram">
-                <Instagram size={16} />
-              </a>
-            </div>
+    <footer className="public-footer" style={{ background: "#ffffff", borderTop: "1px solid #e5e7eb", color: "#111827", padding: "48px 0 36px" }}>
+      <div className="container" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 24 }}>
+        {/* Left Brand */}
+        <div style={{ maxWidth: 360 }}>
+          <div style={{ lineHeight: 1.05, fontWeight: 900, marginBottom: 8 }}>
+            <div style={{ fontSize: 18, color: "#111827", letterSpacing: "-0.03em" }}>Build</div>
+            <div style={{ fontSize: 18, color: "#111827", letterSpacing: "-0.03em" }}>The Proof</div>
           </div>
-
-          {/* Column 2: Product */}
-          <div>
-            <div className="footer-col-title">Product</div>
-            <div className="footer-link-list">
-              <Link href="/#workshops" className="footer-link-item">Workshops</Link>
-              <Link href="/proofs" className="footer-link-item">Proof Gallery</Link>
-              <Link href="/companies" className="footer-link-item">For Companies</Link>
-              <Link href="/#faq" className="footer-link-item">Pricing</Link>
-            </div>
-          </div>
-
-          {/* Column 3: Resources */}
-          <div>
-            <div className="footer-col-title">Resources</div>
-            <div className="footer-link-list">
-              <Link href="/how-it-works" className="footer-link-item">Blog</Link>
-              <Link href="/how-it-works" className="footer-link-item">Guides</Link>
-              <Link href="/proofs" className="footer-link-item">Community</Link>
-              <Link href="/contact" className="footer-link-item">Help Center</Link>
-            </div>
-          </div>
-
-          {/* Column 4: Company */}
-          <div>
-            <div className="footer-col-title">Company</div>
-            <div className="footer-link-list">
-              <Link href="/how-it-works" className="footer-link-item">About</Link>
-              <Link href="/companies" className="footer-link-item">Careers</Link>
-              <Link href="/contact" className="footer-link-item">Contact</Link>
-            </div>
-          </div>
-
-          {/* Column 5: Stay in the loop */}
-          <div>
-            <div className="footer-col-title">Stay in the loop</div>
-            <p style={{ color: "#9ca3af", fontSize: 13, margin: 0, lineHeight: 1.5 }}>
-              Get the latest workshops and opportunities.
-            </p>
-            {subscribed ? (
-              <p style={{ color: "#86efac", fontSize: 13, marginTop: 14, fontWeight: 600 }}>
-                ✓ You&apos;re subscribed! Check your inbox soon.
-              </p>
-            ) : (
-              <form onSubmit={handleSubscribe} className="newsletter-form">
-                <input
-                  type="email"
-                  required
-                  placeholder="Enter your email"
-                  className="newsletter-input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  aria-label="Email for newsletter"
-                />
-                <button type="submit" className="newsletter-btn" aria-label="Subscribe">
-                  <ArrowRight size={17} />
-                </button>
-              </form>
-            )}
-          </div>
+          <p style={{ margin: 0, fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>
+            Your Degree Opens the Door. Your Proof Creates the Opportunity.
+          </p>
         </div>
 
-        {/* Footer Bottom Bar */}
-        <div className="footer-bottom-row">
-          <div>© 2024 Build The Proof. All rights reserved.</div>
-          <div style={{ display: "flex", gap: 20 }}>
-            <Link href="/how-it-works" style={{ color: "#9ca3af" }}>Privacy</Link>
-            <Link href="/how-it-works" style={{ color: "#9ca3af" }}>Terms</Link>
-            <Link href="/how-it-works" style={{ color: "#9ca3af" }}>Accessibility</Link>
+        {/* Center Links */}
+        <div style={{ display: "flex", alignItems: "center", gap: 28, flexWrap: "wrap" }}>
+          <Link href="/proofs" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>Explore</Link>
+          <Link href="/#programs" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>Programs</Link>
+          <Link href="/companies" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>For Companies</Link>
+          <Link href="/how-it-works" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>About</Link>
+          <Link href="/contact" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>Contact</Link>
+        </div>
+
+        {/* Right Socials & Copyright */}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <a href="https://linkedin.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="LinkedIn">
+              <Linkedin size={18} />
+            </a>
+            <a href="https://instagram.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="Instagram">
+              <Instagram size={18} />
+            </a>
+            <a href="https://youtube.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="YouTube">
+              <Youtube size={18} />
+            </a>
+            <a href="https://twitter.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="X">
+              <Twitter size={18} />
+            </a>
+          </div>
+          <div style={{ fontSize: 12, color: "#6b7280" }}>
+            © 2026 Build The Proof
           </div>
         </div>
       </div>
