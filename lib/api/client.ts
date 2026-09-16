@@ -19,8 +19,13 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
+export function getAccessToken(): string | null {
+  return accessToken;
+}
+
 // Refresh tokens are stored in HttpOnly cookies by the backend.
 export function setRefreshToken(_token: string | null) {
+  void _token;
   // No-op: handled by backend cookies
 }
 

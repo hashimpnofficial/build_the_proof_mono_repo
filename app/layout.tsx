@@ -1,9 +1,34 @@
 import type { Metadata } from "next";
+import { Inter, Caveat } from "next/font/google";
 import "./globals.css";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 
-export const metadata: Metadata = { title: "Company | Build The Proof" };
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  variable: "--font-caveat",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: { default: "Company Portal · Build The Proof", template: "%s · Build The Proof" },
+  description: "Company workspace for verified candidate discovery and evaluations.",
+};
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><a className="skip-link" href="#main-content">Skip to content</a><RoleLayout>{children}</RoleLayout></body></html>;
+  return (
+    <html lang="en" className={`${inter.variable} ${caveat.variable}`}>
+      <body>
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        <RoleLayout>{children}</RoleLayout>
+      </body>
+    </html>
+  );
 }

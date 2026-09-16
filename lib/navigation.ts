@@ -2,7 +2,7 @@ import { Briefcase, Building2, LayoutDashboard, MapPin, Search, ShieldCheck, Use
 
 export const portalConfig = {
   label: "Company workspace",
-  accent: "#72a8ff",
+  accent: "#1a73e8",
   base: "/company",
   nav: [
     ["Dashboard", "dashboard", LayoutDashboard],
