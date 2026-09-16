@@ -1,28 +1,1182 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BarChart3, BriefcaseBusiness, Check, Copy, Eye, ExternalLink, FileCheck2, FileText, Heart, Mail, MapPin, Phone, Search, ShieldCheck, Target, UploadCloud } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
+  BookOpen,
+  Briefcase,
+  BriefcaseBusiness,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  ExternalLink,
+  Eye,
+  FileCheck2,
+  FileText,
+  FolderGit2,
+  GraduationCap,
+  Heart,
+  HelpCircle,
+  Layers,
+  Mail,
+  MapPin,
+  Phone,
+  Rocket,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+  UploadCloud,
+  Users,
+  X,
+  Zap,
+} from "lucide-react";
 import { LoadingSkeleton, VerificationBadge } from "@/components/common";
 import { getPublicBuilderProfile, getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
 import { roleAppHref } from "@/lib/role-apps";
 import type { ProofContentBlock, PublicBuilderProfileDto, PublicProofDto } from "@/types";
 
+interface Workshop {
+  id: string;
+  title: string;
+  badge: string;
+  dateBadge: string;
+  image: string;
+  desc: string;
+  tools: string[];
+  joinedCount: string;
+  avatars: string[];
+}
+
+const FEATURED_WORKSHOPS: Workshop[] = [
+  {
+    id: "full-stack-web-app",
+    title: "Full-Stack Web App Workshop",
+    badge: "Live Workshop",
+    dateBadge: "Jan 15, 2024",
+    image: "/images/workshop_fullstack.jpg",
+    desc: "Build and deploy a real-world SaaS application from scratch using modern tools like Next.js, Supabase, and Tailwind CSS.",
+    tools: ["Next.js", "Supabase", "Tailwind"],
+    joinedCount: "+230 joined",
+    avatars: ["#1a73e8", "#34a853", "#ea4335", "#fbbc05"],
+  },
+  {
+    id: "build-with-ai",
+    title: "Build with AI: From Idea to Product",
+    badge: "AI & Productivity",
+    dateBadge: "Jan 22, 2024",
+    image: "/images/workshop_ai_product.jpg",
+    desc: "Turn your ideas into powerful AI applications. Learn prompt engineering, build with OpenAI, and ship a working product.",
+    tools: ["OpenAI", "Python", "Streamlit"],
+    joinedCount: "+190 joined",
+    avatars: ["#8430ce", "#1a73e8", "#ff6d00", "#00897b"],
+  },
+  {
+    id: "product-design-real-problems",
+    title: "Product Design for Real Problems",
+    badge: "Design & Creatives",
+    dateBadge: "Jan 29, 2024",
+    image: "/images/workshop_product_design.jpg",
+    desc: "Learn the complete design process from research to high-fidelity prototypes. Solve a real problem and build a case study.",
+    tools: ["Figma", "FigJam", "Notion"],
+    joinedCount: "+180 joined",
+    avatars: ["#e91e63", "#00bcd4", "#4caf50", "#3f51b5"],
+  },
+];
+
+const FEATURED_PROJECTS = [
+  {
+    id: "meditrack",
+    category: "HEALTHCARE",
+    categoryColor: "#0284c7",
+    title: "MediTrack – Patient Care Platform",
+    desc: "A full-stack application to manage patient records, appointments, and analytics.",
+    author: "Sarah K.",
+    authorTime: "2 weeks ago",
+    authorAvatar: "SK",
+    authorAvatarBg: "#e0f2fe",
+    authorAvatarColor: "#0284c7",
+    image: "/images/project_meditrack.jpg",
+    views: "1.2k",
+    likes: "86",
+    slug: "meditrack-patient-care",
+  },
+  {
+    id: "mindmate",
+    category: "AI / MACHINE LEARNING",
+    categoryColor: "#7c3aed",
+    title: "MindMate – Mental Wellness AI",
+    desc: "An AI-powered journaling assistant that provides personalized insights and resources.",
+    author: "Alex R.",
+    authorTime: "3 weeks ago",
+    authorAvatar: "AR",
+    authorAvatarBg: "#ede9fe",
+    authorAvatarColor: "#7c3aed",
+    image: "/images/project_mindmate.jpg",
+    views: "980",
+    likes: "64",
+    slug: "mindmate-wellness-ai",
+  },
+  {
+    id: "greensteps",
+    category: "SUSTAINABILITY",
+    categoryColor: "#16a34a",
+    title: "GreenSteps – Carbon Tracker",
+    desc: "Track your carbon footprint and get personalized recommendations.",
+    author: "Priya M.",
+    authorTime: "1 month ago",
+    authorAvatar: "PM",
+    authorAvatarBg: "#dcfce7",
+    authorAvatarColor: "#16a34a",
+    image: "/images/project_greensteps.jpg",
+    views: "1.4k",
+    likes: "92",
+    slug: "greensteps-carbon-tracker",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "Who are these workshops designed for?",
+    a: "Our workshops are crafted for students, self-taught creators, working professionals, and career switchers. Whether you want to prototype apps without a traditional CS background or elevate your portfolio with real-world projects, every workshop is hands-on and beginner-accessible.",
+  },
+  {
+    q: "What tools or prerequisites do I need to bring?",
+    a: "All you need is a laptop and curiosity to build. Before the workshop, we send an onboarding guide with free software setup instructions (Cursor, Next.js, Figma, or OpenAI accounts). No prior complex setup is required.",
+  },
+  {
+    q: "What is the difference between online and offline attendance?",
+    a: "Offline attendees join us at our physical hub with collaborative desks, direct mentor feedback, and networking sessions. Online attendees join via high-definition interactive stream with real-time TA support, live breakout rooms, and recorded access.",
+  },
+  {
+    q: "How will I receive the schedule and confirmed dates?",
+    a: "Once you reserve your spot, our team confirms your registration and notifies you via WhatsApp and email as soon as the batch schedule, prep material, and venue/meeting links are finalized.",
+  },
+  {
+    q: "Will I receive verifiable proof upon completing a workshop?",
+    a: "Yes! Unlike generic certificates of completion, every participant builds and ships a tangible project. This project is directly published as a verified, inspectable proof on your Build The Proof profile that recruiters, clients, and collaborators can verify.",
+  },
+  {
+    q: "Can companies really find and contact me through the platform?",
+    a: "Yes. Hiring partners actively browse our Proof Directory to find developers and designers based on verifiable work rather than resume claims. Your profile includes contact links, live demos, and verified credentials.",
+  },
+];
+
 export function HomePage() {
-  const [proofs, setProofs] = useState<PublicProofDto[]>([]);
+  const [selectedWorkshop, setSelectedWorkshop] = useState<Workshop | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [regSuccess, setRegSuccess] = useState(false);
+  const [regData, setRegData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    mode: "Online",
+    background: "Student",
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    listPublicProofs().then((page) => { if (!cancelled) setProofs(page.items); });
-    return () => { cancelled = true; };
-  }, []);
+  function handleRegisterSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setRegSuccess(true);
+  }
 
-  return <main id="main-content">
-    <PageHero eyebrow="Evidence over claims" title="Your work should speak louder than your resume." text="Publish real work and carry proof of skill that anyone can inspect — no gatekeeping review queue, no waiting.">
-      <div className="actions" style={{ marginTop: 26 }}><Link className="btn btn-accent" href="/signup">Get started <ArrowRight size={17}/></Link><Link className="btn btn-secondary" href="/proofs">Browse proofs</Link></div>
-    </PageHero>
-    <section className="page-section"><div className="container"><div className="section-head"><div><div className="eyebrow">Why proof</div><h2>Claims are easy. Evidence is useful.</h2></div><p className="subtle" style={{ maxWidth: 460 }}>Build The Proof connects builder profiles to public, inspectable proof pages.</p></div><div className="grid grid-3"><Feature icon={FileText} title="Beyond a resume" text="Show the decisions, artifacts, and outcomes behind a skill."/><Feature icon={ShieldCheck} title="Instantly public" text="A complete proof publishes the moment you submit it — no waiting on a reviewer."/><Feature icon={Target} title="Built for hiring" text="Companies search by skill and inspect the actual work, not just a claim."/></div></div></section>
-    <section className="page-section"><div className="container"><div className="section-head"><div><div className="eyebrow">Featured evidence</div><h2>Work worth inspecting.</h2></div><Link href="/proofs" className="btn btn-secondary">Browse proofs</Link></div><div className="grid grid-3">{proofs.slice(0,3).map((proof) => <RealProofCard proof={proof} key={proof.id}/>)}</div><EmptyWhen items={proofs} title="No published proofs yet"/></div></section>
-  </main>;
+  function closeRegisterModal() {
+    setSelectedWorkshop(null);
+    setRegSuccess(false);
+    setRegData({ name: "", email: "", phone: "", mode: "Online", background: "Student" });
+  }
+
+  return (
+    <main id="main-content">
+      {/* 1. HERO SECTION */}
+      <section className="hero">
+        <div className="container">
+          <div className="hero-grid">
+            {/* Hero Left Content */}
+            <div className="hero-content">
+              <div>
+                <a href="#workshops" className="eyebrow-pill">
+                  <span style={{ fontSize: 14 }}>🚀</span>
+                  <span>Practical Workshops. Verifiable Skills. Real Opportunities.</span>
+                  <ArrowRight size={13} />
+                </a>
+              </div>
+
+              <h1 className="display">
+                Your work should speak{" "}
+                <span className="highlight-louder">louder</span> than a resume.
+              </h1>
+
+              <p className="lede">
+                Join hands-on workshops, build real projects, and create verifiable proof of your
+                skills. Get discovered by companies, recruiters, and a global community.
+              </p>
+
+              <div className="actions" style={{ marginTop: 28 }}>
+                <a href="#workshops" className="btn">
+                  Explore Workshops <ArrowRight size={16} />
+                </a>
+                <Link href="/proofs" className="btn btn-secondary">
+                  <Search size={16} /> Browse Proof Gallery
+                </Link>
+              </div>
+
+              {/* Social proof avatar stack */}
+              <div className="social-proof-row">
+                <div className="avatar-stack">
+                  <span
+                    className="avatar-stack-item"
+                    style={{ background: "#4285f4" }}
+                    title="Alex M."
+                  >
+                    AM
+                  </span>
+                  <span
+                    className="avatar-stack-item"
+                    style={{ background: "#ea4335" }}
+                    title="Sarah K."
+                  >
+                    SK
+                  </span>
+                  <span
+                    className="avatar-stack-item"
+                    style={{ background: "#34a853" }}
+                    title="Priya M."
+                  >
+                    PM
+                  </span>
+                  <span
+                    className="avatar-stack-item"
+                    style={{ background: "#8430ce" }}
+                    title="David L."
+                  >
+                    DL
+                  </span>
+                  <span className="avatar-stack-more">+</span>
+                </div>
+                <div className="social-proof-text">
+                  Trusted by <strong>10,000+</strong> builders worldwide
+                </div>
+              </div>
+            </div>
+
+            {/* Hero Right Visual Collage */}
+            <div className="hero-collage">
+              {/* Dot matrix background accent */}
+              <div className="dot-pattern" style={{ top: -20, left: -20 }} />
+              <div className="dot-pattern" style={{ bottom: -20, right: -20 }} />
+
+              {/* Handwritten Note Top Left */}
+              <div
+                className="handwritten"
+                style={{
+                  position: "absolute",
+                  top: -24,
+                  left: -14,
+                  zIndex: 12,
+                  textAlign: "left",
+                  transform: "rotate(-6deg)",
+                }}
+              >
+                <div>Build</div>
+                <div>Create</div>
+                <div>Share</div>
+                <div style={{ fontWeight: 800 }}>Get Hired</div>
+              </div>
+
+              {/* Handwritten Note Top Right */}
+              <div
+                className="handwritten"
+                style={{
+                  position: "absolute",
+                  top: -30,
+                  right: -10,
+                  zIndex: 12,
+                  transform: "rotate(4deg)",
+                  fontSize: 18,
+                }}
+              >
+                From learning to opportunities ↗
+              </div>
+
+              {/* Main Photo Container */}
+              <div className="hero-photo-box">
+                <img
+                  src="/images/hero_student.jpg"
+                  alt="Student building project on laptop in workshop"
+                  className="hero-photo-img"
+                />
+              </div>
+
+              {/* Floating Card: AI Study Companion */}
+              <div className="floating-project-card">
+                <div className="floating-project-top">My Project</div>
+                <div className="floating-project-title">AI Study Companion</div>
+                <img
+                  src="/images/project_meditrack.jpg"
+                  alt="AI Study Companion preview"
+                  className="floating-project-img"
+                />
+                <div className="floating-project-badges">
+                  <span
+                    style={{
+                      background: "#e8f0fe",
+                      color: "#1a73e8",
+                      fontSize: 10,
+                      fontWeight: 700,
+                      padding: "2px 6px",
+                      borderRadius: 4,
+                    }}
+                  >
+                    ● Live Project
+                  </span>
+                  <span
+                    style={{
+                      background: "#e6f4ea",
+                      color: "#16a34a",
+                      fontSize: 10,
+                      fontWeight: 700,
+                      padding: "2px 6px",
+                      borderRadius: 4,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 2,
+                    }}
+                  >
+                    <Check size={10} strokeWidth={3} /> Verified
+                  </span>
+                </div>
+                <div className="floating-project-stats">
+                  <span>👁 2.4k</span>
+                  <span>♡ 320</span>
+                </div>
+              </div>
+
+              {/* Floating Card: Real Projects / Skills */}
+              <div className="floating-skills-card">
+                <div
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: "50%",
+                    background: "#e6f4ea",
+                    color: "#16a34a",
+                    display: "grid",
+                    placeItems: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Check size={14} strokeWidth={3} />
+                </div>
+                <ul>
+                  <li>Real Projects</li>
+                  <li>Real Skills</li>
+                  <li>Real Opportunities</li>
+                </ul>
+              </div>
+
+              {/* Floating Pill: Skills turn into opportunities */}
+              <div className="floating-pill">
+                <span style={{ fontSize: 14 }}>💡</span>
+                <span>Skills turn into opportunities</span>
+                <ArrowUpRight size={14} style={{ color: "#1a73e8" }} />
+              </div>
+            </div>
+          </div>
+
+          {/* Company Trust Bar */}
+          <div className="trust-bar">
+            <div className="trust-bar-label">Hired by top companies</div>
+            <div className="trust-bar-logos">
+              {/* Google */}
+              <div className="trust-logo-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
+                    fill="#4285F4"
+                  />
+                  <path
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"
+                    fill="#34A853"
+                  />
+                  <path
+                    d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.14-1.55.38-2.27V6.58H1.25C.45 8.18 0 10.04 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
+                    fill="#FBBC05"
+                  />
+                  <path
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
+                    fill="#EA4335"
+                  />
+                </svg>
+                <span>Google</span>
+              </div>
+
+              {/* Microsoft */}
+              <div className="trust-logo-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <rect x="1" y="1" width="10" height="10" fill="#F25022" />
+                  <rect x="13" y="1" width="10" height="10" fill="#7FBA00" />
+                  <rect x="1" y="13" width="10" height="10" fill="#00A4EF" />
+                  <rect x="13" y="13" width="10" height="10" fill="#FFB900" />
+                </svg>
+                <span>Microsoft</span>
+              </div>
+
+              {/* Notion */}
+              <div className="trust-logo-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.047-.327L17.807 1.78c-.42-.326-.98-.746-2.195-.653L3.106 2.06c-.373.047-.466.327-.326.56zm.746 3.454v13.627c0 .84.42 1.167 1.353 1.12l14.288-.84c.933-.047 1.12-.513 1.12-1.306V6.728c0-.793-.327-1.12-1.073-1.073l-14.614.887c-.747.047-1.074.42-1.074 1.12zm13.914.84l.094 11.76-1.82.094-.093-3.64-4.853 4.293-1.633.093v-11.76l1.82-.093.094 3.78 4.76-4.433 1.633-.094z" />
+                </svg>
+                <span>Notion</span>
+              </div>
+
+              {/* Spotify */}
+              <div className="trust-logo-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#1DB954">
+                  <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.498 17.306c-.216.353-.674.464-1.027.248-2.812-1.718-6.35-2.107-10.518-1.155-.403.092-.806-.157-.898-.56-.092-.403.157-.806.56-.898 4.567-1.042 8.47-.6 11.635 1.338.353.216.464.674.248 1.027zm1.467-3.262c-.272.441-.853.58-1.294.308-3.218-1.977-8.125-2.55-11.93-1.394-.497.15-1.024-.136-1.174-.633-.15-.497.136-1.024.633-1.174 4.35-1.32 9.77-.68 13.457 1.599.441.272.58.853.308 1.294zm.126-3.41c-3.859-2.292-10.23-2.503-13.92-1.383-.591.179-1.218-.163-1.397-.754-.179-.591.163-1.218.754-1.397 4.241-1.288 11.282-1.04 15.719 1.593.531.315.706 1.002.391 1.533-.315.531-1.002.706-1.547.408z" />
+                </svg>
+                <span>Spotify</span>
+              </div>
+
+              {/* Airbnb */}
+              <div className="trust-logo-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#FF5A5F">
+                  <path d="M12 0c-4.475 0-8.1 3.625-8.1 8.1 0 4.14 3.038 8.775 8.1 14.85 5.062-6.075 8.1-10.71 8.1-14.85C20.1 3.625 16.475 0 12 0zm0 11.4a3.3 3.3 0 1 1 0-6.6 3.3 3.3 0 0 1 0 6.6z" />
+                </svg>
+                <span>Airbnb</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. STATS & METRICS BAR */}
+      <section className="metrics-section">
+        <div className="container">
+          <div className="metrics-card-bar">
+            {/* Stat 1 */}
+            <div className="metric-col">
+              <div className="metric-icon-box">
+                <Users size={22} strokeWidth={2.2} />
+              </div>
+              <div className="metric-number">1,200+</div>
+              <div className="metric-label">Projects published</div>
+            </div>
+
+            {/* Stat 2 */}
+            <div className="metric-col">
+              <div className="metric-icon-box">
+                <GraduationCap size={22} strokeWidth={2.2} />
+              </div>
+              <div className="metric-number">3</div>
+              <div className="metric-label">Hands-on workshops monthly</div>
+            </div>
+
+            {/* Stat 3 */}
+            <div className="metric-col">
+              <div className="metric-icon-box">
+                <ShieldCheck size={22} strokeWidth={2.2} />
+              </div>
+              <div className="metric-number">100%</div>
+              <div className="metric-label">Verifiable proof of skills</div>
+            </div>
+
+            {/* Stat 4 */}
+            <div className="metric-col">
+              <div className="metric-icon-box">
+                <Briefcase size={22} strokeWidth={2.2} />
+              </div>
+              <div className="metric-number">45+</div>
+              <div className="metric-label">Hiring partners</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. FEATURED WORKSHOPS */}
+      <section id="workshops" className="page-section surface-section">
+        <div className="container">
+          <div className="section-head" style={{ alignItems: "flex-end" }}>
+            <div>
+              <div className="eyebrow">
+                <Calendar size={13} /> FEATURED WORKSHOPS
+              </div>
+              <h2>Learn by building. Turn ideas into proof.</h2>
+              <p className="subtle" style={{ maxWidth: 620, margin: "6px 0 0" }}>
+                Join live, interactive workshops led by industry experts. Build practical projects,
+                get personalized feedback, and walk away with portfolio-ready work.
+              </p>
+            </div>
+            <a
+              href="#workshops"
+              style={{
+                color: "#1a73e8",
+                fontWeight: 700,
+                fontSize: 14,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                whiteSpace: "nowrap",
+              }}
+            >
+              View all workshops <ArrowRight size={15} />
+            </a>
+          </div>
+
+          <div className="grid grid-3" style={{ gap: 24, marginTop: 28 }}>
+            {FEATURED_WORKSHOPS.map((workshop) => (
+              <article key={workshop.id} className="workshop-card">
+                <div className="workshop-img-wrap">
+                  <img
+                    src={workshop.image}
+                    alt={workshop.title}
+                    className="workshop-img"
+                  />
+                  <div className="workshop-img-badges">
+                    <span className="workshop-img-badge">
+                      <span
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: "50%",
+                          background: "#ef4444",
+                          display: "inline-block",
+                        }}
+                      />
+                      {workshop.badge}
+                    </span>
+                    <span className="workshop-img-badge">{workshop.dateBadge}</span>
+                  </div>
+                </div>
+
+                <div className="workshop-body">
+                  <h3 className="workshop-title">{workshop.title}</h3>
+                  <p className="workshop-desc">{workshop.desc}</p>
+
+                  <div className="tech-pills">
+                    {workshop.tools.map((tool) => (
+                      <span key={tool} className="tech-pill">
+                        {tool}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="workshop-card-footer">
+                    <div className="workshop-joined-info">
+                      <div className="avatar-stack">
+                        {workshop.avatars.map((bg, idx) => (
+                          <span
+                            key={idx}
+                            className="avatar-stack-item"
+                            style={{
+                              background: bg,
+                              width: 26,
+                              height: 26,
+                              fontSize: 10,
+                            }}
+                          >
+                            {idx === 0 ? "A" : idx === 1 ? "B" : idx === 2 ? "C" : "D"}
+                          </span>
+                        ))}
+                      </div>
+                      <span>{workshop.joinedCount}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setSelectedWorkshop(workshop)}
+                    >
+                      Reserve your spot <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. WHY BUILD THE PROOF (VALUE PROPOSITION) */}
+      <section className="page-section">
+        <div className="container">
+          <div style={{ position: "relative", marginBottom: 36 }}>
+            <div className="eyebrow">
+              <Sparkles size={13} /> WHY BUILD THE PROOF
+            </div>
+            <h2 style={{ fontSize: "clamp(28px, 3.8vw, 42px)", marginTop: 8, maxWidth: 660 }}>
+              More than workshops. A launchpad for your future.
+            </h2>
+            {/* Handwritten annotation with curved arrow */}
+            <div
+              className="handwritten"
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 40,
+                fontSize: 20,
+                transform: "rotate(3deg)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+              }}
+            >
+              <span>Skills today.</span>
+              <span>Opportunities tomorrow. ↘</span>
+            </div>
+          </div>
+
+          <div className="grid grid-4" style={{ gap: 20 }}>
+            {/* Card 1 */}
+            <div className="value-card">
+              <div className="value-icon-box">
+                <Zap size={22} strokeWidth={2.4} />
+              </div>
+              <h3>Real Project Output</h3>
+              <p>
+                Leave every workshop with a completed, portfolio-ready project — not just a
+                certificate of attendance.
+              </p>
+            </div>
+
+            {/* Card 2 */}
+            <div className="value-card">
+              <div className="value-icon-box">
+                <ShieldCheck size={22} strokeWidth={2.4} />
+              </div>
+              <h3>Inspectable Proof</h3>
+              <p>
+                Your work is published, verifiable, and shareable with cryptographic proof of
+                authorship and live links.
+              </p>
+            </div>
+
+            {/* Card 3 */}
+            <div className="value-card">
+              <div className="value-icon-box">
+                <Users size={22} strokeWidth={2.4} />
+              </div>
+              <h3>Mentored Practice</h3>
+              <p>
+                Get direct feedback from industry experts and learn what great, production-grade
+                work looks like.
+              </p>
+            </div>
+
+            {/* Card 4 */}
+            <div className="value-card">
+              <div className="value-icon-box">
+                <Rocket size={22} strokeWidth={2.4} />
+              </div>
+              <h3>Faster Opportunities</h3>
+              <p>
+                Stand out to recruiters and partner companies actively looking for verified, proven
+                talent.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. THE 3-STEP PROOF ENGINE */}
+      <section className="page-section surface-section">
+        <div className="container">
+          <div style={{ position: "relative" }}>
+            <div className="eyebrow">
+              <Layers size={13} /> HOW IT WORKS
+            </div>
+            <h2 style={{ fontSize: "clamp(28px, 3.8vw, 42px)", marginTop: 8 }}>
+              The 3-step proof engine
+            </h2>
+            <p className="subtle" style={{ maxWidth: 620, margin: "6px 0 0" }}>
+              From learning a new skill to being discovered by top companies — it&apos;s that simple.
+            </p>
+
+            {/* Handwritten note */}
+            <div
+              className="handwritten"
+              style={{
+                position: "absolute",
+                top: 8,
+                right: 20,
+                fontSize: 20,
+                transform: "rotate(-4deg)",
+              }}
+            >
+              Real skills. Real opportunities. ↗
+            </div>
+          </div>
+
+          <div className="step-engine-grid">
+            {/* Step 1 */}
+            <div className="step-engine-card">
+              <div className="step-engine-header">
+                <span className="step-number-badge">1</span>
+                <span style={{ color: "#1a73e8" }}>
+                  <BookOpen size={20} />
+                </span>
+              </div>
+              <h3>Join a Workshop</h3>
+              <p>
+                Register for an upcoming workshop. Get hands-on with real tools, guided step-by-step
+                by industry experts.
+              </p>
+            </div>
+
+            {/* Arrow 1 */}
+            <div className="step-arrow-connector">
+              <ArrowRight size={26} strokeWidth={2.2} />
+            </div>
+
+            {/* Step 2 */}
+            <div className="step-engine-card">
+              <div className="step-engine-header">
+                <span className="step-number-badge">2</span>
+                <span style={{ color: "#1a73e8" }}>
+                  <FolderGit2 size={20} />
+                </span>
+              </div>
+              <h3>Build & Publish</h3>
+              <p>
+                Complete a real project and publish it to your profile with verifiable proof of
+                authorship and live demo.
+              </p>
+            </div>
+
+            {/* Arrow 2 */}
+            <div className="step-arrow-connector">
+              <ArrowRight size={26} strokeWidth={2.2} />
+            </div>
+
+            {/* Step 3 */}
+            <div className="step-engine-card">
+              <div className="step-engine-header">
+                <span className="step-number-badge">3</span>
+                <span style={{ color: "#1a73e8" }}>
+                  <Trophy size={20} />
+                </span>
+              </div>
+              <h3>Get Discovered</h3>
+              <p>
+                Share your work, earn credibility, and get noticed by recruiters and hiring
+                companies looking for proven output.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. FEATURED PROJECTS / PROOF GALLERY */}
+      <section className="page-section">
+        <div className="container">
+          <div className="section-head" style={{ alignItems: "flex-end" }}>
+            <div>
+              <div className="eyebrow">
+                <FileCheck2 size={13} /> FEATURED PROJECTS
+              </div>
+              <h2>Work worth inspecting.</h2>
+              <p className="subtle" style={{ maxWidth: 600, margin: "6px 0 0" }}>
+                Explore real projects built by our community members.
+              </p>
+            </div>
+            <Link
+              href="/proofs"
+              style={{
+                color: "#1a73e8",
+                fontWeight: 700,
+                fontSize: 14,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                whiteSpace: "nowrap",
+              }}
+            >
+              Browse all proof <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          <div className="grid grid-3" style={{ gap: 24, marginTop: 28 }}>
+            {FEATURED_PROJECTS.map((project) => (
+              <article key={project.id} className="project-card">
+                <div className="project-card-body">
+                  <div className="project-category" style={{ color: project.categoryColor }}>
+                    {project.category}
+                  </div>
+                  <h3 className="project-card-title">{project.title}</h3>
+                  <p className="project-card-desc">{project.desc}</p>
+
+                  <div className="project-card-author">
+                    <span
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: "50%",
+                        background: project.authorAvatarBg,
+                        color: project.authorAvatarColor,
+                        display: "grid",
+                        placeItems: "center",
+                        fontSize: 11,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {project.authorAvatar}
+                    </span>
+                    <span>
+                      by <strong>{project.author}</strong> · {project.authorTime}
+                    </span>
+                  </div>
+
+                  <div className="project-card-preview">
+                    <img src={project.image} alt={project.title} />
+                    <span className="verified-pill-overlay">
+                      <Check size={12} strokeWidth={3} /> Verified
+                    </span>
+                  </div>
+
+                  <div className="project-card-stats">
+                    <span>
+                      <Eye size={13} style={{ display: "inline", verticalAlign: "middle" }} />{" "}
+                      {project.views}
+                    </span>
+                    <span>
+                      <Heart size={13} style={{ display: "inline", verticalAlign: "middle" }} />{" "}
+                      {project.likes}
+                    </span>
+                    <Link
+                      href="/proofs"
+                      style={{
+                        marginLeft: "auto",
+                        color: "#1a73e8",
+                        fontWeight: 650,
+                        fontSize: 12,
+                      }}
+                    >
+                      View Details →
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 7. FREQUENTLY ASKED QUESTIONS (2-COLUMN ACCORDION) */}
+      <section id="faq" className="page-section surface-section">
+        <div className="container">
+          <div className="section-head" style={{ alignItems: "flex-end" }}>
+            <div>
+              <div className="eyebrow">
+                <HelpCircle size={13} /> FREQUENTLY ASKED QUESTIONS
+              </div>
+              <h2>Got questions? We have answers.</h2>
+              <p className="subtle" style={{ maxWidth: 600, margin: "6px 0 0" }}>
+                Everything you need to know about workshops, projects, and getting started.
+              </p>
+            </div>
+            <a
+              href="#faq"
+              style={{
+                color: "#1a73e8",
+                fontWeight: 700,
+                fontSize: 14,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                whiteSpace: "nowrap",
+              }}
+            >
+              See all FAQs <ArrowRight size={15} />
+            </a>
+          </div>
+
+          <div className="faq-grid">
+            {/* Left Column (0, 2, 4) */}
+            <div style={{ display: "grid", gap: 14 }}>
+              {[FAQ_ITEMS[0], FAQ_ITEMS[2], FAQ_ITEMS[4]].map((faq, idx) => {
+                const globalIndex = idx * 2;
+                const isOpen = openFaq === globalIndex;
+                return (
+                  <div key={faq.q} className="accordion-item">
+                    <button
+                      type="button"
+                      className="accordion-trigger"
+                      onClick={() => setOpenFaq(isOpen ? null : globalIndex)}
+                      aria-expanded={isOpen}
+                    >
+                      <span>{faq.q}</span>
+                      {isOpen ? (
+                        <ChevronUp size={18} style={{ color: "#1a73e8", flexShrink: 0 }} />
+                      ) : (
+                        <ChevronDown
+                          size={18}
+                          style={{ color: "var(--text-secondary)", flexShrink: 0 }}
+                        />
+                      )}
+                    </button>
+                    {isOpen && (
+                      <div className="accordion-content">
+                        <p style={{ margin: 0 }}>{faq.a}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Right Column (1, 3, 5) */}
+            <div style={{ display: "grid", gap: 14 }}>
+              {[FAQ_ITEMS[1], FAQ_ITEMS[3], FAQ_ITEMS[5]].map((faq, idx) => {
+                const globalIndex = idx * 2 + 1;
+                const isOpen = openFaq === globalIndex;
+                return (
+                  <div key={faq.q} className="accordion-item">
+                    <button
+                      type="button"
+                      className="accordion-trigger"
+                      onClick={() => setOpenFaq(isOpen ? null : globalIndex)}
+                      aria-expanded={isOpen}
+                    >
+                      <span>{faq.q}</span>
+                      {isOpen ? (
+                        <ChevronUp size={18} style={{ color: "#1a73e8", flexShrink: 0 }} />
+                      ) : (
+                        <ChevronDown
+                          size={18}
+                          style={{ color: "var(--text-secondary)", flexShrink: 0 }}
+                        />
+                      )}
+                    </button>
+                    {isOpen && (
+                      <div className="accordion-content">
+                        <p style={{ margin: 0 }}>{faq.a}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. ROYAL BLUE CTA BANNER */}
+      <section className="page-section">
+        <div className="container">
+          <div className="cta-banner-box">
+            {/* Handwritten note on banner */}
+            <div
+              className="handwritten"
+              style={{
+                position: "absolute",
+                top: 18,
+                right: 36,
+                color: "#d2e3fc",
+                fontSize: 22,
+                transform: "rotate(4deg)",
+              }}
+            >
+              Ideas. Skills. Proof. Opportunities. ↗
+            </div>
+
+            <div className="cta-banner-content">
+              <div className="cta-banner-eyebrow">BUILD A BRIGHTER TOMORROW</div>
+              <h2 className="cta-banner-title">Ready to make your work verifiable?</h2>
+              <p className="cta-banner-sub">
+                Join thousands of learners building real projects and getting discovered.
+              </p>
+            </div>
+
+            <div className="cta-banner-actions">
+              <Link href="/signup" className="btn-white-solid">
+                Get started for free <ArrowRight size={16} />
+              </Link>
+              <a href="#workshops" className="btn-white-outline">
+                Browse workshops
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 9. INTERACTIVE WORKSHOP REGISTRATION MODAL */}
+      {selectedWorkshop && (
+        <div className="modal-overlay" onClick={closeRegisterModal}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="icon-button"
+              style={{ position: "absolute", right: 20, top: 20 }}
+              onClick={closeRegisterModal}
+              aria-label="Close modal"
+            >
+              <X size={18} />
+            </button>
+
+            {!regSuccess ? (
+              <div>
+                <div className="eyebrow" style={{ color: "#1a73e8" }}>
+                  WORKSHOP RESERVATION
+                </div>
+                <h2 style={{ fontSize: 24, margin: "8px 0 4px" }}>
+                  Reserve your spot in {selectedWorkshop.title}
+                </h2>
+                <p className="subtle" style={{ fontSize: 14, marginBottom: 20 }}>
+                  {selectedWorkshop.desc}
+                </p>
+
+                <form onSubmit={handleRegisterSubmit} className="form-grid">
+                  <div className="field field-full">
+                    <label htmlFor="modal-workshop-select">Selected Workshop</label>
+                    <select
+                      id="modal-workshop-select"
+                      className="select"
+                      style={{ width: "100%" }}
+                      value={selectedWorkshop.id}
+                      onChange={(e) => {
+                        const found = FEATURED_WORKSHOPS.find((w) => w.id === e.target.value);
+                        if (found) setSelectedWorkshop(found);
+                      }}
+                    >
+                      {FEATURED_WORKSHOPS.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.title} ({w.dateBadge})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="modal-reg-name">Full Name *</label>
+                    <input
+                      id="modal-reg-name"
+                      className="input"
+                      required
+                      placeholder="Jane Doe"
+                      value={regData.name}
+                      onChange={(e) => setRegData({ ...regData, name: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="modal-reg-email">Email Address *</label>
+                    <input
+                      id="modal-reg-email"
+                      type="email"
+                      className="input"
+                      required
+                      placeholder="jane@example.com"
+                      value={regData.email}
+                      onChange={(e) => setRegData({ ...regData, email: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="modal-reg-phone">WhatsApp / Phone *</label>
+                    <input
+                      id="modal-reg-phone"
+                      className="input"
+                      required
+                      placeholder="+1 (555) 019-2834"
+                      value={regData.phone}
+                      onChange={(e) => setRegData({ ...regData, phone: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="modal-reg-mode">Attendance Mode</label>
+                    <select
+                      id="modal-reg-mode"
+                      className="select"
+                      style={{ width: "100%" }}
+                      value={regData.mode}
+                      onChange={(e) => setRegData({ ...regData, mode: e.target.value })}
+                    >
+                      <option value="Online">Online (Live Interactive)</option>
+                      <option value="Offline">Offline (Studio / In-Person)</option>
+                    </select>
+                  </div>
+
+                  <div className="field field-full">
+                    <label htmlFor="modal-reg-bg">Current Role / Background</label>
+                    <select
+                      id="modal-reg-bg"
+                      className="select"
+                      style={{ width: "100%" }}
+                      value={regData.background}
+                      onChange={(e) => setRegData({ ...regData, background: e.target.value })}
+                    >
+                      <option value="Student">Student / Recent Graduate</option>
+                      <option value="Professional">Working Professional</option>
+                      <option value="Freelancer">Freelancer / Creator</option>
+                      <option value="Jobseeker">Actively Seeking Opportunities</option>
+                    </select>
+                  </div>
+
+                  <div className="field-full actions" style={{ marginTop: 14 }}>
+                    <button type="submit" className="btn" style={{ width: "100%" }}>
+                      <Check size={18} /> Confirm Workshop Reservation
+                    </button>
+                    <p
+                      className="tiny subtle"
+                      style={{ textAlign: "center", width: "100%", margin: "8px 0 0" }}
+                    >
+                      No upfront payment required. We will send you calendar invites & syllabus.
+                    </p>
+                  </div>
+                </form>
+              </div>
+            ) : (
+              <div style={{ textAlign: "center", padding: "20px 0" }}>
+                <div
+                  style={{
+                    width: 64,
+                    height: 64,
+                    borderRadius: "50%",
+                    background: "#e6f4ea",
+                    color: "#16a34a",
+                    display: "grid",
+                    placeItems: "center",
+                    margin: "0 auto 18px",
+                  }}
+                >
+                  <CheckCircle2 size={36} />
+                </div>
+                <h2 style={{ fontSize: 24, marginBottom: 8 }}>Spot Reserved!</h2>
+                <p className="subtle" style={{ maxWidth: 400, margin: "0 auto 20px" }}>
+                  Thank you, <strong>{regData.name}</strong>. Your reservation for{" "}
+                  <strong>{selectedWorkshop.title}</strong> has been received.
+                </p>
+                <div
+                  style={{
+                    background: "var(--surface)",
+                    padding: 16,
+                    borderRadius: 12,
+                    border: "1px solid var(--border)",
+                    maxWidth: 380,
+                    margin: "0 auto 24px",
+                    fontSize: 13,
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  We have queued workshop instructions, starter repositories, and confirmed access
+                  links to <strong>{regData.email}</strong>.
+                </div>
+                <button type="button" className="btn" onClick={closeRegisterModal}>
+                  Done
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </main>
+  );
 }
 
 export function HowItWorksPage() {
@@ -164,4 +1318,4 @@ function Field({ label, id, placeholder, type = "text" }: { label: string; id: s
 function StatsStrip({ items }: { items: [string, string | number][] }) { return <div className="trust-strip">{items.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>; }
 function EmptyWhen<T>({ items, title }: { items: T[]; title: string }) { return items.length ? null : <div className="card empty"><div><Search size={32}/><h3>{title}</h3></div></div>; }
 function NotFoundCard({ title = "We could not find that record" }: { title?: string }) { return <main id="main-content" className="container page-section"><div className="card empty"><div><Search size={38}/><h1>{title}</h1><p className="subtle">Try another route or return to the directory.</p><Link className="btn" href="/">Return home</Link></div></div></main>; }
-function CTA() { return <section className="page-section"><div className="container"><div className="cta-panel"><div><div className="eyebrow" style={{ color: "#ddff62" }}>Build the evidence</div><h2 style={{ fontSize: 34, margin: "10px 0" }}>Ready to make your work verifiable?</h2><p style={{ color: "#b9cac4", margin: 0 }}>Publish real work and let it speak for itself.</p></div><div className="actions"><Link className="btn btn-accent" href="/signup">Get started</Link><Link className="btn btn-secondary" href="/proofs">Browse proofs</Link></div></div></div></section>; }
+function CTA() { return <section className="page-section"><div className="container"><div className="cta-panel"><div><div className="eyebrow" style={{ color: "#ffffff" }}>Build the evidence</div><h2 style={{ fontSize: 34, margin: "10px 0" }}>Ready to make your work verifiable?</h2><p style={{ color: "#e8f0fe", margin: 0 }}>Publish real work and let it speak for itself.</p></div><div className="actions"><Link className="btn btn-accent" href="/signup">Get started</Link><Link className="btn btn-secondary" href="/proofs">Browse proofs</Link></div></div></div></section>; }
