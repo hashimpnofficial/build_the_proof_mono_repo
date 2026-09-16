@@ -40,7 +40,7 @@ export function OnboardingFlow({ profile }: { profile: User }) {
     <main className="container page-section" style={{ maxWidth: 500, margin: '40px auto' }}>
       <div className="card card-pad">
         <h1 style={{ fontSize: 24 }}>Welcome to Proof Builder</h1>
-        <p className="subtle">Let's set up your profile.</p>
+        <p className="subtle">Let&apos;s set up your profile.</p>
         
         <div style={{ marginTop: 20 }}>
           {step === 1 && (

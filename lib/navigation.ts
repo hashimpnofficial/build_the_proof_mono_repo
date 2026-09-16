@@ -2,7 +2,7 @@ import { Briefcase, FileCheck2, LayoutDashboard, Plus, Send, Settings } from "lu
 
 export const portalConfig = {
   label: "Proof Builder",
-  accent: "#ddff62",
+  accent: "#1a73e8",
   base: "/user",
   nav: [
     ["Dashboard", "dashboard", LayoutDashboard],
