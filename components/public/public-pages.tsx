@@ -26,11 +26,11 @@ import {
   Settings,
   Share2,
   ShieldCheck,
-  Sparkles,
   UploadCloud,
   Users,
   Video,
   Wrench,
+  Laptop,
 } from "lucide-react";
 import { LoadingSkeleton, VerificationBadge } from "@/components/common";
 import { getPublicBuilderProfile, getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
@@ -38,14 +38,14 @@ import { roleAppHref } from "@/lib/role-apps";
 import type { ProofContentBlock, PublicBuilderProfileDto, PublicProofDto } from "@/types";
 
 const CATEGORIES = [
-  { name: "AI", icon: Sparkles, bg: "#f3e8ff", color: "#9333ea" },
-  { name: "Design", icon: Palette, bg: "#fce7f3", color: "#ec4899" },
-  { name: "Marketing", icon: Megaphone, bg: "#d1fae5", color: "#10b981" },
-  { name: "Content", icon: Video, bg: "#fee2e2", color: "#ef4444" },
-  { name: "Technology", icon: Code, bg: "#e0f2fe", color: "#0284c7" },
-  { name: "Business", icon: BarChart3, bg: "#fef3c7", color: "#d97706" },
-  { name: "Automation", icon: Settings, bg: "#ede9fe", color: "#7c3aed" },
-  { name: "Other", icon: MoreHorizontal, bg: "#f3f4f6", color: "#6b7280" },
+  { name: "AI", icon: Code, bg: "#ebf4fe", color: "#0066FF" },
+  { name: "Design", icon: Palette, bg: "#ebf4fe", color: "#0066FF" },
+  { name: "Marketing", icon: Megaphone, bg: "#ebf4fe", color: "#0066FF" },
+  { name: "Content", icon: Video, bg: "#ebf4fe", color: "#0066FF" },
+  { name: "Technology", icon: Laptop, bg: "#ebf4fe", color: "#0066FF" },
+  { name: "Business", icon: BarChart3, bg: "#ebf4fe", color: "#0066FF" },
+  { name: "Automation", icon: Settings, bg: "#ebf4fe", color: "#0066FF" },
+  { name: "Other", icon: MoreHorizontal, bg: "#ebf4fe", color: "#0066FF" },
 ];
 
 const PROCESS_STEPS = [
@@ -182,284 +182,270 @@ export function HomePage() {
   return (
     <main id="main-content">
       {/* 1. HERO SECTION */}
-      <section className="hero" style={{ padding: "72px 0 48px", overflow: "visible" }}>
+      <section className="hero" style={{ padding: "32px 0 20px", overflow: "visible" }}>
         <div className="container">
-          <div className="hero-grid" style={{ alignItems: "center", gap: 48 }}>
-            {/* Hero Left Content */}
-            <div className="hero-content">
-              <div
-                style={{
-                  fontSize: 12,
-                  fontWeight: 800,
-                  color: "#6b7280",
-                  letterSpacing: "0.12em",
-                  textTransform: "uppercase",
-                  marginBottom: 8,
-                }}
-              >
-                THE PROOF-OF-SKILLS PLATFORM
-              </div>
-
-              <h1
-                style={{
-                  fontSize: "clamp(44px, 5.5vw, 76px)",
-                  fontWeight: 900,
-                  lineHeight: 1.05,
-                  letterSpacing: "-0.04em",
-                  margin: "12px 0 20px",
-                  color: "#111827",
-                }}
-              >
-                What will you <span style={{ color: "#4f46e5" }}>build</span> today?
-              </h1>
-
-              <p
-                style={{
-                  fontSize: 18,
-                  color: "#4b5563",
-                  lineHeight: 1.6,
-                  maxWidth: 460,
-                  margin: "0 0 28px",
-                }}
-              >
-                Turn your skills into real work. Create proof.
-                <br />
-                Get discovered by companies.
-              </p>
-
-              {/* Dual Action Buttons */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 14,
-                  flexWrap: "wrap",
-                  marginBottom: 32,
-                }}
-              >
-                <Link href="/user/proofs/new" className="btn-black-pill">
-                  Create Your Proof <ArrowRight size={15} />
-                </Link>
-                <Link href="/proofs" className="btn-white-pill">
-                  Explore Proofs <ArrowRight size={15} />
-                </Link>
-              </div>
-
-              {/* Social Proof Avatar Row */}
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div className="avatar-stack">
-                  <img
-                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face"
-                    alt="Builder"
-                    className="avatar-stack-item"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face"
-                    alt="Builder"
-                    className="avatar-stack-item"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face"
-                    alt="Builder"
-                    className="avatar-stack-item"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=face"
-                    alt="Builder"
-                    className="avatar-stack-item"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop&crop=face"
-                    alt="Builder"
-                    className="avatar-stack-item"
-                  />
-                </div>
-                <span style={{ fontSize: 13, color: "#4b5563", fontWeight: 500 }}>
-                  <strong>10K+</strong> builders are showcasing their work
-                </span>
-              </div>
-            </div>
-
-            {/* Hero Right Visual: Layered Card Mockup */}
-            <div style={{ position: "relative", width: "100%", maxWidth: 520, marginInline: "auto" }}>
-              {/* Top Floating Badge: Verified Proof */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: -18,
-                  left: 36,
-                  zIndex: 10,
-                  background: "#ffffff",
-                  border: "1px solid #d1fae5",
-                  boxShadow: "0 6px 16px rgba(0, 0, 0, 0.08)",
-                  padding: "6px 14px",
-                  borderRadius: 9999,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: "#059669",
-                }}
-              >
-                <span
-                  style={{
-                    width: 16,
-                    height: 16,
-                    borderRadius: "50%",
-                    background: "#10b981",
-                    display: "grid",
-                    placeItems: "center",
-                    color: "#ffffff",
-                    fontSize: 10,
-                    fontWeight: 900,
-                  }}
-                >
-                  ✓
-                </span>
-                Verified Proof
-              </div>
-
-              {/* Main Featured Dark Card */}
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #090d16 0%, #151a26 100%)",
-                  border: "1px solid rgba(255, 255, 255, 0.12)",
-                  borderRadius: 22,
-                  padding: 24,
-                  boxShadow: "0 28px 56px rgba(15, 23, 42, 0.25)",
-                  color: "#ffffff",
-                  position: "relative",
-                  overflow: "hidden",
-                }}
-              >
+          <div className="hero-canvas">
+            <div className="hero-grid" style={{ alignItems: "center", gap: 48 }}>
+              {/* Hero Left Content */}
+              <div className="hero-content">
                 <div
                   style={{
-                    display: "grid",
-                    gridTemplateColumns: "1.25fr 0.75fr",
-                    gap: 16,
-                    alignItems: "center",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: "#4b5563",
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
+                    marginBottom: 8,
                   }}
                 >
-                  <div>
-                    <h3
-                      style={{
-                        fontSize: 21,
-                        fontWeight: 800,
-                        margin: "0 0 8px",
-                        color: "#ffffff",
-                        letterSpacing: "-0.02em",
-                      }}
-                    >
-                      Launch a SaaS Landing Page
-                    </h3>
-                    <p style={{ fontSize: 13, color: "#94a3b8", margin: "0 0 14px", lineHeight: 1.5 }}>
-                      A complete no-code SaaS landing page with marketing system.
-                    </p>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {["No-Code", "Product", "Marketing"].map((t) => (
-                        <span
-                          key={t}
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 600,
-                            padding: "4px 9px",
-                            borderRadius: 6,
-                            background: "rgba(255, 255, 255, 0.08)",
-                            color: "#cbd5e1",
-                          }}
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div
-                    style={{
-                      borderRadius: 12,
-                      overflow: "hidden",
-                      border: "1px solid rgba(255, 255, 255, 0.15)",
-                      height: 120,
-                    }}
-                  >
-                    <img
-                      src="/images/saas_landing_thumb.jpg"
-                      alt="Turn Ideas into Impact preview"
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                  </div>
+                  THE PROOF-OF-SKILLS PLATFORM
                 </div>
 
-                {/* Author & Stats row */}
+                <h1
+                  style={{
+                    fontSize: "clamp(44px, 5.5vw, 76px)",
+                    fontWeight: 900,
+                    lineHeight: 1.05,
+                    letterSpacing: "-0.04em",
+                    margin: "12px 0 20px",
+                    color: "#0f172a",
+                  }}
+                >
+                  What will you <br />
+                  <span style={{ color: "#0066FF" }}>build</span> today?
+                </h1>
+
+                <p
+                  style={{
+                    fontSize: 18,
+                    color: "#475569",
+                    lineHeight: 1.6,
+                    maxWidth: 460,
+                    margin: "0 0 28px",
+                  }}
+                >
+                  Turn your skills into real work. Create proof.
+                  <br />
+                  Get discovered by companies.
+                </p>
+
+                {/* Dual Action Buttons */}
                 <div
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "space-between",
-                    marginTop: 22,
-                    paddingTop: 16,
-                    borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                    gap: 14,
+                    flexWrap: "wrap",
+                    marginBottom: 32,
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <Link href="/user/proofs/new" className="btn-blue-pill">
+                    Create Your Proof <ArrowRight size={15} />
+                  </Link>
+                  <Link href="/proofs" className="btn-white-pill">
+                    Explore Proofs <ArrowRight size={15} />
+                  </Link>
+                </div>
+
+                {/* Social Proof Avatar Row */}
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <div className="avatar-stack">
                     <img
-                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&h=60&fit=crop&crop=face"
-                      alt="Afnan K"
-                      style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover" }}
+                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face"
+                      alt="Builder"
+                      className="avatar-stack-item"
                     />
-                    <div>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: "#ffffff" }}>Afnan K</div>
-                      <div style={{ fontSize: 11, color: "#94a3b8" }}>Product Builder</div>
-                    </div>
+                    <img
+                      src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face"
+                      alt="Builder"
+                      className="avatar-stack-item"
+                    />
+                    <img
+                      src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face"
+                      alt="Builder"
+                      className="avatar-stack-item"
+                    />
+                    <img
+                      src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=face"
+                      alt="Builder"
+                      className="avatar-stack-item"
+                    />
+                    <img
+                      src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop&crop=face"
+                      alt="Builder"
+                      className="avatar-stack-item"
+                    />
+                    <img
+                      src="https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=80&h=80&fit=crop&crop=face"
+                      alt="Builder"
+                      className="avatar-stack-item"
+                    />
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 12, color: "#94a3b8" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      <Eye size={13} /> 12.4K
-                    </span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      <Heart size={13} /> 320
-                    </span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      <Bookmark size={13} /> Save
-                    </span>
-                  </div>
+                  <span style={{ fontSize: 13, color: "#475569", fontWeight: 500 }}>
+                    <strong>10K+</strong> builders are showcasing their work
+                  </span>
                 </div>
               </div>
 
-              {/* Handwritten Cursive Note with Arrow */}
-              <div
-                className="handwritten"
-                style={{
-                  position: "absolute",
-                  right: -24,
-                  bottom: -48,
-                  color: "#374151",
-                  fontSize: 20,
-                  textAlign: "left",
-                  transform: "rotate(3deg)",
-                  pointerEvents: "none",
-                }}
-              >
-                <div>Real Skills</div>
-                <div>Real Projects</div>
-                <div>Real Opportunities</div>
-                <svg width="45" height="30" viewBox="0 0 45 30" fill="none" style={{ marginTop: 2 }}>
-                  <path
-                    d="M5 5 C 15 25, 30 25, 40 10"
-                    stroke="#374151"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                  <path
-                    d="M35 15 L 40 10 L 33 8"
-                    stroke="#374151"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                  />
-                </svg>
+              {/* Hero Right Visual: Layered Card Mockup */}
+              <div className="hero-mockup-wrap">
+                {/* Tilted Blue Accent Backdrop Card */}
+                <div className="hero-card-accent-backdrop" />
+
+                {/* Top Floating Badge: Verified Proof */}
+                <div className="hero-verified-pill">
+                  <span
+                    style={{
+                      width: 18,
+                      height: 18,
+                      borderRadius: "50%",
+                      background: "#10b981",
+                      display: "grid",
+                      placeItems: "center",
+                      color: "#ffffff",
+                      fontSize: 11,
+                      fontWeight: 900,
+                    }}
+                  >
+                    ✓
+                  </span>
+                  Verified Proof
+                </div>
+
+                {/* Main White Card */}
+                <div className="hero-main-white-card">
+                  {/* Inner Dark Card */}
+                  <div className="hero-inner-dark-card">
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1.2fr 0.8fr",
+                        gap: 16,
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <h3
+                          style={{
+                            fontSize: 20,
+                            fontWeight: 800,
+                            margin: "0 0 8px",
+                            color: "#ffffff",
+                            letterSpacing: "-0.02em",
+                          }}
+                        >
+                          Launch a SaaS Landing Page
+                        </h3>
+                        <p style={{ fontSize: 12, color: "#94a3b8", margin: "0 0 14px", lineHeight: 1.5 }}>
+                          A complete no-code SaaS landing page with marketing system.
+                        </p>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          {["No-Code", "Product", "Marketing"].map((t) => (
+                            <span
+                              key={t}
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 600,
+                                padding: "3px 9px",
+                                borderRadius: 9999,
+                                background: "#1e293b",
+                                color: "#cbd5e1",
+                              }}
+                            >
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          borderRadius: 14,
+                          overflow: "hidden",
+                          border: "1px solid rgba(255, 255, 255, 0.12)",
+                          height: 116,
+                          boxShadow: "0 8px 20px rgba(0, 0, 0, 0.25)",
+                        }}
+                      >
+                        <img
+                          src="/images/saas_landing_thumb.jpg"
+                          alt="SaaS Landing Page preview"
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Author & Stats Row on White Surface */}
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      paddingTop: 16,
+                      paddingInline: 6,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <img
+                        src="/images/afnan_k.jpg"
+                        alt="Afnan K"
+                        style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }}
+                      />
+                      <div>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>Afnan K</div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>Product Builder</div>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 12, color: "#475569", fontWeight: 500 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <Eye size={14} /> 12.4K
+                      </span>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <Heart size={14} /> 320
+                      </span>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <Bookmark size={14} /> Save
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Handwritten Cursive Note with Arrow */}
+                <div
+                  className="handwritten"
+                  style={{
+                    position: "absolute",
+                    right: -32,
+                    bottom: -54,
+                    color: "#1e293b",
+                    fontSize: 22,
+                    textAlign: "left",
+                    transform: "rotate(2deg)",
+                    pointerEvents: "none",
+                    lineHeight: 1.25,
+                  }}
+                >
+                  <div>Real Skills</div>
+                  <div>Real Projects</div>
+                  <div>Real Opportunites</div>
+                  <svg width="45" height="34" viewBox="0 0 45 34" fill="none" style={{ marginTop: 2 }}>
+                    <path
+                      d="M5 4 C 18 28, 32 28, 40 8"
+                      stroke="#1e293b"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                    <path
+                      d="M34 16 L 40 8 L 32 6"
+                      stroke="#1e293b"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                    />
+                  </svg>
+                </div>
               </div>
             </div>
           </div>
