@@ -199,13 +199,6 @@ export function HomePage() {
           <div className="hero-grid">
             {/* Hero Left Content */}
             <div className="hero-content">
-              <div>
-                <a href="#workshops" className="eyebrow-pill">
-                  <span style={{ fontSize: 14 }}>🚀</span>
-                  <span>Practical Workshops. Verifiable Skills. Real Opportunities.</span>
-                  <ArrowRight size={13} />
-                </a>
-              </div>
 
               <h1 className="display">
                 Your work should speak{" "}
