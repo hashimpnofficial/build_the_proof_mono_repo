@@ -286,10 +286,10 @@ export function SignupWizard() {
       <div className="field field-full">
         <label>Are you a student or already working?</label>
         <div className="grid grid-2">
-          <button type="button" className={`card card-pad card-hover ${builderType === "STUDENT" ? "active-choice" : ""}`} style={{ textAlign: "left", borderColor: builderType === "STUDENT" ? "#1f8a5f" : undefined }} onClick={() => setBuilderType("STUDENT")}>
+          <button type="button" className={`card card-pad card-hover ${builderType === "STUDENT" ? "active-choice" : ""}`} style={{ textAlign: "left", borderColor: builderType === "STUDENT" ? "var(--primary)" : undefined }} onClick={() => setBuilderType("STUDENT")}>
             <GraduationCap size={18}/><strong style={{ display: "block", marginTop: 8 }}>Student</strong>
           </button>
-          <button type="button" className={`card card-pad card-hover ${builderType === "EXPERIENCED" ? "active-choice" : ""}`} style={{ textAlign: "left", borderColor: builderType === "EXPERIENCED" ? "#1f8a5f" : undefined }} onClick={() => setBuilderType("EXPERIENCED")}>
+          <button type="button" className={`card card-pad card-hover ${builderType === "EXPERIENCED" ? "active-choice" : ""}`} style={{ textAlign: "left", borderColor: builderType === "EXPERIENCED" ? "var(--primary)" : undefined }} onClick={() => setBuilderType("EXPERIENCED")}>
             <BriefcaseBusiness size={18}/><strong style={{ display: "block", marginTop: 8 }}>Experienced</strong>
           </button>
         </div>
@@ -341,7 +341,7 @@ export function SignupWizard() {
       </div>
       {skills.length > 0 && <div className="field field-full">
         <label>Skills (optional)</label>
-        <div className="tag-row">{skills.map((s) => <button type="button" key={s.id} className="tag" style={{ cursor: "pointer", background: skillIds.includes(s.id) ? "#1f8a5f" : undefined, color: skillIds.includes(s.id) ? "white" : undefined }} onClick={() => toggleSkill(s.id)}>{s.name}</button>)}</div>
+        <div className="tag-row">{skills.map((s) => <button type="button" key={s.id} className="tag" style={{ cursor: "pointer", background: skillIds.includes(s.id) ? "var(--primary)" : undefined, color: skillIds.includes(s.id) ? "white" : undefined }} onClick={() => toggleSkill(s.id)}>{s.name}</button>)}</div>
       </div>}
 
       {primarySkillCategoryId && <div className="field field-full">
@@ -404,6 +404,6 @@ function Stepper({ step }: { step: Step }) {
   ];
   const activeIndex = steps.findIndex((s) => s.key === step);
   return <div className="tag-row" style={{ marginBottom: 22, justifyContent: "center" }}>
-    {steps.map((s, index) => <span className="tag" key={s.key} style={{ background: index <= activeIndex ? "#1f8a5f" : undefined, color: index <= activeIndex ? "white" : undefined }}>{index + 1}. {s.label}</span>)}
+    {steps.map((s, index) => <span className="tag" key={s.key} style={{ background: index <= activeIndex ? "var(--primary)" : undefined, color: index <= activeIndex ? "white" : undefined }}>{index + 1}. {s.label}</span>)}
   </div>;
 }
