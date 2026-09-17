@@ -397,13 +397,64 @@ export function SignupWizard() {
 
 function Stepper({ step }: { step: Step }) {
   const steps: { key: Step; label: string }[] = [
-    { key: "role", label: "Account type" },
+    { key: "role", label: "Account Type" },
     { key: "account", label: "Account" },
-    { key: "survey", label: "About you" },
+    { key: "survey", label: "About You" },
     { key: "details", label: "Details" },
   ];
   const activeIndex = steps.findIndex((s) => s.key === step);
-  return <div className="tag-row" style={{ marginBottom: 22, justifyContent: "center" }}>
-    {steps.map((s, index) => <span className="tag" key={s.key} style={{ background: index <= activeIndex ? "var(--primary)" : undefined, color: index <= activeIndex ? "white" : undefined }}>{index + 1}. {s.label}</span>)}
-  </div>;
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        flexWrap: "wrap",
+        marginBottom: 28,
+      }}
+    >
+      {steps.map((s, index) => {
+        const isCurrent = index === activeIndex;
+        const isCompleted = index < activeIndex;
+        return (
+          <div
+            key={s.key}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "6px 14px",
+              borderRadius: 9999,
+              fontSize: 13,
+              fontWeight: 600,
+              background: isCurrent ? "#0066FF" : isCompleted ? "#e8f0fe" : "#ffffff",
+              color: isCurrent ? "#ffffff" : isCompleted ? "#0066FF" : "#64748b",
+              border: isCurrent ? "1px solid #0066FF" : "1px solid #e2e8f0",
+              boxShadow: isCurrent ? "0 2px 8px rgba(0, 102, 255, 0.25)" : "none",
+              transition: "all 0.18s ease",
+            }}
+          >
+            <span
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: "50%",
+                background: isCurrent ? "#ffffff" : isCompleted ? "#0066FF" : "#f1f5f9",
+                color: isCurrent ? "#0066FF" : isCompleted ? "#ffffff" : "#64748b",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 11,
+                fontWeight: 700,
+              }}
+            >
+              {isCompleted ? "✓" : index + 1}
+            </span>
+            <span>{s.label}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
 }

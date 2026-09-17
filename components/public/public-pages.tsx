@@ -1717,12 +1717,12 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 
                 {/* Dual Action Buttons */}
                 <div className="hero-cta-group">
-                  <Link href="http://localhost:5005/login" className="btn-black-pill">
+                  <a href={roleAppHref("company", "/dashboard")} className="btn-black-pill">
                     Hire Talent <ArrowRight size={15} />
-                  </Link>
-                  <Link href="http://localhost:5005/login" className="btn-white-pill">
+                  </a>
+                  <a href={roleAppHref("company", "/dashboard")} className="btn-white-pill">
                     Post a Challenge
-                  </Link>
+                  </a>
                 </div>
 
                 {/* Social Proof Avatar Row */}
@@ -2168,9 +2168,9 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
           <h2 style={{ fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 900, color: "#111827", margin: 0, letterSpacing: "-0.02em" }}>
             Companies are building with verified talent.
           </h2>
-          <Link href="http://localhost:5005/login" style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <a href={roleAppHref("company", "/dashboard")} style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
             View All Stories <ArrowRight size={14} />
-          </Link>
+          </a>
         </div>
 
         <div className="company-testimonials-grid">
@@ -2277,13 +2277,13 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
             </p>
 
             <div className="cta-banner-btn-group">
-              <Link
-                href="http://localhost:5005/login"
+              <a
+                href={roleAppHref("company", "/dashboard")}
                 className="btn-white-pill"
                 style={{ background: "#ffffff", color: "#111827", fontWeight: 700 }}
               >
                 Post a Challenge <ArrowRight size={15} />
-              </Link>
+              </a>
               <Link
                 href="/contact"
                 className="btn-white-pill"
@@ -2341,11 +2341,351 @@ export function ContactPage() {
 }
 
 export function LoginPage() {
-  const roles = [
-    { label: "Proof Builder", role: "user" as const, icon: FileCheck2, text: "Manage your proofs and applications." },
-    { label: "Company", role: "company" as const, icon: BriefcaseBusiness, text: "Manage roles, applications, and your team." },
-  ];
-  return <main id="main-content" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}><section className="page-section" style={{ width: "100%" }}><div className="container" style={{ maxWidth: 720 }}><div style={{ textAlign: "center", marginBottom: 28 }}><div className="eyebrow">Sign in</div><h1 className="page-title">Which workspace do you want to open?</h1><p className="subtle">You&apos;ll sign in with your email and password on the next screen.</p></div><div className="grid grid-2">{roles.map(({ label, role, icon: Icon, text }) => <a className="card card-pad card-hover" style={{ textAlign: "left" }} key={role} href={roleAppHref(role)}><div className="program-card-top"><span className="icon-box"><Icon size={19}/></span><ArrowRight size={18}/></div><h3 style={{ fontSize: 20, marginTop: 16 }}>{label}</h3><p className="subtle" style={{ marginBottom: 0 }}>{text}</p></a>)}</div><p className="subtle" style={{ textAlign: "center", marginTop: 24 }}>New here? <Link href="/signup">Create an account</Link></p></div></section></main>;
+  return (
+    <main
+      id="main-content"
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "60px 20px",
+        background: "linear-gradient(180deg, #f8fafd 0%, #edf4fc 100%)",
+      }}
+    >
+      <div style={{ width: "100%", maxWidth: 820, margin: "0 auto" }}>
+        {/* Brand Header */}
+        <div style={{ textAlign: "center", marginBottom: 36 }}>
+          <Link href="/" style={{ display: "inline-block", marginBottom: 20 }}>
+            <img
+              src="/images/logo.png"
+              alt="Build The Proof"
+              width={190}
+              height={48}
+              style={{ height: 48, width: "auto", objectFit: "contain" }}
+            />
+          </Link>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "5px 14px",
+              background: "#e8f0fe",
+              color: "#0066FF",
+              borderRadius: 9999,
+              fontSize: 12,
+              fontWeight: 700,
+              letterSpacing: "0.03em",
+              marginBottom: 12,
+            }}
+          >
+            WORKSPACE GATEWAY
+          </div>
+          <h1
+            style={{
+              fontSize: "clamp(28px, 3.5vw, 36px)",
+              fontWeight: 900,
+              color: "#0f172a",
+              margin: "0 0 10px",
+              letterSpacing: "-0.02em",
+            }}
+          >
+            Sign in to Build The Proof
+          </h1>
+          <p
+            style={{
+              fontSize: 15,
+              color: "#64748b",
+              maxWidth: 520,
+              margin: "0 auto",
+              lineHeight: 1.6,
+            }}
+          >
+            Select your workspace to access your dedicated dashboard, tools, and verified records.
+          </p>
+        </div>
+
+        {/* Dual Workspace Cards */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+            gap: 24,
+            marginBottom: 28,
+          }}
+        >
+          {/* 1. Proof Builder Workspace */}
+          <a
+            href={roleAppHref("user", "/dashboard")}
+            className="card-hover"
+            style={{
+              background: "#ffffff",
+              borderRadius: 24,
+              border: "1px solid #e2e8f0",
+              padding: "32px 28px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              textDecoration: "none",
+              boxShadow: "0 8px 24px rgba(0, 102, 255, 0.05)",
+              transition: "all 0.22s ease",
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: 20,
+                }}
+              >
+                <span
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 14,
+                    background: "linear-gradient(135deg, #0066FF 0%, #0052cc 100%)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#ffffff",
+                    boxShadow: "0 6px 16px rgba(0, 102, 255, 0.25)",
+                  }}
+                >
+                  <FileCheck2 size={24} />
+                </span>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: "#0066FF",
+                    background: "#edf5ff",
+                    padding: "4px 10px",
+                    borderRadius: 9999,
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  STUDENTS & BUILDERS
+                </span>
+              </div>
+
+              <h2
+                style={{
+                  fontSize: 22,
+                  fontWeight: 800,
+                  color: "#0f172a",
+                  margin: "0 0 8px",
+                  letterSpacing: "-0.01em",
+                }}
+              >
+                Proof Builder
+              </h2>
+              <p
+                style={{
+                  fontSize: 14,
+                  color: "#64748b",
+                  lineHeight: 1.6,
+                  margin: "0 0 20px",
+                }}
+              >
+                Manage your proofs, verify GitHub projects, submit challenge deliverables, and build your verified reputation.
+              </p>
+            </div>
+
+            <div>
+              <div
+                style={{
+                  fontSize: 12,
+                  color: "#94a3b8",
+                  fontFamily: "monospace",
+                  marginBottom: 14,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: "50%",
+                    background: "#22c55e",
+                    display: "inline-block",
+                  }}
+                />
+                proof-builder.buildtheproof.in
+              </div>
+              <div
+                className="btn-blue-pill"
+                style={{
+                  width: "100%",
+                  justifyContent: "center",
+                  padding: "12px 20px",
+                  fontSize: 14,
+                  boxSizing: "border-box",
+                }}
+              >
+                Open Proof Builder <ArrowRight size={16} />
+              </div>
+            </div>
+          </a>
+
+          {/* 2. Company Portal */}
+          <a
+            href={roleAppHref("company", "/dashboard")}
+            className="card-hover"
+            style={{
+              background: "#ffffff",
+              borderRadius: 24,
+              border: "1px solid #e2e8f0",
+              padding: "32px 28px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              textDecoration: "none",
+              boxShadow: "0 8px 24px rgba(15, 23, 42, 0.05)",
+              transition: "all 0.22s ease",
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: 20,
+                }}
+              >
+                <span
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 14,
+                    background: "linear-gradient(135deg, #1e293b 0%, #0f172a 100%)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#ffffff",
+                    boxShadow: "0 6px 16px rgba(15, 23, 42, 0.2)",
+                  }}
+                >
+                  <BriefcaseBusiness size={24} />
+                </span>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: "#334155",
+                    background: "#f1f5f9",
+                    padding: "4px 10px",
+                    borderRadius: 9999,
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  RECRUITERS & COMPANIES
+                </span>
+              </div>
+
+              <h2
+                style={{
+                  fontSize: 22,
+                  fontWeight: 800,
+                  color: "#0f172a",
+                  margin: "0 0 8px",
+                  letterSpacing: "-0.01em",
+                }}
+              >
+                Company Portal
+              </h2>
+              <p
+                style={{
+                  fontSize: 14,
+                  color: "#64748b",
+                  lineHeight: 1.6,
+                  margin: "0 0 20px",
+                }}
+              >
+                Post hiring challenges, evaluate builder submissions, discover verified talent, and manage your team pipeline.
+              </p>
+            </div>
+
+            <div>
+              <div
+                style={{
+                  fontSize: 12,
+                  color: "#94a3b8",
+                  fontFamily: "monospace",
+                  marginBottom: 14,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: "50%",
+                    background: "#22c55e",
+                    display: "inline-block",
+                  }}
+                />
+                company.buildtheproof.in
+              </div>
+              <div
+                className="btn-black-pill"
+                style={{
+                  width: "100%",
+                  justifyContent: "center",
+                  padding: "12px 20px",
+                  fontSize: 14,
+                  boxSizing: "border-box",
+                }}
+              >
+                Open Company Portal <ArrowRight size={16} />
+              </div>
+            </div>
+          </a>
+        </div>
+
+        {/* Footer Guidance */}
+        <div
+          style={{
+            textAlign: "center",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 18,
+            flexWrap: "wrap",
+            fontSize: 14,
+            color: "#64748b",
+          }}
+        >
+          <span>
+            New to Build The Proof?{" "}
+            <Link
+              href="/signup"
+              style={{ fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+            >
+              Create an account
+            </Link>
+          </span>
+          <span style={{ color: "#cbd5e1" }}>•</span>
+          <span>
+            Need help?{" "}
+            <Link
+              href="/contact"
+              style={{ fontWeight: 600, color: "#475569", textDecoration: "none" }}
+            >
+              Contact support
+            </Link>
+          </span>
+        </div>
+      </div>
+    </main>
+  );
 }
 
 function PageHero({ eyebrow, title, text, children }: { eyebrow: string; title: string; text: string; children?: React.ReactNode }) { return <section className="hero"><div className="container"><div className="eyebrow">{eyebrow}</div><h1 className="page-title">{title}</h1><p className="lede">{text}</p>{children}</div></section>; }
