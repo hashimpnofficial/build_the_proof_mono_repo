@@ -24,6 +24,7 @@ export function createAuthController(deps: AuthControllerDeps) {
     secure: process.env.NODE_ENV === 'production',
     sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
     maxAge: deps.tokenConfig.refreshTokenTtlSeconds * 1000,
+    ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
   };
 
   return {

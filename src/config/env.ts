@@ -41,6 +41,8 @@ const envSchema = z
           .filter((origin) => origin.length > 0),
       ),
 
+    COOKIE_DOMAIN: z.string().optional(),
+
     LOG_LEVEL: z.string().default('info'),
 
     SENTRY_DSN: z.string().url().optional(),
