@@ -23,6 +23,7 @@ import {
   Palette,
   Phone,
   Search,
+  Send,
   Settings,
   Share2,
   ShieldCheck,
@@ -30,6 +31,7 @@ import {
   Users,
   Video,
   Wrench,
+  Zap,
   Laptop,
 } from "lucide-react";
 import { LoadingSkeleton, VerificationBadge } from "@/components/common";
@@ -239,7 +241,7 @@ export function HomePage() {
                     marginBottom: 32,
                   }}
                 >
-                  <Link href="/user/proofs/new" className="btn-blue-pill">
+                  <Link href="/login" className="btn-blue-pill">
                     Create Your Proof <ArrowRight size={15} />
                   </Link>
                   <Link href="/proofs" className="btn-white-pill">
@@ -512,7 +514,7 @@ export function HomePage() {
               </p>
 
               <div style={{ marginBottom: 40 }}>
-                <Link href="/user/proofs/new" className="btn-black-pill">
+                <Link href="/login" className="btn-black-pill">
                   Start Building Your Proof <ArrowRight size={15} />
                 </Link>
               </div>
@@ -1019,7 +1021,7 @@ export function HomePage() {
 
               <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                 <Link
-                  href="/user/proofs/new"
+                  href="/login"
                   className="btn-white-pill"
                   style={{ background: "#ffffff", color: "#111827", fontWeight: 700 }}
                 >
@@ -1162,12 +1164,705 @@ function RealProofCard({ proof }: { proof: PublicProofDto }) {
   </article>;
 }
 
-export function AudienceLandingPage({ audience }: { audience: "companies" }) {
-  const content = {
-    companies: { eyebrow: "For companies", title: "Discover people through work you can inspect.", text: "Search by skill, profile, and published, verified evidence — not just resumes.", icon: BriefcaseBusiness, cta: "Open company workspace", href: roleAppHref("company") },
-  }[audience];
-  const Icon = content.icon;
-  return <main id="main-content"><PageHero eyebrow={content.eyebrow} title={content.title} text={content.text}><div className="actions" style={{ marginTop: 25 }}><Link className="btn btn-accent" href={content.href}>{content.cta}</Link><Link className="btn btn-secondary" href="/contact">Talk to the team</Link></div></PageHero><section className="page-section"><div className="container grid grid-3"><Feature icon={Icon} title="Real evidence" text="Every candidate profile links to proofs that are published and inspectable."/><Feature icon={BarChart3} title="Skill-based search" text="Filter people by the skills and categories their published work actually demonstrates."/><Feature icon={ShieldCheck} title="Trusted proof" text="Proofs go live the moment a builder publishes them, and stay accountable to an admin."/></div></section></main>;
+export function AudienceLandingPage({ audience = "companies" }: { audience?: "companies" }) {
+  // Suppress unused parameter warning while maintaining interface compatibility
+  void audience;
+
+  return (
+    <main id="main-content">
+      {/* 1. HERO SECTION */}
+      <section className="hero" style={{ padding: "32px 0 20px", overflow: "visible" }}>
+        <div className="container">
+          <div className="hero-canvas">
+            <div className="hero-grid" style={{ alignItems: "center", gap: 48 }}>
+              {/* Left Column */}
+              <div className="hero-content">
+                <div
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: "#4b5563",
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
+                    marginBottom: 8,
+                  }}
+                >
+                  FOR COMPANIES
+                </div>
+
+                <h1
+                  style={{
+                    fontSize: "clamp(42px, 5.2vw, 72px)",
+                    fontWeight: 900,
+                    lineHeight: 1.05,
+                    letterSpacing: "-0.04em",
+                    margin: "12px 0 20px",
+                    color: "#0f172a",
+                  }}
+                >
+                  Hire people who can <br />
+                  <span style={{ color: "#0066FF" }}>prove</span> what they can do.
+                </h1>
+
+                <p
+                  style={{
+                    fontSize: 18,
+                    color: "#475569",
+                    lineHeight: 1.6,
+                    maxWidth: 480,
+                    margin: "0 0 28px",
+                  }}
+                >
+                  Discover job-ready talent through real projects, verified proof and measurable outcomes — not just resumes.
+                </p>
+
+                {/* Dual Action Buttons */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 14,
+                    flexWrap: "wrap",
+                    marginBottom: 32,
+                  }}
+                >
+                  <Link href="http://localhost:5005/login" className="btn-black-pill">
+                    Hire Talent <ArrowRight size={15} />
+                  </Link>
+                  <Link href="http://localhost:5005/login" className="btn-white-pill">
+                    Post a Challenge
+                  </Link>
+                </div>
+
+                {/* Social Proof Avatar Row */}
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <div className="avatar-stack">
+                    <img
+                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face"
+                      alt="Company Partner"
+                      className="avatar-stack-item"
+                    />
+                    <img
+                      src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face"
+                      alt="Company Partner"
+                      className="avatar-stack-item"
+                    />
+                    <img
+                      src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face"
+                      alt="Company Partner"
+                      className="avatar-stack-item"
+                    />
+                    <img
+                      src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=face"
+                      alt="Company Partner"
+                      className="avatar-stack-item"
+                    />
+                    <img
+                      src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop&crop=face"
+                      alt="Company Partner"
+                      className="avatar-stack-item"
+                    />
+                    <img
+                      src="https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=80&h=80&fit=crop&crop=face"
+                      alt="Company Partner"
+                      className="avatar-stack-item"
+                    />
+                  </div>
+                  <span style={{ fontSize: 13, color: "#475569", fontWeight: 500, maxWidth: 300 }}>
+                    <strong>500+</strong> forward thinking companies are finding talent on Build The Proof.
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Column: Layered Candidate Stack */}
+              <div className="company-hero-wrap">
+                {/* Main Candidate Card */}
+                <div className="company-candidate-card">
+                  <div className="company-candidate-photo-wrap">
+                    <img
+                      src="/images/nihal_k.jpg"
+                      alt="Nihal K"
+                      className="company-candidate-photo"
+                    />
+                    <div className="company-verified-badge" title="Verified Proof">
+                      ✓
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: 14 }}>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a" }}>Nihal K</div>
+                    <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>UI/UX Designer</div>
+
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+                      {["Figma", "UI Design", "Product Design"].map((tag) => (
+                        <span
+                          key={tag}
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 600,
+                            padding: "3px 8px",
+                            borderRadius: 6,
+                            background: "#eff6ff",
+                            color: "#2563eb",
+                          }}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Stats Bar */}
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        borderTop: "1px solid #f1f5f9",
+                        marginTop: 16,
+                        paddingTop: 12,
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>12</div>
+                        <div style={{ fontSize: 10, color: "#64748b" }}>Projects</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>4.8</div>
+                        <div style={{ fontSize: 10, color: "#64748b" }}>Rating</div>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ color: "#10b981", fontSize: 14, fontWeight: 900 }}>✓</span>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#0f172a" }}>Verified</span>
+                      </div>
+                      <Link
+                        href="/proofs"
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: "50%",
+                          border: "1px solid #e2e8f0",
+                          display: "grid",
+                          placeItems: "center",
+                          color: "#334155",
+                          textDecoration: "none",
+                        }}
+                      >
+                        <ArrowRight size={13} />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top Floating Proof Card: Fitness App UI */}
+                <div className="company-proof-floating-card top-card">
+                  <img
+                    src="/images/fitness_app_thumb.jpg"
+                    alt="Fitness App UI"
+                    className="company-proof-thumb"
+                  />
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: "#0f172a" }}>Fitness App UI</div>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>Product Design</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                        <Heart size={11} /> 320
+                      </span>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                        <Eye size={11} /> 4.6K
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Floating Proof Card: Brand Identity */}
+                <div className="company-proof-floating-card bottom-card">
+                  <img
+                    src="/images/riyah_brand.jpg"
+                    alt="Brand Identity"
+                    className="company-proof-thumb"
+                  />
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: "#0f172a" }}>Brand Identity</div>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>Branding</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                        <Heart size={11} /> 210
+                      </span>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                        <Eye size={11} /> 3.2K
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Handwritten Cursive Note */}
+                <div
+                  className="handwritten"
+                  style={{
+                    position: "absolute",
+                    right: -10,
+                    bottom: -54,
+                    color: "#1e293b",
+                    fontSize: 22,
+                    textAlign: "left",
+                    transform: "rotate(3deg)",
+                    pointerEvents: "none",
+                    lineHeight: 1.25,
+                  }}
+                >
+                  <div>Real Skills</div>
+                  <div>Real Projects</div>
+                  <div>Real Impact</div>
+                  <svg width="45" height="34" viewBox="0 0 45 34" fill="none" style={{ marginTop: 2 }}>
+                    <path
+                      d="M5 4 C 18 28, 32 28, 40 8"
+                      stroke="#1e293b"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                    <path
+                      d="M34 16 L 40 8 L 32 6"
+                      stroke="#1e293b"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. TRUSTED BY BAR */}
+      <section className="container" style={{ margin: "24px auto 60px" }}>
+        <div
+          style={{
+            background: "#ffffff",
+            border: "1px solid #e5e7eb",
+            borderRadius: 16,
+            padding: "20px 32px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 24,
+            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
+          }}
+        >
+          <div
+            style={{
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: "0.1em",
+              color: "#64748b",
+              textTransform: "uppercase",
+              maxWidth: 160,
+              lineHeight: 1.3,
+            }}
+          >
+            TRUSTED BY <br />INNOVATIVE COMPANIES
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 36, flexWrap: "wrap" }}>
+            {/* Google */}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: 18, color: "#475569" }}>
+              <svg width="24" height="24" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+              </svg>
+              <span style={{ color: "#1e293b", letterSpacing: "-0.02em" }}>Google</span>
+            </div>
+
+            {/* Microsoft */}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 17, color: "#1e293b" }}>
+              <svg width="20" height="20" viewBox="0 0 20 20">
+                <rect x="1" y="1" width="8.5" height="8.5" fill="#F25022"/>
+                <rect x="10.5" y="1" width="8.5" height="8.5" fill="#7FBA00"/>
+                <rect x="1" y="10.5" width="8.5" height="8.5" fill="#00A4EF"/>
+                <rect x="10.5" y="10.5" width="8.5" height="8.5" fill="#FFB900"/>
+              </svg>
+              <span>Microsoft</span>
+            </div>
+
+            {/* Adobe */}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 800, fontSize: 17, color: "#FA0F00" }}>
+              <svg width="22" height="20" viewBox="0 0 22 20" fill="#FA0F00">
+                <polygon points="0,0 8.5,20 13.5,20 5,0"/>
+                <polygon points="22,0 13.5,20 8.5,20 17,0"/>
+                <polygon points="11,10 14,17 19.5,17 11,0"/>
+              </svg>
+              <span style={{ color: "#1e293b", fontWeight: 700 }}>Adobe</span>
+            </div>
+
+            {/* Spotify */}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: 17, color: "#1DB954" }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="#1DB954">
+                <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.494 17.306a.75.75 0 01-1.032.247c-2.827-1.728-6.386-2.119-10.578-1.162a.75.75 0 01-.334-1.462c4.588-1.048 8.528-.605 11.7 1.345a.75.75 0 01.244 1.032zm1.466-3.26a.938.938 0 01-1.291.309c-3.235-1.988-8.167-2.564-11.993-1.402a.938.938 0 01-.548-1.794c4.372-1.328 9.81-.688 13.523 1.596a.938.938 0 01.309 1.291zm.126-3.413c-3.88-2.304-10.274-2.516-13.987-1.389a1.125 1.125 0 11-.655-2.153c4.269-1.296 11.332-1.047 15.803 1.608a1.125 1.125 0 01-1.161 1.934z"/>
+              </svg>
+              <span style={{ color: "#1e293b" }}>Spotify</span>
+            </div>
+
+            {/* Notion */}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: 17, color: "#1e293b" }}>
+              <div style={{ width: 22, height: 22, background: "#111827", color: "#ffffff", borderRadius: 4, display: "grid", placeItems: "center", fontSize: 14, fontWeight: 900 }}>
+                N
+              </div>
+              <span>Notion</span>
+            </div>
+
+            {/* Stripe */}
+            <div style={{ fontWeight: 800, fontSize: 20, color: "#635BFF", letterSpacing: "-0.04em" }}>
+              stripe
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. WHY HIRE THROUGH BUILD THE PROOF */}
+      <section className="container" style={{ margin: "64px auto" }}>
+        <div className="hero-grid" style={{ alignItems: "center", gap: 48 }}>
+          {/* Left Column */}
+          <div>
+            <div
+              style={{
+                fontSize: 12,
+                fontWeight: 800,
+                color: "#6b7280",
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+                marginBottom: 8,
+              }}
+            >
+              WHY HIRE THROUGH BUILD THE PROOF
+            </div>
+
+            <h2
+              style={{
+                fontSize: "clamp(36px, 4.5vw, 56px)",
+                fontWeight: 900,
+                lineHeight: 1.1,
+                letterSpacing: "-0.03em",
+                margin: "12px 0 20px",
+                color: "#111827",
+              }}
+            >
+              Better Talent. <br />
+              <span style={{ color: "#0066FF" }}>Stronger</span> Teams.
+            </h2>
+
+            <p style={{ fontSize: 17, color: "#4b5563", lineHeight: 1.6, maxWidth: 440, margin: "0 0 28px" }}>
+              Go beyond resumes. Evaluate real work, skills, process and outcomes before you hire.
+            </p>
+
+            <a href="#how-it-works" className="btn-black-pill">
+              See How It Works <ArrowRight size={15} />
+            </a>
+          </div>
+
+          {/* Right Column: 2x2 Feature Grid */}
+          <div className="company-why-grid">
+            <div className="company-why-card">
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#ebf4fe", color: "#0066FF", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <ShieldCheck size={22} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Verified Proof</h3>
+                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.5 }}>Every skill and project is reviewed and verified.</p>
+              </div>
+            </div>
+
+            <div className="company-why-card">
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fee2e2", color: "#ef4444", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <Users size={22} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Job-Ready Talent</h3>
+                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.5 }}>Find people with real project experience.</p>
+              </div>
+            </div>
+
+            <div className="company-why-card">
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#dcfce7", color: "#16a34a", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <Zap size={22} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Company Challenges</h3>
+                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.5 }}>Post real problems and get solutions.</p>
+              </div>
+            </div>
+
+            <div className="company-why-card">
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fef3c7", color: "#d97706", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <BarChart3 size={22} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Faster Hiring</h3>
+                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.5 }}>Shortlist the right talent with confidence.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. HOW IT WORKS FOR COMPANIES */}
+      <section id="how-it-works" className="container" style={{ margin: "80px auto" }}>
+        <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 36px" }}>
+          <h2 style={{ fontSize: "clamp(32px, 4vw, 44px)", fontWeight: 900, color: "#111827", margin: "0 0 12px", letterSpacing: "-0.03em" }}>
+            How It Works for Companies
+          </h2>
+          <p style={{ fontSize: 16, color: "#6b7280", margin: 0 }}>
+            A simple process to find, evaluate and hire the right talent.
+          </p>
+        </div>
+
+        <div className="company-steps-grid">
+          {/* 01 */}
+          <div className="company-step-card">
+            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#ebf4fe", color: "#0066FF", display: "grid", placeItems: "center" }}>
+              <FileText size={20} />
+            </div>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: "#0066FF" }}>01</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", margin: "2px 0 6px" }}>Post a Challenge</div>
+              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>Share your problem, requirements and timeline.</div>
+            </div>
+          </div>
+
+          <div className="step-connector-arrow">
+            <ArrowRight size={18} />
+          </div>
+
+          {/* 02 */}
+          <div className="company-step-card">
+            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fee2e2", color: "#ef4444", display: "grid", placeItems: "center" }}>
+              <Users size={20} />
+            </div>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: "#ef4444" }}>02</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", margin: "2px 0 6px" }}>Review Proofs</div>
+              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>Get submissions from verified talent.</div>
+            </div>
+          </div>
+
+          <div className="step-connector-arrow">
+            <ArrowRight size={18} />
+          </div>
+
+          {/* 03 */}
+          <div className="company-step-card">
+            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#dcfce7", color: "#16a34a", display: "grid", placeItems: "center" }}>
+              <ShieldCheck size={20} />
+            </div>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: "#16a34a" }}>03</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", margin: "2px 0 6px" }}>Evaluate & Shortlist</div>
+              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>See real work, skills and outcomes.</div>
+            </div>
+          </div>
+
+          <div className="step-connector-arrow">
+            <ArrowRight size={18} />
+          </div>
+
+          {/* 04 */}
+          <div className="company-step-card">
+            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fef3c7", color: "#d97706", display: "grid", placeItems: "center" }}>
+              <Send size={20} />
+            </div>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: "#d97706" }}>04</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", margin: "2px 0 6px" }}>Hire & Collaborate</div>
+              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>Turn top talent into long-term team members.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. TESTIMONIALS: Companies are building with verified talent */}
+      <section className="container" style={{ margin: "80px auto" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28, flexWrap: "wrap", gap: 12 }}>
+          <h2 style={{ fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 900, color: "#111827", margin: 0, letterSpacing: "-0.02em" }}>
+            Companies are building with verified talent.
+          </h2>
+          <Link href="http://localhost:5005/login" style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
+            View All Stories <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        <div className="company-testimonials-grid">
+          {/* Google */}
+          <div className="company-testimonial-card">
+            <div>
+              <div style={{ marginBottom: 16 }}>
+                <svg width="26" height="26" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                </svg>
+              </div>
+              <p style={{ fontSize: 14, color: "#374151", lineHeight: 1.6, fontStyle: "normal", margin: 0 }}>
+                &ldquo;We found exceptional design talent with real project experience. The hiring process was fast and transparent.&rdquo;
+              </p>
+            </div>
+            <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 16 }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>Riya Sharma</div>
+              <div style={{ fontSize: 12, color: "#64748b" }}>Hiring Manager, Google</div>
+            </div>
+          </div>
+
+          {/* Microsoft */}
+          <div className="company-testimonial-card">
+            <div>
+              <div style={{ marginBottom: 16 }}>
+                <svg width="22" height="22" viewBox="0 0 20 20">
+                  <rect x="1" y="1" width="8.5" height="8.5" fill="#F25022"/>
+                  <rect x="10.5" y="1" width="8.5" height="8.5" fill="#7FBA00"/>
+                  <rect x="1" y="10.5" width="8.5" height="8.5" fill="#00A4EF"/>
+                  <rect x="10.5" y="10.5" width="8.5" height="8.5" fill="#FFB900"/>
+                </svg>
+              </div>
+              <p style={{ fontSize: 14, color: "#374151", lineHeight: 1.6, fontStyle: "normal", margin: 0 }}>
+                &ldquo;Build The Proof helped us find pre-vetted developers who could contribute from day one.&rdquo;
+              </p>
+            </div>
+            <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 16 }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>Arjun Menon</div>
+              <div style={{ fontSize: 12, color: "#64748b" }}>Talent Lead, Microsoft</div>
+            </div>
+          </div>
+
+          {/* Spotify */}
+          <div className="company-testimonial-card">
+            <div>
+              <div style={{ marginBottom: 16 }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="#1DB954">
+                  <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.494 17.306a.75.75 0 01-1.032.247c-2.827-1.728-6.386-2.119-10.578-1.162a.75.75 0 01-.334-1.462c4.588-1.048 8.528-.605 11.7 1.345a.75.75 0 01.244 1.032zm1.466-3.26a.938.938 0 01-1.291.309c-3.235-1.988-8.167-2.564-11.993-1.402a.938.938 0 01-.548-1.794c4.372-1.328 9.81-.688 13.523 1.596a.938.938 0 01.309 1.291zm.126-3.413c-3.88-2.304-10.274-2.516-13.987-1.389a1.125 1.125 0 11-.655-2.153c4.269-1.296 11.332-1.047 15.803 1.608a1.125 1.125 0 01-1.161 1.934z"/>
+                </svg>
+              </div>
+              <p style={{ fontSize: 14, color: "#374151", lineHeight: 1.6, fontStyle: "normal", margin: 0 }}>
+                &ldquo;The proof-based profiles give us confidence in a candidate&apos;s actual skills. It&apos;s a game changer.&rdquo;
+              </p>
+            </div>
+            <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 16 }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>Elena Rodriguez</div>
+              <div style={{ fontSize: 12, color: "#64748b" }}>Product Lead, Spotify</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. DARK 3D CTA BANNER */}
+      <section className="container" style={{ margin: "80px auto 90px" }}>
+        <div className="dark-cta-banner-container">
+          <img
+            src="/images/dark_cta_3d.jpg"
+            alt="3D Glowing Rings"
+            className="dark-cta-banner-bg"
+          />
+
+          <div className="dark-cta-banner-content">
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                color: "#93c5fd",
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                marginBottom: 10,
+              }}
+            >
+              READY TO BUILD A STRONGER TEAM?
+            </div>
+
+            <h2
+              style={{
+                fontSize: "clamp(34px, 4.5vw, 54px)",
+                fontWeight: 900,
+                color: "#ffffff",
+                lineHeight: 1.1,
+                margin: "0 0 14px",
+                letterSpacing: "-0.03em",
+              }}
+            >
+              Post your first challenge today.
+            </h2>
+
+            <p style={{ fontSize: 16, color: "#cbd5e1", lineHeight: 1.5, margin: "0 0 28px" }}>
+              Find verified talent, get real solutions and build what&apos;s next.
+            </p>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+              <Link
+                href="http://localhost:5005/login"
+                className="btn-white-pill"
+                style={{ background: "#ffffff", color: "#111827", fontWeight: 700 }}
+              >
+                Post a Challenge <ArrowRight size={15} />
+              </Link>
+              <Link
+                href="/contact"
+                className="btn-white-pill"
+                style={{
+                  background: "transparent",
+                  color: "#ffffff",
+                  borderColor: "rgba(255, 255, 255, 0.4)",
+                  fontWeight: 600,
+                }}
+              >
+                Talk to Our Team
+              </Link>
+            </div>
+          </div>
+
+          {/* Handwritten White Note in Banner */}
+          <div
+            className="handwritten"
+            style={{
+              position: "absolute",
+              right: 80,
+              bottom: 40,
+              color: "rgba(255, 255, 255, 0.9)",
+              fontSize: 22,
+              textAlign: "left",
+              transform: "rotate(3deg)",
+              pointerEvents: "none",
+              zIndex: 3,
+              lineHeight: 1.25,
+            }}
+          >
+            <div>Real</div>
+            <div>People</div>
+            <div>Real Work</div>
+            <div>Real Possibilities</div>
+            <svg width="45" height="34" viewBox="0 0 45 34" fill="none" style={{ marginTop: 2 }}>
+              <path
+                d="M5 4 C 18 28, 32 28, 40 8"
+                stroke="rgba(255, 255, 255, 0.9)"
+                strokeWidth="2"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <path
+                d="M34 16 L 40 8 L 32 6"
+                stroke="rgba(255, 255, 255, 0.9)"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </svg>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 export function ContactPage() {
@@ -1190,7 +1885,6 @@ export function LoginPage() {
 }
 
 function PageHero({ eyebrow, title, text, children }: { eyebrow: string; title: string; text: string; children?: React.ReactNode }) { return <section className="hero"><div className="container"><div className="eyebrow">{eyebrow}</div><h1 className="page-title">{title}</h1><p className="lede">{text}</p>{children}</div></section>; }
-function Feature({ icon: Icon, title, text }: { icon: typeof FileText; title: string; text: string }) { return <div className="card card-pad"><span className="icon-box"><Icon size={19}/></span><h3 style={{ fontSize: 20, marginTop: 18 }}>{title}</h3><p className="subtle" style={{ marginBottom: 0 }}>{text}</p></div>; }
 function FlowCard({ dark, icon: Icon, title, badge, text, steps }: { dark?: boolean; icon: typeof FileText; title: string; badge: string; text: string; steps: string[] }) { return <div className={`card flow-card ${dark ? "dark" : ""}`}><span className="icon-box"><Icon size={20}/></span><h3 style={{ fontSize: 26, margin: "18px 0 8px" }}>{title}</h3><VerificationBadge value={badge}/><p className="subtle">{text}</p><div className="step-list">{steps.map((step, index) => <div className="step" key={step}><span className="step-number">{index + 1}</span><span>{step}</span></div>)}</div></div>; }
 function FilterRow({ query, setQuery, children }: { query: string; setQuery: (value: string) => void; children?: React.ReactNode }) { return <div className="filters"><div className="search-wrap"><Search size={17}/><input className="input" placeholder="Search by title, skill, provider" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search"/></div>{children}</div>; }
 function Panel({ title, children }: { title: string; children: React.ReactNode }) { return <section className="card card-pad" style={{ marginTop: 18 }}><div className="panel-head"><h2>{title}</h2></div>{children}</section>; }
