@@ -46,9 +46,9 @@ export function PublicHeader() {
             src="/images/logo.png"
             alt="Build The Proof"
             width={180}
-            height={42}
+            height={48}
             className="brand-logo-img"
-            style={{ height: 64, width: "auto", objectFit: "contain" }}
+            style={{ width: "auto", objectFit: "contain" }}
             priority
           />
         </Link>
