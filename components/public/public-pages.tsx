@@ -239,7 +239,7 @@ export function HomePage() {
                     marginBottom: 32,
                   }}
                 >
-                  <Link href="/user/proofs/new" className="btn-blue-pill">
+                  <Link href="/login" className="btn-blue-pill">
                     Create Your Proof <ArrowRight size={15} />
                   </Link>
                   <Link href="/proofs" className="btn-white-pill">
@@ -512,7 +512,7 @@ export function HomePage() {
               </p>
 
               <div style={{ marginBottom: 40 }}>
-                <Link href="/user/proofs/new" className="btn-black-pill">
+                <Link href="/login" className="btn-black-pill">
                   Start Building Your Proof <ArrowRight size={15} />
                 </Link>
               </div>
@@ -1019,7 +1019,7 @@ export function HomePage() {
 
               <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                 <Link
-                  href="/user/proofs/new"
+                  href="/login"
                   className="btn-white-pill"
                   style={{ background: "#ffffff", color: "#111827", fontWeight: 700 }}
                 >

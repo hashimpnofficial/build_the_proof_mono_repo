@@ -52,7 +52,7 @@ export function PublicHeader() {
 
         {/* Right CTAs */}
         <div className="actions" style={{ gap: 14 }}>
-          <Link className="btn-blue-pill text-xs px-4 py-2 font-medium" href="/user/proofs/new">
+          <Link className="btn-blue-pill text-xs px-4 py-2 font-medium" href="/login">
             Create Proof
           </Link>
           <Link href="/login" style={{ fontSize: 14, fontWeight: 600, color: "#111827", padding: "8px 10px", textDecoration: "none" }}>
