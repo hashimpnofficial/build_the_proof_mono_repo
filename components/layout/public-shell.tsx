@@ -1,5 +1,7 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Instagram,
@@ -14,60 +16,142 @@ import {
 export function PublicHeader() {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const pathname = usePathname();
+  const isCompanyPage = pathname === "/companies";
 
   return (
-    <header className="public-header" style={{ background: "rgba(255, 255, 255, 0.95)", borderBottom: "1px solid #e5e7eb" }}>
+    <header className="public-header" style={{ background: "rgba(255, 255, 255, 0.96)", borderBottom: "1px solid #e5e7eb", position: "sticky", top: 0, zIndex: 100 }}>
       <div className="container public-nav" style={{ gap: 20 }}>
-        {/* Logo matching photo */}
-        <Link href="/" className="brand" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.05, textDecoration: "none" }}>
-          <span style={{ fontSize: 17, fontWeight: 900, color: "#111827", letterSpacing: "-0.03em" }}>Build</span>
-          <span style={{ fontSize: 17, fontWeight: 900, color: "#111827", letterSpacing: "-0.03em" }}>The Proof</span>
+        {/* Official Brand Logo */}
+        <Link href="/" className="brand" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+          <Image
+            src="/images/logo.png"
+            alt="Build The Proof"
+            width={180}
+            height={42}
+            style={{ height: 42, width: "auto", objectFit: "contain" }}
+            priority
+          />
         </Link>
 
         {/* Center Navigation Links */}
-        <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation" style={{ gap: 24, marginInline: "auto" }}>
-          <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/proofs" onClick={() => setOpen(false)}>
-            Explore
-          </Link>
-          <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/#programs" onClick={() => setOpen(false)}>
-            Programs
-          </Link>
-          <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/companies" onClick={() => setOpen(false)}>
-            For Companies
-          </Link>
+        <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation" style={{ gap: 28, marginInline: "auto" }}>
+          {isCompanyPage ? (
+            <>
+              <Link
+                className="nav-link"
+                style={{
+                  fontWeight: 700,
+                  color: "#0066FF",
+                  borderBottom: "2px solid #0066FF",
+                  paddingBottom: 4,
+                }}
+                href="/companies"
+                onClick={() => setOpen(false)}
+              >
+                For Companies
+              </Link>
+              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/#programs" onClick={() => setOpen(false)}>
+                Programs
+              </Link>
+              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/how-it-works" onClick={() => setOpen(false)}>
+                About
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/proofs" onClick={() => setOpen(false)}>
+                Explore
+              </Link>
+              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/#programs" onClick={() => setOpen(false)}>
+                Programs
+              </Link>
+              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/companies" onClick={() => setOpen(false)}>
+                For Companies
+              </Link>
+            </>
+          )}
         </nav>
 
-        {/* Search Pill Input */}
-        <div className="header-search-wrap">
-          <Search className="header-search-icon" size={16} />
-          <input
-            type="text"
-            className="header-search-input"
-            placeholder="Search proofs, skills, projects or people..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Search proofs, skills, projects or people"
-          />
-        </div>
+        {/* Right CTAs / Search */}
+        {isCompanyPage ? (
+          <div className="actions" style={{ gap: 16, alignItems: "center" }}>
+            <button
+              type="button"
+              style={{
+                background: "transparent",
+                border: "none",
+                color: "#4b5563",
+                cursor: "pointer",
+                display: "grid",
+                placeItems: "center",
+                padding: 8,
+                borderRadius: "50%",
+              }}
+              aria-label="Search"
+            >
+              <Search size={18} />
+            </button>
+            <Link
+              href="/login"
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                color: "#111827",
+                padding: "8px 10px",
+                textDecoration: "none",
+              }}
+            >
+              Sign In
+            </Link>
+            <Link className="btn-black-pill" href="http://localhost:5005/login" style={{ fontSize: 13, padding: "9px 20px" }}>
+              Hire Talent →
+            </Link>
+            <button
+              type="button"
+              className="mobile-toggle"
+              aria-label="Toggle navigation"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Search Pill Input */}
+            <div className="header-search-wrap">
+              <Search className="header-search-icon" size={16} />
+              <input
+                type="text"
+                className="header-search-input"
+                placeholder="Search proofs, skills, projects or people..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search proofs, skills, projects or people"
+              />
+            </div>
 
-        {/* Right CTAs */}
-        <div className="actions" style={{ gap: 14 }}>
-          <Link className="btn-blue-pill text-xs px-4 py-2 font-medium" href="/login">
-            Create Proof
-          </Link>
-          <Link href="/login" style={{ fontSize: 14, fontWeight: 600, color: "#111827", padding: "8px 10px", textDecoration: "none" }}>
-            Sign In
-          </Link>
-          <button
-            type="button"
-            className="mobile-toggle"
-            aria-label="Toggle navigation"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
+            {/* General Right CTAs */}
+            <div className="actions" style={{ gap: 14 }}>
+              <Link className="btn-blue-pill text-xs px-4 py-2 font-medium" href="/login">
+                Create Proof
+              </Link>
+              <Link href="/login" style={{ fontSize: 14, fontWeight: 600, color: "#111827", padding: "8px 10px", textDecoration: "none" }}>
+                Sign In
+              </Link>
+              <button
+                type="button"
+                className="mobile-toggle"
+                aria-label="Toggle navigation"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+              >
+                {open ? <X size={20} /> : <Menu size={20} />}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </header>
   );
@@ -79,10 +163,15 @@ export function PublicFooter() {
       <div className="container" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 24 }}>
         {/* Left Brand */}
         <div style={{ maxWidth: 360 }}>
-          <div style={{ lineHeight: 1.05, fontWeight: 900, marginBottom: 8 }}>
-            <div style={{ fontSize: 18, color: "#111827", letterSpacing: "-0.03em" }}>Build</div>
-            <div style={{ fontSize: 18, color: "#111827", letterSpacing: "-0.03em" }}>The Proof</div>
-          </div>
+          <Link href="/" style={{ textDecoration: "none", display: "inline-block", marginBottom: 10 }}>
+            <Image
+              src="/images/logo.png"
+              alt="Build The Proof"
+              width={180}
+              height={44}
+              style={{ height: 44, width: "auto", objectFit: "contain" }}
+            />
+          </Link>
           <p style={{ margin: 0, fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>
             Your Degree Opens the Door. Your Proof Creates the Opportunity.
           </p>

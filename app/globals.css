@@ -1283,12 +1283,41 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .dark-cta-banner-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; pointer-events: none; }
 .dark-cta-banner-content { position: relative; z-index: 2; max-width: 620px; }
 
+/* Company Page Styles */
+.company-hero-wrap { position: relative; width: 100%; max-width: 520px; margin-inline: auto; }
+.company-candidate-card { background: #ffffff; border-radius: 24px; padding: 16px; box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04); width: 255px; position: relative; z-index: 2; }
+.company-candidate-photo-wrap { position: relative; width: 100%; height: 155px; border-radius: 16px; overflow: hidden; }
+.company-candidate-photo { width: 100%; height: 100%; object-fit: cover; }
+.company-verified-badge { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; background: #10b981; color: #ffffff; display: grid; place-items: center; font-size: 13px; font-weight: 900; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4); }
+.company-proof-floating-card { position: absolute; background: #ffffff; border-radius: 18px; padding: 10px 14px; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.04); display: flex; align-items: center; gap: 12px; width: 220px; z-index: 3; }
+.company-proof-floating-card.top-card { top: 16px; right: 0; }
+.company-proof-floating-card.bottom-card { top: 122px; right: -12px; }
+.company-proof-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+
+/* 2x2 Why Hire Grid */
+.company-why-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.company-why-card { background: #ffffff; border: 1px solid var(--border); border-radius: 18px; padding: 22px 20px; display: flex; gap: 16px; align-items: flex-start; transition: all 0.2s; box-shadow: var(--shadow-sm); }
+.company-why-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: #cbd5e1; }
+
+/* 4-Step Process for Companies */
+.company-steps-grid { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; margin-top: 36px; }
+.company-step-card { flex: 1; background: #ffffff; border: 1px solid var(--border); border-radius: 18px; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s; }
+.company-step-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+
+/* Testimonials 3-Card Grid */
+.company-testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 28px; }
+.company-testimonial-card { background: #ffffff; border: 1px solid var(--border); border-radius: 20px; padding: 28px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; box-shadow: var(--shadow-sm); transition: all 0.2s; }
+.company-testimonial-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: #cbd5e1; }
+
 /* Responsive Rules */
 @media (max-width: 1024px) {
   .category-strip { grid-template-columns: repeat(4, 1fr); }
   .steps-5-grid { flex-direction: column; }
   .step-connector-arrow { transform: rotate(90deg); margin: -4px 0; }
   .proofs-5-grid { grid-template-columns: repeat(2, 1fr); }
+  .company-why-grid { grid-template-columns: 1fr; }
+  .company-steps-grid { flex-direction: column; }
+  .company-testimonials-grid { grid-template-columns: 1fr; }
   .hero-grid { grid-template-columns: 1fr; gap: 40px; }
   .hero-collage { max-width: 440px; }
   .grid-4 { grid-template-columns: repeat(2, 1fr); }
