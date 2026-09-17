@@ -48,7 +48,7 @@ export function PublicHeader() {
             width={180}
             height={42}
             className="brand-logo-img"
-            style={{ height: 38, width: "auto", objectFit: "contain" }}
+            style={{ height: 64, width: "auto", objectFit: "contain" }}
             priority
           />
         </Link>
