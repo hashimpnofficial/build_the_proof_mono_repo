@@ -39,21 +39,35 @@ export function PublicHeader() {
 
   return (
     <header className="public-header" style={{ background: "rgba(255, 255, 255, 0.96)", borderBottom: "1px solid #e5e7eb", position: "sticky", top: 0, zIndex: 100 }}>
-      <div className="container public-nav" style={{ gap: 20 }}>
+      <div className="container public-nav" style={{ gap: 16 }}>
         {/* Official Brand Logo */}
-        <Link href="/" className="brand" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+        <Link href="/" className="brand" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", flexShrink: 0 }}>
           <Image
             src="/images/logo.png"
             alt="Build The Proof"
             width={180}
             height={42}
-            style={{ height: 42, width: "auto", objectFit: "contain" }}
+            className="brand-logo-img"
+            style={{ height: 38, width: "auto", objectFit: "contain" }}
             priority
           />
         </Link>
 
-        {/* Center Navigation Links */}
-        <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation" style={{ gap: 28, marginInline: "auto" }}>
+        {/* Center Navigation Links (Desktop & Mobile Drawer) */}
+        <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation">
+          {/* Mobile Drawer Search Form */}
+          <form onSubmit={handleSearch} className="mobile-drawer-search">
+            <Search className="header-search-icon" size={16} />
+            <input
+              type="text"
+              className="header-search-input"
+              placeholder="Search proofs, skills, projects..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search proofs, skills, projects or people"
+            />
+          </form>
+
           {navLinks.map((link) => (
             <Link
               key={link.label}
@@ -71,18 +85,19 @@ export function PublicHeader() {
               {link.label}
             </Link>
           ))}
-          <div className="mobile-only-drawer-actions" style={{ display: "none" }}>
+
+          <div className="mobile-only-drawer-actions">
             <Link className="btn-blue-pill" href="/login" onClick={() => setOpen(false)} style={{ width: "100%", justifyContent: "center" }}>
               Create Proof
             </Link>
-            <Link href="/login" onClick={() => setOpen(false)} style={{ width: "100%", textAlign: "center", fontWeight: 600, padding: 8 }}>
+            <Link href="/login" onClick={() => setOpen(false)} style={{ width: "100%", textAlign: "center", fontWeight: 600, padding: 8, color: "#111827", textDecoration: "none" }}>
               Sign In
             </Link>
           </div>
         </nav>
 
-        {/* Universal Search Pill Input */}
-        <form onSubmit={handleSearch} className="header-search-wrap" style={{ margin: 0 }}>
+        {/* Universal Search Pill Input (Desktop Only) */}
+        <form onSubmit={handleSearch} className="header-search-wrap desktop-only-search" style={{ margin: 0 }}>
           <Search className="header-search-icon" size={16} />
           <input
             type="text"
@@ -95,12 +110,13 @@ export function PublicHeader() {
         </form>
 
         {/* Right CTAs */}
-        <div className="actions" style={{ gap: 14, alignItems: "center" }}>
-          <Link className="btn-blue-pill text-xs px-4 py-2 font-medium" href="/login">
+        <div className="actions header-actions" style={{ gap: 10, alignItems: "center", flexShrink: 0 }}>
+          <Link className="btn-blue-pill header-create-btn text-xs px-4 py-2 font-medium" href="/login">
             Create Proof
           </Link>
           <Link
             href="/login"
+            className="desktop-only-action"
             style={{
               fontSize: 14,
               fontWeight: 600,

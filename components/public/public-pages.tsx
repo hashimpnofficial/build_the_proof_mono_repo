@@ -483,15 +483,7 @@ export function HomePage() {
                 </p>
 
                 {/* Dual Action Buttons */}
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 14,
-                    flexWrap: "wrap",
-                    marginBottom: 32,
-                  }}
-                >
+                <div className="hero-cta-group">
                   <Link href="/login" className="btn-blue-pill">
                     Create Your Proof <ArrowRight size={15} />
                   </Link>
@@ -569,14 +561,7 @@ export function HomePage() {
                 <div className="hero-main-white-card">
                   {/* Inner Dark Card */}
                   <div className="hero-inner-dark-card">
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1.2fr 0.8fr",
-                        gap: 16,
-                        alignItems: "center",
-                      }}
-                    >
+                    <div className="hero-inner-card-grid">
                       <div>
                         <h3
                           style={{
@@ -664,20 +649,7 @@ export function HomePage() {
                 </div>
 
                 {/* Handwritten Cursive Note with Arrow */}
-                <div
-                  className="handwritten"
-                  style={{
-                    position: "absolute",
-                    right: -32,
-                    bottom: -54,
-                    color: "#1e293b",
-                    fontSize: 22,
-                    textAlign: "left",
-                    transform: "rotate(2deg)",
-                    pointerEvents: "none",
-                    lineHeight: 1.25,
-                  }}
-                >
+                <div className="handwritten hero-handwritten-note">
                   <div>Real Skills</div>
                   <div>Real Projects</div>
                   <div>Real Opportunites</div>
@@ -771,7 +743,7 @@ export function HomePage() {
               </div>
 
               {/* 4 Stats */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, borderTop: "1px solid #e5e7eb", paddingTop: 24 }}>
+              <div className="why-stats-grid">
                 <div>
                   <div style={{ fontSize: 28, fontWeight: 900, color: "#111827", letterSpacing: "-0.03em" }}>100+</div>
                   <div style={{ fontSize: 12, color: "#6b7280", marginTop: 4 }}>Proofs Created</div>
@@ -810,91 +782,25 @@ export function HomePage() {
               </div>
 
               {/* Floating Pill 1: Ideas become projects */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: 28,
-                  left: -20,
-                  background: "#ffffff",
-                  border: "1px solid #e5e7eb",
-                  boxShadow: "0 8px 20px rgba(0, 0, 0, 0.08)",
-                  padding: "8px 16px",
-                  borderRadius: 9999,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: "#111827",
-                }}
-              >
+              <div className="why-floating-pill why-pill-1">
                 <span>💡</span>
                 <span>Ideas become projects</span>
               </div>
 
               {/* Floating Pill 2: Projects become proof */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: "45%",
-                  left: -28,
-                  background: "#ffffff",
-                  border: "1px solid #e5e7eb",
-                  boxShadow: "0 8px 20px rgba(0, 0, 0, 0.08)",
-                  padding: "8px 16px",
-                  borderRadius: 9999,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: "#111827",
-                }}
-              >
+              <div className="why-floating-pill why-pill-2">
                 <span>💼</span>
                 <span>Projects become proof</span>
               </div>
 
               {/* Floating Pill 3: Proof creates opportunities */}
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 36,
-                  left: -16,
-                  background: "#ffffff",
-                  border: "1px solid #e5e7eb",
-                  boxShadow: "0 8px 20px rgba(0, 0, 0, 0.08)",
-                  padding: "8px 16px",
-                  borderRadius: 9999,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: "#111827",
-                }}
-              >
+              <div className="why-floating-pill why-pill-3">
                 <span>🚀</span>
                 <span>Proof creates opportunities</span>
               </div>
 
               {/* Floating Green Card on Right */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: 24,
-                  right: -16,
-                  background: "#ecfdf5",
-                  border: "1px solid #a7f3d0",
-                  boxShadow: "0 8px 20px rgba(16, 185, 129, 0.12)",
-                  padding: "12px 18px",
-                  borderRadius: 14,
-                  color: "#065f46",
-                  fontSize: 13,
-                  fontWeight: 700,
-                  lineHeight: 1.6,
-                }}
-              >
+              <div className="why-floating-green-card">
                 <div>Real Skills</div>
                 <div>Real Projects</div>
                 <div>Real People</div>
@@ -1161,26 +1067,28 @@ export function HomePage() {
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      {c.tags.map((t) => (
-                        <span
-                          key={t}
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 600,
-                            padding: "3px 7px",
-                            borderRadius: 6,
-                            background: "#f1f5f9",
-                            color: "#475569",
-                          }}
-                        >
-                          {t}
-                        </span>
-                      ))}
+                    <div className="candidate-tags-actions">
+                      <div className="candidate-tags-wrap">
+                        {c.tags.map((t) => (
+                          <span
+                            key={t}
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 600,
+                              padding: "3px 7px",
+                              borderRadius: 6,
+                              background: "#f1f5f9",
+                              color: "#475569",
+                            }}
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
                       <Link
                         href={`/builder/${c.profileSlug}`}
-                        className="btn-white-pill"
-                        style={{ padding: "6px 14px", fontSize: 12, marginLeft: 6 }}
+                        className="btn-white-pill candidate-view-btn"
+                        style={{ padding: "6px 14px", fontSize: 12 }}
                       >
                         View Profile
                       </Link>
@@ -1232,7 +1140,7 @@ export function HomePage() {
                 Create your proof today and open doors to real opportunities.
               </p>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+              <div className="cta-banner-btn-group">
                 <Link
                   href="/login"
                   className="btn-white-pill"
@@ -1808,15 +1716,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                 </p>
 
                 {/* Dual Action Buttons */}
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 14,
-                    flexWrap: "wrap",
-                    marginBottom: 32,
-                  }}
-                >
+                <div className="hero-cta-group">
                   <Link href="http://localhost:5005/login" className="btn-black-pill">
                     Hire Talent <ArrowRight size={15} />
                   </Link>
@@ -1987,20 +1887,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                 </div>
 
                 {/* Handwritten Cursive Note */}
-                <div
-                  className="handwritten"
-                  style={{
-                    position: "absolute",
-                    right: -10,
-                    bottom: -54,
-                    color: "#1e293b",
-                    fontSize: 22,
-                    textAlign: "left",
-                    transform: "rotate(3deg)",
-                    pointerEvents: "none",
-                    lineHeight: 1.25,
-                  }}
-                >
+                <div className="handwritten company-handwritten-note">
                   <div>Real Skills</div>
                   <div>Real Projects</div>
                   <div>Real Impact</div>
@@ -2389,7 +2276,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
               Find verified talent, get real solutions and build what&apos;s next.
             </p>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+            <div className="cta-banner-btn-group">
               <Link
                 href="http://localhost:5005/login"
                 className="btn-white-pill"
@@ -2413,21 +2300,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
           </div>
 
           {/* Handwritten White Note in Banner */}
-          <div
-            className="handwritten"
-            style={{
-              position: "absolute",
-              right: 80,
-              bottom: 40,
-              color: "rgba(255, 255, 255, 0.9)",
-              fontSize: 22,
-              textAlign: "left",
-              transform: "rotate(3deg)",
-              pointerEvents: "none",
-              zIndex: 3,
-              lineHeight: 1.25,
-            }}
-          >
+          <div className="handwritten cta-banner-handwritten">
             <div>Real</div>
             <div>People</div>
             <div>Real Work</div>
