@@ -1,8 +1,8 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import {
   Instagram,
   Linkedin,
@@ -17,7 +17,25 @@ export function PublicHeader() {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
-  const isCompanyPage = pathname === "/companies";
+  const router = useRouter();
+
+  const handleSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (q) {
+      router.push(`/proofs?q=${encodeURIComponent(q)}`);
+    } else {
+      router.push("/proofs");
+    }
+    setOpen(false);
+  };
+
+  const navLinks = [
+    { label: "Explore", href: "/proofs", active: pathname === "/proofs" || pathname.startsWith("/proofs/") },
+    { label: "Programs", href: "/#programs", active: false },
+    { label: "For Companies", href: "/companies", active: pathname === "/companies" || pathname.startsWith("/companies/") },
+    { label: "About", href: "/how-it-works", active: pathname === "/how-it-works" || pathname.startsWith("/how-it-works/") },
+  ];
 
   return (
     <header className="public-header" style={{ background: "rgba(255, 255, 255, 0.96)", borderBottom: "1px solid #e5e7eb", position: "sticky", top: 0, zIndex: 100 }}>
@@ -36,122 +54,73 @@ export function PublicHeader() {
 
         {/* Center Navigation Links */}
         <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation" style={{ gap: 28, marginInline: "auto" }}>
-          {isCompanyPage ? (
-            <>
-              <Link
-                className="nav-link"
-                style={{
-                  fontWeight: 700,
-                  color: "#0066FF",
-                  borderBottom: "2px solid #0066FF",
-                  paddingBottom: 4,
-                }}
-                href="/companies"
-                onClick={() => setOpen(false)}
-              >
-                For Companies
-              </Link>
-              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/#programs" onClick={() => setOpen(false)}>
-                Programs
-              </Link>
-              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/how-it-works" onClick={() => setOpen(false)}>
-                About
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/proofs" onClick={() => setOpen(false)}>
-                Explore
-              </Link>
-              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/#programs" onClick={() => setOpen(false)}>
-                Programs
-              </Link>
-              <Link className="nav-link" style={{ fontWeight: 600, color: "#374151" }} href="/companies" onClick={() => setOpen(false)}>
-                For Companies
-              </Link>
-            </>
-          )}
-        </nav>
-
-        {/* Right CTAs / Search */}
-        {isCompanyPage ? (
-          <div className="actions" style={{ gap: 16, alignItems: "center" }}>
-            <button
-              type="button"
-              style={{
-                background: "transparent",
-                border: "none",
-                color: "#4b5563",
-                cursor: "pointer",
-                display: "grid",
-                placeItems: "center",
-                padding: 8,
-                borderRadius: "50%",
-              }}
-              aria-label="Search"
-            >
-              <Search size={18} />
-            </button>
+          {navLinks.map((link) => (
             <Link
-              href="/login"
+              key={link.label}
+              className="nav-link"
               style={{
-                fontSize: 14,
-                fontWeight: 600,
-                color: "#111827",
-                padding: "8px 10px",
-                textDecoration: "none",
+                fontWeight: link.active ? 700 : 600,
+                color: link.active ? "#0066FF" : "#374151",
+                borderBottom: link.active ? "2px solid #0066FF" : "2px solid transparent",
+                paddingBottom: 4,
+                transition: "color 0.2s, border-color 0.2s",
               }}
+              href={link.href}
+              onClick={() => setOpen(false)}
             >
+              {link.label}
+            </Link>
+          ))}
+          <div className="mobile-only-drawer-actions" style={{ display: "none" }}>
+            <Link className="btn-blue-pill" href="/login" onClick={() => setOpen(false)} style={{ width: "100%", justifyContent: "center" }}>
+              Create Proof
+            </Link>
+            <Link href="/login" onClick={() => setOpen(false)} style={{ width: "100%", textAlign: "center", fontWeight: 600, padding: 8 }}>
               Sign In
             </Link>
-            <Link className="btn-black-pill" href="http://localhost:5005/login" style={{ fontSize: 13, padding: "9px 20px" }}>
-              Hire Talent →
-            </Link>
-            <button
-              type="button"
-              className="mobile-toggle"
-              aria-label="Toggle navigation"
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
-            >
-              {open ? <X size={20} /> : <Menu size={20} />}
-            </button>
           </div>
-        ) : (
-          <>
-            {/* Search Pill Input */}
-            <div className="header-search-wrap">
-              <Search className="header-search-icon" size={16} />
-              <input
-                type="text"
-                className="header-search-input"
-                placeholder="Search proofs, skills, projects or people..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search proofs, skills, projects or people"
-              />
-            </div>
+        </nav>
 
-            {/* General Right CTAs */}
-            <div className="actions" style={{ gap: 14 }}>
-              <Link className="btn-blue-pill text-xs px-4 py-2 font-medium" href="/login">
-                Create Proof
-              </Link>
-              <Link href="/login" style={{ fontSize: 14, fontWeight: 600, color: "#111827", padding: "8px 10px", textDecoration: "none" }}>
-                Sign In
-              </Link>
-              <button
-                type="button"
-                className="mobile-toggle"
-                aria-label="Toggle navigation"
-                aria-expanded={open}
-                onClick={() => setOpen(!open)}
-              >
-                {open ? <X size={20} /> : <Menu size={20} />}
-              </button>
-            </div>
-          </>
-        )}
+        {/* Universal Search Pill Input */}
+        <form onSubmit={handleSearch} className="header-search-wrap" style={{ margin: 0 }}>
+          <Search className="header-search-icon" size={16} />
+          <input
+            type="text"
+            className="header-search-input"
+            placeholder="Search proofs, skills, projects or people..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search proofs, skills, projects or people"
+          />
+        </form>
+
+        {/* Right CTAs */}
+        <div className="actions" style={{ gap: 14, alignItems: "center" }}>
+          <Link className="btn-blue-pill text-xs px-4 py-2 font-medium" href="/login">
+            Create Proof
+          </Link>
+          <Link
+            href="/login"
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              color: "#111827",
+              padding: "8px 10px",
+              textDecoration: "none",
+            }}
+          >
+            Sign In
+          </Link>
+          <button
+            type="button"
+            className="mobile-toggle"
+            aria-label="Toggle navigation"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
     </header>
   );

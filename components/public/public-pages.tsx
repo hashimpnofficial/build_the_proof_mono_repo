@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import {
   ArrowRight,
   BarChart3,
@@ -93,63 +94,312 @@ const PROCESS_STEPS = [
   },
 ];
 
-const FEATURED_PROOFS_MOCKUP = [
+export interface ExploreProofItem {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  description: string;
+  image: string;
+  creator: {
+    name: string;
+    role: string;
+    avatar: string;
+    username: string;
+  };
+  skills: string[];
+  metrics: {
+    views: number;
+    likes: number;
+  };
+  verified: boolean;
+}
+
+export const CURATED_EXPLORE_PROOFS: ExploreProofItem[] = [
   {
     id: "p1",
-    title: "E-commerce Landing Page",
-    author: "Aisha Rahman",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&h=60&fit=crop&crop=face",
-    image: "/images/saas_landing_thumb.jpg",
-    tags: ["UI/UX", "Web Design", "No-Code"],
-    views: "1.2K",
-    likes: "124",
-    slug: "e-commerce-landing-page",
+    title: "Fitness App UI Design & Design System",
+    slug: "fitness-app-ui-design",
+    category: "Design",
+    description: "Complete UX architecture, clickable interactive prototypes, and atomic component library for an active community workout mobile app.",
+    image: "/images/fitness_app_thumb.jpg",
+    creator: {
+      name: "Sneha K",
+      role: "Lead UI/UX Designer",
+      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face",
+      username: "snehak",
+    },
+    skills: ["Figma", "UI Design", "Mobile UX", "Design Systems"],
+    metrics: { views: 4620, likes: 320 },
+    verified: true,
   },
   {
     id: "p2",
-    title: "Brand Identity System",
-    author: "Nikhil S",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&h=60&fit=crop&crop=face",
-    image: "/images/riyah_brand.jpg",
-    tags: ["Branding", "Design", "Creative"],
-    views: "2.4K",
-    likes: "210",
-    slug: "brand-identity-system-riyah",
+    title: "E-commerce Headless Storefront & Checkout",
+    slug: "e-commerce-landing-page",
+    category: "Web & Full-Stack",
+    description: "Production-ready headless storefront built on Next.js 15, Tailwind CSS, and Stripe with 99+ Lighthouse performance scores.",
+    image: "/images/saas_landing_thumb.jpg",
+    creator: {
+      name: "Aisha Rahman",
+      role: "Full-Stack Engineer",
+      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face",
+      username: "aishar",
+    },
+    skills: ["Next.js", "TypeScript", "Tailwind CSS", "Stripe API"],
+    metrics: { views: 3210, likes: 248 },
+    verified: true,
   },
   {
     id: "p3",
-    title: "Fitness App UI Design",
-    author: "Sneha K",
-    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&h=60&fit=crop&crop=face",
-    image: "/images/fitness_app_thumb.jpg",
-    tags: ["UI/UX", "Product Design", "Figma"],
-    views: "3.6K",
-    likes: "318",
-    slug: "fitness-app-ui-design",
+    title: "Brand Identity System – Riyah Studio",
+    slug: "brand-identity-system-riyah",
+    category: "Design",
+    description: "Complete visual identity, typographic guidelines, sustainable packaging, and digital collateral for an artisanal design studio.",
+    image: "/images/riyah_brand.jpg",
+    creator: {
+      name: "Nikhil S",
+      role: "Brand Strategist",
+      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face",
+      username: "nikhils",
+    },
+    skills: ["Branding", "Art Direction", "Typography", "Packaging"],
+    metrics: { views: 2450, likes: 210 },
+    verified: true,
   },
   {
     id: "p4",
-    title: "Marketing Campaign for a D2C Brand",
-    author: "Riyaz M",
-    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=60&h=60&fit=crop&crop=face",
-    image: "/images/marketing_campaign.jpg",
-    tags: ["Marketing", "Content", "Analytics"],
-    views: "980",
-    likes: "86",
+    title: "Omnichannel Growth & Acquisition for D2C Brand",
     slug: "marketing-campaign-d2c",
+    category: "Marketing",
+    description: "Full-funnel organic and performance acquisition strategy delivering 3.4x ROAS and +140% monthly subscriber growth.",
+    image: "/images/marketing_campaign.jpg",
+    creator: {
+      name: "Riyaz M",
+      role: "Growth & Performance Lead",
+      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=face",
+      username: "riyazm",
+    },
+    skills: ["Growth Marketing", "Google Analytics 4", "Meta Ads", "SEO Strategy"],
+    metrics: { views: 1890, likes: 154 },
+    verified: true,
   },
   {
     id: "p5",
-    title: "Short Film – The Shift",
-    author: "Vishnu PK",
-    avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=60&h=60&fit=crop&crop=face",
-    image: "/images/film_shift.jpg",
-    tags: ["Video", "Editing", "Storytelling"],
-    views: "4.9K",
-    likes: "172",
+    title: "The Shift – Narrative Visual Direction & Short Film",
     slug: "short-film-the-shift",
+    category: "Media",
+    description: "Cinematic narrative exploring modern creative burnout, edited and color-graded in DaVinci Resolve with an original soundtrack.",
+    image: "/images/film_shift.jpg",
+    creator: {
+      name: "Vishnu PK",
+      role: "Visual Storyteller & Director",
+      avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop&crop=face",
+      username: "vishnupk",
+    },
+    skills: ["DaVinci Resolve", "Cinematography", "Sound Design", "Directing"],
+    metrics: { views: 4910, likes: 372 },
+    verified: true,
+  },
+  {
+    id: "p6",
+    title: "MediTrack – Hospital Patient & EHR Management System",
+    slug: "meditrack-healthcare-dashboard",
+    category: "Web & Full-Stack",
+    description: "HIPAA-conscious triage scheduling, real-time vital telemetry, and patient charting dashboard with granular role-based permissions.",
+    image: "/images/project_meditrack.jpg",
+    creator: {
+      name: "Dr. Farhan A",
+      role: "HealthTech Engineer",
+      avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=80&h=80&fit=crop&crop=face",
+      username: "farhana",
+    },
+    skills: ["React", "Node.js", "PostgreSQL", "HIPAA Compliance"],
+    metrics: { views: 2980, likes: 195 },
+    verified: true,
+  },
+  {
+    id: "p7",
+    title: "MindMate – AI-Powered Cognitive Wellness Journal",
+    slug: "mindmate-ai-wellness",
+    category: "AI & ML",
+    description: "Conversational mental health companion applying CBT techniques, mood analysis vectors, and privacy-first local storage.",
+    image: "/images/project_mindmate.jpg",
+    creator: {
+      name: "Ananya Sen",
+      role: "Applied AI Researcher",
+      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face",
+      username: "ananyas",
+    },
+    skills: ["Python", "PyTorch", "LLM Fine-Tuning", "FastAPI"],
+    metrics: { views: 5120, likes: 430 },
+    verified: true,
+  },
+  {
+    id: "p8",
+    title: "GreenSteps – Community Eco-Impact & Carbon Tracker",
+    slug: "greensteps-carbon-tracker",
+    category: "Design",
+    description: "Behavioral-economics powered mobile interface gamifying daily carbon reduction through peer challenges and micro-rewards.",
+    image: "/images/project_greensteps.jpg",
+    creator: {
+      name: "Kavya N",
+      role: "Product Designer",
+      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face",
+      username: "kavyan",
+    },
+    skills: ["Product Design", "Figma", "Behavioral Design", "Prototyping"],
+    metrics: { views: 2130, likes: 168 },
+    verified: true,
+  },
+  {
+    id: "p9",
+    title: "Autonomous Lead Enrichment & CRM Sync Engine",
+    slug: "autonomous-workflow-bot",
+    category: "Automation",
+    description: "Event-driven workflow routing prospective company leads, enriching firmographic data, and scheduling calendar invites autonomously.",
+    image: "/images/hero_student.jpg",
+    creator: {
+      name: "Afnan K",
+      role: "Automation Specialist",
+      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face",
+      username: "afnank",
+    },
+    skills: ["Python", "Webhooks", "Zapier", "HubSpot API"],
+    metrics: { views: 3410, likes: 280 },
+    verified: true,
   },
 ];
+
+export const FEATURED_PROOFS_MOCKUP = CURATED_EXPLORE_PROOFS.map((p) => ({
+  id: p.id,
+  title: p.title,
+  author: p.creator.name,
+  avatar: p.creator.avatar,
+  image: p.image,
+  tags: p.skills.slice(0, 3),
+  views: p.metrics.views >= 1000 ? `${(p.metrics.views / 1000).toFixed(1)}K` : `${p.metrics.views}`,
+  likes: `${p.metrics.likes}`,
+  slug: p.slug,
+}));
+
+export function ExploreProofCard({ proof }: { proof: ExploreProofItem }) {
+  const [bookmarked, setBookmarked] = useState(false);
+  const [likes, setLikes] = useState(proof.metrics.likes);
+  const [liked, setLiked] = useState(false);
+
+  const toggleLike = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (liked) {
+      setLikes((prev) => prev - 1);
+      setLiked(false);
+    } else {
+      setLikes((prev) => prev + 1);
+      setLiked(true);
+    }
+  };
+
+  const toggleBookmark = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setBookmarked((prev) => !prev);
+  };
+
+  return (
+    <article className="proof-card-premium">
+      <Link href={`/proofs/${proof.slug}`} style={{ textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", height: "100%" }}>
+        {/* Cover Thumbnail */}
+        <div className="proof-card-thumb-wrap">
+          <img src={proof.image} alt={proof.title} className="proof-card-thumb-img" />
+          <span className="proof-card-category-tag">{proof.category}</span>
+          {proof.verified && (
+            <span className="proof-card-verified-badge" title="Verified Proof">
+              <Check size={14} strokeWidth={3} />
+            </span>
+          )}
+        </div>
+
+        {/* Card Body */}
+        <div className="proof-card-body">
+          <h3 className="proof-card-title">{proof.title}</h3>
+          <p className="proof-card-desc">{proof.description}</p>
+
+          {/* Creator Info */}
+          <div className="proof-card-creator">
+            <img
+              src={proof.creator.avatar}
+              alt={proof.creator.name}
+              className="proof-card-creator-avatar"
+            />
+            <div>
+              <div className="proof-card-creator-name">{proof.creator.name}</div>
+              <div className="proof-card-creator-role">{proof.creator.role}</div>
+            </div>
+          </div>
+
+          {/* Skills Tags */}
+          <div className="proof-card-tags">
+            {proof.skills.slice(0, 3).map((tag) => (
+              <span key={tag} className="proof-card-tag">
+                {tag}
+              </span>
+            ))}
+          </div>
+
+          {/* Footer Metrics */}
+          <div className="proof-card-footer">
+            <div className="proof-card-stats">
+              <span className="proof-card-stat-item" title={`${proof.metrics.views.toLocaleString()} views`}>
+                <Eye size={13} />
+                <span>{proof.metrics.views >= 1000 ? `${(proof.metrics.views / 1000).toFixed(1)}k` : proof.metrics.views}</span>
+              </span>
+              <button
+                type="button"
+                onClick={toggleLike}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  fontSize: 12,
+                  color: liked ? "#ef4444" : "#94a3b8",
+                  padding: 0,
+                }}
+                title="Like this proof"
+              >
+                <Heart size={13} fill={liked ? "#ef4444" : "none"} />
+                <span>{likes}</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleBookmark}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  color: bookmarked ? "#0066FF" : "#94a3b8",
+                  padding: 0,
+                }}
+                title="Bookmark proof"
+              >
+                <Bookmark size={13} fill={bookmarked ? "#0066FF" : "none"} />
+              </button>
+            </div>
+
+            <span className="proof-card-btn">
+              View Proof <ArrowRight size={13} />
+            </span>
+          </div>
+        </div>
+      </Link>
+    </article>
+  );
+}
 
 const CANDIDATES = [
   {
@@ -180,6 +430,7 @@ const CANDIDATES = [
 
 export function HomePage() {
   const [talentSearch, setTalentSearch] = useState("");
+  const [homeProofCategory, setHomeProofCategory] = useState("all");
 
   return (
     <main id="main-content">
@@ -702,22 +953,26 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. FEATURED PROOFS */}
-      <section className="page-section" style={{ padding: "64px 0" }}>
+      {/* 5. FEATURED PROOFS / EXPLORE SECTION */}
+      <section className="page-section" style={{ padding: "72px 0" }}>
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 24, gap: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 20, gap: 16, flexWrap: "wrap" }}>
             <div>
               <div
                 style={{
                   fontSize: 12,
                   fontWeight: 800,
-                  color: "#6b7280",
+                  color: "#0066FF",
                   letterSpacing: "0.12em",
                   textTransform: "uppercase",
-                  marginBottom: 6,
+                  marginBottom: 8,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
                 }}
               >
-                FEATURED PROOFS
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#0066FF" }} />
+                EXPLORE VERIFIED PROOFS
               </div>
               <h2
                 style={{
@@ -725,7 +980,7 @@ export function HomePage() {
                   fontWeight: 900,
                   letterSpacing: "-0.03em",
                   margin: 0,
-                  color: "#111827",
+                  color: "#0f172a",
                 }}
               >
                 Real work. Real people. Real possibilities.
@@ -736,10 +991,10 @@ export function HomePage() {
               style={{
                 fontSize: 14,
                 fontWeight: 700,
-                color: "#4f46e5",
+                color: "#0066FF",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 4,
+                gap: 6,
                 textDecoration: "none",
                 whiteSpace: "nowrap",
               }}
@@ -748,80 +1003,38 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="proofs-5-grid">
-            {FEATURED_PROOFS_MOCKUP.map((p) => (
-              <article key={p.id} className="proof-item-card">
-                <img src={p.image} alt={p.title} className="proof-item-thumb" />
-                <div className="proof-item-body">
-                  <h3
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 800,
-                      color: "#111827",
-                      margin: "0 0 8px",
-                      lineHeight: 1.35,
-                      letterSpacing: "-0.01em",
-                    }}
-                  >
-                    {p.title}
-                  </h3>
+          {/* Category Filter Pills */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 28 }}>
+            {[
+              { label: "All Proofs", value: "all" },
+              { label: "UI/UX Design", value: "Design" },
+              { label: "Web & Full-Stack", value: "Web & Full-Stack" },
+              { label: "AI & ML", value: "AI & ML" },
+              { label: "Growth & Marketing", value: "Marketing" },
+            ].map((cat) => {
+              const active = homeProofCategory === cat.value;
+              return (
+                <button
+                  key={cat.value}
+                  type="button"
+                  onClick={() => setHomeProofCategory(cat.value)}
+                  className={`explore-pill-btn ${active ? "active" : ""}`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
 
-                  <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 12 }}>
-                    <img
-                      src={p.avatar}
-                      alt={p.author}
-                      style={{ width: 20, height: 20, borderRadius: "50%", objectFit: "cover" }}
-                    />
-                    <span style={{ fontSize: 12, color: "#6b7280", fontWeight: 600 }}>{p.author}</span>
-                  </div>
-
-                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 14 }}>
-                    {p.tags.map((t) => (
-                      <span
-                        key={t}
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 600,
-                          padding: "3px 6px",
-                          borderRadius: 4,
-                          background: "#f1f5f9",
-                          color: "#475569",
-                        }}
-                      >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      marginTop: "auto",
-                      paddingTop: 10,
-                      borderTop: "1px solid #f1f5f9",
-                      fontSize: 11,
-                      color: "#94a3b8",
-                    }}
-                  >
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-                      <Eye size={12} /> {p.views}
-                    </span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-                      <Heart size={12} /> {p.likes}
-                    </span>
-                    <button
-                      type="button"
-                      style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", padding: 0 }}
-                      aria-label="Save proof"
-                    >
-                      <Bookmark size={12} />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
+          <div className="proofs-explore-grid">
+            {CURATED_EXPLORE_PROOFS.filter((p) => {
+              if (homeProofCategory === "all") return true;
+              return p.category.toLowerCase().includes(homeProofCategory.toLowerCase());
+            })
+              .slice(0, 6)
+              .map((p) => (
+                <ExploreProofCard key={p.id} proof={p} />
+              ))}
           </div>
         </div>
       </section>
@@ -1072,20 +1285,382 @@ export function HowItWorksPage() {
   return <main id="main-content"><PageHero eyebrow="How it works" title="Publish real work. It's public the moment you submit it." text="No pending review queue — a complete proof goes live immediately, and stays accountable to platform moderation afterward."/><section className="page-section compact"><div className="container flow-grid"><FlowCard icon={UploadCloud} title="Showcase flow" badge="Verified" text="Upload existing work, describe your contribution, and publish instantly." steps={["Add project details and skills", "Attach evidence — files or links", "Submit to publish immediately", "Keep editing it any time"]}/><FlowCard dark icon={ShieldCheck} title="Trust and moderation" badge="Admin reviewed" text="Publishing is instant, but not unaccountable — an admin can take down a proof that doesn't hold up." steps={["Proofs are public on submit", "Anyone can inspect the evidence", "Admins can take down bad-faith proofs", "A taken-down proof can be reinstated"]}/></div></section><CTA/></main>;
 }
 
-export function ProofsPage() {
-  const [items, setItems] = useState<PublicProofDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState("");
+function ProofsPageContent() {
+  const searchParams = useSearchParams();
+  const initialQ = searchParams?.get("q") || "";
+  const [query, setQuery] = useState(initialQ);
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [apiProofs, setApiProofs] = useState<PublicProofDto[]>([]);
+  const [, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (initialQ) {
+      setQuery(initialQ);
+    }
+  }, [initialQ]);
 
   useEffect(() => {
     let cancelled = false;
     listPublicProofs(query.trim().length >= 2 ? { q: query.trim() } : {})
-      .then((page) => { if (!cancelled) setItems(page.items); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .then((page) => {
+        if (!cancelled) setApiProofs(page.items);
+      })
+      .catch(() => {
+        if (!cancelled) setApiProofs([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [query]);
 
-  return <main id="main-content"><PageHero eyebrow="Public proof directory" title="Search the work, not the claims." text="Every result is verified, inspectable, and linked to a public profile."/><section className="page-section compact"><div className="container"><FilterRow query={query} setQuery={setQuery}/>{!loading && <p className="subtle">Showing {items.length} verified proofs</p>}<div className="grid grid-3">{items.map((proof) => <RealProofCard proof={proof} key={proof.id}/>)}</div>{!loading && <EmptyWhen items={items} title="No verified proofs yet"/>}</div></section></main>;
+  // Combine API proofs with curated proofs
+  const getCoverForProof = (skills: string[], index: number) => {
+    const skillNames = skills.map((s) => s.toLowerCase()).join(" ");
+    if (skillNames.includes("fitness") || skillNames.includes("mobile") || skillNames.includes("app")) {
+      return "/images/fitness_app_thumb.jpg";
+    }
+    if (skillNames.includes("brand") || skillNames.includes("identity") || skillNames.includes("graphic")) {
+      return "/images/riyah_brand.jpg";
+    }
+    if (skillNames.includes("market") || skillNames.includes("growth") || skillNames.includes("seo")) {
+      return "/images/marketing_campaign.jpg";
+    }
+    if (skillNames.includes("film") || skillNames.includes("video") || skillNames.includes("photo")) {
+      return "/images/film_shift.jpg";
+    }
+    if (skillNames.includes("health") || skillNames.includes("hospital") || skillNames.includes("doctor")) {
+      return "/images/project_meditrack.jpg";
+    }
+    if (skillNames.includes("ai") || skillNames.includes("mental") || skillNames.includes("chat")) {
+      return "/images/project_mindmate.jpg";
+    }
+    if (skillNames.includes("eco") || skillNames.includes("green") || skillNames.includes("climate")) {
+      return "/images/project_greensteps.jpg";
+    }
+    const fallbacks = [
+      "/images/saas_landing_thumb.jpg",
+      "/images/workshop_fullstack.jpg",
+      "/images/workshop_product_design.jpg",
+      "/images/workshop_ai_product.jpg",
+      "/images/hero_student.jpg",
+    ];
+    return fallbacks[index % fallbacks.length];
+  };
+
+  const avatarPool = [
+    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face",
+    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face",
+    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face",
+    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=face",
+    "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=80&h=80&fit=crop&crop=face",
+    "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop&crop=face",
+  ];
+
+  const mappedApiProofs: ExploreProofItem[] = apiProofs.map((p, idx) => {
+    const skillsList = p.skills.map((s) => s.name);
+    return {
+      id: p.id,
+      title: p.title,
+      slug: p.slug,
+      category: p.skills[0]?.name || "Web & Tech",
+      description: p.summary || p.description || "Verified proof of work showcasing practical technical execution.",
+      image: getCoverForProof(skillsList, idx),
+      creator: {
+        name: p.owner.username || "Anonymous Builder",
+        role: "Proof Builder",
+        avatar: avatarPool[idx % avatarPool.length],
+        username: p.owner.username || "builder",
+      },
+      skills: skillsList,
+      metrics: { views: p.metrics?.views || 120, likes: p.metrics?.bookmarks || 15 },
+      verified: p.status === "VERIFIED",
+    };
+  });
+
+  const allProofs: ExploreProofItem[] = [
+    ...mappedApiProofs,
+    ...CURATED_EXPLORE_PROOFS.filter((cp) => !mappedApiProofs.some((ap) => ap.slug === cp.slug)),
+  ];
+
+  // Filtering
+  const filteredProofs = allProofs.filter((item) => {
+    const matchesCategory =
+      selectedCategory === "all" ||
+      item.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
+      item.skills.some((s) => s.toLowerCase().includes(selectedCategory.toLowerCase()));
+
+    const q = query.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      item.title.toLowerCase().includes(q) ||
+      item.description.toLowerCase().includes(q) ||
+      item.creator.name.toLowerCase().includes(q) ||
+      item.skills.some((s) => s.toLowerCase().includes(q));
+
+    return matchesCategory && matchesQuery;
+  });
+
+  const categories = [
+    { label: "All Proofs", value: "all" },
+    { label: "UI/UX & Design", value: "Design" },
+    { label: "Web & Full-Stack", value: "Web & Full-Stack" },
+    { label: "AI & Machine Learning", value: "AI & ML" },
+    { label: "Growth & Marketing", value: "Marketing" },
+    { label: "Media & Video", value: "Media" },
+    { label: "Automation", value: "Automation" },
+  ];
+
+  return (
+    <main id="main-content">
+      {/* 1. HERO DIRECTORY HEADER */}
+      <section className="explore-hero-wrap">
+        <div className="container" style={{ maxWidth: 840 }}>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "6px 14px",
+              borderRadius: 9999,
+              background: "#ebf4fe",
+              color: "#0066FF",
+              fontSize: 12,
+              fontWeight: 800,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              marginBottom: 16,
+            }}
+          >
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#0066FF" }} />
+            VERIFIED PROOF DIRECTORY
+          </div>
+
+          <h1
+            style={{
+              fontSize: "clamp(32px, 4.2vw, 54px)",
+              fontWeight: 900,
+              lineHeight: 1.15,
+              letterSpacing: "-0.03em",
+              color: "#0f172a",
+              margin: "0 0 16px",
+            }}
+          >
+            Explore proof of what builders can{" "}
+            <span style={{ color: "#0066FF" }}>actually do</span>.
+          </h1>
+
+          <p
+            style={{
+              fontSize: 17,
+              color: "#64748b",
+              lineHeight: 1.6,
+              maxWidth: 600,
+              margin: "0 auto 28px",
+            }}
+          >
+            Discover pre-verified projects, real code, designs, and case studies from top builders — backed by evidence, not claims.
+          </p>
+
+          {/* Interactive Search Bar */}
+          <div
+            style={{
+              position: "relative",
+              maxWidth: 620,
+              margin: "0 auto",
+            }}
+          >
+            <Search
+              size={18}
+              style={{
+                position: "absolute",
+                left: 18,
+                top: "50%",
+                transform: "translateY(-50%)",
+                color: "#94a3b8",
+              }}
+            />
+            <input
+              type="text"
+              placeholder="Search by project title, skill, or creator..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "14px 44px 14px 48px",
+                borderRadius: 9999,
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                fontSize: 15,
+                color: "#0f172a",
+                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.04)",
+                outline: "none",
+                transition: "border-color 0.2s, box-shadow 0.2s",
+              }}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                style={{
+                  position: "absolute",
+                  right: 16,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "transparent",
+                  border: "none",
+                  color: "#94a3b8",
+                  cursor: "pointer",
+                  fontSize: 13,
+                  fontWeight: 600,
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="explore-category-pills">
+            {categories.map((cat) => {
+              const active = selectedCategory === cat.value;
+              return (
+                <button
+                  key={cat.value}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.value)}
+                  className={`explore-pill-btn ${active ? "active" : ""}`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. PROOFS GRID SECTION */}
+      <section className="page-section" style={{ padding: "48px 0 64px" }}>
+        <div className="container">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8, flexWrap: "wrap", gap: 12 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: "#64748b" }}>
+              Showing <strong style={{ color: "#0f172a" }}>{filteredProofs.length}</strong> verified proof{filteredProofs.length === 1 ? "" : "s"}
+              {selectedCategory !== "all" && <span> in <strong>{selectedCategory}</strong></span>}
+              {query && <span> for &ldquo;{query}&rdquo;</span>}
+            </div>
+            {(query || selectedCategory !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSelectedCategory("all");
+                }}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "#0066FF",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
+
+          {/* Proofs Grid */}
+          {filteredProofs.length > 0 ? (
+            <div className="proofs-explore-grid">
+              {filteredProofs.map((proof) => (
+                <ExploreProofCard key={proof.id} proof={proof} />
+              ))}
+            </div>
+          ) : (
+            <div
+              style={{
+                textAlign: "center",
+                padding: "64px 20px",
+                background: "#ffffff",
+                borderRadius: 20,
+                border: "1px solid #e5e7eb",
+                margin: "32px 0",
+              }}
+            >
+              <div
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: "50%",
+                  background: "#f1f5f9",
+                  display: "grid",
+                  placeItems: "center",
+                  margin: "0 auto 16px",
+                  color: "#94a3b8",
+                }}
+              >
+                <Search size={24} />
+              </div>
+              <h3 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "0 0 8px" }}>
+                No verified proofs found
+              </h3>
+              <p style={{ fontSize: 14, color: "#64748b", maxWidth: 420, margin: "0 auto 20px" }}>
+                We couldn&apos;t find any proofs matching your search criteria. Try adjusting keywords or clearing category filters.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSelectedCategory("all");
+                }}
+                className="btn-blue-pill"
+                style={{ fontSize: 13, padding: "8px 20px" }}
+              >
+                Clear All Filters
+              </button>
+            </div>
+          )}
+
+          {/* 3. INVITATION CTA STRIP */}
+          <div className="explore-cta-strip">
+            <div>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  color: "#60a5fa",
+                  marginBottom: 6,
+                }}
+              >
+                SHOWCASE YOUR SKILLS
+              </div>
+              <h3 style={{ fontSize: 24, fontWeight: 900, color: "#ffffff", margin: "0 0 6px" }}>
+                Ready to prove what you can build?
+              </h3>
+              <p style={{ fontSize: 14, color: "#cbd5e1", margin: 0, maxWidth: 540 }}>
+                Join thousands of builders turning their skills into verifiable proof. Get discovered by companies that hire based on what you do.
+              </p>
+            </div>
+            <Link href="/login" className="btn-blue-pill" style={{ whiteSpace: "nowrap", padding: "12px 28px", fontSize: 14 }}>
+              Create Your Proof <ArrowRight size={15} />
+            </Link>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export function ProofsPage() {
+  return (
+    <Suspense fallback={<main id="main-content" className="container page-section"><LoadingSkeleton /></main>}>
+      <ProofsPageContent />
+    </Suspense>
+  );
 }
 
 export function ProofDetailPage({ slug }: { slug: string }) {
@@ -1153,15 +1728,31 @@ export function BuilderPage({ username }: { username: string }) {
 }
 
 function RealProofCard({ proof }: { proof: PublicProofDto }) {
-  return <article className="card card-pad">
-    <div className="program-card-top"><div><div className="eyebrow">{proof.skills[0]?.name ?? "Proof"}</div><h2>{proof.title}</h2></div><VerificationBadge value={proof.status}/></div>
-    <p className="subtle">{proof.summary}</p>
-    <div className="tag-row">{proof.skills.slice(0, 4).map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div>
-    <div className="proof-meta" style={{ marginTop: 20 }}>
-      <span className="tiny"><Eye size={13}/> {proof.metrics.views.toLocaleString()} views</span>
-      <Link className="btn btn-secondary btn-sm" href={`/proofs/${proof.slug}`}>Open full proof</Link>
-    </div>
-  </article>;
+  return (
+    <article className="card card-pad" style={{ borderRadius: 16, border: "1px solid #e5e7eb", transition: "transform 0.2s, box-shadow 0.2s" }}>
+      <div className="program-card-top" style={{ marginBottom: 12 }}>
+        <div>
+          <div className="eyebrow" style={{ color: "#0066FF", fontWeight: 700 }}>{proof.skills[0]?.name ?? "Proof"}</div>
+          <h2 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "4px 0 0" }}>{proof.title}</h2>
+        </div>
+        <VerificationBadge value={proof.status} />
+      </div>
+      <p className="subtle" style={{ fontSize: 14, lineHeight: 1.5, color: "#64748b", margin: "0 0 16px" }}>{proof.summary}</p>
+      <div className="tag-row" style={{ marginBottom: 16 }}>
+        {proof.skills.slice(0, 4).map((skill) => (
+          <span className="proof-card-tag" key={skill.id}>{skill.name}</span>
+        ))}
+      </div>
+      <div className="proof-meta" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTop: "1px solid #f1f5f9" }}>
+        <span className="tiny" style={{ color: "#94a3b8", display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <Eye size={13} /> {proof.metrics.views.toLocaleString()} views
+        </span>
+        <Link className="btn btn-secondary btn-sm" href={`/proofs/${proof.slug}`} style={{ fontSize: 12, fontWeight: 600 }}>
+          Open full proof →
+        </Link>
+      </div>
+    </article>
+  );
 }
 
 export function AudienceLandingPage({ audience = "companies" }: { audience?: "companies" }) {
@@ -1886,7 +2477,6 @@ export function LoginPage() {
 
 function PageHero({ eyebrow, title, text, children }: { eyebrow: string; title: string; text: string; children?: React.ReactNode }) { return <section className="hero"><div className="container"><div className="eyebrow">{eyebrow}</div><h1 className="page-title">{title}</h1><p className="lede">{text}</p>{children}</div></section>; }
 function FlowCard({ dark, icon: Icon, title, badge, text, steps }: { dark?: boolean; icon: typeof FileText; title: string; badge: string; text: string; steps: string[] }) { return <div className={`card flow-card ${dark ? "dark" : ""}`}><span className="icon-box"><Icon size={20}/></span><h3 style={{ fontSize: 26, margin: "18px 0 8px" }}>{title}</h3><VerificationBadge value={badge}/><p className="subtle">{text}</p><div className="step-list">{steps.map((step, index) => <div className="step" key={step}><span className="step-number">{index + 1}</span><span>{step}</span></div>)}</div></div>; }
-function FilterRow({ query, setQuery, children }: { query: string; setQuery: (value: string) => void; children?: React.ReactNode }) { return <div className="filters"><div className="search-wrap"><Search size={17}/><input className="input" placeholder="Search by title, skill, provider" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search"/></div>{children}</div>; }
 function Panel({ title, children }: { title: string; children: React.ReactNode }) { return <section className="card card-pad" style={{ marginTop: 18 }}><div className="panel-head"><h2>{title}</h2></div>{children}</section>; }
 function ProfileList({ title, items }: { title: string; items: { title: string; meta: string; detail?: string }[] }) { if (!items.length) return null; return <div className="card card-pad"><h3>{title}</h3><div className="stack" style={{ marginTop: 16 }}>{items.map((item) => <div className="list-row" key={`${item.title}-${item.meta}`}><div><strong>{item.title}</strong><div className="tiny">{item.meta}</div>{item.detail && <p className="subtle" style={{ fontSize: 13, margin: "6px 0 0" }}>{item.detail}</p>}</div></div>)}</div></div>; }
 function InfoRow({ icon: Icon, label }: { icon: typeof FileText; label: string }) { return <div className="list-row"><span className="person"><Icon size={16}/><span>{label}</span></span></div>; }
