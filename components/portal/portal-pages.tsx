@@ -5,7 +5,6 @@ import { useEffect, useRef, useState, Fragment } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
   Bell,
   Bookmark,
   Briefcase,
@@ -14,7 +13,6 @@ import {
   Check,
   ChevronDown,
   Clock,
-  Copy,
   Eye,
   FileCheck2,
   FileText,
@@ -42,7 +40,6 @@ import {
 import {
   EmptyState,
   LoadingSkeleton,
-  MetricCard,
   PageHeader,
   ProgressBar,
   StatusBadge,
@@ -56,7 +53,6 @@ import {
   emptyAppData,
   getProof,
   getPublicOpportunity,
-  listPublicOpportunities,
   removeEvidence,
   restoreProof,
   submitProofForReview,
@@ -66,11 +62,9 @@ import {
   uploadResume,
   useAppData,
   useAuthProfile,
-  withdrawApplication,
   type ProofFormInput,
 } from "@/lib/data";
 import type {
-  BuilderApplicationDto,
   ProofDto,
   PublicOpportunityDto,
   User,
@@ -126,7 +120,7 @@ export function PortalPage({ segments }: { segments: string[] }) {
   if (page === "proofs" && segments[1] === "new")
     return <ProofForm data={data} profile={profile} />;
   if (page === "proofs" && segments.length === 1)
-    return <UserProofs data={data} profile={profile} />;
+    return <UserProofs />;
   if (page === "proofs" && segments[1])
     return <OwnerProofPage id={segments[1]} data={data} profile={profile} />;
   if (page === "opportunities" && segments.length === 1)
@@ -140,16 +134,13 @@ export function PortalPage({ segments }: { segments: string[] }) {
       />
     );
   if (page === "challenges")
-    return <UserChallenges profile={profile} data={data} />;
-  if (page === "applications") return <MyApplications data={data} />;
-  if (page === "bookmarks") return <UserBookmarks profile={profile} data={data} />;
+    return <UserChallenges />;
+  if (page === "applications") return <MyApplications />;
+  if (page === "bookmarks") return <UserBookmarks />;
   if (page === "settings") return <SettingsPage profile={profile} />;
   return <Unknown />;
 }
 
-function statusLabel(status: string) {
-  return formatEnumLabel(status);
-}
 
 function EcommercePreview() {
   return (
@@ -324,7 +315,7 @@ function MarketingCaseStudyPreview() {
   );
 }
 
-function UserDashboard({ data, profile }: DataProfileProps) {
+function UserDashboard({ profile }: DataProfileProps) {
   const firstName = profile?.name ? profile.name.split(" ")[0] : "Hashim";
 
   return (
@@ -622,7 +613,7 @@ function UserDashboard({ data, profile }: DataProfileProps) {
   );
 }
 
-function UserProofs({ data }: DataProfileProps) {
+function UserProofs() {
   return (
     <>
       {/* 1. Hero Banner: Turn your work into proof. */}
@@ -974,6 +965,9 @@ function ProofForm({ data }: DataProfileProps) {
         skillIds: data.skills.slice(0, 3).map((s) => s.id),
       };
       const proof = await createProof(payload);
+      if (publish) {
+        await submitProofForReview(proof.id).catch(() => {});
+      }
       router.push(`/user/proofs/${proof.id}`);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Failed to save proof");
@@ -1881,7 +1875,7 @@ function CreatorPortfolioThumb() {
   );
 }
 
-function UserChallenges({ profile, data }: { profile: User } & DataProfileProps) {
+function UserChallenges() {
   const [activeTab, setActiveTab] = useState<"all" | "live" | "upcoming" | "completed">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [notified, setNotified] = useState<Record<string, boolean>>({});
@@ -1947,13 +1941,13 @@ function UserChallenges({ profile, data }: { profile: User } & DataProfileProps)
       <div className="pb-challenges-tabs-bar">
         <div className="pb-tabs-group">
           {(["All Challenges", "Live", "Upcoming", "Completed"] as const).map((tab) => {
-            const key = tab.toLowerCase().split(" ")[0];
+            const key = tab.toLowerCase().split(" ")[0] as "all" | "live" | "upcoming" | "completed";
             const isActive = activeTab === key || (key === "all" && activeTab === "all");
             return (
               <button
                 key={tab}
                 type="button"
-                onClick={() => setActiveTab(key as any)}
+                onClick={() => setActiveTab(key)}
                 className={`pb-tab-btn ${isActive ? "active" : ""}`}
               >
                 {tab}
@@ -2159,7 +2153,7 @@ function UserChallenges({ profile, data }: { profile: User } & DataProfileProps)
         <div className="pb-section-header-row">
           <div className="pb-section-title-wrap">
             <h2 id="upcoming-challenges-heading" className="pb-section-title">Upcoming Challenges</h2>
-            <p className="pb-section-subtitle">Get ready for what's next.</p>
+            <p className="pb-section-subtitle">Get ready for what&apos;s next.</p>
           </div>
           <Link href="/user/challenges" className="pb-section-view-all">
             <span>View All</span>
@@ -3429,7 +3423,7 @@ const STATIC_APPLICATIONS = [
   },
 ];
 
-function MyApplications({ data }: { data: DataProfileProps["data"] }) {
+function MyApplications() {
   const [activeTab, setActiveTab] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -3458,7 +3452,7 @@ function MyApplications({ data }: { data: DataProfileProps["data"] }) {
             <span style={{ color: "#0066FF" }}>Big opportunities ahead.</span>
           </h1>
           <p className="pb-opp-hero-desc">
-            View and manage all the opportunities you've applied for.
+            View and manage all the opportunities you&apos;ve applied for.
           </p>
         </div>
         <MyApplicationsHeroVisual />
@@ -3785,16 +3779,6 @@ function SettingsPage({ profile }: { profile: User }) {
       <aside><Panel title="Profile readiness"><ProgressBar value={profile.headline && profile.bio ? 80 : 40} label="Profile complete"/></Panel></aside>
     </div>
   </>;
-}
-
-function ShareProfileButton({ username }: { username: string }) {
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    await navigator.clipboard?.writeText(publicAppHref(`/builders/${username}`));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-  return <button type="button" className="btn btn-secondary" onClick={copy}><Copy size={16}/> {copied ? "Link copied" : "Share profile"}</button>;
 }
 
 function TravelMateThumb() {
@@ -4145,7 +4129,7 @@ const STATIC_BOOKMARKS = [
   },
 ];
 
-function UserBookmarks({ profile, data }: { profile: User } & DataProfileProps) {
+function UserBookmarks() {
   const [activeTab, setActiveTab] = useState<string>("Saved Proofs");
   const [searchQuery, setSearchQuery] = useState("");
   const [savedMap, setSavedMap] = useState<Record<string, boolean>>({
@@ -4184,7 +4168,7 @@ function UserBookmarks({ profile, data }: { profile: User } & DataProfileProps) 
             Your <span style={{ color: "#0066FF" }}>saved opportunities.</span>
           </h1>
           <p className="pb-opp-hero-desc">
-            Keep track of the opportunities, proofs and challenges you're interested in.
+            Keep track of the opportunities, proofs and challenges you&apos;re interested in.
           </p>
         </div>
         <BookmarksHeroVisual />

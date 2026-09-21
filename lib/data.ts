@@ -388,7 +388,7 @@ export function useAppData(uid: string | null) {
           proofs: loadedProofs.length > 0 ? loadedProofs : DEFAULT_PROOFS,
           applications: unwrap(applicationsRes, []),
         });
-      } catch (err) {
+      } catch {
         setData({
           skillCategories: [],
           skills: [],

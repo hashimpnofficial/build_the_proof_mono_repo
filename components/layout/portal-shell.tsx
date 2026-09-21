@@ -2,12 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Bell, ChevronDown, HelpCircle, LogOut, Menu, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Bell, ChevronDown, HelpCircle, Menu, Search } from "lucide-react";
 import { portalConfig } from "@/lib/navigation";
-import { publicAppHref } from "@/lib/role-apps";
 import { useAuthProfile } from "@/lib/data";
-import { logout } from "@/lib/api/client";
-import { OnboardingFlow } from "@/components/auth/onboarding-flow";
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const config = portalConfig;
@@ -16,12 +13,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const { profile } = useAuthProfile();
   const initials = profile?.initials || "H";
   const name = profile?.name || "Hashim PN";
-  const headline = profile?.headline || "Proof Builder";
-
-  async function handleSignOut() {
-    await logout();
-    window.location.assign(publicAppHref("/login"));
-  }
 
   if (!profile) {
     return <main className="fullscreen-login">{children}</main>;
