@@ -1,15 +1,17 @@
-import { Briefcase, FileCheck2, LayoutDashboard, Plus, Send, Settings } from "lucide-react";
+import { Bookmark, Briefcase, FileText, Home, Plus, Send, Settings, Zap } from "lucide-react";
 
 export const portalConfig = {
   label: "Proof Builder",
   accent: "#1a73e8",
   base: "/user",
   nav: [
-    ["Dashboard", "dashboard", LayoutDashboard],
-    ["My proofs", "proofs", FileCheck2],
-    ["Create proof", "proofs/new", Plus],
+    ["Dashboard", "dashboard", Home],
+    ["My Proofs", "proofs", FileText],
+    ["Create Proof", "proofs/new", Plus],
+    ["Challenges", "challenges", Zap],
     ["Opportunities", "opportunities", Briefcase],
-    ["My applications", "applications", Send],
+    ["My Applications", "applications", Send],
+    ["Bookmarks", "bookmarks", Bookmark],
     ["Settings", "settings", Settings],
   ],
 } as const;
