@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
+  ArrowRight,
   Instagram,
   Linkedin,
   Menu,
@@ -15,6 +16,7 @@ import {
 
 export function PublicHeader() {
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
   const router = useRouter();
@@ -28,18 +30,20 @@ export function PublicHeader() {
       router.push("/proofs");
     }
     setOpen(false);
+    setSearchOpen(false);
   };
 
   const navLinks = [
     { label: "Explore", href: "/proofs", active: pathname === "/proofs" || pathname.startsWith("/proofs/") },
-    { label: "Programs", href: "/#programs", active: false },
+    { label: "Programs", href: "/programs", active: pathname === "/programs" || pathname.startsWith("/programs/") },
     { label: "For Companies", href: "/companies", active: pathname === "/companies" || pathname.startsWith("/companies/") },
-    { label: "About", href: "/how-it-works", active: pathname === "/how-it-works" || pathname.startsWith("/how-it-works/") },
+    { label: "About", href: "/how-it-works", active: pathname === "/how-it-works" || pathname.startsWith("/how-it-works/") || pathname === "/about" || pathname.startsWith("/about/") },
+    { label: "Contact", href: "/contact", active: pathname === "/contact" || pathname.startsWith("/contact/") },
   ];
 
   return (
     <header className="public-header" style={{ background: "rgba(255, 255, 255, 0.96)", borderBottom: "1px solid #e5e7eb", position: "sticky", top: 0, zIndex: 100 }}>
-      <div className="container public-nav" style={{ gap: 16 }}>
+      <div className="container public-nav" style={{ gap: 20 }}>
         {/* Official Brand Logo */}
         <Link href="/" className="brand" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", flexShrink: 0 }}>
           <Image
@@ -48,7 +52,7 @@ export function PublicHeader() {
             width={180}
             height={48}
             className="brand-logo-img"
-            style={{ width: "auto", objectFit: "contain" }}
+            style={{ width: "auto", height: 48, objectFit: "contain" }}
             priority
           />
         </Link>
@@ -87,8 +91,8 @@ export function PublicHeader() {
           ))}
 
           <div className="mobile-only-drawer-actions">
-            <Link className="btn-blue-pill" href="/login" onClick={() => setOpen(false)} style={{ width: "100%", justifyContent: "center" }}>
-              Create Proof
+            <Link className="btn-black-pill" href="/login" onClick={() => setOpen(false)} style={{ width: "100%", justifyContent: "center", textDecoration: "none" }}>
+              Create Proof <ArrowRight size={14} />
             </Link>
             <Link href="/login" onClick={() => setOpen(false)} style={{ width: "100%", textAlign: "center", fontWeight: 600, padding: 8, color: "#111827", textDecoration: "none" }}>
               Sign In
@@ -96,24 +100,47 @@ export function PublicHeader() {
           </div>
         </nav>
 
-        {/* Universal Search Pill Input (Desktop Only) */}
-        <form onSubmit={handleSearch} className="header-search-wrap desktop-only-search" style={{ margin: 0 }}>
-          <Search className="header-search-icon" size={16} />
-          <input
-            type="text"
-            className="header-search-input"
-            placeholder="Search proofs, skills, projects or people..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Search proofs, skills, projects or people"
-          />
-        </form>
+        {/* Right Actions: Search Icon Button, Sign In, Create Proof Button */}
+        <div className="actions header-actions" style={{ gap: 14, alignItems: "center", flexShrink: 0, marginLeft: "auto" }}>
+          {/* Circular Search Trigger / Expandable Input */}
+          {searchOpen ? (
+            <form onSubmit={handleSearch} style={{ display: "flex", alignItems: "center", gap: 6, background: "#f9fafb", border: "1px solid #d1d5db", borderRadius: 9999, padding: "4px 12px" }}>
+              <Search size={15} style={{ color: "#6b7280" }} />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search proofs, skills..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{ border: "none", background: "transparent", outline: "none", fontSize: 13, width: 160 }}
+              />
+              <button type="button" onClick={() => setSearchOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", padding: 0 }}>
+                <X size={14} />
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="desktop-only-action"
+              aria-label="Search"
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: "50%",
+                border: "1px solid #e5e7eb",
+                background: "#ffffff",
+                display: "grid",
+                placeItems: "center",
+                cursor: "pointer",
+                color: "#374151",
+                transition: "all 0.15s ease",
+              }}
+            >
+              <Search size={16} />
+            </button>
+          )}
 
-        {/* Right CTAs */}
-        <div className="actions header-actions" style={{ gap: 10, alignItems: "center", flexShrink: 0 }}>
-          <Link className="btn-blue-pill header-create-btn text-xs px-4 py-2 font-medium" href="/login">
-            Create Proof
-          </Link>
           <Link
             href="/login"
             className="desktop-only-action"
@@ -121,12 +148,28 @@ export function PublicHeader() {
               fontSize: 14,
               fontWeight: 600,
               color: "#111827",
-              padding: "8px 10px",
+              padding: "6px 8px",
               textDecoration: "none",
             }}
           >
             Sign In
           </Link>
+
+          <Link
+            className="btn-black-pill"
+            href="/login"
+            style={{
+              fontSize: 13,
+              padding: "8px 18px",
+              gap: 6,
+              textDecoration: "none",
+              borderRadius: 9999,
+              whiteSpace: "nowrap",
+            }}
+          >
+            Create Your Proof <ArrowRight size={14} />
+          </Link>
+
           <button
             type="button"
             className="mobile-toggle"
@@ -143,9 +186,10 @@ export function PublicHeader() {
 }
 
 export function PublicFooter() {
+  const pathname = usePathname();
   return (
-    <footer className="public-footer" style={{ background: "#ffffff", borderTop: "1px solid #e5e7eb", color: "#111827", padding: "48px 0 36px" }}>
-      <div className="container" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 24 }}>
+    <footer style={{ background: "#ffffff", borderTop: "1px solid #f1f5f9", padding: "48px 0 36px", marginTop: "auto" }}>
+      <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 24 }}>
         {/* Left Brand */}
         <div style={{ maxWidth: 360 }}>
           <Link href="/" style={{ textDecoration: "none", display: "inline-block", marginBottom: 10 }}>
@@ -158,17 +202,17 @@ export function PublicFooter() {
             />
           </Link>
           <p style={{ margin: 0, fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>
-            Your Degree Opens the Door. Your Proof Creates the Opportunity.
+            Your Skills. Real Proof. A Brighter Future.
           </p>
         </div>
 
         {/* Center Links */}
         <div style={{ display: "flex", alignItems: "center", gap: 28, flexWrap: "wrap" }}>
-          <Link href="/proofs" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>Explore</Link>
-          <Link href="/#programs" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>Programs</Link>
-          <Link href="/companies" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>For Companies</Link>
-          <Link href="/how-it-works" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>About</Link>
-          <Link href="/contact" style={{ fontSize: 14, fontWeight: 600, color: "#374151", textDecoration: "none" }}>Contact</Link>
+          <Link href="/proofs" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/proofs" ? "#0066FF" : "#374151", textDecoration: "none" }}>Explore</Link>
+          <Link href="/programs" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/programs" ? "#0066FF" : "#374151", textDecoration: "none" }}>Programs</Link>
+          <Link href="/companies" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/companies" ? "#0066FF" : "#374151", textDecoration: "none" }}>For Companies</Link>
+          <Link href="/how-it-works" style={{ fontSize: 14, fontWeight: 600, color: (pathname === "/how-it-works" || pathname === "/about") ? "#0066FF" : "#374151", textDecoration: "none" }}>About</Link>
+          <Link href="/contact" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/contact" ? "#0066FF" : "#374151", textDecoration: "none" }}>Contact</Link>
         </div>
 
         {/* Right Socials & Copyright */}
@@ -187,8 +231,9 @@ export function PublicFooter() {
               <Twitter size={18} />
             </a>
           </div>
-          <div style={{ fontSize: 12, color: "#6b7280" }}>
-            © 2026 Build The Proof
+          <div style={{ fontSize: 12, color: "#6b7280", textAlign: "right", lineHeight: 1.4 }}>
+            <div>© 2026 Build The Proof</div>
+            <div>All rights reserved.</div>
           </div>
         </div>
       </div>

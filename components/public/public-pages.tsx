@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import {
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
   Bookmark,
   BriefcaseBusiness,
@@ -20,6 +21,7 @@ import {
   Mail,
   MapPin,
   Megaphone,
+  MessageCircle,
   MoreHorizontal,
   Palette,
   Phone,
@@ -28,7 +30,9 @@ import {
   Settings,
   Share2,
   ShieldCheck,
+  Target,
   UploadCloud,
+  User,
   Users,
   Video,
   Wrench,
@@ -527,7 +531,7 @@ export function HomePage() {
                     />
                   </div>
                   <span style={{ fontSize: 13, color: "#475569", fontWeight: 500 }}>
-                    <strong>10K+</strong> builders are showcasing their work
+                    <strong>100+</strong> builders are showcasing their work
                   </span>
                 </div>
               </div>
@@ -725,7 +729,7 @@ export function HomePage() {
               >
                 Skills open doors.
                 <br />
-                <span style={{ color: "#4f46e5" }}>Proof</span> gets you inside.
+                <span style={{ color: "#16a34a" }}>Proof</span> gets you inside.
               </h2>
 
               <p style={{ fontSize: 16, color: "#4b5563", lineHeight: 1.65, margin: "0 0 14px" }}>
@@ -825,7 +829,7 @@ export function HomePage() {
               }}
             >
               From Skills to Opportunities in{" "}
-              <span style={{ color: "#6366f1" }}>5 Simple Steps.</span>
+              <span style={{ color: "#16a34a" }}>5 Simple Steps.</span>
             </h2>
             <p style={{ fontSize: 16, color: "#6b7280", margin: 0 }}>
               A simple process to turn your work into real opportunities.
@@ -1190,7 +1194,604 @@ export function HomePage() {
 }
 
 export function HowItWorksPage() {
-  return <main id="main-content"><PageHero eyebrow="How it works" title="Publish real work. It's public the moment you submit it." text="No pending review queue — a complete proof goes live immediately, and stays accountable to platform moderation afterward."/><section className="page-section compact"><div className="container flow-grid"><FlowCard icon={UploadCloud} title="Showcase flow" badge="Verified" text="Upload existing work, describe your contribution, and publish instantly." steps={["Add project details and skills", "Attach evidence — files or links", "Submit to publish immediately", "Keep editing it any time"]}/><FlowCard dark icon={ShieldCheck} title="Trust and moderation" badge="Admin reviewed" text="Publishing is instant, but not unaccountable — an admin can take down a proof that doesn't hold up." steps={["Proofs are public on submit", "Anyone can inspect the evidence", "Admins can take down bad-faith proofs", "A taken-down proof can be reinstated"]}/></div></section><CTA/></main>;
+  return (
+    <main id="main-content" style={{ background: "#ffffff", minHeight: "100vh" }}>
+      {/* 1. HERO SECTION */}
+      <section style={{ padding: "64px 0 32px" }}>
+        <div className="container">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+              alignItems: "center",
+              gap: 48,
+            }}
+          >
+            {/* Left Column: Headline, subtext, CTAs */}
+            <div>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 800,
+                  letterSpacing: "0.12em",
+                  color: "#6b7280",
+                  textTransform: "uppercase",
+                  marginBottom: 16,
+                }}
+              >
+                ABOUT BUILD THE PROOF
+              </div>
+
+              <h1
+                style={{
+                  fontSize: "clamp(38px, 4.8vw, 62px)",
+                  fontWeight: 900,
+                  lineHeight: 1.08,
+                  letterSpacing: "-0.035em",
+                  color: "#111827",
+                  margin: "0 0 20px",
+                }}
+              >
+                We believe
+                <br />
+                <span style={{ color: "#0066FF" }}>skills</span> create
+                <br />
+                real opportunities.
+              </h1>
+
+              <p
+                style={{
+                  fontSize: 16,
+                  lineHeight: 1.65,
+                  color: "#4b5563",
+                  maxWidth: 480,
+                  margin: "0 0 32px",
+                }}
+              >
+                Build The Proof is a proof-of-skills platform that helps people turn their skills into real work, credible proof, and career opportunities.
+              </p>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+                <Link
+                  href="/proofs"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    background: "#0066FF",
+                    color: "#ffffff",
+                    padding: "13px 26px",
+                    borderRadius: 9999,
+                    fontWeight: 600,
+                    fontSize: 15,
+                    textDecoration: "none",
+                    boxShadow: "0 4px 14px rgba(0, 102, 255, 0.28)",
+                    transition: "all 0.18s ease",
+                  }}
+                >
+                  Explore Our Programs <ArrowRight size={16} />
+                </Link>
+                <Link
+                  href="/companies"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    background: "#ffffff",
+                    color: "#111827",
+                    padding: "13px 26px",
+                    borderRadius: 9999,
+                    fontWeight: 600,
+                    fontSize: 15,
+                    textDecoration: "none",
+                    border: "1px solid #d1d5db",
+                    transition: "all 0.18s ease",
+                  }}
+                >
+                  Partner With Us
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Column: Hero photo with floating pill and note */}
+            <div style={{ position: "relative", maxWidth: 540, width: "100%", paddingRight: 48, margin: "0 auto" }}>
+              {/* Main Photo Card */}
+              <div
+                style={{
+                  borderRadius: 24,
+                  overflow: "hidden",
+                  boxShadow: "0 20px 40px rgba(0, 0, 0, 0.08)",
+                  border: "1px solid #f1f5f9",
+                  position: "relative",
+                  width: "100%",
+                  aspectRatio: "4 / 3.3",
+                }}
+              >
+                <img
+                  src="/images/about_hero_builder.jpg"
+                  alt="Real Skills Real Opportunities"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                />
+              </div>
+
+              {/* Floating Top-Right Badge: 100+ Builders */}
+              <div
+                style={{
+                  position: "absolute",
+                  top: 14,
+                  right: 0,
+                  background: "#ffffff",
+                  borderRadius: 16,
+                  padding: "10px 16px",
+                  boxShadow: "0 14px 32px rgba(0, 0, 0, 0.12)",
+                  border: "1px solid #f1f5f9",
+                  zIndex: 3,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center" }}>
+                  <img
+                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=64&h=64&fit=crop&crop=face"
+                    alt="Builder"
+                    style={{ width: 28, height: 28, borderRadius: "50%", border: "2px solid #ffffff", objectFit: "cover" }}
+                  />
+                  <img
+                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=64&h=64&fit=crop&crop=face"
+                    alt="Builder"
+                    style={{ width: 28, height: 28, borderRadius: "50%", border: "2px solid #ffffff", objectFit: "cover", marginLeft: -8 }}
+                  />
+                  <img
+                    src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=64&h=64&fit=crop&crop=face"
+                    alt="Builder"
+                    style={{ width: 28, height: 28, borderRadius: "50%", border: "2px solid #ffffff", objectFit: "cover", marginLeft: -8 }}
+                  />
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "#111827", lineHeight: 1.2 }}>
+                  100+ <span style={{ fontWeight: 700 }}>Builders</span>
+                </div>
+                <div style={{ fontSize: 11, color: "#6b7280", fontWeight: 500 }}>
+                  and growing
+                </div>
+              </div>
+
+              {/* Right Side Cursive Annotation */}
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 30,
+                  right: -14,
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-end",
+                  transform: "rotate(4deg)",
+                  pointerEvents: "none",
+                  zIndex: 3,
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "var(--font-caveat), 'Caveat', cursive, sans-serif",
+                    fontSize: 22,
+                    fontWeight: 700,
+                    color: "#1e293b",
+                    lineHeight: 1.15,
+                    whiteSpace: "nowrap",
+                    textAlign: "right",
+                  }}
+                >
+                  A more
+                  <br />
+                  capable future
+                </span>
+                <svg width="56" height="46" viewBox="0 0 56 46" fill="none" style={{ marginTop: 4 }}>
+                  <path
+                    d="M48 4 C 48 24, 28 36, 10 32 M 10 32 L 18 24 M 10 32 L 18 40"
+                    stroke="#1e293b"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. STATS ROW */}
+      <section style={{ padding: "20px 0" }}>
+        <div className="container">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(4, 1fr)",
+              borderTop: "1px solid #e5e7eb",
+              borderBottom: "1px solid #e5e7eb",
+              padding: "44px 0",
+              margin: "32px 0 48px",
+            }}
+          >
+            {[
+              { num: "100K+", label: "Proofs Created" },
+              { num: "50K+", label: "Learners" },
+              { num: "500+", label: "Projects Showcased" },
+              { num: "200+", label: "Company Partners" },
+            ].map((stat, i) => (
+              <div
+                key={stat.label}
+                style={{
+                  textAlign: "center",
+                  borderRight: i < 3 ? "1px solid #e5e7eb" : "none",
+                  padding: "0 16px",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "clamp(28px, 3.2vw, 40px)",
+                    fontWeight: 900,
+                    color: "#111827",
+                    letterSpacing: "-0.03em",
+                  }}
+                >
+                  {stat.num}
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#6b7280", marginTop: 4 }}>
+                  {stat.label}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. MISSION & VISION */}
+      <section style={{ padding: "0 0 56px" }}>
+        <div className="container">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+              gap: 24,
+            }}
+          >
+            {/* Our Mission */}
+            <div
+              style={{
+                background: "#f8fafc",
+                border: "1px solid #eef2f6",
+                borderRadius: 20,
+                padding: "36px 36px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-start",
+              }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: "50%",
+                  background: "#e0f2fe",
+                  color: "#0066FF",
+                  display: "grid",
+                  placeItems: "center",
+                  marginBottom: 18,
+                }}
+              >
+                <Target size={24} strokeWidth={2.4} />
+              </div>
+              <h3 style={{ fontSize: 22, fontWeight: 900, color: "#111827", margin: "0 0 10px" }}>
+                Our Mission
+              </h3>
+              <p style={{ fontSize: 15, color: "#4b5563", lineHeight: 1.6, margin: 0 }}>
+                To help people prove what they can do — not just what they know.
+              </p>
+            </div>
+
+            {/* Our Vision */}
+            <div
+              style={{
+                background: "#f8fafc",
+                border: "1px solid #eef2f6",
+                borderRadius: 20,
+                padding: "36px 36px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-start",
+              }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: "50%",
+                  background: "#dcfce7",
+                  color: "#16a34a",
+                  display: "grid",
+                  placeItems: "center",
+                  marginBottom: 18,
+                }}
+              >
+                <Eye size={24} strokeWidth={2.4} />
+              </div>
+              <h3 style={{ fontSize: 22, fontWeight: 900, color: "#111827", margin: "0 0 10px" }}>
+                Our Vision
+              </h3>
+              <p style={{ fontSize: 15, color: "#4b5563", lineHeight: 1.6, margin: 0 }}>
+                To build India&apos;s largest proof-of-skills ecosystem where every learner owns a verified professional identity and gains real opportunities.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. OUR VALUES */}
+      <section style={{ padding: "32px 0 64px" }}>
+        <div className="container">
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-end",
+              flexWrap: "wrap",
+              gap: 16,
+              marginBottom: 36,
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 800,
+                  color: "#6b7280",
+                  letterSpacing: "0.12em",
+                  textTransform: "uppercase",
+                  marginBottom: 8,
+                }}
+              >
+                OUR VALUES
+              </div>
+              <h2
+                style={{
+                  fontSize: "clamp(30px, 3.5vw, 44px)",
+                  fontWeight: 900,
+                  letterSpacing: "-0.03em",
+                  color: "#111827",
+                  margin: 0,
+                }}
+              >
+                What We Stand For
+              </h2>
+            </div>
+            <p style={{ fontSize: 15, color: "#4b5563", maxWidth: 360, lineHeight: 1.55, margin: 0 }}>
+              These values guide everything we build, from our platform to our community.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+              gap: 24,
+            }}
+          >
+            {/* People First */}
+            <div>
+              <div
+                style={{
+                  background: "#eff6ff",
+                  color: "#2563eb",
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  display: "grid",
+                  placeItems: "center",
+                  marginBottom: 16,
+                }}
+              >
+                <User size={22} strokeWidth={2.4} />
+              </div>
+              <h3 style={{ fontSize: 18, fontWeight: 900, color: "#111827", margin: "0 0 8px" }}>
+                People First
+              </h3>
+              <p style={{ fontSize: 14, color: "#6b7280", lineHeight: 1.55, margin: 0 }}>
+                We believe in real people, real stories, and real growth.
+              </p>
+            </div>
+
+            {/* Action Over Theory */}
+            <div>
+              <div
+                style={{
+                  background: "#ecfdf5",
+                  color: "#10b981",
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  display: "grid",
+                  placeItems: "center",
+                  marginBottom: 16,
+                }}
+              >
+                <ArrowUpRight size={22} strokeWidth={2.4} />
+              </div>
+              <h3 style={{ fontSize: 18, fontWeight: 900, color: "#111827", margin: "0 0 8px" }}>
+                Action Over Theory
+              </h3>
+              <p style={{ fontSize: 14, color: "#6b7280", lineHeight: 1.55, margin: 0 }}>
+                We focus on real skills, real projects, and real outcomes.
+              </p>
+            </div>
+
+            {/* Open Opportunities */}
+            <div>
+              <div
+                style={{
+                  background: "#fef3c7",
+                  color: "#d97706",
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  display: "grid",
+                  placeItems: "center",
+                  marginBottom: 16,
+                }}
+              >
+                <Users size={22} strokeWidth={2.4} />
+              </div>
+              <h3 style={{ fontSize: 18, fontWeight: 900, color: "#111827", margin: "0 0 8px" }}>
+                Open Opportunities
+              </h3>
+              <p style={{ fontSize: 14, color: "#6b7280", lineHeight: 1.55, margin: 0 }}>
+                We make opportunities accessible to everyone, not just a privileged few.
+              </p>
+            </div>
+
+            {/* Trust & Transparency */}
+            <div>
+              <div
+                style={{
+                  background: "#ffe4e6",
+                  color: "#e11d48",
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  display: "grid",
+                  placeItems: "center",
+                  marginBottom: 16,
+                }}
+              >
+                <Heart size={22} strokeWidth={2.4} />
+              </div>
+              <h3 style={{ fontSize: 18, fontWeight: 900, color: "#111827", margin: "0 0 8px" }}>
+                Trust & Transparency
+              </h3>
+              <p style={{ fontSize: 14, color: "#6b7280", lineHeight: 1.55, margin: 0 }}>
+                We value honest work, credible proof, and fair opportunities.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. JOIN OUR MISSION CTA BANNER */}
+      <section style={{ padding: "0 0 80px" }}>
+        <div className="container">
+          <div
+            style={{
+              background: "linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%)",
+              borderRadius: 24,
+              padding: "52px 56px",
+              position: "relative",
+              overflow: "hidden",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 32,
+            }}
+          >
+            {/* Decorative ambient bubbles */}
+            <div
+              style={{
+                position: "absolute",
+                bottom: -60,
+                right: -40,
+                width: 220,
+                height: 220,
+                borderRadius: "50%",
+                background: "rgba(186, 230, 253, 0.4)",
+                pointerEvents: "none",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                bottom: -80,
+                left: 240,
+                width: 260,
+                height: 260,
+                borderRadius: "50%",
+                background: "rgba(186, 230, 253, 0.3)",
+                pointerEvents: "none",
+              }}
+            />
+
+            {/* Left side */}
+            <div style={{ position: "relative", zIndex: 1, maxWidth: 460 }}>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 800,
+                  color: "#475569",
+                  letterSpacing: "0.12em",
+                  textTransform: "uppercase",
+                  marginBottom: 10,
+                }}
+              >
+                JOIN OUR MISSION
+              </div>
+              <h2
+                style={{
+                  fontSize: "clamp(26px, 3.2vw, 38px)",
+                  fontWeight: 900,
+                  color: "#0f172a",
+                  lineHeight: 1.15,
+                  margin: 0,
+                }}
+              >
+                Let&apos;s build a more opportunity-driven future.
+              </h2>
+            </div>
+
+            {/* Right side */}
+            <div style={{ position: "relative", zIndex: 1, maxWidth: 420 }}>
+              <p style={{ fontSize: 15, color: "#334155", lineHeight: 1.6, margin: "0 0 20px" }}>
+                Whether you&apos;re a learner, a company, or a community — there&apos;s a place for you at Build The Proof.
+              </p>
+              <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+                <Link
+                  href="/login"
+                  style={{
+                    background: "#0066FF",
+                    color: "#ffffff",
+                    padding: "12px 24px",
+                    borderRadius: 9999,
+                    fontWeight: 600,
+                    fontSize: 14,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    textDecoration: "none",
+                    boxShadow: "0 4px 14px rgba(0, 102, 255, 0.28)",
+                  }}
+                >
+                  Get Started <ArrowRight size={15} />
+                </Link>
+                <Link
+                  href="/contact"
+                  style={{
+                    background: "rgba(255, 255, 255, 0.8)",
+                    border: "1px solid rgba(15, 23, 42, 0.12)",
+                    color: "#0f172a",
+                    padding: "12px 24px",
+                    borderRadius: 9999,
+                    fontWeight: 600,
+                    fontSize: 14,
+                    textDecoration: "none",
+                  }}
+                >
+                  Contact Us
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 function ProofsPageContent() {
@@ -1675,7 +2276,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
           <div className="hero-canvas">
             <div className="hero-grid" style={{ alignItems: "center", gap: 48 }}>
               {/* Left Column */}
-              <div className="hero-content">
+              <div className="hero-content" style={{ maxWidth: 540 }}>
                 <div
                   style={{
                     fontSize: 12,
@@ -1691,10 +2292,10 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 
                 <h1
                   style={{
-                    fontSize: "clamp(42px, 5.2vw, 72px)",
+                    fontSize: "clamp(36px, 4.4vw, 54px)",
                     fontWeight: 900,
-                    lineHeight: 1.05,
-                    letterSpacing: "-0.04em",
+                    lineHeight: 1.1,
+                    letterSpacing: "-0.035em",
                     margin: "12px 0 20px",
                     color: "#0f172a",
                   }}
@@ -1887,27 +2488,40 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                 </div>
 
                 {/* Handwritten Cursive Note */}
-                <div className="handwritten company-handwritten-note">
-                  <div>Real Skills</div>
-                  <div>Real Projects</div>
-                  <div>Real Impact</div>
-                  <svg width="45" height="34" viewBox="0 0 45 34" fill="none" style={{ marginTop: 2 }}>
+                <div
+                  className="handwritten company-handwritten-note"
+                  style={{
+                    position: "absolute",
+                    right: -16,
+                    bottom: -50,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    transform: "rotate(6deg)",
+                    color: "#1e293b",
+                    pointerEvents: "none",
+                  }}
+                >
+                  <svg width="44" height="38" viewBox="0 0 44 38" fill="none" style={{ flexShrink: 0 }}>
                     <path
-                      d="M5 4 C 18 28, 32 28, 40 8"
+                      d="M 40 32 C 20 34, 10 24, 6 8"
                       stroke="#1e293b"
-                      strokeWidth="2"
+                      strokeWidth="2.2"
                       strokeLinecap="round"
-                      fill="none"
                     />
                     <path
-                      d="M34 16 L 40 8 L 32 6"
+                      d="M 2 16 L 6 8 L 14 11"
                       stroke="#1e293b"
-                      strokeWidth="2"
+                      strokeWidth="2.2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      fill="none"
                     />
                   </svg>
+                  <div style={{ fontSize: 20, lineHeight: 1.22, textAlign: "left" }}>
+                    <div>Real Skills</div>
+                    <div>Real Projects</div>
+                    <div>Real Impact</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2045,43 +2659,47 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 
           {/* Right Column: 2x2 Feature Grid */}
           <div className="company-why-grid">
+            {/* Card 1: See What They've Built */}
             <div className="company-why-card">
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#ebf4fe", color: "#0066FF", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                <ShieldCheck size={22} />
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#eff6ff", color: "#2563eb", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <FileCheck2 size={22} />
               </div>
               <div>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Verified Proof</h3>
-                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.5 }}>Every skill and project is reviewed and verified.</p>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>See What They&apos;ve Built</h3>
+                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.55 }}>Explore actual projects, case studies, and work samples—not just resumes.</p>
               </div>
             </div>
 
+            {/* Card 2: Find the Right Skills */}
             <div className="company-why-card">
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fee2e2", color: "#ef4444", display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#ffe4e6", color: "#e11d48", display: "grid", placeItems: "center", flexShrink: 0 }}>
                 <Users size={22} />
               </div>
               <div>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Job-Ready Talent</h3>
-                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.5 }}>Find people with real project experience.</p>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Find the Right Skills</h3>
+                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.55 }}>Discover talent based on the skills, tools, and capabilities your role requires.</p>
               </div>
             </div>
 
+            {/* Card 3: Test Before You Hire */}
             <div className="company-why-card">
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#dcfce7", color: "#16a34a", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                <Zap size={22} />
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#ecfdf5", color: "#10b981", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <Target size={22} strokeWidth={2.4} />
               </div>
               <div>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Company Challenges</h3>
-                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.5 }}>Post real problems and get solutions.</p>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Test Before You Hire</h3>
+                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.55 }}>Give candidates real-world problems and see how they approach and solve them.</p>
               </div>
             </div>
 
+            {/* Card 4: Discover Emerging Talent */}
             <div className="company-why-card">
               <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fef3c7", color: "#d97706", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                <BarChart3 size={22} />
+                <Users size={22} />
               </div>
               <div>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Faster Hiring</h3>
-                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.5 }}>Shortlist the right talent with confidence.</p>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 6px" }}>Discover Emerging Talent</h3>
+                <p style={{ fontSize: 13, color: "#6b7280", margin: 0, lineHeight: 1.55 }}>Find capable students and professionals beyond traditional hiring channels.</p>
               </div>
             </div>
           </div>
@@ -2090,7 +2708,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 
       {/* 4. HOW IT WORKS FOR COMPANIES */}
       <section id="how-it-works" className="container" style={{ margin: "80px auto" }}>
-        <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 36px" }}>
+        <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 40px" }}>
           <h2 style={{ fontSize: "clamp(32px, 4vw, 44px)", fontWeight: 900, color: "#111827", margin: "0 0 12px", letterSpacing: "-0.03em" }}>
             How It Works for Companies
           </h2>
@@ -2099,64 +2717,64 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
           </p>
         </div>
 
-        <div className="company-steps-grid">
+        <div className="company-how-it-works-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           {/* 01 */}
-          <div className="company-step-card">
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#ebf4fe", color: "#0066FF", display: "grid", placeItems: "center" }}>
-              <FileText size={20} />
+          <div style={{ flex: 1, display: "flex", alignItems: "flex-start", gap: 14 }}>
+            <div style={{ width: 46, height: 46, borderRadius: 14, background: "#eff6ff", color: "#2563eb", display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <FileText size={22} />
             </div>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800, color: "#0066FF" }}>01</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", margin: "2px 0 6px" }}>Post a Challenge</div>
-              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>Share your problem, requirements and timeline.</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#2563eb", marginBottom: 3 }}>01</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 4px" }}>Post a Challenge</div>
+              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.45 }}>Share your problem, requirements and timeline.</div>
             </div>
           </div>
 
-          <div className="step-connector-arrow">
+          <div style={{ display: "flex", alignItems: "center", color: "#94a3b8", flexShrink: 0, padding: "0 6px" }}>
             <ArrowRight size={18} />
           </div>
 
           {/* 02 */}
-          <div className="company-step-card">
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fee2e2", color: "#ef4444", display: "grid", placeItems: "center" }}>
-              <Users size={20} />
+          <div style={{ flex: 1, display: "flex", alignItems: "flex-start", gap: 14 }}>
+            <div style={{ width: 46, height: 46, borderRadius: 14, background: "#ffe4e6", color: "#e11d48", display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <Users size={22} />
             </div>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800, color: "#ef4444" }}>02</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", margin: "2px 0 6px" }}>Review Proofs</div>
-              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>Get submissions from verified talent.</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#e11d48", marginBottom: 3 }}>02</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 4px" }}>Review Proofs</div>
+              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.45 }}>Get submissions from verified talent.</div>
             </div>
           </div>
 
-          <div className="step-connector-arrow">
+          <div style={{ display: "flex", alignItems: "center", color: "#94a3b8", flexShrink: 0, padding: "0 6px" }}>
             <ArrowRight size={18} />
           </div>
 
           {/* 03 */}
-          <div className="company-step-card">
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#dcfce7", color: "#16a34a", display: "grid", placeItems: "center" }}>
-              <ShieldCheck size={20} />
+          <div style={{ flex: 1, display: "flex", alignItems: "flex-start", gap: 14 }}>
+            <div style={{ width: 46, height: 46, borderRadius: 14, background: "#ecfdf5", color: "#10b981", display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <ShieldCheck size={22} />
             </div>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800, color: "#16a34a" }}>03</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", margin: "2px 0 6px" }}>Evaluate & Shortlist</div>
-              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>See real work, skills and outcomes.</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#10b981", marginBottom: 3 }}>03</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 4px" }}>Evaluate & Shortlist</div>
+              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.45 }}>See real work, skills and outcomes.</div>
             </div>
           </div>
 
-          <div className="step-connector-arrow">
+          <div style={{ display: "flex", alignItems: "center", color: "#94a3b8", flexShrink: 0, padding: "0 6px" }}>
             <ArrowRight size={18} />
           </div>
 
           {/* 04 */}
-          <div className="company-step-card">
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fef3c7", color: "#d97706", display: "grid", placeItems: "center" }}>
-              <Send size={20} />
+          <div style={{ flex: 1, display: "flex", alignItems: "flex-start", gap: 14 }}>
+            <div style={{ width: 46, height: 46, borderRadius: 14, background: "#fef3c7", color: "#d97706", display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <Send size={22} />
             </div>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800, color: "#d97706" }}>04</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", margin: "2px 0 6px" }}>Hire & Collaborate</div>
-              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>Turn top talent into long-term team members.</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#d97706", marginBottom: 3 }}>04</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 4px" }}>Hire & Collaborate</div>
+              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.45 }}>Turn top talent into long-term team members.</div>
             </div>
           </div>
         </div>
@@ -2189,9 +2807,9 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                 &ldquo;We found exceptional design talent with real project experience. The hiring process was fast and transparent.&rdquo;
               </p>
             </div>
-            <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 16 }}>
+            <div style={{ marginTop: 22 }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>Riya Sharma</div>
-              <div style={{ fontSize: 12, color: "#64748b" }}>Hiring Manager, Google</div>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 3 }}>Hiring Manager, Google</div>
             </div>
           </div>
 
@@ -2210,9 +2828,9 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                 &ldquo;Build The Proof helped us find pre-vetted developers who could contribute from day one.&rdquo;
               </p>
             </div>
-            <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 16 }}>
+            <div style={{ marginTop: 22 }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>Arjun Menon</div>
-              <div style={{ fontSize: 12, color: "#64748b" }}>Talent Lead, Microsoft</div>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 3 }}>Talent Lead, Microsoft</div>
             </div>
           </div>
 
@@ -2228,9 +2846,9 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                 &ldquo;The proof-based profiles give us confidence in a candidate&apos;s actual skills. It&apos;s a game changer.&rdquo;
               </p>
             </div>
-            <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 16 }}>
+            <div style={{ marginTop: 22 }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>Elena Rodriguez</div>
-              <div style={{ fontSize: 12, color: "#64748b" }}>Product Lead, Spotify</div>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 3 }}>Product Lead, Spotify</div>
             </div>
           </div>
         </div>
@@ -2238,14 +2856,53 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 
       {/* 6. DARK 3D CTA BANNER */}
       <section className="container" style={{ margin: "80px auto 90px" }}>
-        <div className="dark-cta-banner-container">
-          <img
-            src="/images/dark_cta_3d.jpg"
-            alt="3D Glowing Rings"
-            className="dark-cta-banner-bg"
-          />
+        <div
+          style={{
+            position: "relative",
+            borderRadius: 24,
+            overflow: "hidden",
+            background: "#080c14",
+            minHeight: 310,
+            display: "flex",
+            alignItems: "center",
+            padding: "52px 56px",
+            boxShadow: "0 20px 48px rgba(0, 0, 0, 0.35)",
+          }}
+        >
+          {/* Right-aligned 3D blue rings image with gradient fade to left */}
+          <div
+            style={{
+              position: "absolute",
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: "48%",
+              overflow: "hidden",
+              pointerEvents: "none",
+            }}
+          >
+            <img
+              src="/images/company_cta_blue_3d.jpg"
+              alt="3D Glowing Blue Loops"
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "center",
+              }}
+            />
+            {/* Soft gradient fade over the image so left is deep dark */}
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                background: "linear-gradient(to right, #080c14 0%, rgba(8, 12, 20, 0.35) 35%, transparent 80%)",
+              }}
+            />
+          </div>
 
-          <div className="dark-cta-banner-content">
+          {/* Left Content */}
+          <div style={{ position: "relative", zIndex: 2, maxWidth: 480 }}>
             <div
               style={{
                 fontSize: 11,
@@ -2253,7 +2910,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                 color: "#93c5fd",
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
-                marginBottom: 10,
+                marginBottom: 12,
               }}
             >
               READY TO BUILD A STRONGER TEAM?
@@ -2261,7 +2918,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 
             <h2
               style={{
-                fontSize: "clamp(34px, 4.5vw, 54px)",
+                fontSize: "clamp(32px, 4vw, 44px)",
                 fontWeight: 900,
                 color: "#ffffff",
                 lineHeight: 1.1,
@@ -2272,26 +2929,41 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
               Post your first challenge today.
             </h2>
 
-            <p style={{ fontSize: 16, color: "#cbd5e1", lineHeight: 1.5, margin: "0 0 28px" }}>
+            <p style={{ fontSize: 16, color: "#cbd5e1", lineHeight: 1.55, margin: "0 0 28px", maxWidth: 440 }}>
               Find verified talent, get real solutions and build what&apos;s next.
             </p>
 
-            <div className="cta-banner-btn-group">
+            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
               <a
                 href={roleAppHref("company", "/dashboard")}
-                className="btn-white-pill"
-                style={{ background: "#ffffff", color: "#111827", fontWeight: 700 }}
+                style={{
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  padding: "12px 24px",
+                  borderRadius: 9999,
+                  fontSize: 14,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  textDecoration: "none",
+                  transition: "all 0.18s ease",
+                }}
               >
                 Post a Challenge <ArrowRight size={15} />
               </a>
               <Link
                 href="/contact"
-                className="btn-white-pill"
                 style={{
-                  background: "transparent",
+                  background: "rgba(255, 255, 255, 0.08)",
+                  border: "1px solid rgba(255, 255, 255, 0.25)",
                   color: "#ffffff",
-                  borderColor: "rgba(255, 255, 255, 0.4)",
                   fontWeight: 600,
+                  padding: "12px 24px",
+                  borderRadius: 9999,
+                  fontSize: 14,
+                  textDecoration: "none",
+                  transition: "all 0.18s ease",
                 }}
               >
                 Talk to Our Team
@@ -2299,29 +2971,52 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
             </div>
           </div>
 
-          {/* Handwritten White Note in Banner */}
-          <div className="handwritten cta-banner-handwritten">
-            <div>Real</div>
-            <div>People</div>
-            <div>Real Work</div>
-            <div>Real Possibilities</div>
-            <svg width="45" height="34" viewBox="0 0 45 34" fill="none" style={{ marginTop: 2 }}>
+          {/* Middle Handwritten Note & Blue Doodle Arrow */}
+          <div
+            style={{
+              position: "absolute",
+              right: "34%",
+              bottom: "22%",
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              pointerEvents: "none",
+              zIndex: 3,
+            }}
+          >
+            {/* Curved Blue Doodle Arrow */}
+            <svg width="58" height="40" viewBox="0 0 58 40" fill="none">
               <path
-                d="M5 4 C 18 28, 32 28, 40 8"
-                stroke="rgba(255, 255, 255, 0.9)"
-                strokeWidth="2"
+                d="M 4 30 C 16 10, 36 8, 52 20"
+                stroke="#38bdf8"
+                strokeWidth="2.2"
                 strokeLinecap="round"
-                fill="none"
               />
               <path
-                d="M34 16 L 40 8 L 32 6"
-                stroke="rgba(255, 255, 255, 0.9)"
-                strokeWidth="2"
+                d="M 42 16 L 52 20 L 46 28"
+                stroke="#38bdf8"
+                strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                fill="none"
               />
             </svg>
+
+            {/* Handwritten White Note */}
+            <div
+              style={{
+                color: "#ffffff",
+                fontFamily: "var(--font-caveat), 'Caveat', cursive, sans-serif",
+                fontSize: 22,
+                lineHeight: 1.2,
+                textAlign: "left",
+                transform: "rotate(-7deg)",
+              }}
+            >
+              <div>Real</div>
+              <div>People</div>
+              <div>Real Work</div>
+              <div>Real Possibilities</div>
+            </div>
           </div>
         </div>
       </section>
@@ -2330,14 +3025,778 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 }
 
 export function ContactPage() {
-  const [audience, setAudience] = useState("Proof Builder");
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const body = encodeURIComponent(`From: ${form.get("name")} <${form.get("email")}>\nI am a: ${audience}\n\n${form.get("message")}`);
-    window.location.href = `mailto:support@buildtheproof.example?subject=${encodeURIComponent("Contact from " + form.get("name"))}&body=${body}`;
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const formName = (formData.get("name") as string) || name;
+    const formEmail = (formData.get("email") as string) || email;
+    const formSubject = (formData.get("subject") as string) || subject;
+    const formMsg = (formData.get("message") as string) || message;
+    if (!formName || !formEmail) return;
+    setSubmitted(true);
   }
-  return <main id="main-content"><PageHero eyebrow="Contact" title="Tell us what you want to prove." text="Choose the context that fits and send us a note."/><section className="page-section compact"><div className="container detail-grid"><form className="card card-pad form-grid" onSubmit={handleSubmit}><Field label="Name" id="name" placeholder="Your name"/><Field label="Work email" id="email" type="email" placeholder="you@company.com"/><div className="field field-full"><label htmlFor="audience">I am a...</label><select id="audience" name="audience" className="input" value={audience} onChange={(event) => setAudience(event.target.value)}><option>Proof Builder</option><option>Company</option></select></div><div className="field field-full"><label htmlFor="message">How can we help?</label><textarea id="message" name="message" className="textarea" required minLength={20} placeholder="Share a little context"/></div><div className="field-full actions"><button className="btn" type="submit"><Check size={13}/> Send message</button></div></form><aside className="stack"><div className="card card-pad"><h3>Builder support</h3><p className="subtle">Questions about proof requirements or account access.</p><strong>support@buildtheproof.example</strong></div><div className="card card-pad"><h3>For companies</h3><p className="subtle">Bring your hiring workflow to Build The Proof.</p><strong>partners@buildtheproof.example</strong></div></aside></div></section></main>;
+
+  return (
+    <main id="main-content" style={{ background: "#ffffff", minHeight: "100vh" }}>
+      {/* 1. HERO SECTION */}
+      <section className="container" style={{ padding: "48px 0 24px", position: "relative" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            alignItems: "center",
+            gap: 48,
+          }}
+          className="contact-hero-grid"
+        >
+          {/* Left Column: Heading & Text */}
+          <div style={{ position: "relative", maxWidth: 520 }}>
+            <div
+              style={{
+                fontSize: 12,
+                fontWeight: 800,
+                color: "#4b5563",
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+                marginBottom: 10,
+              }}
+            >
+              CONTACT US
+            </div>
+
+            <h1
+              style={{
+                fontSize: "clamp(44px, 5.4vw, 70px)",
+                fontWeight: 900,
+                lineHeight: 1.06,
+                letterSpacing: "-0.035em",
+                margin: "10px 0 20px",
+                color: "#0f172a",
+              }}
+            >
+              Let&apos;s Build <br />
+              What&apos;s <span style={{ color: "#0066FF" }}>Next.</span>
+            </h1>
+
+            <p
+              style={{
+                fontSize: 17,
+                color: "#475569",
+                lineHeight: 1.6,
+                maxWidth: 460,
+                margin: 0,
+              }}
+            >
+              Have a question, partnership idea, or just want to say hello? We&apos;d love to hear from you. Our team is here to help.
+            </p>
+
+            {/* Handwritten Note: Let's Build Together + Arrow pointing to laptop */}
+            <div
+              className="handwritten contact-handwritten-note"
+              style={{
+                position: "absolute",
+                right: -36,
+                top: 28,
+                transform: "rotate(-6deg)",
+                color: "#1e293b",
+                pointerEvents: "none",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-end",
+              }}
+            >
+              <div style={{ fontSize: 23, lineHeight: 1.15, textAlign: "right" }}>
+                <div>Let&apos;s</div>
+                <div>Build Together</div>
+              </div>
+              <svg width="44" height="34" viewBox="0 0 44 34" fill="none" style={{ marginTop: 2, marginRight: 6 }}>
+                <path
+                  d="M 6 4 C 18 10, 30 20, 36 28"
+                  stroke="#1e293b"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M 24 28 L 36 28 L 34 16"
+                  stroke="#1e293b"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          </div>
+
+          {/* Right Column: Desk Setup Photo */}
+          <div style={{ width: "100%", maxWidth: 520, justifySelf: "end" }}>
+            <div
+              style={{
+                borderRadius: 24,
+                overflow: "hidden",
+                boxShadow: "0 20px 48px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04)",
+                aspectRatio: "16 / 11",
+                background: "#f1f5f9",
+              }}
+            >
+              <img
+                src="/images/contact_hero_desk.jpg"
+                alt="Build The Proof Studio"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  display: "block",
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. CONTACT OPTIONS & FORM SECTION */}
+      <section className="container" style={{ margin: "48px auto 80px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1.35fr",
+            gap: 36,
+            alignItems: "flex-start",
+          }}
+          className="contact-main-grid"
+        >
+          {/* Left Column: 4 Channels Cards */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* Card 1: Email Us */}
+            <div
+              className="contact-channel-card"
+              style={{
+                background: "#ffffff",
+                border: "1px solid #edf2f7",
+                borderRadius: 20,
+                padding: "22px 24px",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 18,
+                boxShadow: "0 2px 8px rgba(15, 23, 42, 0.02)",
+              }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 14,
+                  background: "#eff6ff",
+                  color: "#2563eb",
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Mail size={22} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>Email Us</h3>
+                <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 8px", lineHeight: 1.45 }}>
+                  For general inquiries, partnerships or support.
+                </p>
+                <a
+                  href="mailto:hello@buildtheproof.in"
+                  style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+                >
+                  hello@buildtheproof.in
+                </a>
+              </div>
+            </div>
+
+            {/* Card 2: Call Us */}
+            <div
+              className="contact-channel-card"
+              style={{
+                background: "#ffffff",
+                border: "1px solid #edf2f7",
+                borderRadius: 20,
+                padding: "22px 24px",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 18,
+                boxShadow: "0 2px 8px rgba(15, 23, 42, 0.02)",
+              }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 14,
+                  background: "#ecfdf5",
+                  color: "#10b981",
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Phone size={22} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>Call Us</h3>
+                <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 8px", lineHeight: 1.45 }}>
+                  Mon - Fri, 10:00 AM - 6:00 PM
+                </p>
+                <a
+                  href="tel:+919876543210"
+                  style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+                >
+                  +91 98765 43210
+                </a>
+              </div>
+            </div>
+
+            {/* Card 3: WhatsApp */}
+            <div
+              className="contact-channel-card"
+              style={{
+                background: "#ffffff",
+                border: "1px solid #edf2f7",
+                borderRadius: 20,
+                padding: "22px 24px",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 18,
+                boxShadow: "0 2px 8px rgba(15, 23, 42, 0.02)",
+              }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 14,
+                  background: "#ffe4e6",
+                  color: "#e11d48",
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <MessageCircle size={22} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>WhatsApp</h3>
+                <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 8px", lineHeight: 1.45 }}>
+                  Get in touch with us directly.
+                </p>
+                <a
+                  href="https://wa.me/919876543210"
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+                >
+                  +91 98765 43210
+                </a>
+              </div>
+            </div>
+
+            {/* Card 4: For Partnerships */}
+            <div
+              className="contact-channel-card"
+              style={{
+                background: "#ffffff",
+                border: "1px solid #edf2f7",
+                borderRadius: 20,
+                padding: "22px 24px",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 18,
+                boxShadow: "0 2px 8px rgba(15, 23, 42, 0.02)",
+              }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 14,
+                  background: "#f5f3ff",
+                  color: "#8b5cf6",
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Users size={22} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>For Partnerships</h3>
+                <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 8px", lineHeight: 1.45 }}>
+                  Interested in collaborating with us?
+                </p>
+                <a
+                  href="mailto:partners@buildtheproof.in"
+                  style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+                >
+                  partners@buildtheproof.in
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Contact Message Form */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #edf2f7",
+              borderRadius: 24,
+              padding: "40px 38px",
+              boxShadow: "0 12px 36px -10px rgba(15, 23, 42, 0.06)",
+            }}
+          >
+            <div style={{ marginBottom: 28 }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  color: "#64748b",
+                  letterSpacing: "0.14em",
+                  textTransform: "uppercase",
+                  marginBottom: 8,
+                }}
+              >
+                SEND US A MESSAGE
+              </div>
+              <h2
+                style={{
+                  fontSize: "clamp(26px, 3.2vw, 34px)",
+                  fontWeight: 900,
+                  color: "#0f172a",
+                  margin: "0 0 8px",
+                  letterSpacing: "-0.02em",
+                }}
+              >
+                We&apos;re Here to Help.
+              </h2>
+              <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
+                Fill out the form and we&apos;ll get back to you as soon as possible.
+              </p>
+            </div>
+
+            {submitted ? (
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 16,
+                  padding: "32px 24px",
+                  textAlign: "center",
+                }}
+              >
+                <div
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: "50%",
+                    background: "#10b981",
+                    color: "#ffffff",
+                    display: "grid",
+                    placeItems: "center",
+                    margin: "0 auto 16px",
+                  }}
+                >
+                  <Check size={24} />
+                </div>
+                <h3 style={{ fontSize: 18, fontWeight: 800, color: "#065f46", margin: "0 0 6px" }}>
+                  Message Sent Successfully!
+                </h3>
+                <p style={{ fontSize: 14, color: "#047857", margin: "0 0 20px" }}>
+                  Thank you for reaching out. Our team will get back to you within 24 business hours.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmitted(false);
+                    setName("");
+                    setEmail("");
+                    setSubject("");
+                    setMessage("");
+                  }}
+                  className="btn-black-pill"
+                  style={{ padding: "10px 22px", fontSize: 13 }}
+                >
+                  Send Another Message
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleFormSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                {/* Row 1: Full Name & Email */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="contact-form-row">
+                  <div>
+                    <label htmlFor="contact-name" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>
+                      Full Name *
+                    </label>
+                    <input
+                      id="contact-name"
+                      name="name"
+                      type="text"
+                      required
+                      placeholder="Your name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "12px 16px",
+                        borderRadius: 12,
+                        border: "1px solid #e2e8f0",
+                        fontSize: 14,
+                        outline: "none",
+                        color: "#0f172a",
+                        background: "#f8fafc",
+                        transition: "border-color 0.2s, background 0.2s",
+                      }}
+                      onFocus={(e) => {
+                        e.target.style.borderColor = "#0066FF";
+                        e.target.style.background = "#ffffff";
+                      }}
+                      onBlur={(e) => {
+                        e.target.style.borderColor = "#e2e8f0";
+                        e.target.style.background = "#f8fafc";
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="contact-email" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>
+                      Email Address *
+                    </label>
+                    <input
+                      id="contact-email"
+                      name="email"
+                      type="email"
+                      required
+                      placeholder="yourname@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "12px 16px",
+                        borderRadius: 12,
+                        border: "1px solid #e2e8f0",
+                        fontSize: 14,
+                        outline: "none",
+                        color: "#0f172a",
+                        background: "#f8fafc",
+                        transition: "border-color 0.2s, background 0.2s",
+                      }}
+                      onFocus={(e) => {
+                        e.target.style.borderColor = "#0066FF";
+                        e.target.style.background = "#ffffff";
+                      }}
+                      onBlur={(e) => {
+                        e.target.style.borderColor = "#e2e8f0";
+                        e.target.style.background = "#f8fafc";
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Row 2: Subject */}
+                <div>
+                  <label htmlFor="contact-subject" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>
+                    Subject *
+                  </label>
+                  <div style={{ position: "relative" }}>
+                    <select
+                      id="contact-subject"
+                      name="subject"
+                      required
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "12px 16px",
+                        borderRadius: 12,
+                        border: "1px solid #e2e8f0",
+                        fontSize: 14,
+                        outline: "none",
+                        color: subject ? "#0f172a" : "#94a3b8",
+                        background: "#f8fafc",
+                        appearance: "none",
+                        cursor: "pointer",
+                        transition: "border-color 0.2s, background 0.2s",
+                      }}
+                      onFocus={(e) => {
+                        e.target.style.borderColor = "#0066FF";
+                        e.target.style.background = "#ffffff";
+                      }}
+                      onBlur={(e) => {
+                        e.target.style.borderColor = "#e2e8f0";
+                        e.target.style.background = "#f8fafc";
+                      }}
+                    >
+                      <option value="" disabled>
+                        Select a topic
+                      </option>
+                      <option value="General Inquiry">General Inquiry</option>
+                      <option value="Proof Verification">Proof Verification</option>
+                      <option value="For Companies & Hiring">For Companies &amp; Hiring</option>
+                      <option value="Partnership & Collaboration">Partnership &amp; Collaboration</option>
+                      <option value="Technical Support">Technical Support</option>
+                    </select>
+                    <ChevronDown
+                      size={18}
+                      style={{
+                        position: "absolute",
+                        right: 14,
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        color: "#64748b",
+                        pointerEvents: "none",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Row 3: Message */}
+                <div>
+                  <label htmlFor="contact-message" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>
+                    Message *
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    required
+                    rows={5}
+                    maxLength={500}
+                    placeholder="Tell us how we can help..."
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "12px 16px",
+                      borderRadius: 12,
+                      border: "1px solid #e2e8f0",
+                      fontSize: 14,
+                      outline: "none",
+                      color: "#0f172a",
+                      background: "#f8fafc",
+                      resize: "vertical",
+                      fontFamily: "inherit",
+                      transition: "border-color 0.2s, background 0.2s",
+                    }}
+                    onFocus={(e) => {
+                      e.target.style.borderColor = "#0066FF";
+                      e.target.style.background = "#ffffff";
+                    }}
+                    onBlur={(e) => {
+                      e.target.style.borderColor = "#e2e8f0";
+                      e.target.style.background = "#f8fafc";
+                    }}
+                  />
+                  <div style={{ textAlign: "right", fontSize: 12, color: "#94a3b8", marginTop: 4 }}>
+                    {message.length}/500
+                  </div>
+                </div>
+
+                {/* Submit Button */}
+                <button
+                  type="submit"
+                  style={{
+                    background: "#0066FF",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    padding: "14px 28px",
+                    borderRadius: 9999,
+                    fontSize: 14,
+                    border: "none",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                    boxShadow: "0 8px 20px -4px rgba(0, 102, 255, 0.35)",
+                    transition: "all 0.18s ease",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "#0052cc")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "#0066FF")}
+                >
+                  Send Message <ArrowRight size={15} />
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. DARK 3D CTA BANNER */}
+      <section className="container" style={{ margin: "60px auto 90px" }}>
+        <div
+          style={{
+            position: "relative",
+            borderRadius: 24,
+            overflow: "hidden",
+            background: "#080c14",
+            minHeight: 310,
+            display: "flex",
+            alignItems: "center",
+            padding: "52px 56px",
+            boxShadow: "0 20px 48px rgba(0, 0, 0, 0.35)",
+          }}
+        >
+          {/* Right-aligned 3D blue rings image with gradient fade to left */}
+          <div
+            style={{
+              position: "absolute",
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: "48%",
+              overflow: "hidden",
+              pointerEvents: "none",
+            }}
+          >
+            <img
+              src="/images/company_cta_blue_3d.jpg"
+              alt="3D Glowing Blue Loops"
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "center",
+              }}
+            />
+            {/* Soft gradient fade over the image so left is deep dark */}
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                background: "linear-gradient(to right, #080c14 0%, rgba(8, 12, 20, 0.35) 35%, transparent 80%)",
+              }}
+            />
+          </div>
+
+          {/* Left Content */}
+          <div style={{ position: "relative", zIndex: 2, maxWidth: 480 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                color: "#93c5fd",
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                marginBottom: 12,
+              }}
+            >
+              READY TO TAKE THE NEXT STEP?
+            </div>
+
+            <h2
+              style={{
+                fontSize: "clamp(32px, 4vw, 44px)",
+                fontWeight: 900,
+                color: "#ffffff",
+                lineHeight: 1.1,
+                margin: "0 0 14px",
+                letterSpacing: "-0.03em",
+              }}
+            >
+              Let&apos;s create more <br />
+              opportunities <span style={{ color: "#0066FF" }}>together.</span>
+            </h2>
+
+            <p style={{ fontSize: 16, color: "#cbd5e1", lineHeight: 1.55, margin: "0 0 28px", maxWidth: 440 }}>
+              Whether you&apos;re a learner, a company, or a community — we&apos;d love to be part of your journey.
+            </p>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+              <Link
+                href="/signup"
+                style={{
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  padding: "12px 24px",
+                  borderRadius: 9999,
+                  fontSize: 14,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  textDecoration: "none",
+                  transition: "all 0.18s ease",
+                }}
+              >
+                Create Your Proof <ArrowRight size={15} />
+              </Link>
+              <Link
+                href="/companies"
+                style={{
+                  background: "rgba(255, 255, 255, 0.08)",
+                  border: "1.5px solid rgba(255, 255, 255, 0.25)",
+                  color: "#ffffff",
+                  fontWeight: 600,
+                  padding: "12px 24px",
+                  borderRadius: 9999,
+                  fontSize: 14,
+                  textDecoration: "none",
+                  transition: "all 0.18s ease",
+                }}
+              >
+                Partner With Us
+              </Link>
+            </div>
+          </div>
+
+          {/* Middle Handwritten Note & Blue Doodle Arrow */}
+          <div
+            style={{
+              position: "absolute",
+              right: "34%",
+              bottom: "22%",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-end",
+              gap: 4,
+              pointerEvents: "none",
+              zIndex: 3,
+            }}
+          >
+            {/* Handwritten White Note */}
+            <div
+              style={{
+                color: "#ffffff",
+                fontFamily: "var(--font-caveat), 'Caveat', cursive, sans-serif",
+                fontSize: 22,
+                lineHeight: 1.2,
+                textAlign: "left",
+                transform: "rotate(-8deg)",
+              }}
+            >
+              <div>Real Skills</div>
+              <div>Real People</div>
+              <div>Real Opportunities</div>
+            </div>
+
+            {/* Curved Blue Doodle Arrow curving down-right towards 3D loop */}
+            <svg width="55" height="34" viewBox="0 0 55 34" fill="none" style={{ marginTop: 2, marginRight: 20 }}>
+              <path
+                d="M 6 8 C 18 24, 36 26, 46 16"
+                stroke="#38bdf8"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 36 16 L 46 16 L 44 26"
+                stroke="#38bdf8"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 export function LoginPage() {

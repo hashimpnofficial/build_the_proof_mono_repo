@@ -1340,6 +1340,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .company-testimonial-card { background: #ffffff; border: 1px solid var(--border); border-radius: 20px; padding: 28px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; box-shadow: var(--shadow-sm); transition: all 0.2s; }
 .company-testimonial-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: #cbd5e1; }
 
+/* Contact Page Styles */
+.contact-channel-card { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+.contact-channel-card:hover { transform: translateY(-2px); border-color: #cbd5e1 !important; box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.08) !important; }
+
 /* Responsive Rules */
 @media (max-width: 1024px) {
   .desktop-only-search { display: none !important; }
@@ -1356,7 +1360,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .company-why-grid { grid-template-columns: 1fr; }
   .company-steps-grid { flex-direction: column; }
   .company-testimonials-grid { grid-template-columns: minmax(0, 1fr); }
-  .hero-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 36px; }
+  .contact-hero-grid { grid-template-columns: 1fr !important; gap: 36px !important; }
+  .contact-main-grid { grid-template-columns: 1fr !important; gap: 32px !important; }
+  .contact-handwritten-note { display: none !important; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 36px !important; }
   .hero-grid > * { min-width: 0 !important; max-width: 100% !important; }
   .hero-collage { max-width: 440px; }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1441,6 +1448,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .company-proof-floating-card.top-card { top: 6px !important; right: 0 !important; width: 175px !important; padding: 8px 10px !important; font-size: 11px !important; }
   .company-proof-floating-card.bottom-card { top: auto !important; bottom: -14px !important; right: 0 !important; width: 175px !important; padding: 8px 10px !important; font-size: 11px !important; }
   .company-proof-thumb { width: 38px !important; height: 38px !important; }
+  .contact-form-row { grid-template-columns: 1fr !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
