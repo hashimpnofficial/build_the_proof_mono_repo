@@ -17,11 +17,20 @@ export async function publicApiClient(endpoint: string, options: RequestInit = {
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
+  let response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
     headers,
     credentials: 'include',
   });
+
+  if (endpoint === '/auth/refresh') {
+    for (let retry = 0; response.status === 409 && retry < 3; retry++) {
+      const body = await response.clone().json();
+      if (body.error?.code !== 'REFRESH_IN_PROGRESS') break;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      response = await fetch(`${API_URL}${endpoint}`, {...options, headers, credentials: 'include'});
+    }
+  }
 
   const contentType = response.headers.get('Content-Type');
   const isJson = contentType && contentType.includes('application/json');

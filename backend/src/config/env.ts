@@ -1,8 +1,21 @@
 import { z } from 'zod';
 
+const isConfiguredProductionValue = (value: string | undefined) => Boolean(value && !value.includes('localhost'));
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    WORKSPACE_ENABLED: z.enum(['true', 'false']).default('true').transform(v => v === 'true'),
+    TRUST_PROXY: z.string().default('loopback'),
+    BUILDER_APP_URL: z.string().url().default('http://localhost:5002'),
+    COMPANY_APP_URL: z.string().url().default('http://localhost:5005'),
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_SECURE: z.enum(['true','false']).default('false').transform(v => v === 'true'),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
+    SMTP_FROM: z.string().default('Build Proof <no-reply@localhost>'),
+    CONTACT_EMAIL: z.string().email().default('contact@buildtheproof.dev'),
     PORT: z.coerce.number().int().nonnegative().default(4000),
 
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
@@ -16,13 +29,14 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     GOOGLE_CALLBACK_URL: z.string().default('http://localhost:4000/api/v1/auth/google/callback'),
 
-    STORAGE_DRIVER: z.enum(['s3', 'local', 'cloudinary']).default('local'),
+    STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),
     S3_ENDPOINT: z.string().optional(),
     S3_REGION: z.string().optional(),
     S3_BUCKET: z.string().optional(),
-    S3_ACCESS_KEY_ID: z.string().optional(),
-    S3_SECRET_ACCESS_KEY: z.string().optional(),
-    S3_FORCE_PATH_STYLE: z.coerce.boolean().default(false),
+    S3_ACCESS_KEY_ID: z.string().optional().transform(value => value || undefined),
+    S3_SECRET_ACCESS_KEY: z.string().optional().transform(value => value || undefined),
+    S3_SESSION_TOKEN: z.string().optional().transform(value => value || undefined),
+    S3_FORCE_PATH_STYLE: z.enum(['true','false']).default('false').transform(v => v === 'true'),
     
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),
@@ -60,21 +74,24 @@ const envSchema = z
       });
     }
 
-    if (value.STORAGE_DRIVER === 'local' && value.NODE_ENV === 'production') {
+    if (value.STORAGE_DRIVER !== 's3' && value.NODE_ENV === 'production') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['STORAGE_DRIVER'],
-        message: 'STORAGE_DRIVER=local is not permitted when NODE_ENV=production',
+        message: 'Production requires private S3 storage',
       });
     }
 
+    if (value.NODE_ENV === 'production') {
+      for (const key of ['SMTP_HOST', 'SMTP_FROM', 'CONTACT_EMAIL'] as const) {
+        if (!isConfiguredProductionValue(value[key])) ctx.addIssue({ code:z.ZodIssueCode.custom,path:[key],message:`${key} is required in production` });
+      }
+    }
     if (value.STORAGE_DRIVER === 's3') {
       const required = [
         'S3_ENDPOINT',
         'S3_REGION',
         'S3_BUCKET',
-        'S3_ACCESS_KEY_ID',
-        'S3_SECRET_ACCESS_KEY',
       ] as const;
       for (const key of required) {
         if (!value[key]) {
@@ -85,24 +102,17 @@ const envSchema = z
           });
         }
       }
-    }
-
-    if (value.STORAGE_DRIVER === 'cloudinary') {
-      const required = [
-        'CLOUDINARY_CLOUD_NAME',
-        'CLOUDINARY_API_KEY',
-        'CLOUDINARY_API_SECRET',
-      ] as const;
-      for (const key of required) {
-        if (!value[key]) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: [key],
-            message: `${key} is required when STORAGE_DRIVER=cloudinary`,
-          });
-        }
+      if (Boolean(value.S3_ACCESS_KEY_ID) !== Boolean(value.S3_SECRET_ACCESS_KEY)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['S3_ACCESS_KEY_ID'],
+          message: 'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be supplied together; omit both for IAM role credentials' });
+      }
+      if (value.S3_SESSION_TOKEN && !value.S3_ACCESS_KEY_ID) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['S3_SESSION_TOKEN'],
+          message: 'S3_SESSION_TOKEN requires explicit S3 access and secret keys' });
       }
     }
+
+
   });
 
 export type Env = z.infer<typeof envSchema>;

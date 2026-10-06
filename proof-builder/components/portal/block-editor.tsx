@@ -1,4 +1,5 @@
 "use client";
+import { uploadProofFile } from "@/lib/data";
 import { useState, useRef } from "react";
 import { ArrowUp, ArrowDown, Trash2, Image as ImageIcon, Type, Heading } from "lucide-react";
 
@@ -7,10 +8,11 @@ export type Block = {
   type: "heading" | "text" | "image";
   value?: string;
   url?: string;
+  objectId?: string;
   caption?: string;
 };
 
-export function BlockEditor({ blocks, onChange }: { blocks: Block[], onChange: (blocks: Block[]) => void }) {
+export function BlockEditor({ blocks, onChange, proofId }: { proofId?: string; blocks: Block[], onChange: (blocks: Block[]) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -45,32 +47,15 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[], onChange: (
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-
-    if (!cloudName) {
-      setError("Cloudinary cloud name is not configured.");
-      return;
-    }
+    if (!proofId) {setError("Save your draft before uploading images."); return;}
 
     setBusy(true);
     setError("");
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        throw new Error("Failed to upload image");
-      }
-
-      const data = await res.json();
-      
-      onChange([...blocks, { id: generateId(), type: "image", url: data.secure_url, caption: "" }]);
+      const uploaded = await uploadProofFile(proofId, file);
+      const url = uploaded.url ?? undefined;
+      onChange([...blocks, { id: generateId(), type: "image", objectId:uploaded.objectId, url, caption: "" }]);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -91,10 +76,10 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[], onChange: (
         {blocks.map((block, index) => (
           <div key={block.id} className="list-row block-item" style={{ alignItems: "flex-start" }}>
             <div className="block-controls" style={{ display: "flex", flexDirection: "column", gap: 4, marginRight: 12 }}>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={index === 0} onClick={() => moveBlock(index, -1)}>
+              <button type="button" className="btn btn-secondary btn-sm" aria-label="Move block up" disabled={index === 0} onClick={() => moveBlock(index, -1)}>
                 <ArrowUp size={14} />
               </button>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={index === blocks.length - 1} onClick={() => moveBlock(index, 1)}>
+              <button type="button" className="btn btn-secondary btn-sm" aria-label="Move block down" disabled={index === blocks.length - 1} onClick={() => moveBlock(index, 1)}>
                 <ArrowDown size={14} />
               </button>
             </div>
@@ -103,7 +88,7 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[], onChange: (
                 <input
                   className="input"
                   style={{ fontSize: "1.2rem", fontWeight: "bold", border: "none", borderBottom: "1px solid var(--line)", borderRadius: 0, padding: "8px 0" }}
-                  placeholder="Heading..."
+                  aria-label="Heading" placeholder="Heading..."
                   value={block.value || ""}
                   onChange={(e) => updateBlock(block.id, { value: e.target.value })}
                 />
@@ -111,7 +96,7 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[], onChange: (
               {block.type === "text" && (
                 <textarea
                   className="textarea"
-                  placeholder="Type your text here..."
+                  aria-label="Paragraph" placeholder="Type your text here..."
                   value={block.value || ""}
                   onChange={(e) => updateBlock(block.id, { value: e.target.value })}
                   style={{ minHeight: "100px", border: "none", background: "transparent", padding: 0 }}
@@ -132,7 +117,7 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[], onChange: (
               )}
             </div>
             <div className="block-actions" style={{ marginLeft: 12 }}>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => removeBlock(block.id)}>
+              <button type="button" className="btn btn-secondary btn-sm" aria-label="Remove block" onClick={() => removeBlock(block.id)}>
                 <Trash2 size={14} />
               </button>
             </div>
@@ -150,7 +135,7 @@ export function BlockEditor({ blocks, onChange }: { blocks: Block[], onChange: (
         </button>
         <label className="btn btn-secondary" style={{ cursor: busy ? "not-allowed" : "pointer", justifyContent: "flex-start" }}>
           {busy ? "Uploading..." : <><ImageIcon size={16} /> Image</>}
-          <input type="file" accept="image/*" hidden onChange={handleImageUpload} disabled={busy} ref={fileInputRef} />
+          <input type="file" accept="image/*" hidden onChange={handleImageUpload} disabled={busy || !proofId} ref={fileInputRef} />
         </label>
       </div>
     </div>

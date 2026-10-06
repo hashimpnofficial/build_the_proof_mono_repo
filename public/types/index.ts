@@ -1,5 +1,5 @@
 export type CategorySlug = "marketing" | "programming" | "finance";
-export type UserRole = "user" | "mentor" | "partner" | "company" | "admin";
+export type UserRole = "user" | "mentor" | "partner" | "company";
 export type ProofStatus = "Draft" | "Pending Verification" | "Under Review" | "Changes Requested" | "Verified" | "Published" | "Rejected";
 export type ProgramStatus = "Draft" | "Pending Approval" | "Approved" | "Published" | "Rejected" | "Archived";
 export type VerificationBadge = string;
@@ -105,11 +105,14 @@ export interface ProofContentBlock {
 }
 
 export interface PublicProofDto {
+  thumbnailUrl?: string|null;
+  skillCategory?:{id:string;name:string;slug:string};
   id: string;
   slug: string;
   title: string;
   summary: string;
   description: string;
+  approach?:string|null; solution?:string|null; keyOutcomes?:string|null; methods?:string|null; clientName?:string|null; durationText?:string|null;
   roleTitle: string | null;
   challenge: string | null;
   contribution: string | null;
@@ -118,15 +121,16 @@ export interface PublicProofDto {
   timelineEnd: string | null;
   tools: string[];
   contentBlocks?: ProofContentBlock[];
-  verifiedAt: string | null;
+  publishedAt: string | null;
   status: string;
-  owner: { username: string | null; avatarObjectId: string | null; visibility: string };
+  owner: { displayName?:string;avatarUrl?:string|null; username: string | null; avatarObjectId: string | null; visibility: string };
   skills: { id: string; slug: string; name: string }[];
-  files: { id: string; kind: "FILE" | "LINK"; objectId: string | null; label: string | null; sortOrder: number }[];
+  files: { id: string; kind: "FILE" | "LINK"; description?:string|null; presentation?:string; url?:string|null; objectId: string | null; label: string | null; sortOrder: number }[];
   metrics: { views: number; bookmarks: number; shares: number };
 }
 
 export interface PublicBuilderProfileDto {
+  avatarUrl?:string|null;
   id: string;
   username: string;
   headline: string | null;
@@ -138,7 +142,7 @@ export interface PublicBuilderProfileDto {
   email: string | null;
   phone: string | null;
   visibility: string;
-  skills: { slug: string; name: string; verifiedProofCount: number }[];
+  skills: { slug: string; name: string; publishedProofCount: number }[];
   experience: { id: string; company: string; role: string; startDate: string; endDate: string | null; isCurrent: boolean; description: string | null }[];
   education: { id: string; institution: string; degree: string | null; field: string | null; startDate: string | null; endDate: string | null; isCurrent: boolean; description: string | null }[];
   socialLinks: { id: string; label: string; url: string }[];

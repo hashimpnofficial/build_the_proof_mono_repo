@@ -14,6 +14,7 @@ export const companyIdParam = z.object({
 });
 
 export const createApplicationBody = z.object({
+  shareConsent: z.boolean().optional(),
   coverNote: z.string().trim().max(2000).optional(),
   proofIds: z.array(z.string().uuid()).max(5).refine((ids) => new Set(ids).size === ids.length, {
     message: 'PROOF_ATTACHMENT_LIMIT_REACHED',
@@ -76,6 +77,7 @@ export const attachProofBody = z.object({
 }).strict();
 
 export const attachProofsBody = z.object({
+  shareConsent: z.literal(true),
   proofIds: z.array(z.string().uuid()).max(5).refine((items) => new Set(items).size === items.length, {
     message: 'Duplicate proof IDs are not allowed',
   }),

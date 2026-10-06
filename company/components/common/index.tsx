@@ -1,6 +1,6 @@
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Award, CheckCircle2, Clock3, Eye, FileText, Heart, MessageCircle, Star } from "lucide-react";
+import type { LucideIcon } from "@/lib/icons";
+import { ArrowUpRight, Award, CheckCircle2, Clock3, Eye, FileText, Heart, MessageCircle, Star } from "@/lib/icons";
 import type { Program, Proof } from "@/types";
 import { badgeClass, formatCurrency, formatEnumLabel } from "@/lib/utils";
 
@@ -9,7 +9,7 @@ export function StatusBadge({ value }: { value: string }) {
 }
 
 export function VerificationBadge({ value }: { value: string }) {
-  const Icon = value === "Mentor Verified" ? Award : CheckCircle2;
+  const Icon = value === "Mentor Published" ? Award : CheckCircle2;
   return <span className={badgeClass(value)}><Icon size={12}/>{value}</span>;
 }
 

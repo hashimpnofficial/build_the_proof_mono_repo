@@ -13,8 +13,7 @@ import type {
   SkillDto,
   StageCounts,
   User,
-  VerificationStatusDto,
-} from "@/types";
+  } from "@/types";
 
 export interface AppData {
   company: CompanyDto | null;
@@ -42,22 +41,23 @@ interface MeResponse {
   id: string;
   email: string;
   displayName: string;
-  role: "BUILDER" | "MENTOR" | "PARTNER" | "COMPANY_USER" | "ADMIN";
+  role: "BUILDER" | "MENTOR" | "PARTNER" | "COMPANY_USER";
   status: string;
+  onboardingStep?: number;
+  onboardingCompletedAt?: string | null;
 }
 
 // The frontend's role vocabulary predates the real backend's PlatformRole
-// enum — this is the one place that translation has to happen, since every
+// enum â€” this is the one place that translation has to happen, since every
 // workspace guard (WrongWorkspace) compares against the frontend's strings.
 const PLATFORM_ROLE_TO_FRONTEND_ROLE: Record<MeResponse["role"], User["role"]> = {
   BUILDER: "user",
   MENTOR: "mentor",
   PARTNER: "partner",
   COMPANY_USER: "company",
-  ADMIN: "admin",
 };
 
-// The backend's /auth/me response (MeDto) is a thin identity record — it has
+// The backend's /auth/me response (MeDto) is a thin identity record â€” it has
 // none of the display fields (name/initials/headline/...) this frontend's
 // User type expects, because those live on the Company entity, not on the
 // bare platform user.
@@ -71,6 +71,8 @@ function toUserProfile(me: MeResponse): User {
     .toUpperCase() || "?";
   return {
     id: me.id,
+    onboardingStep: me.onboardingStep,
+    onboardingCompletedAt: me.onboardingCompletedAt,
     username: me.email.split("@")[0] ?? me.id,
     name: me.displayName,
     initials,
@@ -89,28 +91,30 @@ function toUserProfile(me: MeResponse): User {
 export function useAuthProfile() {
   const [profile, setProfile] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
     const fetchProfile = async () => {
-      // A page load starts with no in-memory access token — restore the
-      // session from the persisted refresh token before giving up on it.
-      if (!getAccessToken() && getRefreshToken()) {
-        await refreshAccessToken();
-      }
-      if (!getAccessToken()) {
-        if (!cancelled) {
-          setProfile(null);
-          setLoading(false);
-        }
-        return;
-      }
       try {
+        if (!cancelled) setError(null);
+        // Restore the cookie session before loading the profile.
+        if (!getAccessToken() && getRefreshToken()) {
+          await refreshAccessToken();
+        }
+        if (!getAccessToken()) {
+          if (!cancelled) {
+            setProfile(null);
+            setLoading(false);
+          }
+          return;
+        }
         const res = await apiClient('/auth/me');
         if (!cancelled) setProfile(toUserProfile(res.data));
-      } catch {
-        if (!cancelled) setProfile(null);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not restore your session. Please retry.');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -122,9 +126,9 @@ export function useAuthProfile() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, []);
+  }, [revision]);
 
-  return { firebaseUser: profile, profile, loading };
+  return { firebaseUser: profile, profile, loading, error, retry: () => { setLoading(true); setRevision(n => n + 1); } };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub until ticket 101's company-branding PATCH is wired up
@@ -200,6 +204,8 @@ export interface CompanyFormInput {
   description?: string;
   website?: string;
   foundedYear?: number;
+  industry?: string;
+  sizeBand?: string;
 }
 
 export async function createCompany(input: CompanyFormInput): Promise<CompanyDto> {
@@ -231,9 +237,11 @@ export async function uploadCompanyLogo(companyId: string, file: File) {
       }
     }
     body.append('file', file);
-    await fetch(uploadUrl, { method: 'POST', body });
+    const response = await fetch(uploadUrl, { method: 'POST', body });
+    if (!response.ok) throw new Error("Upload failed. Please try again.");
   } else {
-    await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'image/png' }, body: file });
+    const response = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'image/png' }, body: file });
+    if (!response.ok) throw new Error("Upload failed. Please try again.");
   }
   
   const res = await apiClient(`/companies/${companyId}/logo/${objectId}/complete`, { method: 'POST' });
@@ -293,40 +301,6 @@ export async function revokeInvite(companyId: string, inviteId: string) {
 
 // --- Verification ---
 
-export async function getVerificationStatus(companyId: string) {
-  const res = await apiClient(`/companies/${companyId}/verification`);
-  return res.data as VerificationStatusDto;
-}
-
-export async function submitVerification(companyId: string) {
-  const res = await apiClient(`/companies/${companyId}/verification/submit`, { method: 'POST' });
-  return res.data;
-}
-
-export async function uploadVerificationDocument(companyId: string, file: File, label?: string) {
-  const { data: { uploadUrl, objectId, uploadMethod, formData } } = await apiClient(`/companies/${companyId}/verification/documents/upload-url`, {
-    method: 'POST',
-    body: JSON.stringify({ filename: file.name, mimeType: file.type || 'application/pdf', sizeBytes: file.size }),
-  });
-  
-  if (uploadMethod === 'POST') {
-    const body = new FormData();
-    if (formData) {
-      for (const [k, v] of Object.entries(formData)) {
-        body.append(k, v as string);
-      }
-    }
-    body.append('file', file);
-    await fetch(uploadUrl, { method: 'POST', body });
-  } else {
-    await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/pdf' }, body: file });
-  }
-  
-  await apiClient(`/companies/${companyId}/verification/documents/${objectId}/complete`, { method: 'POST', body: JSON.stringify({ label }) });
-}
-
-// --- Opportunities ---
-
 export interface OpportunityFormInput {
   title: string;
   description?: string;
@@ -351,7 +325,7 @@ export async function createOpportunity(companyId: string, input: OpportunityFor
   return res.data as OpportunityDto;
 }
 
-export async function updateOpportunity(opportunityId: string, input: Partial<Omit<OpportunityFormInput, 'skills'>>) {
+export async function updateOpportunity(opportunityId: string, input: Partial<Omit<OpportunityFormInput, 'skills' | 'officeId' | 'locationText' | 'compensationMin' | 'compensationMax' | 'compensationCurrency' | 'compensationPeriod' | 'applicationDeadline'>> & {officeId?:string|null;locationText?:string|null;compensationMin?:number|null;compensationMax?:number|null;compensationCurrency?:string|null;compensationPeriod?:string|null;applicationDeadline?:string|null}) {
   const res = await apiClient(`/opportunities/${opportunityId}`, { method: 'PATCH', body: JSON.stringify(input) });
   return res.data as OpportunityDto;
 }

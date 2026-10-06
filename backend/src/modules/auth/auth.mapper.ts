@@ -64,7 +64,6 @@ export function toMeDto(user: MeInput): MeDto {
 export interface AuthResponseDto {
   user: UserDto;
   accessToken: string;
-  refreshToken: string;
   expiresIn: number;
 }
 
@@ -77,7 +76,6 @@ export function toAuthResponseDto(input: {
   return {
     user: toUserDto(input.user),
     accessToken: input.accessToken,
-    refreshToken: input.refreshToken,
     expiresIn: input.expiresIn,
   };
 }

@@ -22,11 +22,12 @@ export function createAuthController(deps: AuthControllerDeps) {
   const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
+    sameSite: 'lax' as const,
     maxAge: deps.tokenConfig.refreshTokenTtlSeconds * 1000,
     ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
   };
 
+  const {maxAge:_maxAge,...clearCookieOptions}=cookieOptions;
   return {
     async register(req: Request, res: Response): Promise<void> {
       const result = await service.register(req.body, deps.tokenConfig, requestMeta(req));
@@ -41,7 +42,7 @@ export function createAuthController(deps: AuthControllerDeps) {
     },
 
     async googleLogin(req: Request, res: Response): Promise<void> {
-      const result = await service.googleLogin(req.body, deps.tokenConfig, requestMeta(req));
+      const result = await service.googleLogin(req.body, deps.tokenConfig, {...requestMeta(req),origin:req.get('origin')});
       res.cookie('refreshToken', result.refreshToken, cookieOptions);
       res.status(200).json(ok(toAuthResponseDto(result)));
     },
@@ -53,7 +54,7 @@ export function createAuthController(deps: AuthControllerDeps) {
       }
       const result = await service.refresh({ refreshToken }, deps.tokenConfig, requestMeta(req));
       res.cookie('refreshToken', result.refreshToken, cookieOptions);
-      res.status(200).json(ok(result));
+      res.status(200).json(ok({accessToken:result.accessToken,expiresIn:result.expiresIn}));
     },
 
     async logout(req: Request, res: Response): Promise<void> {
@@ -61,13 +62,13 @@ export function createAuthController(deps: AuthControllerDeps) {
       if (refreshToken) {
         await service.logout({ refreshToken });
       }
-      res.clearCookie('refreshToken', cookieOptions);
+      res.clearCookie('refreshToken', clearCookieOptions);
       res.status(204).end();
     },
 
     async logoutAll(req: Request, res: Response): Promise<void> {
       await service.logoutAll(req.auth!.userId);
-      res.clearCookie('refreshToken', cookieOptions);
+      res.clearCookie('refreshToken', clearCookieOptions);
       res.status(204).end();
     },
 

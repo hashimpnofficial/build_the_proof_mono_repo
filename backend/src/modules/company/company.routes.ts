@@ -12,8 +12,6 @@ import type { CompanyMemberController } from './company-member.controller.js';
 import type { CompanyInviteController } from './company-invite.controller.js';
 import { createOpportunityCompanyRoutes } from '@/modules/opportunity/opportunity-company.routes.js';
 import type { OpportunityController } from '@/modules/opportunity/opportunity.controller.js';
-import { createCompanyVerificationRoutes } from './company-verification.routes.js';
-import type { CompanyVerificationController } from './company-verification.controller.js';
 
 export function createCompanyRoutes(
   controller: CompanyController,
@@ -21,7 +19,6 @@ export function createCompanyRoutes(
   memberController: CompanyMemberController,
   inviteController: CompanyInviteController,
   opportunityController: OpportunityController,
-  verificationController: CompanyVerificationController,
   inviteRateLimiters: CompanyInviteRateLimiters = {},
 ): Router {
   const router = Router();
@@ -90,7 +87,6 @@ export function createCompanyRoutes(
   router.use('/:companyId/members', createCompanyMemberRoutes(memberController));
   router.use('/:companyId/invites', createCompanyInviteRoutes(inviteController, inviteRateLimiters));
   router.use('/:companyId/opportunities', createOpportunityCompanyRoutes(opportunityController));
-  router.use('/:companyId/verification', createCompanyVerificationRoutes(verificationController));
 
   return router;
 }

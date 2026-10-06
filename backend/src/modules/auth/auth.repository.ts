@@ -114,7 +114,7 @@ export function updateSurveyAnswers(
   data: { heardAboutSource: User['heardAboutSource']; heardAboutOther: string | null },
   tx: Tx = prisma,
 ): Promise<User> {
-  return tx.user.update({ where: { id: userId }, data });
+  return tx.user.update({ where: { id: userId }, data: {...data,onboardingStep:1} });
 }
 
 export async function findTokenVersion(userId: string, tx: Tx = prisma): Promise<number | null> {
@@ -137,12 +137,13 @@ export function updatePasswordHash(userId: string, passwordHash: string, tx: Tx 
 }
 
 export function createRefreshToken(
-  data: { userId: string; tokenHash: string; expiresAt: Date; userAgent?: string | null; ipAddress?: string | null },
+  data: { userId: string; sessionId: string; tokenHash: string; expiresAt: Date; userAgent?: string | null; ipAddress?: string | null },
   tx: Tx = prisma,
 ): Promise<RefreshToken> {
   return tx.refreshToken.create({
     data: {
       userId: data.userId,
+      sessionId: data.sessionId,
       tokenHash: data.tokenHash,
       expiresAt: data.expiresAt,
       userAgent: data.userAgent ?? null,
@@ -189,4 +190,8 @@ export function findPasswordResetTokenByHash(
 
 export function consumePasswordResetToken(id: string, tx: Tx = prisma): Promise<PasswordResetToken> {
   return tx.passwordResetToken.update({ where: { id }, data: { consumedAt: new Date() } });
+}
+
+export function findOAuthAccountForUser(userId: string, tx: Tx = prisma) {
+  return tx.oAuthAccount.findFirst({where: {userId, provider: "GOOGLE"}});
 }

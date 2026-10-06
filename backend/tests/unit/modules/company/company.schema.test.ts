@@ -69,7 +69,7 @@ describe('createCompanyBody', () => {
   });
 
   it('rejects a client-supplied verificationStatus (.strict())', () => {
-    expect(createCompanyBody.safeParse({ ...valid, verificationStatus: 'VERIFIED' }).success).toBe(false);
+    expect(createCompanyBody.safeParse({ ...valid, verificationStatus: 'PUBLISHED' }).success).toBe(false);
   });
 });
 
@@ -161,8 +161,8 @@ describe('careerPageBody', () => {
     expect(careerPageBody.safeParse({ careerAbout: 'x'.repeat(4001) }).success).toBe(false);
   });
 
-  it('rejects HTML in careerAbout (global rule: long-form fields are Markdown)', () => {
-    expect(careerPageBody.safeParse({ careerAbout: '<script>alert(1)</script>' }).success).toBe(false);
+  it('preserves careerAbout text for escaped rendering', () => {
+    expect(careerPageBody.safeParse({ careerAbout: '<script>alert(1)</script>' }).success).toBe(true);
   });
 
   it('rejects a non-boolean isCareerPageLive', () => {

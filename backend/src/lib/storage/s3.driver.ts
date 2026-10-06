@@ -19,8 +19,9 @@ export interface S3DriverConfig {
   endpoint: string;
   region: string;
   bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+  sessionToken?: string;
   forcePathStyle: boolean;
 }
 
@@ -36,14 +37,22 @@ async function streamToBuffer(body: unknown): Promise<Buffer> {
 }
 
 export function createS3Driver(config: S3DriverConfig): StorageService {
+  if (Boolean(config.accessKeyId) !== Boolean(config.secretAccessKey)) {
+    throw new Error('S3 accessKeyId and secretAccessKey must be supplied together');
+  }
   const client = new S3Client({
     endpoint: config.endpoint,
     region: config.region,
     forcePathStyle: config.forcePathStyle,
-    credentials: {
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey,
-    },
+    // Omitting credentials enables the SDK chain, including renewable EC2 role
+    // credentials. Explicit credentials remain available for local MinIO.
+    ...(config.accessKeyId && config.secretAccessKey ? {
+      credentials: {
+        accessKeyId: config.accessKeyId,
+        secretAccessKey: config.secretAccessKey,
+        ...(config.sessionToken ? { sessionToken: config.sessionToken } : {}),
+      },
+    } : {}),
   });
 
   return {

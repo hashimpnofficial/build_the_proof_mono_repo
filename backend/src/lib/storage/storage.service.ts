@@ -44,12 +44,14 @@ export interface StorageService {
 // filename never becomes part of a key; objectId (a UUID) is what makes
 // collisions impossible, replacing the old proofs/{uid}/draft/ bug.
 const KEY_PREFIX: Record<StoragePurpose, (entityId: string) => string> = {
+  COMPANY_MEDIA: (entityId) => `companies/${entityId}/media`,
+  CHALLENGE_RESOURCE: (entityId) => `challenges/${entityId}/resources`,
   PROOF_EVIDENCE: (entityId) => `proofs/${entityId}/evidence`,
   PROOF_COVER: (entityId) => `proofs/${entityId}/cover`,
   AVATAR: (entityId) => `users/${entityId}/avatar`,
   RESUME: (entityId) => `users/${entityId}/resume`,
   COMPANY_LOGO: (entityId) => `companies/${entityId}/logo`,
-  VERIFICATION_DOC: (entityId) => `companies/${entityId}/verification`,
+  ARCHIVED_DOCUMENT: (entityId) => `companies/${entityId}/verification`,
 };
 
 export function buildStorageKey(

@@ -271,7 +271,7 @@ export function createCompanyService(deps: CompanyServiceDeps = {}) {
 
     // AC-3: the previous logo is deleted only once the new one is confirmed
     // READY — completeUpload's `supersedes` option enforces that ordering.
-    await fileService.completeUpload(objectId, { userId: actor.userId }, { supersedes: existing.logoObjectId });
+    await fileService.completeUpload(objectId, { userId: actor.userId }, { supersedes: existing.logoObjectId, expectedPurpose:'COMPANY_LOGO',entityId:companyId });
     const updated = await repo.update(companyId, { logoObjectId: objectId });
     return buildResult(actor, updated, existing._count.members);
   }

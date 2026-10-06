@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 export interface PasswordResetEmail {
   to: string;
   resetToken: string;
@@ -5,5 +6,5 @@ export interface PasswordResetEmail {
 }
 
 export interface EmailSender {
-  sendPasswordReset(email: PasswordResetEmail): Promise<void>;
+  sendPasswordReset(email: PasswordResetEmail, tx?: Prisma.TransactionClient): Promise<void>;
 }

@@ -13,7 +13,7 @@ export function aUser(overrides: Partial<User> = {}): User {
     lastLoginAt: null,
     heardAboutSource: null,
     heardAboutOther: null,
-    onboardingStep: 0,
+    notificationPreferences: {}, onboardingStep: 0,
     onboardingCompletedAt: null,
     ...overrides,
   };

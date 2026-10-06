@@ -46,7 +46,7 @@ export const createOpportunityBody = z
 
 // Whole-set skills replacement lives on its own endpoint (PUT .../skills), not
 // folded into this partial update — see opportunity.service.ts's updateOpportunity.
-export const updateOpportunityBody = createOpportunityBody.omit({ skills: true }).partial().strict();
+export const updateOpportunityBody = createOpportunityBody.omit({ skills: true }).partial().extend({officeId:uuid.nullable().optional(),locationText:z.string().trim().max(160).nullable().optional(),compensationMin:positiveInt.nullable().optional(),compensationMax:positiveInt.nullable().optional(),compensationCurrency:currencyCode.nullable().optional(),compensationPeriod:z.nativeEnum(CompensationPeriod).nullable().optional(),applicationDeadline:isoDate.nullable().optional()}).strict();
 
 export const putSkillsBody = z.object({ skills: skillsField }).strict();
 

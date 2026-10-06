@@ -51,10 +51,6 @@ export function createRequireProofOwner(getProofOwnerId: (proofId: string) => Pr
       next(new UnauthenticatedError('UNAUTHENTICATED'));
       return;
     }
-    if (req.auth.platformRole === 'ADMIN') {
-      next();
-      return;
-    }
     const proofId = req.params.proofId;
     if (typeof proofId !== 'string') {
       next(new NotFoundError('NOT_FOUND'));

@@ -8,14 +8,14 @@ export async function createInterview(req: Request, res: Response) {
 }
 
 export async function updateInterview(req: Request, res: Response) {
-  const { interviewId } = req.params as { interviewId: string };
-  const interview = await service.updateInterview(req.auth!, interviewId, req.body);
+  const { id, interviewId } = req.params as { id: string; interviewId: string };
+  const interview = await service.updateInterview(req.auth!, id, interviewId, req.body);
   res.json({ data: interview });
 }
 
 export async function deleteInterview(req: Request, res: Response) {
-  const { interviewId } = req.params as { interviewId: string };
-  const interview = await service.cancelInterview(req.auth!, interviewId);
+  const { id, interviewId } = req.params as { id: string; interviewId: string };
+  const interview = await service.cancelInterview(req.auth!, id, interviewId);
   res.json({ data: interview });
 }
 

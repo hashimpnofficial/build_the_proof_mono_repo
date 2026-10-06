@@ -1,0 +1,4 @@
+CREATE TABLE "opportunity_saves" ("userId" TEXT NOT NULL REFERENCES "users"("id") ON DELETE CASCADE, "opportunityId" TEXT NOT NULL REFERENCES "opportunities"("id") ON DELETE CASCADE, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY ("userId","opportunityId"));
+CREATE INDEX "opportunity_saves_userId_createdAt_opportunityId_idx" ON "opportunity_saves"("userId","createdAt" DESC,"opportunityId" DESC);
+CREATE TABLE "challenge_saves" ("userId" TEXT NOT NULL REFERENCES "users"("id") ON DELETE CASCADE, "challengeId" TEXT NOT NULL REFERENCES "company_challenges"("id") ON DELETE CASCADE, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY ("userId","challengeId"));
+CREATE INDEX "challenge_saves_userId_createdAt_challengeId_idx" ON "challenge_saves"("userId","createdAt" DESC,"challengeId" DESC);

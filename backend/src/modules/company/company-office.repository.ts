@@ -34,11 +34,11 @@ export function countByCompanyId(companyId: string, tx: Tx = prisma): Promise<nu
   return tx.companyOffice.count({ where: { companyId } });
 }
 
-// Conditional UPDATE, not a read-then-write: under concurrent "set as primary"
-// requests this serializes naturally via Postgres row locking — the second
-// transaction blocks on this statement until the first commits, then re-evaluates
-// its WHERE clause against the now-current state (architecture/technical-design.md §8).
-export function demotePrimary(companyId: string, tx: Tx = prisma): Promise<Prisma.BatchPayload> {
+// Lock the stable company row before replacing the primary office. Locking only
+// the old office does not protect a newly inserted replacement from a racing
+// transaction's snapshot. Call this with the same transaction as create/update.
+export async function demotePrimary(companyId: string, tx: Tx = prisma): Promise<Prisma.BatchPayload> {
+  await tx.$queryRaw`SELECT id FROM companies WHERE id = ${companyId} FOR UPDATE`;
   return tx.companyOffice.updateMany({
     where: { companyId, isPrimary: true },
     data: { isPrimary: false },

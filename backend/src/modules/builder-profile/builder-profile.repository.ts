@@ -103,7 +103,9 @@ export function countVerifiedProofs(ownerId: string, tx: Tx = prisma) {
   return tx.proof.count({
     where: {
       ownerId,
-      status: { in: ['VERIFIED', 'FEATURED'] },
+      visibility:'PUBLIC',
+      archivedAt:null,
+      status: { in: ['PUBLISHED', 'FEATURED'] },
     },
   });
 }

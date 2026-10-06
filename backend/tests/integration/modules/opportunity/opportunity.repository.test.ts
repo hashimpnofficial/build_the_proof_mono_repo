@@ -63,7 +63,7 @@ async function seedSkill(overrides: Partial<{ slug: string; name: string }> = {}
 async function makeEligible(companyId: string, overrides: Partial<{ isSuspended: boolean }> = {}) {
   return prisma.company.update({
     where: { id: companyId },
-    data: { verificationStatus: 'VERIFIED', isSuspended: overrides.isSuspended ?? false },
+    data: { isSuspended: overrides.isSuspended ?? false },
   });
 }
 
@@ -519,7 +519,7 @@ describe('findManyPublic', () => {
     await seedPublished(suspended.id, { slug: 'from-suspended' });
 
     const results = await repo.findManyPublic({ sort: 'publishedAt', limit: 10 }, prisma);
-    expect(results.map((o) => o.slug)).toEqual(['published']);
+    expect(results.map((o) => o.slug).sort()).toEqual(['from-unverified','published']);
   });
 
   it('AC-3: a company suspended after publishing is excluded immediately — a live join, not a cached flag', async () => {

@@ -1,0 +1,103 @@
+name: Validate and deploy production
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  infrastructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install 'cfn-lint>=1,<2'
+      - run: python deployment/aws/generate-template.py --check
+      - run: cfn-lint deployment/aws/cloudformation.json
+      - run: python -m unittest discover -s deployment/aws/tests -v
+      - run: python deployment/aws/scripts/validate-compose.py
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - run: shellcheck deployment/aws/scripts/*.sh
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, public, proof-builder, company]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    env:
+      NEXT_PUBLIC_API_URL: https://api.buildtheproof.in/api/v1
+      NEXT_PUBLIC_PUBLIC_APP_URL: https://buildtheproof.in
+      NEXT_PUBLIC_PROOF_BUILDER_APP_URL: https://proof-builder.buildtheproof.in
+      NEXT_PUBLIC_COMPANY_APP_URL: https://company.buildtheproof.in
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      DATABASE_URL: postgresql://blocked:blocked@127.0.0.1:1/tests_require_disposable_database
+      JWT_ACCESS_SECRET: ci-access-secret-at-least-32-characters
+      JWT_REFRESH_SECRET: ci-refresh-secret-at-least-32-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - if: matrix.app != 'public'
+        run: npm test
+      - if: matrix.app == 'backend'
+        run: npm run prisma:validate
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+  images:
+    needs: [infrastructure, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: production-images-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: Build all images; publish only from main
+        env:
+          PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'true' || 'false' }}
+          ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
+          OPERATIONS_BUCKET: ${{ vars.OPERATIONS_BUCKET }}
+          RELEASE_SHA: ${{ github.sha }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+        run: bash deployment/aws/scripts/build-release.sh
+  deploy:
+    needs: images
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: production-deployment
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: Deploy and wait for EC2 result
+        env:
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          RELEASE_SHA: ${{ github.sha }}
+          OPERATIONS_BUCKET: ${{ vars.OPERATIONS_BUCKET }}
+        run: python3 deployment/aws/scripts/trigger-deploy.py

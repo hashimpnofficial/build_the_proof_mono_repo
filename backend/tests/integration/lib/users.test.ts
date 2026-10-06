@@ -19,7 +19,7 @@ beforeEach(async () => {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "auth_credentials", "users" RESTART IDENTITY CASCADE;');
 });
 
-async function seedUser(email: string, role: 'BUILDER' | 'MENTOR' | 'PARTNER' | 'ADMIN') {
+async function seedUser(email: string, role: 'BUILDER' | 'MENTOR' | 'PARTNER' | 'COMPANY_USER') {
   return prisma.user.create({ data: { email, displayName: 'Test User', role } });
 }
 
@@ -33,7 +33,7 @@ describe('promoteBuilderToCompanyUser', () => {
     expect(reloaded.role).toBe('COMPANY_USER');
   });
 
-  it.each(['MENTOR', 'PARTNER', 'ADMIN'] as const)(
+  it.each(['MENTOR', 'PARTNER', 'COMPANY_USER'] as const)(
     'AC-2: leaves a %s role untouched',
     async (role) => {
       const user = await seedUser(`${role.toLowerCase()}@example.com`, role);

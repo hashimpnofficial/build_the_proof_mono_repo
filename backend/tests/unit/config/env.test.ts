@@ -111,15 +111,31 @@ describe('parseEnv', () => {
     expect(result.success).toBe(true);
   });
 
-  it('fails when STORAGE_DRIVER=s3 and the S3 credentials are missing', () => {
+  it('fails when STORAGE_DRIVER=s3 and storage configuration is missing', () => {
     const result = parseEnv(validEnv({ STORAGE_DRIVER: 's3' }));
     expect(result.success).toBe(false);
     if (result.success) throw new Error('expected failure');
     expect(result.error).toContain('S3_ENDPOINT');
     expect(result.error).toContain('S3_REGION');
     expect(result.error).toContain('S3_BUCKET');
-    expect(result.error).toContain('S3_ACCESS_KEY_ID');
-    expect(result.error).toContain('S3_SECRET_ACCESS_KEY');
+  });
+
+  it('accepts S3 configuration without static keys for the AWS credential chain', () => {
+    expect(parseEnv(validEnv({ STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://s3.ap-south-1.amazonaws.com',
+      S3_REGION: 'ap-south-1', S3_BUCKET: 'buildtheproof-test', S3_ACCESS_KEY_ID: '', S3_SECRET_ACCESS_KEY: '' })).success).toBe(true);
+  });
+
+  it.each([{ S3_ACCESS_KEY_ID: 'key' }, { S3_SECRET_ACCESS_KEY: 'secret' }])('rejects incomplete explicit credentials: %o', keys => {
+    const result = parseEnv(validEnv({ STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://s3.ap-south-1.amazonaws.com',
+      S3_REGION: 'ap-south-1', S3_BUCKET: 'buildtheproof-test', ...keys }));
+    expect(result.success).toBe(false);
+    if (result.success) throw new Error('expected failure');
+    expect(result.error).toContain('supplied together');
+  });
+
+  it('rejects a session token without explicit S3 credentials', () => {
+    expect(parseEnv(validEnv({ STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://s3.ap-south-1.amazonaws.com',
+      S3_REGION: 'ap-south-1', S3_BUCKET: 'buildtheproof-test', S3_SESSION_TOKEN: 'token' })).success).toBe(false);
   });
 
   it('succeeds with STORAGE_DRIVER=s3 when all S3 credentials are present', () => {

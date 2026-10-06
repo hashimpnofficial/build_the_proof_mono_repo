@@ -1,0 +1,12 @@
+{$API_HOST} {
+  reverse_proxy backend:4000
+}
+{$PUBLIC_HOST} {
+  reverse_proxy public:3000
+}
+{$BUILDER_HOST} {
+  reverse_proxy builder:3000
+}
+{$COMPANY_HOST} {
+  reverse_proxy company:3000
+}

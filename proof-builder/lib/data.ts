@@ -1,6 +1,8 @@
 "use client";
+import { usePathname } from 'next/navigation';
+
 import { useEffect, useMemo, useState } from "react";
-import { apiClient, getAccessToken, getRefreshToken, refreshAccessToken } from "./api/client";
+import { apiClient, ApiError, getAccessToken, getRefreshToken, refreshAccessToken } from "./api/client";
 import type {
   BuilderApplicationDto,
   ProofDto,
@@ -32,7 +34,7 @@ interface MeResponse {
   id: string;
   email: string;
   displayName: string;
-  role: "BUILDER" | "MENTOR" | "PARTNER" | "COMPANY_USER" | "ADMIN";
+  role: "BUILDER" | "MENTOR" | "PARTNER" | "COMPANY_USER";
   status: string;
 }
 
@@ -44,7 +46,6 @@ const PLATFORM_ROLE_TO_FRONTEND_ROLE: Record<MeResponse["role"], User["role"]> =
   MENTOR: "mentor",
   PARTNER: "partner",
   COMPANY_USER: "company",
-  ADMIN: "admin",
 };
 
 interface BuilderProfileResponse {
@@ -55,6 +56,8 @@ interface BuilderProfileResponse {
   location: string | null;
   phone: string | null;
   avatarObjectId: string | null;
+  avatarUrl?:string|null;
+  skills?:{name:string;id:string;slug:string}[];
   resumeObjectId: string | null;
   showEmail: boolean;
   showPhone: boolean;
@@ -81,7 +84,8 @@ function toUserProfile(me: MeResponse, builderProfile: BuilderProfileResponse | 
     bio: builderProfile?.bio ?? "",
     location: builderProfile?.location ?? "",
     categories: [],
-    skills: [],
+    skills: builderProfile?.skills?.map(s=>s.name)??[],
+    avatarUrl:builderProfile?.avatarUrl??null,
     proofCount: 0,
     certificateCount: 0,
     email: me.email,
@@ -90,231 +94,18 @@ function toUserProfile(me: MeResponse, builderProfile: BuilderProfileResponse | 
   };
 }
 
-export const DEFAULT_USER: User = {
-  id: "hashim-builder-1",
-  username: "hashimpn",
-  name: "Hashim PN",
-  initials: "H",
-  headline: "Proof Builder",
-  bio: "Product designer & proof builder creating standout digital products.",
-  location: "San Francisco, CA",
-  categories: ["programming"],
-  skills: ["UI/UX", "Web Design", "Figma"],
-  proofCount: 3,
-  certificateCount: 1,
-  email: "hashimpnofficial@gmail.com",
-  role: "user",
-  onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
-};
-
-export const DEFAULT_PROOFS: ProofDto[] = [
-  {
-    id: "proof-1",
-    ownerId: "hashim-builder-1",
-    slug: "e-commerce-landing-page",
-    title: "E-commerce Landing Page",
-    summary: "High-converting modern landing page designed in Figma and verified with proof of work.",
-    description: "Designed a responsive e-commerce storefront with optimized conversion flows.",
-    status: "VERIFIED",
-    templateId: null,
-    roleTitle: "Lead UI/UX Designer",
-    challenge: "Complex navigation and slow checkout conversion.",
-    contribution: "End-to-end design system, high-fidelity prototypes, and component libraries.",
-    outcome: "+32% increase in checkout completions.",
-    timelineStart: "2026-08-01",
-    timelineEnd: "2026-09-01",
-    tools: ["Figma", "Next.js", "Tailwind CSS"],
-    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-    submittedAt: new Date(Date.now() - 4 * 86400000).toISOString(),
-    verifiedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-    skillCategory: { id: "cat-design", name: "Web Design" },
-    skills: [
-      { id: "sk-1", name: "UI/UX" },
-      { id: "sk-2", name: "Web Design" },
-      { id: "sk-3", name: "Figma" },
-    ],
-    files: [],
-  },
-  {
-    id: "proof-2",
-    ownerId: "hashim-builder-1",
-    slug: "brand-identity-system",
-    title: "Brand Identity System",
-    summary: "Comprehensive visual identity and packaging system for RIVAH consumer goods.",
-    description: "Built the complete brand guidelines, packaging mockups, and typography rules.",
-    status: "VERIFIED",
-    templateId: null,
-    roleTitle: "Brand Designer",
-    challenge: "Establish premium market positioning with cohesive visual branding.",
-    contribution: "Logo mark, color palette, packaging system, and 40-page brand guide.",
-    outcome: "Successfully launched product line across 12 retailers.",
-    timelineStart: "2026-07-01",
-    timelineEnd: "2026-08-15",
-    tools: ["Illustrator", "Photoshop", "Figma"],
-    createdAt: new Date(Date.now() - 10 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-    submittedAt: new Date(Date.now() - 8 * 86400000).toISOString(),
-    verifiedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-    skillCategory: { id: "cat-brand", name: "Branding" },
-    skills: [
-      { id: "sk-4", name: "Branding" },
-      { id: "sk-5", name: "Design" },
-      { id: "sk-6", name: "Creative" },
-    ],
-    files: [],
-  },
-  {
-    id: "proof-3",
-    ownerId: "hashim-builder-1",
-    slug: "fitness-app-ui-design",
-    title: "Fitness App UI Design",
-    summary: "Mobile workout tracker and personalized fitness routine app experience.",
-    description: "Designed 24 interactive mobile screens, micro-interactions, and dark mode UI.",
-    status: "VERIFIED",
-    templateId: null,
-    roleTitle: "Product Designer",
-    challenge: "Gamifying daily workout adherence while keeping inputs effortless.",
-    contribution: "User research, wireframing, interactive prototyping, and component kits.",
-    outcome: "4.8 star prototype user rating across 50 usability test sessions.",
-    timelineStart: "2026-06-01",
-    timelineEnd: "2026-07-20",
-    tools: ["Figma", "Protopie", "iOS Design System"],
-    createdAt: new Date(Date.now() - 18 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-    submittedAt: new Date(Date.now() - 14 * 86400000).toISOString(),
-    verifiedAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-    skillCategory: { id: "cat-product", name: "Product Design" },
-    skills: [
-      { id: "sk-1", name: "UI/UX" },
-      { id: "sk-7", name: "Product Design" },
-      { id: "sk-3", name: "Figma" },
-    ],
-    files: [],
-  },
-  {
-    id: "proof-4",
-    ownerId: "hashim-builder-1",
-    slug: "social-media-campaign",
-    title: "Social Media Campaign",
-    summary: "Viral multi-channel social media campaign strategy with interactive mobile content.",
-    description: "Built end-to-end creative assets and campaign funnels.",
-    status: "VERIFIED",
-    templateId: null,
-    roleTitle: "Growth Marketer",
-    challenge: "Scaling user acquisition with organic creative content.",
-    contribution: "Creative direction, video hooks, and distribution funnels.",
-    outcome: "Generated 1.8M organic impressions and 14% conversion uplift.",
-    timelineStart: "2026-06-01",
-    timelineEnd: "2026-07-01",
-    tools: ["Figma", "Canva", "After Effects"],
-    createdAt: new Date(Date.now() - 14 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-    submittedAt: new Date(Date.now() - 10 * 86400000).toISOString(),
-    verifiedAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-    skillCategory: { id: "cat-marketing", name: "Marketing" },
-    skills: [
-      { id: "sk-8", name: "Marketing" },
-      { id: "sk-9", name: "Content" },
-      { id: "sk-10", name: "Social Media" },
-    ],
-    files: [],
-  },
-  {
-    id: "proof-5",
-    ownerId: "hashim-builder-1",
-    slug: "product-prototype",
-    title: "Product Prototype",
-    summary: "Interactive SaaS analytics dashboard prototype with live data visualizations.",
-    description: "Engineered responsive data views and interactive charts.",
-    status: "VERIFIED",
-    templateId: null,
-    roleTitle: "Product Designer",
-    challenge: "Organizing multi-tenant analytics metrics into intuitive charts.",
-    contribution: "User testing, dashboard layout design, and data visual architecture.",
-    outcome: "Reduced time-to-insight for customers by 45%.",
-    timelineStart: "2026-05-15",
-    timelineEnd: "2026-06-30",
-    tools: ["Figma", "Webflow", "No-Code"],
-    createdAt: new Date(Date.now() - 16 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-    submittedAt: new Date(Date.now() - 12 * 86400000).toISOString(),
-    verifiedAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-    skillCategory: { id: "cat-product", name: "Product" },
-    skills: [
-      { id: "sk-11", name: "Product" },
-      { id: "sk-12", name: "No-Code" },
-      { id: "sk-13", name: "Prototype" },
-    ],
-    files: [],
-  },
-  {
-    id: "proof-6",
-    ownerId: "hashim-builder-1",
-    slug: "video-editing-project",
-    title: "Video Editing Project",
-    summary: "High-impact cinematic promo video with sound design and motion graphics.",
-    description: "Edited narrative brand reels and commercial video cutdowns.",
-    status: "VERIFIED",
-    templateId: null,
-    roleTitle: "Video Producer",
-    challenge: "Creating high tension and emotional resonance under 60 seconds.",
-    contribution: "Pacing, audio mixing, color grading, and dynamic title design.",
-    outcome: "Winner of regional creative design showcase.",
-    timelineStart: "2026-05-01",
-    timelineEnd: "2026-05-28",
-    tools: ["Premiere Pro", "After Effects", "DaVinci Resolve"],
-    createdAt: new Date(Date.now() - 25 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 14 * 86400000).toISOString(),
-    submittedAt: new Date(Date.now() - 18 * 86400000).toISOString(),
-    verifiedAt: new Date(Date.now() - 14 * 86400000).toISOString(),
-    skillCategory: { id: "cat-video", name: "Video" },
-    skills: [
-      { id: "sk-14", name: "Video" },
-      { id: "sk-15", name: "Editing" },
-      { id: "sk-6", name: "Creative" },
-    ],
-    files: [],
-  },
-  {
-    id: "proof-7",
-    ownerId: "hashim-builder-1",
-    slug: "marketing-case-study",
-    title: "Marketing Case Study",
-    summary: "In-depth research and strategic analysis on increasing user engagement by 300%.",
-    description: "Published case study documenting retention funnels and behavioral triggers.",
-    status: "VERIFIED",
-    templateId: null,
-    roleTitle: "Brand Strategist",
-    challenge: "Diagnosing drop-offs in activation funnel.",
-    contribution: "Cohort analysis, UX audit, and revised onboarding framework.",
-    outcome: "300% lift in 30-day user engagement and retention.",
-    timelineStart: "2026-04-01",
-    timelineEnd: "2026-05-10",
-    tools: ["Notion", "Figma", "Mixpanel"],
-    createdAt: new Date(Date.now() - 30 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 14 * 86400000).toISOString(),
-    submittedAt: new Date(Date.now() - 20 * 86400000).toISOString(),
-    verifiedAt: new Date(Date.now() - 14 * 86400000).toISOString(),
-    skillCategory: { id: "cat-strategy", name: "Strategy" },
-    skills: [
-      { id: "sk-16", name: "Strategy" },
-      { id: "sk-17", name: "Research" },
-      { id: "sk-8", name: "Marketing" },
-    ],
-    files: [],
-  },
-];
-
 export function useAuthProfile() {
   const [profile, setProfile] = useState<User | null>(null);
   const [hasBuilderProfile, setHasBuilderProfile] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState<string|null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     const fetchProfile = async () => {
+      try {
+      setError(null);
       // A page load starts with no in-memory access token — restore the
       // session from the persisted refresh token before giving up on it.
       if (!getAccessToken() && getRefreshToken()) {
@@ -322,20 +113,19 @@ export function useAuthProfile() {
       }
       if (!getAccessToken()) {
         if (!cancelled) {
-          setProfile(DEFAULT_USER);
+          setProfile(null);
           setLoading(false);
         }
         return;
       }
-      try {
         const me = await apiClient('/auth/me');
-        const builderProfileRes = await apiClient('/builder-profile').catch(() => ({ data: null }));
+        const builderProfileRes = await apiClient('/builder-profile').catch(error=>{if(error instanceof ApiError && error.status===404)return {data:null};throw error;});
         if (!cancelled) {
           setProfile(toUserProfile(me.data, builderProfileRes.data));
           setHasBuilderProfile(Boolean(builderProfileRes.data));
         }
-      } catch {
-        if (!cancelled) setProfile(DEFAULT_USER);
+      } catch(error) {
+        if (!cancelled) {setProfile(null);setError(error instanceof Error?error.message:"Could not load your account.");}
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -350,10 +140,12 @@ export function useAuthProfile() {
     };
   }, []);
 
-  return { firebaseUser: profile, profile, hasBuilderProfile, loading };
+  return { firebaseUser: profile, profile, hasBuilderProfile, loading, error };
 }
 
 export function useAppData(uid: string | null) {
+  const pathname=usePathname();
+  const recent=pathname.endsWith("/dashboard")||pathname.endsWith("/user");
   const [data, setData] = useState<AppData>(emptyAppData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -368,42 +160,41 @@ export function useAppData(uid: string | null) {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [categoriesRes, skillsRes, templatesRes, proofsRes, applicationsRes] = await Promise.allSettled([
-          apiClient('/skill-categories').catch(() => ({ data: [] })),
-          apiClient('/skills?limit=100').catch(() => ({ data: [] })),
+        const [categoriesRes, skillsRes, templatesRes, proofsRes, applicationsRes] = await Promise.all([
+          apiClient('/skill-categories'),
+          apiClient('/skills?limit=100'),
           // GET /proof-templates responds with a bare array, not the {data:...} envelope every other endpoint uses.
-          apiClient('/proof-templates').catch(() => []),
-          apiClient('/proofs?limit=50').catch(() => ({ data: [] })),
-          apiClient('/applications?limit=50').catch(() => ({ data: [] })),
+          apiClient('/proof-templates'),
+          recent ? apiClient('/proofs?limit=6') : Promise.resolve({data:[]}),
+          Promise.resolve({data:[]}),
         ]);
 
-        const unwrap = <T,>(res: PromiseSettledResult<{ data: T }>, fallback: T): T =>
-          res.status === 'fulfilled' ? res.value.data : fallback;
+        const unwrap = <T,>(res: {data:T}, fallback:T):T=>res.data??fallback;
 
         const loadedProofs = unwrap(proofsRes, []);
         setData({
           skillCategories: unwrap(categoriesRes, []),
           skills: unwrap(skillsRes, []),
-          proofTemplates: templatesRes.status === 'fulfilled' ? templatesRes.value : [],
-          proofs: loadedProofs.length > 0 ? loadedProofs : DEFAULT_PROOFS,
+          proofTemplates: templatesRes,
+          proofs: loadedProofs,
           applications: unwrap(applicationsRes, []),
         });
-      } catch {
+      } catch (failure) {
         setData({
           skillCategories: [],
           skills: [],
           proofTemplates: [],
-          proofs: DEFAULT_PROOFS,
+          proofs: [],
           applications: [],
         });
-        setError(null);
+        setError(failure instanceof Error?failure.message:"Could not load your workspace.");
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, [uid]);
+  }, [uid,recent]);
 
   return useMemo(() => ({ data, loading, error }), [data, loading, error]);
 }
@@ -411,10 +202,13 @@ export function useAppData(uid: string | null) {
 // --- Proofs ---
 
 export interface ProofFormInput {
+  proofType?: string; clientType?: string; clientName?: string; showClientName?: boolean; durationText?: string;
+  approach?: string; solution?: string; keyOutcomes?: string; methods?: string;
+  visibility?: "PUBLIC" | "UNLISTED" | "PRIVATE";
   title: string;
   summary: string;
   description: string;
-  skillCategoryId: string;
+  skillCategoryId?: string|null;
   skillIds: string[];
   templateId?: string;
   roleTitle?: string;
@@ -478,12 +272,12 @@ export async function getAnalyticsSummary() {
 
 // --- Evidence ---
 
-export async function uploadProofFile(proofId: string, file: File) {
+export async function uploadProofFile(proofId: string, file: File, metadata?:{label?:string;description?:string;presentation?:string}) {
   const { data: { uploadUrl, objectId, uploadMethod, formData } } = await apiClient(`/proofs/${proofId}/files/upload-url`, {
     method: 'POST',
     body: JSON.stringify({
       filename: file.name,
-      contentType: file.type || 'application/octet-stream',
+      mimeType: file.type || 'application/octet-stream',
       sizeBytes: file.size
     })
   });
@@ -496,22 +290,24 @@ export async function uploadProofFile(proofId: string, file: File) {
       }
     }
     body.append('file', file);
-    await fetch(uploadUrl, { method: 'POST', body });
+    const uploaded = await fetch(uploadUrl, { method: 'POST', body });
+    if (!uploaded.ok) throw new Error('Upload failed. Please try again.');
   } else {
-    await fetch(uploadUrl, {
+    const uploaded = await fetch(uploadUrl, {
       method: 'PUT',
       headers: { 'Content-Type': file.type || 'application/octet-stream' },
       body: file
     });
+    if (!uploaded.ok) throw new Error('Upload failed. Please try again.');
   }
 
-  await apiClient(`/proofs/${proofId}/files/${objectId}/complete`, { method: 'POST' });
+  const completed = await apiClient(`/proofs/${proofId}/files/${objectId}/complete`, { method: 'POST',body:JSON.stringify(metadata??{}) });
 
-  return { name: file.name, type: file.type || "File", size: file.size, objectId };
+  return { name: file.name, type: file.type || "File", size: file.size, objectId, url: completed.data.url as string | null, expiresAt: completed.data.expiresAt as string, evidence: completed.data };
 }
 
-export async function addEvidenceLink(proofId: string, url: string, label?: string) {
-  const res = await apiClient(`/proofs/${proofId}/links`, { method: 'POST', body: JSON.stringify({ url, label }) });
+export async function addEvidenceLink(proofId: string, url: string, label?: string, metadata?:{description?:string;presentation?:string}) {
+  const res = await apiClient(`/proofs/${proofId}/links`, { method: 'POST', body: JSON.stringify({ url, label,...metadata }) });
   return res.data;
 }
 
@@ -543,13 +339,15 @@ export async function uploadResume(file: File) {
       }
     }
     body.append('file', file);
-    await fetch(uploadUrl, { method: 'POST', body });
+    const uploaded = await fetch(uploadUrl, { method: 'POST', body });
+    if (!uploaded.ok) throw new Error('Upload failed. Please try again.');
   } else {
-    await fetch(uploadUrl, {
+    const uploaded = await fetch(uploadUrl, {
       method: 'PUT',
       headers: { 'Content-Type': file.type || 'application/pdf' },
       body: file
     });
+    if (!uploaded.ok) throw new Error('Upload failed. Please try again.');
   }
 
   await apiClient(`/builder-profile/resume/${objectId}/complete`, { method: 'POST' });
@@ -586,7 +384,7 @@ export async function getApplication(applicationId: string): Promise<BuilderAppl
   return res.data;
 }
 
-export async function applyToOpportunity(opportunityId: string, input: { coverNote?: string; proofIds?: string[] }) {
+export async function applyToOpportunity(opportunityId: string, input: { coverNote?: string; proofIds?: string[]; shareConsent?:boolean }) {
   const res = await apiClient(`/opportunities/${opportunityId}/applications`, { method: 'POST', body: JSON.stringify(input) });
   return res.data;
 }

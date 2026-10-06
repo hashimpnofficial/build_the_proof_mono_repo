@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { GoogleSignIn } from "@/components/auth/google-signin";
 import { ArrowRight, BriefcaseBusiness, Check, FileCheck2, GraduationCap, UploadCloud, Eye, EyeOff } from "lucide-react";
 import { roleAppHref } from "@/lib/role-apps";
 import { formatEnumLabel } from "@/lib/utils";
@@ -11,6 +12,8 @@ import {
   listSkillCategories,
   listSkillsByCategory,
   registerAccount,
+  resumeSignupSession,
+  finishCompanyOnboarding,
   submitSurvey,
   uploadResumeFile,
   type SkillCategoryDto,
@@ -42,12 +45,30 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "Something went wrong. Please try again.";
 }
 
+function redirectToCompanyInvite(role: string): boolean {
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (role !== "COMPANY_USER" || !next?.startsWith("/invite?")) return false;
+  const destination = new URL(roleAppHref("company", "/dashboard"), window.location.origin);
+  const invite = new URL(next, destination.origin);
+  destination.pathname = invite.pathname;
+  destination.search = invite.search;
+  destination.hash = "";
+  window.location.assign(destination.href);
+  return true;
+}
+
 export function SignupWizard() {
   const [step, setStep] = useState<Step>("role");
   const [role, setRole] = useState<Role | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(()=>{
+    const params=new URLSearchParams(window.location.search);
+    if(params.get('role')==='COMPANY_USER'){setRole('COMPANY_USER');setStep('account');}
+    resumeSignupSession().then(session=>{if(!session)return;const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))return;if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setEmail(me.email);setDisplayName(me.displayName);setStep(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length?'done':me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));
+  },[]);
 
   // Account
   const [email, setEmail] = useState("");
@@ -86,13 +107,13 @@ export function SignupWizard() {
 
   useEffect(() => {
     if (step === "details" && role === "BUILDER" && categories.length === 0) {
-      listSkillCategories().then(setCategories).catch(() => {});
+      listSkillCategories().then(setCategories).catch(e=>setError(errorMessage(e)));
     }
   }, [step, role, categories.length]);
 
   useEffect(() => {
     if (!primarySkillCategoryId) { setSkills([]); return; }
-    listSkillsByCategory(primarySkillCategoryId).then(setSkills).catch(() => {});
+    listSkillsByCategory(primarySkillCategoryId).then(setSkills).catch(e=>setError(errorMessage(e)));
   }, [primarySkillCategoryId]);
 
   function toggleSkill(id: string) {
@@ -113,6 +134,7 @@ export function SignupWizard() {
     try {
       const result = await registerAccount({ email, password, displayName, role: role! });
       setAccessToken(result.accessToken);
+      if (redirectToCompanyInvite(role!)) return;
       setStep("survey");
     } catch (err) {
       setError(errorMessage(err));
@@ -185,6 +207,7 @@ export function SignupWizard() {
         ...(industry ? { industry } : {}),
         ...(sizeBand ? { sizeBand } : {}),
       });
+      await finishCompanyOnboarding(accessToken!);
       setStep("done");
     } catch (err) {
       setError(errorMessage(err));
@@ -242,7 +265,7 @@ export function SignupWizard() {
         <label htmlFor="password">Password</label>
         <div style={{ position: "relative" }}>
           <input id="password" type={showPassword ? "text" : "password"} className="input" style={{ width: "100%", paddingRight: "40px" }} required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}/>
-          <button type="button" onClick={() => setShowPassword(!showPassword)} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#666" }}>
+          <button type="button" aria-label="Toggle password visibility" onClick={() => setShowPassword(!showPassword)} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#666" }}>
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
@@ -252,14 +275,14 @@ export function SignupWizard() {
         <label htmlFor="confirmPassword">Confirm Password</label>
         <div style={{ position: "relative" }}>
           <input id="confirmPassword" type={showConfirmPassword ? "text" : "password"} className="input" style={{ width: "100%", paddingRight: "40px" }} required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}/>
-          <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#666" }}>
+          <button type="button" aria-label="Toggle confirm password visibility" onClick={() => setShowConfirmPassword(!showConfirmPassword)} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#666" }}>
             {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
       </div>
       <div className="field-full actions">
         <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account…" : "Continue"}</button>
-        <button className="btn btn-secondary" type="button" disabled title="Google sign-in is coming soon">Continue with Google</button>
+        <GoogleSignIn app={role==='COMPANY_USER'?'company':'builder'} onSuccess={result=>{setAccessToken(result.accessToken);setDisplayName(result.user.displayName);setEmail(result.user.email);resumeSignupSession().then(session=>{if(!session)throw new Error('Please sign in again.');const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))throw new Error('This account uses a different portal.');if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setStep(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length?'done':me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));}}/>
       </div>
     </form>}
 
@@ -347,7 +370,7 @@ export function SignupWizard() {
       {primarySkillCategoryId && <div className="field field-full">
         <label htmlFor="customSkill">Add a custom skill (optional)</label>
         <input id="customSkill" className="input" placeholder="e.g. Next.js, Figma, Rust" value={customSkill} onChange={(e) => setCustomSkill(e.target.value)}/>
-        <small>If you don&apos;t see your skill above, you can add one here. It will be pending admin approval.</small>
+        <small>If you don&apos;t see your skill above, you can add one here. It will be saved as a suggested skill.</small>
       </div>}
 
       <div className="field field-full">

@@ -1,0 +1,24 @@
+import { z } from 'zod';
+
+export const pageQuery = z.object({ limit: z.coerce.number().int().min(1).max(100).default(20), cursor: z.string().uuid().optional() });
+export const challengeBody = z.object({
+  title: z.string().trim().min(5).max(160),
+  startsAt: z.string().datetime().nullable().optional(),
+  deadline: z.string().datetime().nullable().optional(),
+  brief: z.object({
+    type: z.string().max(80).default('Design challenge'),
+    category: z.string().max(80).default(''),
+    skills: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
+    objective: z.string().max(4000).default(''),
+    requirements: z.string().max(10000).default(''),
+    deliverables: z.string().max(4000).default(''),
+    criteria: z.array(z.string().trim().min(1).max(160)).max(20).default([]),
+    rewards: z.array(z.object({ rank: z.number().int().min(1).max(20), label: z.string().max(160), amount: z.number().int().min(0).optional(), currency: z.string().length(3).default('INR') })).max(20).default([]),
+    location: z.string().max(160).default('Remote'),
+    experience: z.string().max(80).default('Open to all'),
+  }).strict(),
+}).strict();
+export const messageBody = z.object({ text: z.string().trim().min(1).max(5000), clientMessageId: z.string().uuid() }).strict();
+export const notificationPreferences = z.object({
+  applications: z.boolean().default(true), messages: z.boolean().default(true), challenges: z.boolean().default(true),
+}).strict();

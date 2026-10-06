@@ -6,6 +6,7 @@ import {
   createPasswordResetRequestRateLimiter,
   createRefreshRateLimiter,
   createRegisterRateLimiter,
+  createRateLimiter,
 } from '@/middleware/rate-limit.js';
 import type { AuthController } from './auth.controller.js';
 import * as s from './auth.schema.js';
@@ -25,10 +26,13 @@ export interface AuthRateLimiters {
   login?: RequestHandler;
   refresh?: RequestHandler;
   passwordResetRequest?: RequestHandler;
+  sessionOrigin?: RequestHandler;
+  google?: RequestHandler;
 }
 
 export function createAuthRoutes(controller: AuthController, rateLimiters: AuthRateLimiters = {}): Router {
   const router = Router();
+  if (rateLimiters.sessionOrigin) router.use(rateLimiters.sessionOrigin);
 
   router.post(
     '/register',
@@ -51,7 +55,7 @@ export function createAuthRoutes(controller: AuthController, rateLimiters: AuthR
     controller.refresh,
   );
 
-  router.post('/logout', requireAuthenticated, validate({ body: s.logoutBody }), controller.logout);
+  router.post('/logout', validate({ body: s.logoutBody }), controller.logout);
 
   router.post('/logout-all', requireAuthenticated, controller.logoutAll);
 
@@ -71,7 +75,7 @@ export function createAuthRoutes(controller: AuthController, rateLimiters: AuthR
     controller.requestPasswordReset,
   );
 
-  router.post('/google', validate({ body: s.googleLoginBody }), controller.googleLogin);
+  router.post('/google', rateLimiters.google ?? createRateLimiter({windowMs: 60000, limit: 20}), validate({ body: s.googleLoginBody }), controller.googleLogin);
 
   router.post('/reset-password', validate({ body: s.resetPasswordBody }), controller.resetPassword);
 

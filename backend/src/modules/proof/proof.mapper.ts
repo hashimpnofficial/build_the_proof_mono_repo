@@ -1,7 +1,7 @@
 import type { Proof, ProofSkill, SkillCategory, Skill, ProofFile } from '@prisma/client';
 
 export type ProofFull = Proof & {
-  skillCategory: SkillCategory;
+  skillCategory: SkillCategory | null;
   skills: (ProofSkill & { skill: Skill })[];
   files: ProofFile[];
 };
@@ -9,6 +9,16 @@ export type ProofFull = Proof & {
 export function toProofDto(proof: ProofFull) {
   return {
     id: proof.id,
+    proofType: proof.proofType,
+    clientType: proof.clientType,
+    clientName: proof.clientName,
+    showClientName: proof.showClientName,
+    durationText: proof.durationText,
+    approach: proof.approach,
+    solution: proof.solution,
+    keyOutcomes: proof.keyOutcomes,
+    methods: proof.methods,
+    visibility: proof.visibility,
     ownerId: proof.ownerId,
     slug: proof.slug,
     title: proof.title,
@@ -23,14 +33,15 @@ export function toProofDto(proof: ProofFull) {
     timelineStart: proof.timelineStart,
     timelineEnd: proof.timelineEnd,
     tools: proof.tools,
+    contentBlocks: proof.contentBlocks,
     createdAt: proof.createdAt,
     updatedAt: proof.updatedAt,
     submittedAt: proof.submittedAt,
-    verifiedAt: proof.verifiedAt,
-    skillCategory: {
+    publishedAt: proof.publishedAt,
+    skillCategory: proof.skillCategory ? {
       id: proof.skillCategory.id,
       name: proof.skillCategory.name,
-    },
+    } : null,
     skills: proof.skills.map(ps => ({
       id: ps.skill.id,
       name: ps.skill.name,
@@ -41,6 +52,8 @@ export function toProofDto(proof: ProofFull) {
       objectId: f.objectId,
       url: f.url,
       label: f.label,
+      description: f.description,
+      presentation: f.presentation,
       sortOrder: f.sortOrder,
     })),
   };

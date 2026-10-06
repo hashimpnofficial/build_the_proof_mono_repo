@@ -14,6 +14,7 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   MALFORMED_JSON: 'The request body is not valid JSON.',
   INVALID_CURSOR: 'The pagination cursor is invalid or expired.',
   UNAUTHENTICATED: 'Authentication is required.',
+  PASSWORD_RESET_EXPIRED: 'This password reset link has expired or already been used. Request a new link.',
   TOKEN_EXPIRED: 'Your session has expired. Please log in again.',
   FORBIDDEN: 'You do not have permission to perform this action.',
   NOT_FOUND: 'The requested resource was not found.',
@@ -30,6 +31,7 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   INVALID_CREDENTIALS: 'Invalid email or password.',
   REFRESH_TOKEN_INVALID: 'Your session is invalid or has expired. Please log in again.',
   REFRESH_TOKEN_REUSED: 'Your session has been invalidated for security reasons. Please log in again.',
+  REFRESH_IN_PROGRESS: 'Another request is refreshing your session. Please retry.',
   ACCOUNT_SUSPENDED: 'This account has been suspended. Please contact support.',
   PASSWORD_TOO_WEAK: 'The password does not meet the minimum security requirements.',
   OAUTH_NOT_CONFIGURED: 'Google sign-in is not available at this time.',
@@ -216,6 +218,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
       captureError(err, { userId, tags: { errorCode: err.code, httpStatus: err.status } });
     }
 
+    if (err.code === 'REFRESH_IN_PROGRESS') res.setHeader('Retry-After', '1');
     res.status(err.status).json({
       error: { code: err.code, message: messageFor(err.code), details: err.details, requestId },
     });

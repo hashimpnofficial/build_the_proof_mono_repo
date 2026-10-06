@@ -1,5 +1,5 @@
 export type CategorySlug = "marketing" | "programming" | "finance";
-export type UserRole = "user" | "mentor" | "partner" | "company" | "admin";
+export type UserRole = "user" | "mentor" | "partner" | "company";
 export type ProofStatus = "Draft" | "Pending Verification" | "Under Review" | "Changes Requested" | "Verified" | "Published" | "Rejected";
 export type ProgramStatus = "Draft" | "Pending Approval" | "Approved" | "Published" | "Rejected" | "Archived";
 export type VerificationBadge = string;
@@ -97,7 +97,7 @@ export interface Earning {
 // real API.
 
 export type CompanyRoleValue = "OWNER" | "ADMIN" | "RECRUITER" | "HIRING_MANAGER" | "VIEWER";
-export type VerificationStatusValue = "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
+export type VerificationStatusValue = "UNVERIFIED" | "PENDING" | "PUBLISHED" | "REJECTED";
 
 export interface SkillDto {
   id: string;
@@ -128,8 +128,7 @@ export interface CompanyDto {
   careerHeadline: string | null;
   careerAbout: string | null;
   isCareerPageLive: boolean;
-  verificationStatus: VerificationStatusValue;
-  verifiedAt: string | null;
+  publishedAt: string | null;
   isSuspended: boolean;
   createdAt: string;
   updatedAt: string;
@@ -168,9 +167,7 @@ export interface InviteDto {
 }
 
 export interface VerificationStatusDto {
-  verificationStatus: VerificationStatusValue;
-  verificationReason: string | null;
-  verifiedAt: string | null;
+  publishedAt: string | null;
   isSuspended: boolean;
   suspendedAt: string | null;
   suspensionReason: string | null;
@@ -230,7 +227,7 @@ export interface CompanyApplicationDto {
   updatedAt: string;
   withdrawnAt: string | null;
   applicant: { id: string; username: string; displayName: string; headline: string | null; avatarUrl: string | null };
-  proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotVerifiedAt: string; proofAvailable: boolean }[];
+  proofs: { proofId: string; snapshot?: { roleTitle?:string|null;clientName?:string|null;durationText?:string|null;tools?:string[];skills?:{id:string;name:string}[];contentBlocks?:{id:string;type:string;value?:string;url?:string;objectId?:string;caption?:string}[]; description?:string; challenge?:string|null; contribution?:string|null; outcome?:string|null; approach?:string|null; solution?:string|null; keyOutcomes?:string|null; methods?:string|null; files?:{id:string;label:string|null;description?:string|null;url:string|null;objectId:string|null}[] }; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotPublishedAt: string|null; proofAvailable: boolean }[];
   stageEvents: { id: string; fromStage: ApplicationStageValue | null; toStage: ApplicationStageValue; actorId: string | null; note: string | null; createdAt: string }[];
   interviews: InterviewDto[];
 }
@@ -280,7 +277,7 @@ export interface PublicProofDto {
   description: string;
   roleTitle: string | null;
   tools: string[];
-  verifiedAt: string | null;
+  publishedAt: string | null;
   status: string;
   owner: { username: string | null; avatarObjectId: string | null; visibility: string };
   skills: { id: string; slug: string; name: string }[];

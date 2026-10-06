@@ -20,7 +20,8 @@ const PUBLIC_PROOF_INCLUDE = {
       skill: true
     }
   },
-  files: true,
+  skillCategory: true,
+  files: {orderBy:{sortOrder:'asc' as const}},
   metric: true,
 } satisfies Prisma.ProofInclude;
 
@@ -30,8 +31,10 @@ export async function findPublicProofBySlug(slug: string, tx: Tx = prisma): Prom
   return tx.proof.findFirst({
     where: {
       slug,
-      status: { in: ['VERIFIED', 'FEATURED'] },
-      owner: { status: 'ACTIVE' }
+      visibility: { in: ['PUBLIC', 'UNLISTED'] },
+      status: { in: ['PUBLISHED', 'FEATURED'] },
+      archivedAt: null,
+      owner: { status: 'ACTIVE', builderProfile: { visibility: 'PUBLIC' } }
     },
     include: PUBLIC_PROOF_INCLUDE,
   });
@@ -43,18 +46,20 @@ export async function listPublicProofs(
     skillCategorySlug?: string | undefined;
     skillSlugs?: string[] | undefined;
     ownerUsername?: string | undefined;
-    verifiedAfter?: Date | undefined;
-    verifiedBefore?: Date | undefined;
+    publishedAfter?: Date | undefined;
+    publishedBefore?: Date | undefined;
     limit: number;
     cursorId?: string | undefined;
     cursorSortValue?: unknown;
-    sort: 'verifiedAt' | 'views';
+    sort: 'publishedAt' | 'views';
   },
   tx: Tx = prisma
 ) {
   const where: Prisma.ProofWhereInput = {
-    status: { in: ['VERIFIED', 'FEATURED'] },
-    owner: { status: 'ACTIVE' },
+    visibility: 'PUBLIC',
+    status: { in: ['PUBLISHED', 'FEATURED'] },
+    archivedAt: null,
+      owner: { status: 'ACTIVE', builderProfile: { visibility: 'PUBLIC' } },
   };
 
   if (params.q) {
@@ -80,44 +85,20 @@ export async function listPublicProofs(
   if (params.ownerUsername) {
     where.owner = {
       status: 'ACTIVE',
-      builderProfile: { username: params.ownerUsername }
+      builderProfile: { username: params.ownerUsername, visibility: 'PUBLIC' }
     };
   }
 
-  if (params.verifiedAfter || params.verifiedBefore) {
-    where.verifiedAt = {};
-    if (params.verifiedAfter) where.verifiedAt.gte = params.verifiedAfter;
-    if (params.verifiedBefore) where.verifiedAt.lte = params.verifiedBefore;
+  if (params.publishedAfter || params.publishedBefore) {
+    where.publishedAt = {};
+    if (params.publishedAfter) where.publishedAt.gte = params.publishedAfter;
+    if (params.publishedBefore) where.publishedAt.lte = params.publishedBefore;
   }
 
-  let cursorOption = {};
-  if (params.cursorId && params.cursorSortValue !== undefined) {
-    if (params.sort === 'verifiedAt') {
-      cursorOption = {
-        cursor: {
-          verifiedAt_id: {
-            verifiedAt: params.cursorSortValue,
-            id: params.cursorId
-          }
-        },
-        skip: 1
-      };
-    } else if (params.sort === 'views') {
-       // Requires raw query or complex ordering for views joined from metrics
-       cursorOption = {
-         cursor: { id: params.cursorId },
-         skip: 1
-       };
-    }
-  } else if (params.cursorId) {
-    cursorOption = {
-      cursor: { id: params.cursorId },
-      skip: 1
-    };
-  }
+  const cursorOption: Pick<Prisma.ProofFindManyArgs, 'cursor' | 'skip'> = params.cursorId ? { cursor: { id: params.cursorId }, skip: 1 } : {};
 
-  const orderBy = params.sort === 'verifiedAt' 
-    ? [{ verifiedAt: 'desc' as const }, { id: 'desc' as const }]
+  const orderBy = params.sort === 'publishedAt' 
+    ? [{ publishedAt: 'desc' as const }, { id: 'desc' as const }]
     : [{ metric: { views: 'desc' as const } }, { id: 'desc' as const }];
 
   return tx.proof.findMany({
@@ -159,18 +140,19 @@ export async function recordView(
   }
 }
 
-export function saveProof(proofId: string, userId: string, tx: Tx = prisma) {
-  return tx.proofSave.upsert({
-    where: {
-      proofId_userId: { proofId, userId }
-    },
-    create: { proofId, userId },
-    update: {},
-  });
+export async function saveProof(proofId: string, userId: string, tx: Tx = prisma): Promise<unknown> {
+  if(tx===prisma)return prisma.$transaction(inner=>saveProof(proofId,userId,inner));
+  await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR UPDATE`;
+  const result=await tx.proofSave.upsert({where:{proofId_userId:{proofId,userId}},create:{proofId,userId},update:{}});
+  const count=await tx.proofSave.count({where:{proofId}});
+  await tx.proofMetric.upsert({where:{proofId},create:{proofId,bookmarks:count},update:{bookmarks:count}});
+  return result;
 }
-
-export function unsaveProof(proofId: string, userId: string, tx: Tx = prisma) {
-  return tx.proofSave.deleteMany({
-    where: { proofId, userId }
-  });
+export async function unsaveProof(proofId: string, userId: string, tx: Tx = prisma): Promise<unknown> {
+  if(tx===prisma)return prisma.$transaction(inner=>unsaveProof(proofId,userId,inner));
+  await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR UPDATE`;
+  const result=await tx.proofSave.deleteMany({where:{proofId,userId}});
+  const count=await tx.proofSave.count({where:{proofId}});
+  await tx.proofMetric.updateMany({where:{proofId},data:{bookmarks:count}});
+  return result;
 }

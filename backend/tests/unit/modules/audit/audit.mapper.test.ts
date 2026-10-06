@@ -10,7 +10,7 @@ function anAuditLog(overrides: Partial<AuditLog> = {}): AuditLog {
     entityType: 'Company',
     entityId: 'company-1',
     before: { status: 'PENDING' },
-    after: { status: 'VERIFIED' },
+    after: { status: 'PUBLISHED' },
     metadata: null,
     createdAt: new Date('2026-08-06T10:30:00.000Z'),
     ...overrides,
@@ -33,7 +33,7 @@ describe('toAuditLogDto', () => {
   it('carries before/after/metadata through unchanged', () => {
     const dto = toAuditLogDto(anAuditLog());
     expect(dto.before).toEqual({ status: 'PENDING' });
-    expect(dto.after).toEqual({ status: 'VERIFIED' });
+    expect(dto.after).toEqual({ status: 'PUBLISHED' });
     expect(dto.metadata).toBeNull();
   });
 });

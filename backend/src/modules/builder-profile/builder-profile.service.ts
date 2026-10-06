@@ -27,7 +27,16 @@ function validateUsername(username: string) {
   }
 }
 
+async function validateProfileMedia(actor: Actor, data: {avatarObjectId?:string|undefined;resumeObjectId?:string|undefined}) {
+ for(const [field,purpose] of [['avatarObjectId','AVATAR'],['resumeObjectId','RESUME']] as const) {
+   const objectId=data[field]; if(!objectId)continue;
+   const object=await prisma.storageObject.findFirst({where:{id:objectId,uploadedById:actor.userId,purpose,status:'READY'}});
+   if(!object||!object.key.includes(`/${actor.userId}/`))throw new ValidationError('FILE_IN_USE');
+ }
+}
+
 export async function createProfile(actor: Actor, data: CreateProfileBody) {
+  await validateProfileMedia(actor,data);
   validateUsername(data.username);
 
   const existingByUserId = await repo.findByUserId(actor.userId);
@@ -64,6 +73,7 @@ export async function getProfile(actor: Actor) {
 }
 
 export async function updateProfile(actor: Actor, data: UpdateProfileBody) {
+  await validateProfileMedia(actor,data);
   const profile = await repo.findByUserId(actor.userId);
   if (!profile) throw new NotFoundError('PROFILE_NOT_FOUND');
 
@@ -190,7 +200,7 @@ export async function setSocialLinks(actor: Actor, data: SetSocialLinksBody) {
 }
 
 export interface ResumeUploadCompleter {
-  completeUpload(objectId: string, actor: { userId: string }, options?: { supersedes?: string | null }): Promise<unknown>;
+  completeUpload(objectId: string, actor: { userId: string }, options?: { supersedes?: string | null; expectedPurpose?: 'RESUME'; entityId?: string }): Promise<unknown>;
 }
 
 // The one-shot signup wizard: profile + skills + branch-specific entry +
@@ -226,7 +236,7 @@ export async function completeOnboarding(actor: Actor, data: OnboardingBody, fil
   // requires an existing profile — can't run it. Mark it READY here instead;
   // the transaction below links it to the profile it now has a home on.
   if (data.resumeObjectId && fileService) {
-    await fileService.completeUpload(data.resumeObjectId, actor);
+    await fileService.completeUpload(data.resumeObjectId, actor, { expectedPurpose:'RESUME', entityId:actor.userId });
   }
 
   await prisma.$transaction(async (tx) => {

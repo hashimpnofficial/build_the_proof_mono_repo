@@ -23,6 +23,10 @@ export function findById(id: string, tx: Tx = prisma): Promise<StorageObject | n
   return tx.storageObject.findUnique({ where: { id } });
 }
 
+export function findByIds(ids: string[]): Promise<StorageObject[]> {
+  return prisma.storageObject.findMany({where: {id: {in: ids}}});
+}
+
 export function markReady(
   id: string,
   data: { mimeType: string; sizeBytes: number; checksum?: string | null },
@@ -50,7 +54,7 @@ export function deleteById(id: string, tx: Tx = prisma): Promise<StorageObject> 
 
 export function findPendingOlderThan(cutoff: Date, limit = 500, tx: Tx = prisma): Promise<StorageObject[]> {
   return tx.storageObject.findMany({
-    where: { status: 'PENDING', createdAt: { lt: cutoff } },
+    where: { status: {in:['PENDING','FAILED']}, createdAt: { lt: cutoff } },
     take: limit,
   });
 }

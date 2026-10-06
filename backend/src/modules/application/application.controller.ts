@@ -33,18 +33,22 @@ export async function bulkStage(req: Request, res: Response) {
 
 export async function listCompanyApplications(req: Request, res: Response) {
   const { companyId } = req.params as { companyId: string };
-  const applications = await service.getCompanyApplications(req.auth!, companyId, req.query);
+  const limit=Number(req.query.limit??20);
+  const applications = await service.getCompanyApplications(req.auth!, companyId, {...req.query,limit:limit+1});
+  const hasMore=applications.length>limit,items=applications.slice(0,limit);
   res.json({
-    data: applications.map(toCompanyApplicationDto),
-    meta: { nextCursor: null, hasMore: false }, // stub pagination
+    data: items.map(toCompanyApplicationDto),
+    meta: { nextCursor: hasMore?items.at(-1)!.id:null, hasMore },
   });
 }
 
 export async function listBuilderApplications(req: Request, res: Response) {
-  const applications = await service.getBuilderApplications(req.auth!, req.query);
+  const limit=Number(req.query.limit??20);
+  const applications = await service.getBuilderApplications(req.auth!, {...req.query,limit:limit+1});
+  const hasMore=applications.length>limit,items=applications.slice(0,limit);
   res.json({
-    data: applications.map(toBuilderApplicationDto),
-    meta: { nextCursor: null, hasMore: false }, // stub pagination
+    data: items.map(toBuilderApplicationDto),
+    meta: { nextCursor: hasMore?items.at(-1)!.id:null, hasMore },
   });
 }
 
@@ -56,7 +60,7 @@ export async function getStageCounts(req: Request, res: Response) {
 
 export async function attachProofs(req: Request, res: Response) {
   const { id } = req.params as { id: string };
-  await service.attachProofs(req.auth!, id, req.body.proofIds);
+  await service.attachProofs(req.auth!, id, req.body.proofIds, req.body.shareConsent);
   res.status(204).end();
 }
 

@@ -1,7 +1,8 @@
+import { hashRefreshToken } from '@/lib/refresh-token.js';
 import { Writable } from 'node:stream';
 import express from 'express';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createLogger } from '@/lib/logger.js';
 import { errorHandler } from '@/middleware/error-handler.js';
 import { requestContext } from '@/middleware/request-context.js';
@@ -64,6 +65,12 @@ describe('createRateLimiter (generic factory, validation-and-errors.md §8)', ()
 });
 
 describe('createGlobalRateLimiter', () => {
+  it('does not trust spoofed forwarded IPs for a short IPv4-mapped IPv6 subnet', async () => {
+    const app = buildApp(createGlobalRateLimiter({ windowMs: 60_000, limit: 1 }));
+    app.set('trust proxy', '::ffff:10.0.0.0/8');
+    expect((await request(app).post('/x').set('X-Forwarded-For', '203.0.113.1')).status).toBe(204);
+    expect((await request(app).post('/x').set('X-Forwarded-For', '203.0.113.2')).status).toBe(429);
+  });
   it('applies a single IP-keyed budget across all routes, per backend-overview.md §4 step 4', async () => {
     const app = buildApp(createGlobalRateLimiter({ windowMs: 60_000, limit: 2 }));
 
@@ -102,8 +109,10 @@ describe('createLoginRateLimiter', () => {
   });
 });
 
+vi.mock('@/lib/prisma.js',()=>({prisma:{refreshToken:{findUnique:vi.fn(async ({where}:{where:{tokenHash:string}})=>({sessionId:where.tokenHash===hashRefreshToken('token-a')?'session-a':'session-b'}))}}}));
+
 describe('createRefreshRateLimiter', () => {
-  it('keys on the presented refresh token', async () => {
+  it('keys on the resolved session', async () => {
     const app = buildApp(createRefreshRateLimiter({ windowMs: 60_000, limit: 1 }));
 
     expect((await request(app).post('/x').send({ refreshToken: 'token-a' })).status).toBe(204);

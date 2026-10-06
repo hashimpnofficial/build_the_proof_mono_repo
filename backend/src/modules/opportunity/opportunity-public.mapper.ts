@@ -22,7 +22,7 @@ export interface PublicOpportunityListItemDto {
   skills: Array<{ slug: string; name: string; isRequired: boolean }>;
   applicationDeadline: Date | null;
   publishedAt: Date;
-  company: { slug: string; displayName: string; logoUrl: string | null; isVerified: true };
+  company: { slug: string; displayName: string; logoUrl: string | null };
 }
 
 function baseFields(opportunity: PublicOpportunity, logoUrl: string | null): PublicOpportunityListItemDto {
@@ -47,7 +47,7 @@ function baseFields(opportunity: PublicOpportunity, logoUrl: string | null): Pub
     publishedAt: opportunity.publishedAt as Date,
     // Always true: findManyPublic/findPublicBySlug only ever return opportunities
     // from a company at verificationStatus VERIFIED.
-    company: { slug: opportunity.company.slug, displayName: opportunity.company.displayName, logoUrl, isVerified: true },
+    company: { slug: opportunity.company.slug, displayName: opportunity.company.displayName, logoUrl },
   };
 }
 

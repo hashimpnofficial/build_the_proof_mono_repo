@@ -1,0 +1,19 @@
+services:
+  postgres-demo:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: build_proof
+      POSTGRES_PASSWORD: build_proof
+      POSTGRES_DB: build_proof_demo
+    ports:
+      - '5453:5432'
+    volumes:
+      - demo-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U build_proof -d build_proof_demo']
+      interval: 3s
+      timeout: 5s
+      retries: 20
+volumes:
+  demo-postgres-data:

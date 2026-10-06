@@ -270,6 +270,15 @@ describe('listOpportunities', () => {
 });
 
 describe('updateOpportunity', () => {
+  it('clears optional salary fields and office explicitly without retaining stale values', async () => {
+    const existing = {...anOpportunity(), company:aCompany(), office:null, hiringManager:null, skills:[], compensationMin:50000, compensationMax:90000, compensationCurrency:'INR', compensationPeriod:'MONTHLY' as const};
+    vi.mocked(repo.findByIdWithRelations).mockResolvedValue(existing);
+    vi.mocked(repo.update).mockResolvedValue(existing);
+    const clear={compensationMin:null,compensationMax:null,compensationCurrency:null,compensationPeriod:null,officeId:null,applicationDeadline:null};
+    await createOpportunityService().updateOpportunity(actorWith('RECRUITER'),existing.id,clear);
+    expect(repo.update).toHaveBeenCalledWith(existing.id,expect.objectContaining(clear));
+  });
+
   it('OPPORTUNITY_NOT_FOUND for an unknown id', async () => {
     const service = createOpportunityService();
     vi.mocked(repo.findByIdWithRelations).mockResolvedValue(null);
@@ -547,30 +556,20 @@ describe('publishOpportunity', () => {
   it('AC-2 (111): 403 COMPANY_SUSPENDED takes priority over verification status', async () => {
     const service = createOpportunityService();
     vi.mocked(repo.findByIdWithRelations).mockResolvedValue(PUBLISHABLE);
-    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ verificationStatus: 'VERIFIED', isSuspended: true }));
+    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ isSuspended: true }));
 
     await expect(service.publishOpportunity(actorWith('RECRUITER'), 'opportunity-1')).rejects.toMatchObject({
       code: 'COMPANY_SUSPENDED',
     });
   });
 
-  it('AC-1/AC-2: 409 COMPANY_NOT_VERIFIED for an UNVERIFIED company', async () => {
-    const service = createOpportunityService();
-    vi.mocked(repo.findByIdWithRelations).mockResolvedValue(PUBLISHABLE);
-    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ verificationStatus: 'PENDING', isSuspended: false }));
-
-    await expect(service.publishOpportunity(actorWith('RECRUITER'), 'opportunity-1')).rejects.toMatchObject({
-      code: 'COMPANY_NOT_VERIFIED',
-      details: { verificationStatus: 'PENDING' },
-    });
-  });
 
   it('AC-3: 422 OPPORTUNITY_INCOMPLETE lists every unmet condition at once', async () => {
     const service = createOpportunityService();
     vi.mocked(repo.findByIdWithRelations).mockResolvedValue(
       anOpportunity({ status: 'DRAFT', description: null, workMode: 'ON_SITE', officeId: null, office: null, skills: [] }),
     );
-    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ verificationStatus: 'VERIFIED' }));
+    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ }));
 
     await expect(service.publishOpportunity(actorWith('RECRUITER'), 'opportunity-1')).rejects.toMatchObject({
       code: 'OPPORTUNITY_INCOMPLETE',
@@ -587,7 +586,7 @@ describe('publishOpportunity', () => {
   it('AC-10: a REMOTE opportunity with no officeId does not trip the office rule', async () => {
     const service = createOpportunityService();
     vi.mocked(repo.findByIdWithRelations).mockResolvedValue(PUBLISHABLE);
-    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ verificationStatus: 'VERIFIED' }));
+    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ }));
     vi.mocked(repo.transition).mockResolvedValue(anOpportunity({ status: 'PUBLISHED' }));
 
     await service.publishOpportunity(actorWith('RECRUITER'), 'opportunity-1');
@@ -600,7 +599,7 @@ describe('publishOpportunity', () => {
       ...PUBLISHABLE,
       applicationDeadline: new Date('2020-01-01'),
     });
-    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ verificationStatus: 'VERIFIED' }));
+    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ }));
 
     await expect(service.publishOpportunity(actorWith('RECRUITER'), 'opportunity-1')).rejects.toMatchObject({
       code: 'OPPORTUNITY_DEADLINE_PASSED',
@@ -610,7 +609,7 @@ describe('publishOpportunity', () => {
   it('sets status PUBLISHED and publishedAt on success', async () => {
     const service = createOpportunityService();
     vi.mocked(repo.findByIdWithRelations).mockResolvedValue(PUBLISHABLE);
-    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ verificationStatus: 'VERIFIED' }));
+    vi.mocked(findCompanyById).mockResolvedValue(aCompany({ }));
     vi.mocked(repo.transition).mockResolvedValue(anOpportunity({ status: 'PUBLISHED' }));
 
     const result = await service.publishOpportunity(actorWith('RECRUITER'), 'opportunity-1');

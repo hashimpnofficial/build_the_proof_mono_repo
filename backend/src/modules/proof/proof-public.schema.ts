@@ -10,9 +10,9 @@ export const listPublicProofsQuery = z.object({
     if (!val) return undefined;
     return Array.isArray(val) ? val : [val];
   }),
-  verifiedAfter: z.coerce.date().optional(),
-  verifiedBefore: z.coerce.date().optional(),
-  sort: z.enum(['verifiedAt', 'views']).default('verifiedAt'),
+  publishedAfter: z.coerce.date().optional(),
+  publishedBefore: z.coerce.date().optional(),
+  sort: z.enum(['publishedAt', 'views']).default('publishedAt'),
   limit: z.coerce.number().min(1).max(50).default(20),
   cursor: z.string().optional(),
 }).strict();

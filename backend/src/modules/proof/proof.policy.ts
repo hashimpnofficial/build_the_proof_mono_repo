@@ -7,13 +7,10 @@ export function canCreateProof(actor: Actor): boolean {
 
 export function canEditProof(actor: Actor, proof: Proof): boolean {
   if (actor.userId !== proof.ownerId) return false;
-  // Auto-publish means VERIFIED/FEATURED proofs stay editable after going
-  // public. REJECTED (admin takedown) is excluded — an admin has to reinstate
-  // it before the owner can touch it again.
+  // Published work remains editable by its owner.
   return (
     proof.status === 'DRAFT' ||
-    proof.status === 'REVISION_REQUESTED' ||
-    proof.status === 'VERIFIED' ||
+    proof.status === 'PUBLISHED' ||
     proof.status === 'FEATURED'
   );
 }
@@ -27,6 +24,5 @@ export function canDeleteProof(actor: Actor, proof: Proof): boolean {
 export function canReadProof(actor: Actor, proof: Proof): boolean {
   // For ticket 200, only the owner can read their own proofs via the CRUD endpoints.
   // Other roles (reviewers, public) will be added in subsequent tickets.
-  if (actor.platformRole === 'ADMIN') return true;
   return actor.userId === proof.ownerId;
 }

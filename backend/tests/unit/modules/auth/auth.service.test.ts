@@ -1,14 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { aUser } from '../../../fixtures/users.js';
 
+vi.mock('google-auth-library', () => ({OAuth2Client: class {
+  async getToken(){return {tokens:{id_token:'verified-token'}};}
+  async verifyIdToken(){return {getPayload:()=>({email:'Changed@Example.com',sub:'google-123',email_verified:true,name:'Verified user'})};}
+}}));
+
 vi.mock('@/lib/prisma.js', () => ({
   prisma: {
-    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn('fake-tx')),
+    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn({ $queryRaw: vi.fn().mockResolvedValue([]) })),
   },
 }));
 
 vi.mock('@/modules/auth/auth.repository.js', () => ({
   findUserByEmail: vi.fn(),
+  findOAuthAccount: vi.fn(),
+  findOAuthAccountForUser: vi.fn(),
+  createOAuthAccount: vi.fn(),
+  createUserWithOAuth: vi.fn(),
   findUserById: vi.fn(),
   findUserWithOnboardingStateById: vi.fn(),
   findUserWithCredentialByEmail: vi.fn(),
@@ -27,6 +36,10 @@ vi.mock('@/modules/auth/auth.repository.js', () => ({
   consumePasswordResetToken: vi.fn(),
 }));
 
+vi.mock('@/modules/auth/session.repository.js', () => ({
+  createSession: vi.fn(), lockSession: vi.fn(), revokeSession: vi.fn(), revokeUserSessions: vi.fn(),
+}));
+const sessions = await import('@/modules/auth/session.repository.js');
 const repo = await import('@/modules/auth/auth.repository.js');
 const service = await import('@/modules/auth/auth.service.js');
 
@@ -34,6 +47,9 @@ const CONFIG = { jwtAccessSecret: 'a'.repeat(32), accessTokenTtlSeconds: 900, re
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(sessions.createSession).mockResolvedValue({id: 'session-1', userId: 'user-1', createdAt: new Date(), expiresAt: new Date(Date.now()+100000), revokedAt: null});
+  vi.mocked(sessions.lockSession).mockResolvedValue({id: 'session-1', userId: 'user-1', createdAt: new Date(), expiresAt: new Date(Date.now()+100000), revokedAt: null});
+  vi.mocked(repo.findUserWithCredentialById).mockImplementation(async () => vi.mocked(repo.findUserWithCredentialByEmail).mock.results.at(-1)?.value ?? null);
 });
 
 describe('register', () => {
@@ -43,7 +59,7 @@ describe('register', () => {
     vi.mocked(repo.createRefreshToken).mockResolvedValue({
       id: 'rt-1',
       userId: 'new-user',
-      tokenHash: 'x',
+      sessionId: 'session-1', tokenHash: 'x',
       revokedAt: null,
       replacedBy: null,
       expiresAt: new Date(),
@@ -143,13 +159,13 @@ describe('login', () => {
       credential: { id: 'c1', userId: user.id, passwordHash: hash, tokenVersion: 0, updatedAt: new Date() },
     });
     vi.mocked(repo.createRefreshToken).mockResolvedValue({
-      id: 'rt-1', userId: user.id, tokenHash: 'x', revokedAt: null, replacedBy: null,
+      id: 'rt-1', userId: user.id, sessionId: 'session-1', tokenHash: 'x', revokedAt: null, replacedBy: null,
       expiresAt: new Date(), createdAt: new Date(), userAgent: null, ipAddress: null,
     });
 
     const result = await service.login({ email: user.email, password: 'correct-password-here' }, CONFIG);
     expect(result.user.id).toBe(user.id);
-    expect(repo.updateLastLoginAt).toHaveBeenCalledWith(user.id);
+    expect(repo.updateLastLoginAt).toHaveBeenCalledWith(user.id, expect.anything());
   });
 });
 
@@ -157,26 +173,26 @@ describe('refresh', () => {
   it('AC-6: a valid token is rotated — a new pair is issued and the old one is revoked with replacedBy set', async () => {
     const user = aUser();
     const existing = {
-      id: 'rt-old', userId: user.id, tokenHash: 'hash', revokedAt: null, replacedBy: null,
+      id: 'rt-old', userId: user.id, sessionId: 'session-1', tokenHash: 'hash', revokedAt: null, replacedBy: null,
       expiresAt: new Date(Date.now() + 100_000), createdAt: new Date(), userAgent: null, ipAddress: null,
     };
     vi.mocked(repo.findRefreshTokenByHash).mockResolvedValue(existing);
     vi.mocked(repo.findUserById).mockResolvedValue(user);
     vi.mocked(repo.findTokenVersion).mockResolvedValue(0);
     vi.mocked(repo.createRefreshToken).mockResolvedValue({
-      id: 'rt-new', userId: user.id, tokenHash: 'new-hash', revokedAt: null, replacedBy: null,
+      id: 'rt-new', userId: user.id, sessionId: 'session-1', tokenHash: 'new-hash', revokedAt: null, replacedBy: null,
       expiresAt: new Date(), createdAt: new Date(), userAgent: null, ipAddress: null,
     });
 
     const result = await service.refresh({ refreshToken: 'irrelevant-plaintext' }, CONFIG);
 
     expect(typeof result.refreshToken).toBe('string');
-    expect(repo.revokeRefreshToken).toHaveBeenCalledWith('rt-old', 'rt-new', 'fake-tx');
+    expect(repo.revokeRefreshToken).toHaveBeenCalledWith('rt-old', 'rt-new', expect.objectContaining({ $queryRaw: expect.any(Function) }));
   });
 
   it('AC-7: an already-rotated (revoked) token is presented again — REFRESH_TOKEN_REUSED, whole family revoked', async () => {
     const alreadyRevoked = {
-      id: 'rt-old', userId: 'user-1', tokenHash: 'hash', revokedAt: new Date(), replacedBy: 'rt-new',
+      id: 'rt-old', userId: 'user-1', sessionId: 'session-1', tokenHash: 'hash', revokedAt: new Date(Date.now()-6000), replacedBy: 'rt-new',
       expiresAt: new Date(Date.now() + 100_000), createdAt: new Date(), userAgent: null, ipAddress: null,
     };
     vi.mocked(repo.findRefreshTokenByHash).mockResolvedValue(alreadyRevoked);
@@ -184,7 +200,7 @@ describe('refresh', () => {
     await expect(service.refresh({ refreshToken: 'stolen-token' }, CONFIG)).rejects.toMatchObject({
       code: 'REFRESH_TOKEN_REUSED',
     });
-    expect(repo.revokeAllRefreshTokensForUser).toHaveBeenCalledWith('user-1');
+    expect(sessions.revokeSession).toHaveBeenCalledWith('session-1', expect.anything());
   });
 
   it('an unknown token returns REFRESH_TOKEN_INVALID', async () => {
@@ -196,7 +212,7 @@ describe('refresh', () => {
 
   it('an expired token returns REFRESH_TOKEN_INVALID', async () => {
     vi.mocked(repo.findRefreshTokenByHash).mockResolvedValue({
-      id: 'rt-old', userId: 'user-1', tokenHash: 'hash', revokedAt: null, replacedBy: null,
+      id: 'rt-old', userId: 'user-1', sessionId: 'session-1', tokenHash: 'hash', revokedAt: null, replacedBy: null,
       expiresAt: new Date(Date.now() - 1000), createdAt: new Date(), userAgent: null, ipAddress: null,
     });
     await expect(service.refresh({ refreshToken: 'expired' }, CONFIG)).rejects.toMatchObject({
@@ -206,7 +222,7 @@ describe('refresh', () => {
 
   it('a suspended user is rejected with ACCOUNT_SUSPENDED', async () => {
     vi.mocked(repo.findRefreshTokenByHash).mockResolvedValue({
-      id: 'rt-old', userId: 'user-1', tokenHash: 'hash', revokedAt: null, replacedBy: null,
+      id: 'rt-old', userId: 'user-1', sessionId: 'session-1', tokenHash: 'hash', revokedAt: null, replacedBy: null,
       expiresAt: new Date(Date.now() + 100_000), createdAt: new Date(), userAgent: null, ipAddress: null,
     });
     vi.mocked(repo.findUserById).mockResolvedValue(aUser({ status: 'SUSPENDED' }));
@@ -218,11 +234,11 @@ describe('refresh', () => {
 describe('logout', () => {
   it('revokes a known, not-yet-revoked token', async () => {
     vi.mocked(repo.findRefreshTokenByHash).mockResolvedValue({
-      id: 'rt-1', userId: 'user-1', tokenHash: 'hash', revokedAt: null, replacedBy: null,
+      id: 'rt-1', userId: 'user-1', sessionId: 'session-1', tokenHash: 'hash', revokedAt: null, replacedBy: null,
       expiresAt: new Date(), createdAt: new Date(), userAgent: null, ipAddress: null,
     });
     await service.logout({ refreshToken: 'x' });
-    expect(repo.revokeRefreshToken).toHaveBeenCalledWith('rt-1', null);
+    expect(sessions.revokeSession).toHaveBeenCalledWith('session-1', expect.anything());
   });
 
   it('is idempotent: an unknown token does not throw', async () => {
@@ -233,7 +249,7 @@ describe('logout', () => {
 
   it('is idempotent: an already-revoked token does not throw or re-revoke', async () => {
     vi.mocked(repo.findRefreshTokenByHash).mockResolvedValue({
-      id: 'rt-1', userId: 'user-1', tokenHash: 'hash', revokedAt: new Date(), replacedBy: null,
+      id: 'rt-1', userId: 'user-1', sessionId: 'session-1', tokenHash: 'hash', revokedAt: new Date(), replacedBy: null,
       expiresAt: new Date(), createdAt: new Date(), userAgent: null, ipAddress: null,
     });
     await expect(service.logout({ refreshToken: 'already-gone' })).resolves.toBeUndefined();
@@ -244,8 +260,8 @@ describe('logout', () => {
 describe('logoutAll', () => {
   it('revokes every token and bumps tokenVersion in one transaction', async () => {
     await service.logoutAll('user-1');
-    expect(repo.revokeAllRefreshTokensForUser).toHaveBeenCalledWith('user-1', 'fake-tx');
-    expect(repo.incrementTokenVersion).toHaveBeenCalledWith('user-1', 'fake-tx');
+    expect(repo.revokeAllRefreshTokensForUser).toHaveBeenCalledWith('user-1', expect.objectContaining({ $queryRaw: expect.any(Function) }));
+    expect(repo.incrementTokenVersion).toHaveBeenCalledWith('user-1', expect.objectContaining({ $queryRaw: expect.any(Function) }));
   });
 });
 
@@ -269,6 +285,14 @@ describe('me', () => {
 });
 
 describe('changePassword', () => {
+  it('cannot overwrite a password reset committed after verification', async () => {
+    const user = aUser();
+    const original = { ...user, credential: {id:'c1',userId:user.id,passwordHash:await realHash('current-password-here'),tokenVersion:0,updatedAt:new Date()} };
+    vi.mocked(repo.findUserWithCredentialById).mockResolvedValueOnce(original)
+      .mockResolvedValueOnce({...original,credential:{...original.credential,passwordHash:'hash-after-reset',tokenVersion:1}});
+    await expect(service.changePassword(user.id,{currentPassword:'current-password-here',newPassword:'a-different-long-passphrase'})).rejects.toMatchObject({code:'INVALID_CREDENTIALS'});
+    expect(repo.updatePasswordHash).not.toHaveBeenCalled();
+  });
   it('AC-8: correct current password succeeds and revokes every refresh token for the user', async () => {
     const user = aUser();
     const hash = await realHash('current-password-here');
@@ -282,9 +306,9 @@ describe('changePassword', () => {
       newPassword: 'a-different-long-passphrase',
     });
 
-    expect(repo.updatePasswordHash).toHaveBeenCalledWith(user.id, expect.any(String), 'fake-tx');
-    expect(repo.incrementTokenVersion).toHaveBeenCalledWith(user.id, 'fake-tx');
-    expect(repo.revokeAllRefreshTokensForUser).toHaveBeenCalledWith(user.id, 'fake-tx');
+    expect(repo.updatePasswordHash).toHaveBeenCalledWith(user.id, expect.any(String), expect.objectContaining({ $queryRaw: expect.any(Function) }));
+    expect(repo.incrementTokenVersion).toHaveBeenCalledWith(user.id, expect.objectContaining({ $queryRaw: expect.any(Function) }));
+    expect(repo.revokeAllRefreshTokensForUser).toHaveBeenCalledWith(user.id, expect.objectContaining({ $queryRaw: expect.any(Function) }));
   });
 
   it('wrong current password returns INVALID_CREDENTIALS', async () => {
@@ -380,22 +404,22 @@ describe('resetPassword', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it('an already-consumed token returns INVITE_EXPIRED (410)', async () => {
+  it('an already-consumed token returns PASSWORD_RESET_EXPIRED (410)', async () => {
     vi.mocked(repo.findPasswordResetTokenByHash).mockResolvedValue({
       id: 'prt-1', userId: 'user-1', tokenHash: 'x', consumedAt: new Date(), expiresAt: new Date(Date.now() + 100_000), createdAt: new Date(),
     });
     await expect(
       service.resetPassword({ token: 'used', newPassword: 'a-different-long-passphrase' }),
-    ).rejects.toMatchObject({ code: 'INVITE_EXPIRED' });
+    ).rejects.toMatchObject({ code: 'PASSWORD_RESET_EXPIRED' });
   });
 
-  it('an expired token returns INVITE_EXPIRED (410)', async () => {
+  it('an expired token returns PASSWORD_RESET_EXPIRED (410)', async () => {
     vi.mocked(repo.findPasswordResetTokenByHash).mockResolvedValue({
       id: 'prt-1', userId: 'user-1', tokenHash: 'x', consumedAt: null, expiresAt: new Date(Date.now() - 1000), createdAt: new Date(),
     });
     await expect(
       service.resetPassword({ token: 'expired', newPassword: 'a-different-long-passphrase' }),
-    ).rejects.toMatchObject({ code: 'INVITE_EXPIRED' });
+    ).rejects.toMatchObject({ code: 'PASSWORD_RESET_EXPIRED' });
   });
 
   it('a common newPassword is rejected as PASSWORD_TOO_WEAK', async () => {
@@ -414,10 +438,10 @@ describe('resetPassword', () => {
 
     await service.resetPassword({ token: 'valid', newPassword: 'a-different-long-passphrase' });
 
-    expect(repo.updatePasswordHash).toHaveBeenCalledWith('user-1', expect.any(String), 'fake-tx');
-    expect(repo.incrementTokenVersion).toHaveBeenCalledWith('user-1', 'fake-tx');
-    expect(repo.revokeAllRefreshTokensForUser).toHaveBeenCalledWith('user-1', 'fake-tx');
-    expect(repo.consumePasswordResetToken).toHaveBeenCalledWith('prt-1', 'fake-tx');
+    expect(repo.updatePasswordHash).toHaveBeenCalledWith('user-1', expect.any(String), expect.objectContaining({ $queryRaw: expect.any(Function) }));
+    expect(repo.incrementTokenVersion).toHaveBeenCalledWith('user-1', expect.objectContaining({ $queryRaw: expect.any(Function) }));
+    expect(repo.revokeAllRefreshTokensForUser).toHaveBeenCalledWith('user-1', expect.objectContaining({ $queryRaw: expect.any(Function) }));
+    expect(repo.consumePasswordResetToken).toHaveBeenCalledWith('prt-1', expect.objectContaining({ $queryRaw: expect.any(Function) }));
   });
 });
 
@@ -425,3 +449,21 @@ async function realHash(pw: string): Promise<string> {
   const { hashPassword } = await import('@/lib/password.js');
   return hashPassword(pw);
 }
+
+describe('Google identity binding',()=>{
+  const googleConfig={...CONFIG,googleClientId:'client',googleClientSecret:'secret'};
+  it('uses a provider link even when the verified email has changed',async()=>{
+    const user=aUser({id:'original-user',email:'old@example.com'});
+    vi.mocked(repo.findOAuthAccount).mockResolvedValue({id:'oauth',provider:'GOOGLE',providerAccountId:'google-123',userId:user.id,createdAt:new Date(),user});
+    vi.mocked(repo.findTokenVersion).mockResolvedValue(0);
+    vi.mocked(repo.createRefreshToken).mockResolvedValue({id:'token',userId:user.id,sessionId:'session-1',tokenHash:'hash',revokedAt:null,replacedBy:null,createdAt:new Date(),expiresAt:new Date(Date.now()+100000),userAgent:null,ipAddress:null});
+    const result=await service.googleLogin({code:'valid-code',app:'builder'},googleConfig);
+    expect(result.user.id).toBe('original-user');expect(repo.findUserByEmail).not.toHaveBeenCalled();expect(repo.createOAuthAccount).not.toHaveBeenCalled();
+  });
+  it('rejects email linking when that account already links another Google identity',async()=>{
+    const user=aUser();vi.mocked(repo.findOAuthAccount).mockResolvedValue(null);vi.mocked(repo.findUserByEmail).mockResolvedValue(user);
+    vi.mocked(repo.findOAuthAccountForUser).mockResolvedValue({id:'oauth',userId:user.id,provider:'GOOGLE',providerAccountId:'different-google',createdAt:new Date()});
+    await expect(service.googleLogin({code:'valid-code',app:'builder'},googleConfig)).rejects.toMatchObject({code:'INVALID_OAUTH_CODE'});
+    expect(repo.findUserByEmail).toHaveBeenCalledWith('changed@example.com',expect.anything());expect(repo.createOAuthAccount).not.toHaveBeenCalled();
+  });
+});

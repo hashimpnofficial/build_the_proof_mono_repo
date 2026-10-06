@@ -1,5 +1,6 @@
 import type { Request, RequestHandler } from 'express';
 import { rateLimit, type RateLimitExceededEventHandler } from 'express-rate-limit';
+import { hashRefreshToken } from '@/lib/refresh-token.js';
 import { RateLimitError } from '@/lib/errors.js';
 
 export interface RateLimitOverrides {
@@ -10,7 +11,7 @@ export interface RateLimitOverrides {
 export interface CreateRateLimiterOptions {
   windowMs: number;
   limit: number;
-  keyGenerator?: (req: Request) => string;
+  keyGenerator?: (req: Request) => string | Promise<string>;
 }
 
 function emailFromBody(body: unknown): string {
@@ -61,11 +62,12 @@ export function createRefreshRateLimiter(overrides: RateLimitOverrides = {}): Re
   return createRateLimiter({
     windowMs: overrides.windowMs ?? 60 * 1000,
     limit: overrides.limit ?? 10,
-    // No JWT identifies the caller at this public endpoint; the presented refresh
-    // token is itself a stable per-holder key until it rotates.
-    keyGenerator: (req) => {
-      const token = (req.body as { refreshToken?: unknown } | undefined)?.refreshToken;
-      return typeof token === 'string' && token.length > 0 ? token : (req.ip ?? 'unknown');
+    keyGenerator: async (req) => {
+      const token = req.cookies?.refreshToken || (req.body as {refreshToken?: unknown} | undefined)?.refreshToken;
+      if (typeof token !== 'string' || !token) return `ip:${req.ip ?? 'unknown'}`;
+      const {prisma} = await import('@/lib/prisma.js');
+      const row = await prisma.refreshToken.findUnique({where: {tokenHash: hashRefreshToken(token)}, select: {sessionId: true}});
+      return row?.sessionId ? `session:${row.sessionId}` : `ip:${req.ip ?? 'unknown'}`;
     },
   });
 }

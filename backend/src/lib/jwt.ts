@@ -5,6 +5,7 @@ export interface AccessTokenClaims {
   sub: string;
   role: PlatformRole;
   tv: number;
+  sid?: string;
 }
 
 export interface VerifiedAccessToken extends AccessTokenClaims {
@@ -21,18 +22,19 @@ export function verifyAccessToken(token: string, secret: string): VerifiedAccess
     const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
     if (typeof decoded === 'string') return null;
 
-    const { sub, role, tv, iat, exp } = decoded;
+    const { sub, role, tv, sid, iat, exp } = decoded;
     if (
       typeof sub !== 'string' ||
-      typeof role !== 'string' ||
+      typeof role !== 'string' || !['BUILDER','COMPANY_USER','MENTOR','PARTNER'].includes(role) ||
       typeof tv !== 'number' ||
+      (sid !== undefined && (typeof sid !== 'string' || !sid)) ||
       typeof iat !== 'number' ||
       typeof exp !== 'number'
     ) {
       return null;
     }
 
-    return { sub, role: role as PlatformRole, tv, iat, exp };
+    return { sub, role: role as PlatformRole, tv, iat, exp, ...(sid ? { sid } : {}) };
   } catch {
     return null;
   }

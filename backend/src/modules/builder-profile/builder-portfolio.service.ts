@@ -34,7 +34,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     }
   }
 
-  const skillCounts = await repo.getBuilderVerifiedProofCountsBySkill(profile.userId);
+  const skillCounts = await repo.getBuilderPublishedProofCountsBySkill(profile.userId);
   const skillCountMap = Object.fromEntries(skillCounts.map(s => [s.slug, s.count]));
 
   // Build safe DTO
@@ -53,7 +53,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     skills: profile.skills.map(s => ({
       slug: s.skill.slug,
       name: s.skill.name,
-      verifiedProofCount: skillCountMap[s.skill.slug] ?? 0
+      publishedProofCount: skillCountMap[s.skill.slug] ?? 0
     })),
     experience: profile.experience,
     education: profile.education,
@@ -104,7 +104,9 @@ export async function getProfileStrength(actor: Actor) {
   const verifiedProofsCount = await prisma.proof.count({
     where: {
       ownerId: actor.userId,
-      status: { in: ['VERIFIED', 'FEATURED'] }
+      visibility:'PUBLIC',
+      archivedAt:null,
+      status: { in: ['PUBLISHED', 'FEATURED'] }
     }
   });
 

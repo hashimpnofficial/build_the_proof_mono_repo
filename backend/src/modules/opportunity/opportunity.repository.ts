@@ -147,14 +147,14 @@ export interface UpdateOpportunityData {
   type?: OpportunityType;
   workMode?: WorkMode;
   experienceLevel?: ExperienceLevel;
-  officeId?: string;
-  locationText?: string;
-  compensationMin?: number;
-  compensationMax?: number;
-  compensationCurrency?: string;
-  compensationPeriod?: CompensationPeriod;
+  officeId?: string | null;
+  locationText?: string | null;
+  compensationMin?: number | null;
+  compensationMax?: number | null;
+  compensationCurrency?: string | null;
+  compensationPeriod?: CompensationPeriod | null;
   headcount?: number;
-  applicationDeadline?: Date;
+  applicationDeadline?: Date | null;
   hiringManagerId?: string;
 }
 
@@ -202,7 +202,7 @@ export function groupByCompanyAndStatus(companyIds: string[], tx: Tx = prisma) {
 // owning company (for eligibility + display) and a narrower office/skill field
 // set (no ids, no street address); the internal path needs neither.
 const PUBLIC_INCLUDE = {
-  company: { select: { slug: true, displayName: true, logoObjectId: true, verificationStatus: true, isSuspended: true } },
+  company: { select: { slug: true, displayName: true, logoObjectId: true, isSuspended: true } },
   office: { select: { city: true, region: true, country: true } },
   skills: { include: { skill: { select: { slug: true, name: true } } } },
 } satisfies Prisma.OpportunityInclude;
@@ -255,7 +255,6 @@ export function findManyPublic(params: ListPublicOpportunitiesParams, tx: Tx = p
     where: {
       status: 'PUBLISHED',
       company: {
-        verificationStatus: 'VERIFIED',
         isSuspended: false,
         ...(params.companySlug ? { slug: params.companySlug } : {}),
       },
@@ -280,7 +279,7 @@ export function findPublicBySlug(companySlug: string, slug: string, tx: Tx = pri
     where: {
       slug,
       status: 'PUBLISHED',
-      company: { slug: companySlug, verificationStatus: 'VERIFIED', isSuspended: false },
+      company: { slug: companySlug, isSuspended: false },
       OR: [{ applicationDeadline: null }, { applicationDeadline: { gt: new Date() } }],
     },
     include: PUBLIC_INCLUDE,

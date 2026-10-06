@@ -1,0 +1,1013 @@
+{
+  "source": "Authored project artwork and generated fictional workplace imagery",
+  "assets": [
+    {
+      "file": "avatar-0.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12488,
+      "checksum": "2a6b2eede3956f935c8816b0c30ac054b79b2af62f39d3590956ca52e68e23c1"
+    },
+    {
+      "file": "avatar-1.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12285,
+      "checksum": "1bfba3dbc020790625ad58da02ae65a54c8a154bef7a0cc218699f7ab7612353"
+    },
+    {
+      "file": "avatar-2.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12607,
+      "checksum": "e9c492b56b5cbd3d9180b2a0089f1c2218ae9b34d1a1db3bd4b2680bc17457fc"
+    },
+    {
+      "file": "avatar-3.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12387,
+      "checksum": "80d2f2298f5754e6528b4cc88f2b53d6e146ea05ae593ac2e310862b6dd658d7"
+    },
+    {
+      "file": "avatar-4.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12235,
+      "checksum": "39738db32da922b1a2bade9d51843414c92a795db13c6b2b86107bda60238e83"
+    },
+    {
+      "file": "avatar-5.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12670,
+      "checksum": "0c9d4f44a858ab4e530c978c090bc718e13250009c7069c34bfb1fd2622f297a"
+    },
+    {
+      "file": "avatar-6.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12272,
+      "checksum": "9d90a6f46c278de8e05a1883e7560c0e7a3002a1cb8d160d0e4f4b3fc3440fd5"
+    },
+    {
+      "file": "avatar-7.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12756,
+      "checksum": "3eb54ef87fdb7075991bfe2ad233bc770c9240e1cc1b7bea83bfa9ef8e0718e2"
+    },
+    {
+      "file": "avatar-8.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12193,
+      "checksum": "6fb671a9b5d76ba89da37b988c3b4529ab90e41bfce5c7759e33f8b402644ff1"
+    },
+    {
+      "file": "avatar-9.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12418,
+      "checksum": "19f29df7839cb08e044e8eff831d6e7510fad078ee0bc0ed2fce880714a5bea7"
+    },
+    {
+      "file": "avatar-10.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 11933,
+      "checksum": "b1490f77fad67ae3f17fe8de02c4bb1b9d7757e8d330b8a39e2feab9a002145a"
+    },
+    {
+      "file": "avatar-11.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12337,
+      "checksum": "b41a0782be629a90ce24828d750cca71bae224f566eea0a40668fdf94f84a2b8"
+    },
+    {
+      "file": "avatar-12.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12585,
+      "checksum": "b858e66f82c99c7429ae895089bc66abffad9448ebac0ba98076255b15723b66"
+    },
+    {
+      "file": "avatar-13.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12178,
+      "checksum": "8232a08a63171e891950bba990b54b4b309533cedf0acb60f3fb34b8118c7f1a"
+    },
+    {
+      "file": "avatar-14.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12527,
+      "checksum": "d99f2957a9fd583c47e78bb7fb9aa8e468e380a84fd05785489571565a25db1a"
+    },
+    {
+      "file": "avatar-15.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12387,
+      "checksum": "3fdf0180654e03bea54c5116eaddf7bfb4dbe967d3fb634488d02b6f73868c47"
+    },
+    {
+      "file": "avatar-16.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12283,
+      "checksum": "a6f8669f59e7f7a94875a1e287f3f718ac12042e41cb04657c034cb967048a80"
+    },
+    {
+      "file": "avatar-17.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12842,
+      "checksum": "2a7950b2b6565d029101990d29d19e0b900f5d2e2846155044ad3d904770dd7e"
+    },
+    {
+      "file": "avatar-18.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12012,
+      "checksum": "26a5bff963cb6387663259c730f78c14ab6a1cd669e7a628fb89ea0f3f293d36"
+    },
+    {
+      "file": "avatar-19.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12580,
+      "checksum": "3ec8fbdaf101f272b4d4d49abb66112d57601a4c6fc5834b96742628c8391f24"
+    },
+    {
+      "file": "avatar-20.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12308,
+      "checksum": "1950076fe79cac410aa9723801c941cb1102d3a31cbaa1ad2eb480a121780f88"
+    },
+    {
+      "file": "avatar-21.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12478,
+      "checksum": "0a77294b37d8e55cb6b10124a8b64bf69ea46d3363802e298fc3262f25b4cfe5"
+    },
+    {
+      "file": "avatar-22.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12015,
+      "checksum": "d6b9516049042ca699c553240a5a309747b20da6f889b157a4a8a8c288ea9743"
+    },
+    {
+      "file": "avatar-23.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12123,
+      "checksum": "2911f5720d5861741f58d321aaac4527c01e42225e3e666db789136409386b07"
+    },
+    {
+      "file": "avatar-24.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12528,
+      "checksum": "cb91823d463e5e3f5b7721995e8f811809ee6bee98dc45b9ddc04a0622db4fd3"
+    },
+    {
+      "file": "avatar-25.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12187,
+      "checksum": "a4e335114a6dfc6f2f0a8e428f334520b0b6a1d1d7bfc9d74e8c4db0ce064dc7"
+    },
+    {
+      "file": "avatar-26.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12528,
+      "checksum": "68d258ff499759a8bf51393c3ec5622558ce430408ff8d5ad8f6c2645399bbdf"
+    },
+    {
+      "file": "avatar-27.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12584,
+      "checksum": "2b4ea37117155ead67a3ab3fae5e0dc597c7ad644bd139632297f4a933af9cef"
+    },
+    {
+      "file": "avatar-28.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12068,
+      "checksum": "e10790d47b1d384e3dae617ae744434c7d7d1b51d031633fe686240679122c39"
+    },
+    {
+      "file": "avatar-29.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 12728,
+      "checksum": "5e4635d2cdddcb1435337fe76ef14e21c514d77326164a5ee59527d2a57eb041"
+    },
+    {
+      "file": "project-0.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53765,
+      "checksum": "87a3726923bd9c5bdaf2a5761d476584b7cd7bcf3a7b176c5fc32bb3b0353550"
+    },
+    {
+      "file": "evidence-0.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 71937,
+      "checksum": "1ba15c62dc7b0e33cc7724f1ae41e92262eba8db72bb21ba61dd5d82fe3ed4c2"
+    },
+    {
+      "file": "project-1.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 52395,
+      "checksum": "86c3accdf5a0b8e6bdbe0f0412cb3153c7c29d63859169d0b0664c42a7365d79"
+    },
+    {
+      "file": "evidence-1.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 70881,
+      "checksum": "4708017f53e7a8dc9ab011342b8fce18bb423808d4fe5f49ab1b03647c6934c3"
+    },
+    {
+      "file": "project-2.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54347,
+      "checksum": "a35c83a04166fb59e5a69761431b124f732372c0b4189e808e8a658c55d8ceb4"
+    },
+    {
+      "file": "evidence-2.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 70483,
+      "checksum": "3396fa815f5f556f69befe1202984adc937cec389246a12571f8ccdca11fed67"
+    },
+    {
+      "file": "project-3.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53765,
+      "checksum": "3d244f5f6dfbee975691e55985547135b007a10463483dd7dea4f95fc109c42c"
+    },
+    {
+      "file": "evidence-3.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 68534,
+      "checksum": "4c947a3b754cccdc7ca76d2241415d6b55aded082e78dac44ced49fdaec8cbf6"
+    },
+    {
+      "file": "project-4.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54718,
+      "checksum": "952e7721bbbc9da75c2536d27fc3598a0ba83f51343b0189bf0895ebcd515fd2"
+    },
+    {
+      "file": "evidence-4.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 68296,
+      "checksum": "459b12a233657703e4c0aaecde1eea39a1f51a01fd77e9aba949e248acca224c"
+    },
+    {
+      "file": "project-5.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 49916,
+      "checksum": "1297b2929af660814a569c678368c80115c8d212609d654ba4e2c35f2782cb4d"
+    },
+    {
+      "file": "evidence-5.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 65505,
+      "checksum": "521d7c4c1e4b385cb42560aa28056d48a9d95b9bee9f8b26b89711926f47691a"
+    },
+    {
+      "file": "project-6.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53738,
+      "checksum": "f91906f836b3e592fc86db6b870c95d419264b1260174bcb74d5b40ff8974f5d"
+    },
+    {
+      "file": "evidence-6.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 67502,
+      "checksum": "7c6b75cfde22406dfdc475dde52a115f0d311aedaf7900ee2688fb73e46cd898"
+    },
+    {
+      "file": "project-7.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53232,
+      "checksum": "86caeb1eb445040ac6129aa72ae3a71257896fa18e6a11a171c27efa5362b758"
+    },
+    {
+      "file": "evidence-7.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 69871,
+      "checksum": "60576abb5bc3640d492adb01155d4aca61a53c66c1da029af1a493e2cd8977fd"
+    },
+    {
+      "file": "project-8.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53025,
+      "checksum": "0839c9ca6efc463f1bd000b9976228bcf4fd73d2ebf218da4a373798beb44292"
+    },
+    {
+      "file": "evidence-8.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 69217,
+      "checksum": "4a9618023c1ff9b567274807e616a16fddf297b86649e3fc29219273ba93d9e7"
+    },
+    {
+      "file": "project-9.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53016,
+      "checksum": "1fe4a84ccc198ad7312aee01ab6e52bb097037b3a702d0ea2d3c2a9c267e02b7"
+    },
+    {
+      "file": "evidence-9.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 70101,
+      "checksum": "c19eb063cbf807e75995fcb9c3202d3250cb4208d4b95e1ceceaa6826504accc"
+    },
+    {
+      "file": "project-10.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54215,
+      "checksum": "aaf7c5b38f17f536c112e39d9a94799b84cb09ead9c3ce8f360a5d0cb3207067"
+    },
+    {
+      "file": "evidence-10.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 70316,
+      "checksum": "ad053bbd9290a399aa1bb9ae176c57c6c2cebcd967d949c2179fdc0696fe694f"
+    },
+    {
+      "file": "project-11.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 52707,
+      "checksum": "f74e2d253d7a84beedc1651c028a4dd395851023d3cc737c9cd755f12bd3d862"
+    },
+    {
+      "file": "evidence-11.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 67338,
+      "checksum": "650aad9ad3703d71931292421edd2ab987a050f2493d85bf4ec56c47d87d6322"
+    },
+    {
+      "file": "project-12.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55388,
+      "checksum": "f08d471323a74e0d8c5f2fee9f5aad9c57a8a6b27c5b3243003db7e1c582a0cd"
+    },
+    {
+      "file": "project-13.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 52873,
+      "checksum": "3a64b027b3e67c850ce1b920026ed7facd10b58226a3da3fbd34f39a47835438"
+    },
+    {
+      "file": "project-14.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 56034,
+      "checksum": "89cb6fd3d04ea0aeec139e097830da903f6929785d0cd780d01e6a83a4b76202"
+    },
+    {
+      "file": "project-15.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55148,
+      "checksum": "82a0229ebdc33d3c3b12442ff5aecfc4b97542c147f8537ebe8a026041641d7f"
+    },
+    {
+      "file": "project-16.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55823,
+      "checksum": "6858d3530e5366eee076f7852fe5e00120ee69e0307d8983d50103dc5284fc67"
+    },
+    {
+      "file": "project-17.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 52289,
+      "checksum": "c53375e4a04625b6ea24e4f1c9fd70005682ff3e7fa0cd1e0dcf1abad26c30eb"
+    },
+    {
+      "file": "project-18.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54651,
+      "checksum": "bc88347832d50a31f465eb7ce4402f9802b60b00d3f962942ae67f9a81af4eee"
+    },
+    {
+      "file": "project-19.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53606,
+      "checksum": "a37c2a79de116de1487eb6e304a26db73bfc8ea625430a4712e842912cc460d1"
+    },
+    {
+      "file": "project-20.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54244,
+      "checksum": "7abb4e6ae6239b75b270782b72c95b10c356e53ece97e6988970fba5a92cf827"
+    },
+    {
+      "file": "project-21.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54986,
+      "checksum": "1f9fa025e21e53a92eb181a5792b8dd17f3ef6672a4663c8b485536dedbeedd8"
+    },
+    {
+      "file": "project-22.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55030,
+      "checksum": "8543cf820f7ea5ec331cde6e855a8ddbd56f50044295daadd83637d5f6ecd75e"
+    },
+    {
+      "file": "project-23.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 52241,
+      "checksum": "23face8fa32bf8958b08271e94a3aff5ea86ca281bbb4448ded543d5bdac3fe1"
+    },
+    {
+      "file": "project-24.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55300,
+      "checksum": "e9f84d0c5c7464c1ff35e69d8a6c9c705c5b74be4b06ede8abbc4138b115f1fc"
+    },
+    {
+      "file": "project-25.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53725,
+      "checksum": "feb972e603aa9e19a95c3d019ef6365e1dc221d7f78a7e6fdb3bf27c89add3e9"
+    },
+    {
+      "file": "project-26.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55472,
+      "checksum": "296f75a08341decc9ad02caa4f3d6626676208a5acc5cb47723ddd45ac68dfa1"
+    },
+    {
+      "file": "project-27.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54981,
+      "checksum": "03bdc8d3d77aa713d9335738db89e307d887d907dfb707a2a33aaac1cb3053bd"
+    },
+    {
+      "file": "project-28.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55373,
+      "checksum": "c7bf32fe8365efba1bf0d5264d6bc879e8aa03adc16e92e1c3d34f11301abfb7"
+    },
+    {
+      "file": "project-29.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 51647,
+      "checksum": "13b68b200335ba9449c1d6fd5174147edccbdd062c42a307187512489b80dafb"
+    },
+    {
+      "file": "project-30.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54732,
+      "checksum": "4f438a23b78905113c28e82bd9f8331492fd3bde266121547334440606a127f9"
+    },
+    {
+      "file": "project-31.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53689,
+      "checksum": "1ac78c026c4e17205f993d8847bbb38130d85484fcfa38fb22c8b2e4b07794b9"
+    },
+    {
+      "file": "project-32.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54331,
+      "checksum": "9319ba91d7ca76bee93ff05deed283c835fb0a07e403c98758542eb47165f4b0"
+    },
+    {
+      "file": "project-33.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53950,
+      "checksum": "59f86a98f725e0854b655a3265826f9396dbd9beff93d502b2fa81e6b02c143c"
+    },
+    {
+      "file": "project-34.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55330,
+      "checksum": "7a0aa8d497c08692079fa5c9d1472501e17fc81b5b12275f17abf78384debae7"
+    },
+    {
+      "file": "project-35.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53280,
+      "checksum": "1398004d09c9b857f758c3925ad4b9c62bd0eab1bded519afea24540086a3cae"
+    },
+    {
+      "file": "project-36.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55377,
+      "checksum": "5584e295945b00d7f59217866408986535ef8fc8b296dbd161951d84766505f3"
+    },
+    {
+      "file": "project-37.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 52951,
+      "checksum": "79ed019969486543e83466948dc8538fbfe21b757e2fbd42b7273fa18fa8349c"
+    },
+    {
+      "file": "project-38.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 56420,
+      "checksum": "e634896121264f0e0620252bd3b4752644fb54f4865f26e22baf98f01dab1bfa"
+    },
+    {
+      "file": "project-39.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54401,
+      "checksum": "1235b07bac2c976d94a9c7ba857daed9f3ef0eef954bd6068a07d609ac325533"
+    },
+    {
+      "file": "project-40.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55814,
+      "checksum": "0e5fbabc8335476462943521182fb263796e7e163b088a1a17b402575875916e"
+    },
+    {
+      "file": "project-41.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 51909,
+      "checksum": "e54b9d010aaf51389053fd6c8fd2db1f9c8c179ed64e79d71b6641a6616c5636"
+    },
+    {
+      "file": "project-42.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54418,
+      "checksum": "5d285e36128ef16bf3ba99c38bb01b204eaf2d395ed557847d9af672d7ed2add"
+    },
+    {
+      "file": "project-43.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54972,
+      "checksum": "220ed5d15054f63fbc31e68b622a83ef41b925f0ab8536867e1523d68d590491"
+    },
+    {
+      "file": "project-44.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54365,
+      "checksum": "10118b95126741c036905e4733e2ad02e62177a472c2a43aae3cd72f71c8499f"
+    },
+    {
+      "file": "project-45.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54513,
+      "checksum": "2f953ac4c9fc1fa3fa3e40d05462e49bd73506774ee267faaf9fcbb40bb31dcf"
+    },
+    {
+      "file": "project-46.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55004,
+      "checksum": "e5cec39011ea48a45b180ccd932eecf6d672af29b66d5062db2c75a0525fa792"
+    },
+    {
+      "file": "project-47.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 52672,
+      "checksum": "c6ebb4f85cc6718eff72ccc4dc23e192a259020f00aa82388392d2255ecc6a3c"
+    },
+    {
+      "file": "project-48.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55362,
+      "checksum": "47f286ff0bcfd75477cf1077b9a14a316361308c789f0401c3a01f85e21f8cd9"
+    },
+    {
+      "file": "project-49.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 53793,
+      "checksum": "06323c9a1a833331cdaf3091d4df082491c967c63f235ef46785c41e0c054a9b"
+    },
+    {
+      "file": "project-50.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 56540,
+      "checksum": "48f33527c3419fb716449bdf82a87807cbd9713b73a01e7c377c55351af4c79b"
+    },
+    {
+      "file": "project-51.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54680,
+      "checksum": "33108270b46df10fc64ae97babe0a1b57868ac7e1f7e080869b72a6c3a3453f7"
+    },
+    {
+      "file": "project-52.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 56195,
+      "checksum": "d28426f82d3130c42ee575609a658fe4f260b43b46bcc6f7d528e98e31c6cca5"
+    },
+    {
+      "file": "project-53.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 52479,
+      "checksum": "9790bec86c555867b48ce15e8d32e4ef1811e80e850e76797368ab2a4182ab79"
+    },
+    {
+      "file": "project-54.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55049,
+      "checksum": "8a0f747bb316f9f87f1e8a159773726480d63a3ca3716568974361624a38697b"
+    },
+    {
+      "file": "project-55.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54689,
+      "checksum": "42bfd75f2c4416b3c751f6f6949bb828284130c5668231d831ccd6630145d3c2"
+    },
+    {
+      "file": "project-56.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54108,
+      "checksum": "bd752b124ac0b0282e9ed5152ab910f06a6fb7e10921aeb1f36e50810dc6e5c7"
+    },
+    {
+      "file": "project-57.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54063,
+      "checksum": "ee41117694bc788a64a72d1db8bdf10427ca2caa8612d04b36142bb31c7bc0f6"
+    },
+    {
+      "file": "project-58.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 55042,
+      "checksum": "37a5b2e6b51a49252355ab6b10bb5bc5e45eecf2713da74660caa6f78d493491"
+    },
+    {
+      "file": "project-59.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 900,
+      "sizeBytes": 54068,
+      "checksum": "572c5eced52fd675709e56402ec935c413c51a18d8886869398a65b980cb0e65"
+    },
+    {
+      "file": "company-0-logo.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 4642,
+      "checksum": "b9f328a2ca03f1a5c308d299f44cf7dab78533072dac832c1fe4b0d835b4fbc9"
+    },
+    {
+      "file": "company-0-cover.png",
+      "mimeType": "image/png",
+      "width": 1994,
+      "height": 789,
+      "sizeBytes": 2183457,
+      "checksum": "7f935518d7779925c87645bcab8899c857ee8c30a6dba369fc81d4d642873ef8"
+    },
+    {
+      "file": "company-0-gallery-0.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2217193,
+      "checksum": "b718df0f222a98bf0210be4b43e8e40744440ae747c9a39b0cd85534cd16a2df"
+    },
+    {
+      "file": "company-0-gallery-1.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2204250,
+      "checksum": "9559948462e68431d78d0bcc082dac2c8e62d86f80e4267c8ade46df2429b8f4"
+    },
+    {
+      "file": "company-1-logo.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 2546,
+      "checksum": "4482c6d5959c68e830c9d24a590c475d6266c2034c6d367378bd8af85c540969"
+    },
+    {
+      "file": "company-1-cover.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2288785,
+      "checksum": "17290ed09a34595cf559179feff8c8a0900c4f6b79d370b5b05b1c073d76c740"
+    },
+    {
+      "file": "company-1-gallery-0.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2240379,
+      "checksum": "630742b3dd8b0db006ae41263149b3480c93010b0fc88c0161322b8a899a7402"
+    },
+    {
+      "file": "company-1-gallery-1.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2635561,
+      "checksum": "7f29668200e0195b2f1c792ed34d889284ebdca9843173316318eeaa2418ee65"
+    },
+    {
+      "file": "company-2-logo.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 1561,
+      "checksum": "7877cac235520a751aaf98e252e7fa83eec298a0d317c4217c6e195a189dbe6f"
+    },
+    {
+      "file": "company-2-cover.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2009070,
+      "checksum": "40b449d51b8c5b41dce4eb0582220af10ec2ec74d8aee726e7c36c6cc31fd5eb"
+    },
+    {
+      "file": "company-2-gallery-0.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2211528,
+      "checksum": "042cb7831c3503982b99d918eb292c037270f2ece4b74a3d2567d41d1d6aa0f6"
+    },
+    {
+      "file": "company-2-gallery-1.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2416342,
+      "checksum": "5d632af60a926b6b0b6965b72ab7c254e3946cd1c1ef4e528519e7f3566a7cc9"
+    },
+    {
+      "file": "company-3-logo.png",
+      "mimeType": "image/png",
+      "width": 320,
+      "height": 320,
+      "sizeBytes": 4520,
+      "checksum": "fd7a8de1f267cee2866edc4ce18c01b3e7e57c2ffc7c6b4db133b1fcce2ad8ca"
+    },
+    {
+      "file": "company-3-cover.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2385265,
+      "checksum": "a3150413e9592f31ac86abfe6fd9dbd785aa0fd20f211f56b16748dd49a70bf6"
+    },
+    {
+      "file": "company-3-gallery-0.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2020201,
+      "checksum": "5f2f94b6f046e9df43bac9abb62ccd708e4060c8689683c2404a6bc498c62bde"
+    },
+    {
+      "file": "company-3-gallery-1.png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "sizeBytes": 2508032,
+      "checksum": "e20984355ab9bb33f39f65b06eae9e3ffa457b1b64437c0636c9d15fd1f85675"
+    },
+    {
+      "file": "resource-0.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 1000,
+      "sizeBytes": 73847,
+      "checksum": "fa25fd038f7c4be43dc34750eb9ed92940a9e141a4a517718e79ed4945ae2330"
+    },
+    {
+      "file": "resource-1.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 1000,
+      "sizeBytes": 73896,
+      "checksum": "264d6d4e6d3571fbb59041e9ab88b780112260a9effebf8f9f4065bf59f5da00"
+    },
+    {
+      "file": "resource-2.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 1000,
+      "sizeBytes": 73907,
+      "checksum": "8e53125b1a0944e7a71a07aacf70a64146fcb00d8c9101bc66a2be7bc75a2086"
+    },
+    {
+      "file": "resource-3.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 1000,
+      "sizeBytes": 73905,
+      "checksum": "579475a28afc3dfd72159280c4d8cc97256d16674e21b68d32fd7cdcf7e224d1"
+    },
+    {
+      "file": "resource-4.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 1000,
+      "sizeBytes": 73890,
+      "checksum": "5d267c07bbcc55070ba8412c48b459f1cbf7a4a31fdea161dc105e357f6f37b6"
+    },
+    {
+      "file": "resource-5.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 1000,
+      "sizeBytes": 73919,
+      "checksum": "fb5550543da0fcc5c4bfd5996527ba1cc09e5926f2f72f8ada297a8f39c98924"
+    },
+    {
+      "file": "resource-6.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 1000,
+      "sizeBytes": 73890,
+      "checksum": "67cfacdbfeba2e2434e30a51c1a7d28de2946008c644b04019ff4b53ea226a43"
+    },
+    {
+      "file": "resource-7.png",
+      "mimeType": "image/png",
+      "width": 1400,
+      "height": 1000,
+      "sizeBytes": 73921,
+      "checksum": "72e1f5b090c1d157827ecafc51d84cb78b12c1494d667c659382b1b7f6259db5"
+    }
+  ]
+}

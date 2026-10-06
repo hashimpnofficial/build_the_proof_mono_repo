@@ -423,14 +423,14 @@ describe('getSignedUrl', () => {
     expect(dto.url).toBe('https://storage.example.com/signed-read');
   });
 
-  it('AC-4: RESUME — a platform ADMIN may read it', async () => {
+  it('AC-4: RESUME — a platform PARTNER cannot read it', async () => {
     vi.mocked(repo.findById).mockResolvedValue(
       aStorageObject({ purpose: 'RESUME', status: 'READY', uploadedById: 'user-1' }),
     );
     const service = createFileService(baseDeps());
     await expect(
-      service.getSignedUrl('object-1', { userId: 'admin-1', platformRole: 'ADMIN', memberships: [] } as never),
-    ).resolves.toBeDefined();
+      service.getSignedUrl('object-1', { userId: 'admin-1', platformRole: 'PARTNER', memberships: [] } as never),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
   it('AC-4: RESUME — a stranger (e.g. a company admin) gets 403 FORBIDDEN, not the URL', async () => {
@@ -533,12 +533,12 @@ describe('deleteObject', () => {
     expect(deleteFn).toHaveBeenCalledWith('proofs/proof-1/evidence/object-1.pdf');
   });
 
-  it('a platform ADMIN can delete anyone\'s object', async () => {
+  it('a platform PARTNER cannot delete someone else\'s object', async () => {
     vi.mocked(repo.findById).mockResolvedValue(aStorageObject({ uploadedById: 'user-1' }));
     const service = createFileService(baseDeps());
     await expect(
-      service.deleteObject('object-1', { userId: 'admin-1', platformRole: 'ADMIN', memberships: [] } as never),
-    ).resolves.toBeUndefined();
+      service.deleteObject('object-1', { userId: 'admin-1', platformRole: 'PARTNER', memberships: [] } as never),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
   it('409 FILE_IN_USE when an injected isInUse check reports the object is referenced', async () => {

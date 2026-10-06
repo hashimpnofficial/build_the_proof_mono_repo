@@ -105,14 +105,13 @@ async function registerAndLogin() {
 }
 
 let companySeq = 0;
-async function seedCompany(overrides: Partial<{ verificationStatus: string; isSuspended: boolean }> = {}) {
+async function seedCompany(overrides: Partial<{ isSuspended: boolean }> = {}) {
   companySeq += 1;
   return prisma.company.create({
     data: {
       legalName: `Test Co ${companySeq}`,
       displayName: `Test Co ${companySeq}`,
       slug: `test-co-${companySeq}`,
-      ...(overrides.verificationStatus ? { verificationStatus: overrides.verificationStatus as never } : {}),
       ...(overrides.isSuspended !== undefined ? { isSuspended: overrides.isSuspended } : {}),
     },
   });
@@ -517,7 +516,7 @@ describe('PUT /opportunities/:id/skills', () => {
 describe('POST /opportunities/:id/publish', () => {
   it('403 for an actor below RECRUITER', async () => {
     const user = await registerAndLogin();
-    const company = await seedCompany({ verificationStatus: 'VERIFIED' });
+    const company = await seedCompany({ });
     await addMember(company.id, user.userId, 'VIEWER');
     const opportunity = await seedPublishableOpportunity(company.id);
 
@@ -525,20 +524,20 @@ describe('POST /opportunities/:id/publish', () => {
     expect(res.status).toBe(403);
   });
 
-  it('AC-2: 409 COMPANY_NOT_VERIFIED for an UNVERIFIED company', async () => {
+  it('an active company publishes without an approval workflow', async () => {
     const user = await registerAndLogin();
     const company = await seedCompany();
     await addMember(company.id, user.userId, 'RECRUITER');
     const opportunity = await seedPublishableOpportunity(company.id);
 
     const res = await request(app).post(`/api/v1/opportunities/${opportunity.id}/publish`).set(authHeader(user.accessToken));
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('COMPANY_NOT_VERIFIED');
+    expect(res.status).toBe(200);
+    expect(res.body.data.status).toBe('PUBLISHED');
   });
 
   it('403 COMPANY_SUSPENDED for a VERIFIED but suspended company', async () => {
     const user = await registerAndLogin();
-    const company = await seedCompany({ verificationStatus: 'VERIFIED', isSuspended: true });
+    const company = await seedCompany({ isSuspended: true });
     await addMember(company.id, user.userId, 'RECRUITER');
     const opportunity = await seedPublishableOpportunity(company.id);
 
@@ -549,7 +548,7 @@ describe('POST /opportunities/:id/publish', () => {
 
   it('AC-3: 422 OPPORTUNITY_INCOMPLETE listing every unmet condition for a VERIFIED company', async () => {
     const user = await registerAndLogin();
-    const company = await seedCompany({ verificationStatus: 'VERIFIED' });
+    const company = await seedCompany({ });
     await addMember(company.id, user.userId, 'RECRUITER');
     const opportunity = await seedOpportunity(company.id, { workMode: 'ON_SITE' });
 
@@ -565,7 +564,7 @@ describe('POST /opportunities/:id/publish', () => {
 
   it('422 OPPORTUNITY_DEADLINE_PASSED for a past applicationDeadline', async () => {
     const user = await registerAndLogin();
-    const company = await seedCompany({ verificationStatus: 'VERIFIED' });
+    const company = await seedCompany({ });
     await addMember(company.id, user.userId, 'RECRUITER');
     const opportunity = await seedPublishableOpportunity(company.id, { applicationDeadline: new Date('2020-01-01') });
 
@@ -576,7 +575,7 @@ describe('POST /opportunities/:id/publish', () => {
 
   it('AC-10: a REMOTE opportunity with no office publishes successfully, and the company slug freezes', async () => {
     const user = await registerAndLogin();
-    const company = await seedCompany({ verificationStatus: 'VERIFIED' });
+    const company = await seedCompany({ });
     await addMember(company.id, user.userId, 'RECRUITER');
     const opportunity = await seedPublishableOpportunity(company.id);
 
@@ -588,7 +587,7 @@ describe('POST /opportunities/:id/publish', () => {
 
   it('409 OPPORTUNITY_INVALID_TRANSITION when publishing an already-PUBLISHED opportunity', async () => {
     const user = await registerAndLogin();
-    const company = await seedCompany({ verificationStatus: 'VERIFIED' });
+    const company = await seedCompany({ });
     await addMember(company.id, user.userId, 'RECRUITER');
     const opportunity = await seedPublishableOpportunity(company.id, { status: 'PUBLISHED', publishedAt: new Date() });
 

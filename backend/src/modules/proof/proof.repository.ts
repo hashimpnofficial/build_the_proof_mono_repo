@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma.js';
-import { Prisma, type PrismaClient, type ProofStatus } from '@prisma/client';
+import { Prisma, type PrismaClient, type ProofVisibility, type ProofStatus } from '@prisma/client';
 
 type Tx = Prisma.TransactionClient | PrismaClient;
 
@@ -10,7 +10,7 @@ const includeRelations = {
   },
   files: {
     orderBy: { sortOrder: 'asc' as const },
-    include: { object: { select: { status: true } } },
+    include: { object: { select: { id:true, key:true, status: true, sizeBytes:true } } },
   }
 };
 
@@ -21,8 +21,18 @@ export async function create(
     title: string;
     summary: string;
     description: string;
-    skillCategoryId: string;
+    skillCategoryId?: string | null | undefined;
     skillIds: string[];
+    proofType?: string | undefined;
+    clientType?: string | undefined;
+    clientName?: string | undefined;
+    showClientName?: boolean | undefined;
+    durationText?: string | undefined;
+    approach?: string | undefined;
+    solution?: string | undefined;
+    keyOutcomes?: string | undefined;
+    methods?: string | undefined;
+    visibility?: ProofVisibility | undefined;
     templateId?: string | undefined;
     roleTitle?: string | undefined;
     challenge?: string | undefined;
@@ -37,12 +47,22 @@ export async function create(
 ) {
   return tx.proof.create({
     data: {
+      proofType: data.proofType ?? 'PROJECT',
+      clientType: data.clientType ?? null,
+      clientName: data.clientName ?? null,
+      showClientName: data.showClientName ?? false,
+      durationText: data.durationText ?? null,
+      approach: data.approach ?? null,
+      solution: data.solution ?? null,
+      keyOutcomes: data.keyOutcomes ?? null,
+      methods: data.methods ?? null,
+      visibility: data.visibility ?? 'PUBLIC',
       ownerId: data.ownerId,
       slug: data.slug,
       title: data.title,
       summary: data.summary,
       description: data.description,
-      skillCategoryId: data.skillCategoryId,
+      skillCategoryId: data.skillCategoryId ?? null,
       templateId: data.templateId ?? null,
       roleTitle: data.roleTitle ?? null,
       challenge: data.challenge ?? null,
@@ -117,12 +137,14 @@ export async function deleteProof(id: string, tx: Tx = prisma) {
 export async function list(
   ownerId: string,
   filters: {
-    status?: ProofStatus | ProofStatus[];
-    skillCategoryId?: string;
+    status?: ProofStatus | ProofStatus[] | undefined;
+    skillCategoryId?: string|null;
     skillId?: string | string[];
     q?: string;
     limit: number;
-    cursor?: string;
+    cursor?: string | undefined;
+    sort?: 'createdAt' | 'updatedAt';
+    order?: 'asc' | 'desc';
   },
   tx: Tx = prisma
 ) {
@@ -152,7 +174,8 @@ export async function list(
 
   return tx.proof.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{[filters.sort??'createdAt']:filters.order??'desc'},{id:filters.order??'desc'}],
+    ...(filters.cursor?{cursor:{id:filters.cursor},skip:1}:{}),
     take: filters.limit,
     include: includeRelations,
   });
@@ -183,15 +206,20 @@ export async function addFileEvidence(
   proofId: string,
   objectId: string,
   label?: string,
-  tx: Tx = prisma
+  tx: Tx = prisma,
+  metadata: {description?:string;presentation?:string} = {}
 ) {
   const count = await countEvidence(proofId, tx);
+  const existing=await tx.proofFile.findFirst({where:{proofId,objectId}});
+  if(existing)return existing;
   return tx.proofFile.create({
     data: {
       proofId,
       kind: 'FILE',
       objectId,
       label: label ?? null,
+      description: metadata.description ?? null,
+      presentation: metadata.presentation ?? "LINK",
       sortOrder: count,
     }
   });
@@ -201,7 +229,8 @@ export async function addLinkEvidence(
   proofId: string,
   url: string,
   label?: string,
-  tx: Tx = prisma
+  tx: Tx = prisma,
+  metadata: {description?:string;presentation?:string} = {}
 ) {
   const count = await countEvidence(proofId, tx);
   return tx.proofFile.create({
@@ -210,6 +239,8 @@ export async function addLinkEvidence(
       kind: 'LINK',
       url,
       label: label ?? null,
+      description: metadata.description ?? null,
+      presentation: metadata.presentation ?? "LINK",
       sortOrder: count,
     }
   });
@@ -242,7 +273,7 @@ export async function reorderEvidence(
 }
 
 // Auto-publish: submitting a complete proof makes it immediately public — there
-// is no pending mentor-review step. status and verifiedAt are set together to
+// is no pending mentor-review step. status and publishedAt are set together to
 // satisfy the proof_verified_at_present CHECK constraint.
 export async function submitProof(proofId: string, actorId: string, tx: Tx = prisma) {
   const doSubmit = async (t: Tx) => {
@@ -252,11 +283,10 @@ export async function submitProof(proofId: string, actorId: string, tx: Tx = pri
     const updated = await t.proof.update({
       where: { id: proofId },
       data: {
-        status: 'VERIFIED',
+        status: 'PUBLISHED',
         submittedAt: now,
-        verifiedAt: now,
+        publishedAt: now,
         submitCount: { increment: 1 },
-        reviewerId: null,
       },
       include: includeRelations,
     });
@@ -265,7 +295,7 @@ export async function submitProof(proofId: string, actorId: string, tx: Tx = pri
       data: {
         proofId,
         fromStatus: proof.status,
-        toStatus: 'VERIFIED',
+        toStatus: 'PUBLISHED',
         actorId,
       }
     });

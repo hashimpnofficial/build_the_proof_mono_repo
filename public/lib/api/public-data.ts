@@ -23,7 +23,7 @@ export async function getPublicBuilderProfile(username: string): Promise<PublicB
   return res.data;
 }
 
-export async function getPublicBuilderProofs(username: string): Promise<PublicProofDto[]> {
-  const res = await publicApiClient(`/public/builders/${username}/proofs`);
-  return res.data;
+export async function getPublicBuilderProofs(username: string, cursor?: string | null): Promise<{items: PublicProofDto[]; nextCursor: string | null}> {
+  const response=await publicApiClient(`/public/builders/${encodeURIComponent(username)}/proofs?limit=20${cursor?'&cursor='+encodeURIComponent(cursor):''}`);
+  return {items:response.data,nextCursor:response.meta?.nextCursor??null};
 }

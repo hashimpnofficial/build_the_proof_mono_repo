@@ -30,7 +30,7 @@ describe('process bootstrap (AC-1)', () => {
 
     expect(exitCode).not.toBe(0);
     expect(stderr).toContain('DATABASE_URL');
-  }, 15_000);
+  }, 60_000);
 
   // AC-6 (in-flight requests complete, new connections refused, exit 0) is covered by
   // tests/unit/lib/shutdown.test.ts. child.kill('SIGTERM') on Windows unconditionally

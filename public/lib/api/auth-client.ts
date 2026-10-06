@@ -18,7 +18,7 @@ export interface RegisterInput {
   role: "BUILDER" | "COMPANY_USER";
 }
 
-export async function registerAccount(input: RegisterInput): Promise<{ accessToken: string; refreshToken: string }> {
+export async function registerAccount(input: RegisterInput): Promise<{ accessToken: string }> {
   const res = await publicApiClient("/auth/register", { method: "POST", body: JSON.stringify(input) });
   return res.data;
 }
@@ -121,4 +121,14 @@ export interface CreateCompanyInput {
 
 export async function createCompanyAccount(accessToken: string, input: CreateCompanyInput): Promise<void> {
   await authedApiClient("/companies", accessToken, { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function resumeSignupSession() {
+  let response;
+  try {response=await publicApiClient('/auth/refresh',{method:'POST',body:'{}'});} catch(e) {if(e instanceof ApiError&&e.status===401)return null;throw e;}
+  const me=await authedApiClient('/auth/me',response.data.accessToken);
+  return {accessToken:response.data.accessToken,user:me.data};
+}
+export async function finishCompanyOnboarding(accessToken:string) {
+  await authedApiClient('/auth/onboarding',accessToken,{method:'POST',body:JSON.stringify({step:2,isComplete:true})});
 }

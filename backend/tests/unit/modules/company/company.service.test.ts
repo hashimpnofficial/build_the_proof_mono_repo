@@ -155,7 +155,7 @@ describe('getCompany', () => {
     const company = { ...aCompany({ id: 'c1' }), _count: { members: 1 } };
     vi.mocked(repo.findByIdWithActiveMemberCount).mockResolvedValue(company);
 
-    const result = await service.getCompany(anActor({ platformRole: 'ADMIN' }), 'c1');
+    const result = await service.getCompany(anActor({ platformRole: 'PARTNER' }), 'c1');
     expect(result.yourRole).toBeNull();
   });
 });
@@ -434,7 +434,7 @@ describe('completeLogoUpload', () => {
     expect(fileService.completeUpload).toHaveBeenCalledWith(
       'new-logo',
       { userId: 'admin-1' },
-      { supersedes: 'old-logo' },
+      { supersedes: 'old-logo', expectedPurpose: 'COMPANY_LOGO', entityId: 'c1' },
     );
     expect(repo.update).toHaveBeenCalledWith('c1', { logoObjectId: 'new-logo' });
     expect(result.memberCount).toBe(2);
@@ -450,7 +450,7 @@ describe('completeLogoUpload', () => {
 
     await service.completeLogoUpload('c1', 'new-logo', anActor());
 
-    expect(fileService.completeUpload).toHaveBeenCalledWith('new-logo', expect.any(Object), { supersedes: null });
+    expect(fileService.completeUpload).toHaveBeenCalledWith('new-logo', expect.any(Object), { supersedes: null, expectedPurpose: 'COMPANY_LOGO', entityId: 'c1' });
   });
 });
 
@@ -466,7 +466,7 @@ describe('updateCareerPage', () => {
 
   it('stores isCareerPageLive at any verificationStatus — eligibility is a separate, later check', async () => {
     const service = createCompanyService();
-    const existing = { ...aCompany({ id: 'c1', verificationStatus: 'UNVERIFIED' }), _count: { members: 1 } };
+    const existing = { ...aCompany({ id: 'c1', }), _count: { members: 1 } };
     vi.mocked(repo.findByIdWithActiveMemberCount).mockResolvedValue(existing);
     vi.mocked(repo.update).mockResolvedValue(aCompany({ id: 'c1', isCareerPageLive: true }));
 

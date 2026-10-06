@@ -33,7 +33,6 @@ export function aPublicOpportunity(overrides: Partial<PublicOpportunity> = {}): 
       slug: 'orbit-commerce',
       displayName: 'Orbit Commerce',
       logoObjectId: null,
-      verificationStatus: 'VERIFIED',
       isSuspended: false,
     },
     ...overrides,

@@ -1,0 +1,1 @@
+Inter and Caveat font files are the original Google Fonts assets from this project?s prior production build. They are bundled locally to remove build-time requests to Google. Font faces retain the original weights and Unicode subsets. The included OFL files are the upstream Google Fonts licenses.

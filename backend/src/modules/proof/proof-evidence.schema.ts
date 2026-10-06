@@ -8,6 +8,8 @@ export const uploadUrlBody = z.object({
 
 export const completeUploadBody = z.object({
   label: z.string().trim().max(120).optional(),
+  description: z.string().trim().max(2000).optional(),
+  presentation: z.enum(["LINK","IMAGE","VIDEO","DOCUMENT"]).optional(),
 }).strict();
 
 export const addLinkBody = z.object({
@@ -15,6 +17,8 @@ export const addLinkBody = z.object({
     message: 'Link must use HTTPS',
   }),
   label: z.string().trim().max(120).optional(),
+  description: z.string().trim().max(2000).optional(),
+  presentation: z.enum(["LINK","IMAGE","VIDEO","DOCUMENT"]).optional(),
 }).strict();
 
 export const reorderBody = z.object({

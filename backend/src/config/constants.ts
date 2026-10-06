@@ -12,6 +12,9 @@ export interface StorageLimit {
 
 // Single source per file-storage.md §5. No module duplicates these numbers.
 export const STORAGE_LIMITS: Record<StoragePurpose, StorageLimit> = {
+  ARCHIVED_DOCUMENT: { allowedMimeTypes: ['application/pdf', 'image/png', 'image/jpeg'], maxBytes: 10 * MB },
+  COMPANY_MEDIA: { allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'], maxBytes: 5 * MB },
+  CHALLENGE_RESOURCE: { allowedMimeTypes: ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], maxBytes: 10 * MB },
   PROOF_EVIDENCE: {
     allowedMimeTypes: [
       'application/pdf',
@@ -46,10 +49,6 @@ export const STORAGE_LIMITS: Record<StoragePurpose, StorageLimit> = {
     maxBytes: 2 * MB,
     minWidth: 128,
     minHeight: 128,
-  },
-  VERIFICATION_DOC: {
-    allowedMimeTypes: ['application/pdf', 'image/png', 'image/jpeg'],
-    maxBytes: 10 * MB,
   },
 };
 

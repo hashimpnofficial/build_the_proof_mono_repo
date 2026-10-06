@@ -78,12 +78,12 @@ describe('toAuthResponseDto', () => {
       refreshToken: 'refresh-token',
       expiresIn: 900,
     });
-    expect(Object.keys(dto).sort()).toEqual(['user', 'accessToken', 'refreshToken', 'expiresIn'].sort());
+    expect(Object.keys(dto).sort()).toEqual(['user', 'accessToken', 'expiresIn'].sort());
     expect(Object.keys(dto.user).sort()).toEqual(
       ['id', 'email', 'displayName', 'role', 'emailVerified', 'createdAt'].sort(),
     );
     expect(dto.accessToken).toBe('access-token');
-    expect(dto.refreshToken).toBe('refresh-token');
+    expect(dto).not.toHaveProperty('refreshToken');
     expect(dto.expiresIn).toBe(900);
   });
 });

@@ -37,8 +37,7 @@ describe('Builder Application Mirror (Ticket 123)', () => {
         company: {
           id: 'comp-1', slug: 'comp', legalName: 'Comp', displayName: 'Comp',
           description: null, industry: null, sizeBand: null, website: null, foundedYear: null,
-          logoObjectId: null, brandColor: null, careerHeadline: null, careerAbout: null, isCareerPageLive: false,
-          verificationStatus: 'VERIFIED', verificationReason: null, verifiedAt: null,
+          logoObjectId: null, coverObjectId: null, galleryObjectIds: [], socialLinks: [], brandColor: null, careerHeadline: null, careerAbout: null, isCareerPageLive: false,
           isSuspended: false, suspendedAt: null, suspensionReason: null,
           createdAt: new Date(), updatedAt: new Date(),
         }
@@ -46,7 +45,7 @@ describe('Builder Application Mirror (Ticket 123)', () => {
       builder: {
         id: 'builder-1', email: 'b@b.com', emailVerified: true, displayName: 'Builder',
         role: 'BUILDER', status: 'ACTIVE', createdAt: new Date(), updatedAt: new Date(), lastLoginAt: null,
-        heardAboutSource: null, heardAboutOther: null, onboardingStep: 0, onboardingCompletedAt: null,
+        heardAboutSource: null, heardAboutOther: null, notificationPreferences: {}, onboardingStep: 0, onboardingCompletedAt: null,
         // Mocking the profile to prevent errors in mapper
         builderProfile: { username: 'b1', headline: 'Eng', avatarUrl: null }
       },

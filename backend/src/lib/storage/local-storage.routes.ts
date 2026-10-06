@@ -61,6 +61,7 @@ export function createLocalStorageRoutes(config: LocalStorageRoutesConfig): Rout
       const metaRaw = await fs.readFile(`${filePath}.meta.json`, 'utf-8').catch(() => '{}');
       const meta = JSON.parse(metaRaw) as { contentType?: string };
       const data = await fs.readFile(filePath);
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       res.setHeader('Content-Type', meta.contentType ?? 'application/octet-stream');
       res.status(200).send(data);
     } catch {

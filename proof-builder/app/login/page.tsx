@@ -10,7 +10,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!loading && profile) {
-      router.replace("/user/dashboard");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.replace(next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/user/dashboard");
     }
   }, [loading, profile, router]);
 

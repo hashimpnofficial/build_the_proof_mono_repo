@@ -32,7 +32,6 @@ describe('create + addOwner', () => {
       { legalName: 'Orbit Commerce Private Limited', displayName: 'Orbit Commerce', slug: 'orbit-commerce' },
       prisma,
     );
-    expect(company.verificationStatus).toBe('UNVERIFIED');
 
     await repo.addOwner(company.id, owner.id, prisma);
 

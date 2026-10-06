@@ -85,13 +85,13 @@ describe('markdownText', () => {
     expect(markdownText(100).safeParse('**bold** and _italic_').success).toBe(true);
   });
 
-  it('AC-4: rejects a script tag outright, not sanitized', () => {
+  it('preserves script text for escaped rendering', () => {
     const result = markdownText(100).safeParse('<script>alert(1)</script>');
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
   });
 
-  it('rejects any HTML tag, not just script', () => {
-    expect(markdownText(100).safeParse('<b>bold</b>').success).toBe(false);
+  it.each(['Array<string>', 'Record<string, unknown>', 'git checkout <branch-name>', '<script>alert(1)</script>', '<b>bold</b>'])('preserves code and HTML as inert text: %s', value => {
+    expect(markdownText(100).parse(value)).toBe(value);
   });
 
   it('rejects text over the max', () => {

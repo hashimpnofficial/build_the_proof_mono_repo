@@ -1,5 +1,6 @@
 import type { PrismaClient, User } from '@prisma/client';
 import {
+  ConflictError,
   ForbiddenError,
   GoneError,
   NotFoundError,
@@ -13,6 +14,7 @@ import { prisma } from '@/lib/prisma.js';
 import { OAuth2Client } from 'google-auth-library';
 import type { EmailSender } from '@/lib/email/email-sender.js';
 import * as repo from './auth.repository.js';
+import * as sessions from './session.repository.js';
 
 // Fixed valid argon2id hash, verified against when no real credential exists, so an
 // unknown email costs the same wall-clock time as a wrong password (no enumeration oracle).
@@ -29,11 +31,13 @@ export interface TokenConfig {
   googleClientId?: string;
   googleClientSecret?: string;
   googleCallbackUrl?: string;
+  googleAllowedOrigins?: string[];
 }
 
 export interface RequestMeta {
   userAgent?: string | null;
   ipAddress?: string | null;
+  origin?: string | undefined;
 }
 
 export interface AuthResult {
@@ -51,18 +55,19 @@ async function issueTokenPair(
   config: TokenConfig,
   meta: RequestMeta,
   tx: Tx,
+  existingSessionId?: string,
 ): Promise<{ accessToken: string; refreshToken: string; expiresIn: number; refreshTokenId: string }> {
+  const expiresAt = new Date(Date.now() + config.refreshTokenTtlSeconds * 1000);
+  const sessionId = existingSessionId ?? (await sessions.createSession(user.id, expiresAt, tx)).id;
   const accessToken = signAccessToken(
-    { sub: user.id, role: user.role, tv: tokenVersion },
+    { sub: user.id, role: user.role, tv: tokenVersion, sid: sessionId },
     config.jwtAccessSecret,
     config.accessTokenTtlSeconds,
   );
   const refreshToken = generateRefreshToken();
   const tokenHash = hashRefreshToken(refreshToken);
-  const expiresAt = new Date(Date.now() + config.refreshTokenTtlSeconds * 1000);
-
   const created = await repo.createRefreshToken(
-    { userId: user.id, tokenHash, expiresAt, userAgent: meta.userAgent ?? null, ipAddress: meta.ipAddress ?? null },
+    { userId: user.id, sessionId, tokenHash, expiresAt, userAgent: meta.userAgent ?? null, ipAddress: meta.ipAddress ?? null },
     tx,
   );
 
@@ -107,19 +112,25 @@ export async function login(input: LoginInput, config: TokenConfig, meta: Reques
     throw new UnauthenticatedError('INVALID_CREDENTIALS');
   }
 
-  if (userWithCredential.status === 'SUSPENDED') {
+  if (userWithCredential.status !== 'ACTIVE') {
     throw new ForbiddenError('ACCOUNT_SUSPENDED');
   }
 
-  await repo.updateLastLoginAt(userWithCredential.id);
-  const { refreshTokenId: _refreshTokenId, ...tokens } = await issueTokenPair(
-    userWithCredential,
-    userWithCredential.credential.tokenVersion,
-    config,
-    meta,
-    prisma,
-  );
-  return { user: userWithCredential, ...tokens };
+  return prisma.$transaction(async tx => {
+    // Password changes and login serialize on the credential, preventing issuance
+    // from a stale password verification after reset/logout-all commits.
+    await tx.$queryRaw`SELECT id FROM auth_credentials WHERE "userId" = ${userWithCredential.id} FOR UPDATE`;
+    const current = await repo.findUserWithCredentialById(userWithCredential.id, tx);
+    if (!current?.credential || current.credential.passwordHash !== userWithCredential.credential!.passwordHash) {
+      throw new UnauthenticatedError('INVALID_CREDENTIALS');
+    }
+    if (current.status !== 'ACTIVE') throw new ForbiddenError('ACCOUNT_SUSPENDED');
+    await repo.updateLastLoginAt(current.id, tx);
+    const { refreshTokenId: _refreshTokenId, ...tokens } = await issueTokenPair(
+      current, current.credential.tokenVersion, config, meta, tx,
+    );
+    return { user: current, ...tokens };
+  });
 }
 
 export interface GoogleLoginInput {
@@ -135,7 +146,7 @@ export async function googleLogin(input: GoogleLoginInput, config: TokenConfig, 
   const client = new OAuth2Client(
     config.googleClientId,
     config.googleClientSecret,
-    config.googleCallbackUrl
+    meta.origin && config.googleAllowedOrigins?.includes(meta.origin) ? meta.origin : config.googleCallbackUrl
   );
 
   let payload;
@@ -146,33 +157,34 @@ export async function googleLogin(input: GoogleLoginInput, config: TokenConfig, 
       audience: config.googleClientId,
     });
     payload = ticket.getPayload();
-  } catch (err) {
+  } catch {
     throw new UnauthenticatedError('INVALID_OAUTH_CODE');
   }
 
-  if (!payload || !payload.email || !payload.sub) {
+  if (!payload || !payload.email || !payload.sub || !payload.email_verified) {
     throw new UnauthenticatedError('INVALID_OAUTH_CODE');
   }
 
-  const email = payload.email;
+  const email = payload.email.trim().toLowerCase();
   const providerAccountId = payload.sub;
   const displayName = payload.name ?? email.split('@')[0] ?? 'User';
   const role = input.app === 'builder' ? 'BUILDER' : 'COMPANY_USER';
 
   return prisma.$transaction(async (tx) => {
-    let user = await repo.findUserByEmail(email, tx);
-
-    if (user) {
-      // Check if OAuth account exists, if not, link it
-      const oauthAccount = await repo.findOAuthAccount('GOOGLE', providerAccountId, tx);
-      if (!oauthAccount) {
+    const linked = await repo.findOAuthAccount('GOOGLE', providerAccountId, tx);
+    let user = linked?.user ?? await repo.findUserByEmail(email, tx);
+    if (!linked) {
+      if (user) {
+        const other = await repo.findOAuthAccountForUser(user.id, tx);
+        if (other && other.providerAccountId !== providerAccountId) throw new UnauthenticatedError('INVALID_OAUTH_CODE');
         await repo.createOAuthAccount({ userId: user.id, provider: 'GOOGLE', providerAccountId }, tx);
+      } else {
+        user = await repo.createUserWithOAuth({ email, displayName, role, provider: 'GOOGLE', providerAccountId }, tx);
       }
-    } else {
-      user = await repo.createUserWithOAuth({ email, displayName, role, provider: 'GOOGLE', providerAccountId }, tx);
     }
-
-    if (user.status === 'SUSPENDED') {
+    if (!user) throw new UnauthenticatedError('INVALID_OAUTH_CODE');
+    await tx.$queryRaw`SELECT id FROM auth_credentials WHERE "userId" = ${user.id} FOR UPDATE`;
+    if (user.status !== 'ACTIVE') {
       throw new ForbiddenError('ACCOUNT_SUSPENDED');
     }
 
@@ -193,53 +205,52 @@ export async function refresh(
   meta: RequestMeta = {},
 ): Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> {
   const tokenHash = hashRefreshToken(input.refreshToken);
-  const existing = await repo.findRefreshTokenByHash(tokenHash);
-
-  if (!existing) {
-    throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
-  }
-
-  if (existing.revokedAt) {
-    // Presenting an already-rotated token means it was stolen: nuke the whole family.
-    await repo.revokeAllRefreshTokensForUser(existing.userId);
-    throw new UnauthenticatedError('REFRESH_TOKEN_REUSED');
-  }
-
-  if (existing.expiresAt.getTime() < Date.now()) {
-    throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
-  }
-
-  const user = await repo.findUserById(existing.userId);
-  if (!user) {
-    throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
-  }
-  if (user.status === 'SUSPENDED') {
-    throw new ForbiddenError('ACCOUNT_SUSPENDED');
-  }
-
-  const tokenVersion = (await repo.findTokenVersion(user.id)) ?? 0;
-
-  return prisma.$transaction(async (tx) => {
-    const { refreshTokenId, ...tokens } = await issueTokenPair(user, tokenVersion, config, meta, tx);
+  const result = await prisma.$transaction(async tx => {
+    const presented = await repo.findRefreshTokenByHash(tokenHash, tx);
+    if (!presented?.sessionId) throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
+    // Credential before session is the common lock order for rotation and global revocation.
+    await tx.$queryRaw`SELECT id FROM auth_credentials WHERE "userId" = ${presented.userId} FOR UPDATE`;
+    const session = await sessions.lockSession(presented.sessionId, tx);
+    if (!session || session.revokedAt || session.expiresAt.getTime() <= Date.now()) throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
+    const existing = await repo.findRefreshTokenByHash(tokenHash, tx);
+    if (!existing || existing.expiresAt.getTime() <= Date.now()) throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
+    if (existing.revokedAt) {
+      if (existing.replacedBy && Date.now() - existing.revokedAt.getTime() <= 5000) {
+        throw new ConflictError('REFRESH_IN_PROGRESS', { retryAfter: 1 });
+      }
+      await sessions.revokeSession(session.id, tx);
+      return null; // Commit revocation before reporting reuse.
+    }
+    const user = await repo.findUserById(existing.userId, tx);
+    if (!user) throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
+    if (user.status !== 'ACTIVE') throw new ForbiddenError('ACCOUNT_SUSPENDED');
+    const tokenVersion = await repo.findTokenVersion(user.id, tx);
+    if (tokenVersion === null) throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
+    const { refreshTokenId, ...tokens } = await issueTokenPair(user, tokenVersion, config, meta, tx, session.id);
     await repo.revokeRefreshToken(existing.id, refreshTokenId, tx);
     return tokens;
   });
+  if (!result) throw new UnauthenticatedError('REFRESH_TOKEN_REUSED');
+  return result;
 }
 
 export async function logout(input: { refreshToken: string }): Promise<void> {
-  const tokenHash = hashRefreshToken(input.refreshToken);
-  const existing = await repo.findRefreshTokenByHash(tokenHash);
-  if (existing && !existing.revokedAt) {
-    await repo.revokeRefreshToken(existing.id, null);
-  }
-  // Unknown or already-revoked token: silent no-op. A logout endpoint that reports
-  // which tokens exist is an oracle.
+  await prisma.$transaction(async tx => {
+    const existing = await repo.findRefreshTokenByHash(hashRefreshToken(input.refreshToken), tx);
+    if (existing?.sessionId) {
+      await sessions.lockSession(existing.sessionId, tx);
+      await sessions.revokeSession(existing.sessionId, tx);
+    } else if (existing && !existing.revokedAt) {
+      await repo.revokeRefreshToken(existing.id, null, tx);
+    }
+  });
 }
 
 export async function logoutAll(userId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    await repo.revokeAllRefreshTokensForUser(userId, tx);
     await repo.incrementTokenVersion(userId, tx);
+    await sessions.revokeUserSessions(userId, tx);
+    await repo.revokeAllRefreshTokensForUser(userId, tx);
   });
 }
 
@@ -306,8 +317,14 @@ export async function changePassword(userId: string, input: ChangePasswordInput)
   const newHash = await hashPassword(input.newPassword);
 
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM auth_credentials WHERE "userId" = ${userId} FOR UPDATE`;
+    const current = await repo.findUserWithCredentialById(userId, tx);
+    if (!current?.credential || current.credential.passwordHash !== withCredential.credential!.passwordHash) {
+      throw new UnauthenticatedError('INVALID_CREDENTIALS');
+    }
     await repo.updatePasswordHash(userId, newHash, tx);
     await repo.incrementTokenVersion(userId, tx);
+    await sessions.revokeUserSessions(userId, tx);
     await repo.revokeAllRefreshTokensForUser(userId, tx);
   });
 }
@@ -324,8 +341,10 @@ export async function requestPasswordReset(
     const rawToken = generateRefreshToken();
     const tokenHash = hashRefreshToken(rawToken);
     const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS);
-    await repo.createPasswordResetToken({ userId: user.id, tokenHash, expiresAt });
-    await emailSender.sendPasswordReset({ to: user.email, resetToken: rawToken, expiresAt });
+    await prisma.$transaction(async tx => {
+      await repo.createPasswordResetToken({ userId: user.id, tokenHash, expiresAt }, tx);
+      await emailSender.sendPasswordReset({ to: user.email, resetToken: rawToken, expiresAt }, tx);
+    });
   }
 
   const remaining = minDelayMs - (Date.now() - start);
@@ -347,7 +366,7 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
     throw new NotFoundError('NOT_FOUND');
   }
   if (resetToken.consumedAt || resetToken.expiresAt.getTime() < Date.now()) {
-    throw new GoneError('INVITE_EXPIRED');
+    throw new GoneError('PASSWORD_RESET_EXPIRED');
   }
 
   if (isCommonPassword(input.newPassword)) {
@@ -357,8 +376,14 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
   const newHash = await hashPassword(input.newPassword);
 
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM password_reset_tokens WHERE id = ${resetToken.id} FOR UPDATE`;
+    const current = await repo.findPasswordResetTokenByHash(tokenHash, tx);
+    if (!current || current.consumedAt || current.expiresAt.getTime() < Date.now()) {
+      throw new GoneError('PASSWORD_RESET_EXPIRED');
+    }
     await repo.updatePasswordHash(resetToken.userId, newHash, tx);
     await repo.incrementTokenVersion(resetToken.userId, tx);
+    await sessions.revokeUserSessions(resetToken.userId, tx);
     await repo.revokeAllRefreshTokensForUser(resetToken.userId, tx);
     await repo.consumePasswordResetToken(resetToken.id, tx);
   });

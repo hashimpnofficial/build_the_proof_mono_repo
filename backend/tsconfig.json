@@ -18,6 +18,6 @@
     "resolveJsonModule": true,
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "tests", "prisma"],
+  "include": ["src", "tests", "prisma", "scripts/benchmark-readiness.ts"],
   "exclude": ["node_modules", "dist"]
 }

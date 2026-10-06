@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/node';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import express, { type Express, type Router } from 'express';
@@ -11,6 +12,7 @@ import { createAuthenticate } from '@/middleware/authenticate.js';
 import { errorHandler } from '@/middleware/error-handler.js';
 import { createGlobalRateLimiter } from '@/middleware/rate-limit.js';
 import { requestContext } from '@/middleware/request-context.js';
+import type { AuthState } from '@/modules/auth/session.repository.js';
 import { routes as defaultRoutes } from '@/routes.js';
 
 export interface CreateServerDeps {
@@ -19,6 +21,7 @@ export interface CreateServerDeps {
   checkDb: CheckDb;
   getTokenVersion?: (userId: string) => Promise<number | null>;
   getMemberships?: (userId: string) => Promise<Array<{ companyId: string; role: CompanyRole }>>;
+  getAuthState?: (userId: string, sessionId: string | undefined) => Promise<AuthState | null>;
   routes?: Router;
   /** Mounted at the app root, alongside /health — e.g. the local storage driver's emulator routes. */
   rootRoutes?: Router;
@@ -30,10 +33,13 @@ export function createServer({
   checkDb,
   getTokenVersion = () => Promise.resolve(null),
   getMemberships = () => Promise.resolve([]),
+  getAuthState,
   routes: apiRoutes = defaultRoutes,
   rootRoutes,
 }: CreateServerDeps): Express {
   const app = express();
+  app.set('trust proxy', env.TRUST_PROXY);
+  app.disable('x-powered-by');
 
   app.use(requestContext(logger));
   app.use(helmet());
@@ -51,10 +57,10 @@ export function createServer({
     }),
   );
   app.use(express.json({ limit: '1mb' }));
-  app.use(createGlobalRateLimiter({ windowMs: env.RATE_LIMIT_WINDOW_MS, limit: env.RATE_LIMIT_MAX }));
-  app.use(createAuthenticate({ jwtAccessSecret: env.JWT_ACCESS_SECRET, getTokenVersion, getMemberships }));
-
   app.use(createHealthRouter(checkDb));
+  app.use(createGlobalRateLimiter({ windowMs: env.RATE_LIMIT_WINDOW_MS, limit: env.RATE_LIMIT_MAX }));
+  app.use(createAuthenticate({ jwtAccessSecret: env.JWT_ACCESS_SECRET, getTokenVersion, getMemberships, ...(getAuthState ? {getAuthState} : {}) }));
+
   if (rootRoutes) {
     app.use(rootRoutes);
   }
@@ -66,13 +72,7 @@ export function createServer({
   // checks whether Sentry is initialised internally.
   // Import is deferred to avoid loading @sentry/node at module level in tests
   // where Sentry is never initialised.
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { setupExpressErrorHandler } = require('@sentry/node') as { setupExpressErrorHandler: (app: Express) => void };
-    setupExpressErrorHandler(app);
-  } catch {
-    // @sentry/node not available or not initialised — safe to skip.
-  }
+  if (Sentry.isInitialized()) Sentry.setupExpressErrorHandler(app);
 
   app.use(errorHandler);
 

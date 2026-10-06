@@ -1,4 +1,4 @@
-import type { Application, ApplicationStageEvent, ApplicationProof, Opportunity, Company, User, ProofStatus, InterviewSchedule } from '@prisma/client';
+import type { ProofVisibility, Application, ApplicationStageEvent, ApplicationProof, Opportunity, Company, User, ProofStatus, InterviewSchedule } from '@prisma/client';
 
 type BuilderProfileSnapshot = {
   username?: string | null;
@@ -10,7 +10,7 @@ export type ApplicationFull = Application & {
   opportunity: Opportunity & { company: Company };
   builder: User & { builderProfile?: BuilderProfileSnapshot | null };
   stageEvents: ApplicationStageEvent[];
-  proofs: (ApplicationProof & { proof: { status: ProofStatus } })[];
+  proofs: (ApplicationProof & { proof: { status: ProofStatus; visibility:ProofVisibility } })[];
   interviews?: InterviewSchedule[];
 };
 
@@ -38,11 +38,12 @@ export function toCompanyApplicationDto(app: ApplicationFull) {
     },
     proofs: app.proofs.map(p => ({
       proofId: p.proofId,
+      snapshot: p.snapshot,
       snapshotTitle: p.snapshotTitle,
       snapshotSummary: p.snapshotSummary,
       snapshotSlug: p.snapshotSlug,
-      snapshotVerifiedAt: p.snapshotVerifiedAt,
-      proofAvailable: p.proof.status === 'VERIFIED' || p.proof.status === 'FEATURED',
+      snapshotPublishedAt: p.snapshotPublishedAt,
+      proofAvailable: p.proof.visibility !== 'PRIVATE' && (p.proof.status === 'PUBLISHED' || p.proof.status === 'FEATURED'),
     })),
     stageEvents: app.stageEvents.map(e => ({
       id: e.id,
@@ -90,11 +91,12 @@ export function toBuilderApplicationDto(app: ApplicationFull) {
     withdrawnAt: app.withdrawnAt,
     proofs: app.proofs.map(p => ({
       proofId: p.proofId,
+      snapshot: p.snapshot,
       snapshotTitle: p.snapshotTitle,
       snapshotSummary: p.snapshotSummary,
       snapshotSlug: p.snapshotSlug,
-      snapshotVerifiedAt: p.snapshotVerifiedAt,
-      proofAvailable: p.proof.status === 'VERIFIED' || p.proof.status === 'FEATURED',
+      snapshotPublishedAt: p.snapshotPublishedAt,
+      proofAvailable: p.proof.visibility !== 'PRIVATE' && (p.proof.status === 'PUBLISHED' || p.proof.status === 'FEATURED'),
     })),
     stageEvents: app.stageEvents.map(e => ({
       id: e.id,

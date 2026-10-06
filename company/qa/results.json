@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-01",
+  "fixtures": "Browser-only intercepted API responses; independent PostgreSQL integration coverage",
+  "viewportWidths": [
+    1440,
+    1024,
+    390
+  ],
+  "pages": [
+    "dashboard",
+    "talent",
+    "opportunities/new",
+    "applications",
+    "saved-talent",
+    "profile",
+    "messages",
+    "settings",
+    "challenges/new"
+  ],
+  "pageChecks": 27,
+  "horizontalOverflow": false,
+  "interactions": [
+    "candidate profile drawer",
+    "job draft with salary",
+    "message send",
+    "mobile navigation",
+    "candidate proof submission with consent",
+    "public company career page"
+  ],
+  "backendRegressionTests": 404,
+  "postgresIntegrationTests": 3,
+  "builds": [
+    "company",
+    "backend",
+    "proof-builder",
+    "public"
+  ],
+  "hostedDatabaseModified": false
+}

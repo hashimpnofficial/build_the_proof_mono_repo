@@ -6,11 +6,13 @@ import { isValidTransition, STAGE_ORDINALS } from './application.state.js';
 import type { ErrorCode } from '@/lib/error-codes.js';
 import { getAttachableProof } from '@/modules/proof/proof.service.js';
 import type { ApplicationStage } from '@prisma/client';
+import { notify } from '@/modules/workspace/workspace.notifications.js';
 import { prisma } from '@/lib/prisma.js';
 
 type CreateApplicationData = {
   coverNote?: string;
   proofIds?: string[];
+  shareConsent?: boolean;
 };
 
 type RejectApplicationData = {
@@ -35,42 +37,35 @@ type ApplicationFilters = {
 };
 
 export async function createApplication(actor: Actor, opportunityId: string, data: CreateApplicationData) {
+  if (!policy.canApply(actor)) throw new ForbiddenError('FORBIDDEN');
   const opp = await prisma.opportunity.findUnique({ 
     where: { id: opportunityId },
     include: { company: true }
   });
   if (!opp || opp.status !== 'PUBLISHED') throw new NotFoundError('OPPORTUNITY_NOT_FOUND');
   
-  if (opp.company.verificationStatus !== 'VERIFIED' || opp.company.isSuspended) {
+  if (opp.company.isSuspended) {
     throw new NotFoundError('OPPORTUNITY_NOT_FOUND'); // unpublishable/invisible
   }
 
   
+  if (opp.applicationDeadline && opp.applicationDeadline <= new Date()) throw new ConflictError('CONCURRENT_MODIFICATION', { reason: 'Opportunity deadline has passed' });
   if (actor.memberships.some((m) => m.companyId === opp.companyId)) {
     throw new ForbiddenError('CANNOT_APPLY_TO_OWN_COMPANY');
   }
 
-  // Seam: call getAttachableProof
-  const proofs = [];
-  if (data.proofIds) {
-    for (const pid of data.proofIds) {
-      const p = await getAttachableProof(pid, actor.userId);
-      proofs.push({
-        proofId: p.id,
-        snapshotTitle: p.title,
-        snapshotSummary: p.summary,
-        snapshotSlug: p.slug,
-        snapshotVerifiedAt: p.verifiedAt,
-      });
-    }
-  }
-
+  if (data.proofIds?.length && data.shareConsent !== true) throw new ValidationError('PROOF_NOT_ATTACHABLE', { reason: 'Consent is required to share a proof snapshot' });
   try {
-    return await repo.createApplication({
-      opportunityId,
-      builderId: actor.userId,
-      coverNote: data.coverNote,
-      proofs
+    return await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM opportunities WHERE id = ${opportunityId} FOR SHARE`;
+      const current = await tx.opportunity.findUnique({where:{id:opportunityId},include:{company:true}});
+      if (!current || current.status !== 'PUBLISHED' || current.company.isSuspended || (current.applicationDeadline && current.applicationDeadline <= new Date())) throw new NotFoundError('OPPORTUNITY_NOT_FOUND');
+      const proofs = [];
+      for (const pid of [...(data.proofIds ?? [])].sort()) proofs.push(await getAttachableProof(pid,actor.userId,tx));
+      const application = await repo.createApplication({opportunityId,builderId:actor.userId,coverNote:data.coverNote,proofs},tx);
+      const members = await tx.companyMember.findMany({where:{companyId:opp.companyId,status:'ACTIVE',OR:[{role:{in:['RECRUITER','ADMIN','OWNER']}},{userId:opp.hiringManagerId??''}]},select:{userId:true}});
+      await notify(tx,members.map(m=>m.userId),'applications','New application for '+opp.title,'/company/applications',opp.companyId);
+      return application;
     });
   } catch (e: unknown) {
     if (isUniqueConstraintOn(e, 'builderId')) {
@@ -118,7 +113,14 @@ export async function getApplicantProfile(actor: Actor, applicationId: string) {
     if (!profile.showPhone) profile.phone = null;
   }
 
-  return profile;
+  return {
+    username:profile.username,headline:profile.headline,bio:profile.bio,location:profile.location,
+    phone:profile.phone,user:{email:profile.user.email,displayName:profile.user.displayName},
+    skills:profile.skills.map(s=>({skill:{id:s.skill.id,name:s.skill.name,slug:s.skill.slug}})),
+    experience:profile.experience.map(e=>({id:e.id,company:e.company,role:e.role,startDate:e.startDate,endDate:e.endDate,isCurrent:e.isCurrent,description:e.description})),
+    education:profile.education.map(e=>({id:e.id,institution:e.institution,degree:e.degree,field:e.field,startDate:e.startDate,endDate:e.endDate,isCurrent:e.isCurrent,description:e.description})),
+    socialLinks:profile.socialLinks.map(l=>({id:l.id,label:l.label,url:l.url})),
+  };
 }
 
 export async function updateStage(actor: Actor, id: string, toStage: ApplicationStage, note?: string, expectedUpdatedAt?: Date) {
@@ -210,42 +212,30 @@ export async function getStageCounts(actor: Actor, companyId: string, opportunit
   return repo.getStageCounts(companyId, opportunityId);
 }
 
-export async function attachProofs(actor: Actor, id: string, proofIds: string[]) {
-  const app = await repo.findById(id);
-  if (!app) throw new NotFoundError('APPLICATION_NOT_FOUND');
-  if (app.builderId !== actor.userId) throw new ForbiddenError('APPLICATION_FORBIDDEN');
-
-  if (app.stage !== 'APPLIED' && app.stage !== 'PROOF_REVIEW') {
-    throw new ConflictError('PROOF_ATTACHMENTS_FROZEN');
-  }
-  if (app.proofs.length + proofIds.length > 5) {
-    throw new ValidationError('TOO_MANY_PROOFS_ATTACHED');
-  }
-
-  const results = [];
-  for (const pid of proofIds) {
-    const p = await getAttachableProof(pid, actor.userId);
-    results.push(await repo.attachProof(id, {
-      proofId: p.id,
-      snapshotTitle: p.title,
-      snapshotSummary: p.summary,
-      snapshotSlug: p.slug,
-      snapshotVerifiedAt: p.verifiedAt,
-    }));
-  }
-  return results;
+export async function attachProofs(actor: Actor, id: string, proofIds: string[], shareConsent = false) {
+  if (!shareConsent) throw new ValidationError('PROOF_NOT_ATTACHABLE', { reason: 'Consent is required to share a proof snapshot' });
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM applications WHERE id = ${id} FOR UPDATE`;
+    const app = await repo.findById(id, tx);
+    if (!app || app.builderId !== actor.userId) throw new NotFoundError('APPLICATION_NOT_FOUND');
+    if (app.withdrawnAt || !['APPLIED','PROOF_REVIEW'].includes(app.stage)) throw new ConflictError('PROOF_ATTACHMENTS_FROZEN');
+    if (app.proofs.length + proofIds.length > 5 || new Set(proofIds).size !== proofIds.length) throw new ValidationError('TOO_MANY_PROOFS_ATTACHED');
+    const results = [];
+    for (const pid of [...proofIds].sort()) results.push(await repo.attachProof(id, await getAttachableProof(pid, actor.userId, tx), tx));
+    return results;
+  });
 }
 
-export async function detachProof(actor: Actor, id: string, proofId: string) {
-  const app = await repo.findById(id);
-  if (!app) throw new NotFoundError('APPLICATION_NOT_FOUND');
-  if (app.builderId !== actor.userId) throw new ForbiddenError('APPLICATION_FORBIDDEN');
-
-  if (app.stage !== 'APPLIED' && app.stage !== 'PROOF_REVIEW') {
-    throw new ConflictError('PROOF_ATTACHMENTS_FROZEN');
-  }
-
-  return repo.detachProof(id, proofId);
+export async function detachProof(actor: Actor, id: string, attachmentId: string) {
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM applications WHERE id = ${id} FOR UPDATE`;
+    const app=await repo.findById(id,tx);
+    if(!app||app.builderId!==actor.userId)throw new NotFoundError('APPLICATION_NOT_FOUND');
+    if(app.withdrawnAt||!['APPLIED','PROOF_REVIEW'].includes(app.stage))throw new ConflictError('PROOF_ATTACHMENTS_FROZEN');
+    const attachment=app.proofs.find(p=>p.proofId===attachmentId);
+    if(!attachment)throw new NotFoundError('PROOF_NOT_FOUND');
+    return repo.detachProof(id,attachment.proofId,tx);
+  });
 }
 
 export async function withdrawApplication(actor: Actor, id: string) {
@@ -280,7 +270,9 @@ export async function getHistory(actor: Actor, id: string) {
     throw new ForbiddenError('APPLICATION_FORBIDDEN');
   }
 
-  return app.stageEvents;
+  return app.stageEvents.map(event => actor.userId === app.builderId
+    ? {id:event.id,fromStage:event.fromStage,toStage:event.toStage,createdAt:event.createdAt}
+    : {id:event.id,fromStage:event.fromStage,toStage:event.toStage,createdAt:event.createdAt,note:event.note,actorId:event.actorId});
 }
 
 export async function getApplicationById(actor: Actor, id: string) {

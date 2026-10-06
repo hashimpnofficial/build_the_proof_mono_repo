@@ -30,4 +30,4 @@ export function createLogger(options: CreateLoggerOptions = {}, destination?: Wr
   return destination ? pino(pinoOptions, destination) : pino(pinoOptions);
 }
 
-export const logger = createLogger();
+export const logger = createLogger({level: process.env.LOG_LEVEL ?? 'info'});

@@ -9,12 +9,10 @@ export function canApply(actor: Actor): boolean {
 }
 
 export function canViewApplicationCompanySide(actor: Actor, application: ApplicationWithRelations): boolean {
-  if (actor.platformRole === 'ADMIN') return true;
   return hasCompanyRole(actor, application.opportunity.companyId, 'VIEWER');
 }
 
 export function canManageApplicationStage(actor: Actor, application: ApplicationWithRelations): boolean {
-  if (actor.platformRole === 'ADMIN') return true;
   if (hasCompanyRole(actor, application.opportunity.companyId, 'RECRUITER')) return true;
   return application.opportunity.hiringManagerId === actor.userId &&
          hasCompanyRole(actor, application.opportunity.companyId, 'HIRING_MANAGER');

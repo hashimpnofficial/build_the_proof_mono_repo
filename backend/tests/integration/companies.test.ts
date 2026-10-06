@@ -39,7 +39,6 @@ beforeAll(async () => {
   const { createCompanyOfficeService } = await import('@/modules/company/company-office.service.js');
   const { createCompanyMemberController } = await import('@/modules/company/company-member.controller.js');
   const { createCompanyMemberService } = await import('@/modules/company/company-member.service.js');
-  const { createCompanyVerificationController } = await import('@/modules/company/company-verification.controller.js');
   const { createCompanyInviteController } = await import('@/modules/company/company-invite.controller.js');
   const { createCompanyInviteService } = await import('@/modules/company/company-invite.service.js');
   const { createInviteRoutes } = await import('@/modules/company/invite.routes.js');
@@ -86,12 +85,6 @@ beforeAll(async () => {
       },
     }),
   });
-  const verificationController = createCompanyVerificationController({
-    fileService: {
-      createUpload: async () => { throw new Error('not used in this test suite'); },
-      completeUpload: async () => { throw new Error('not used in this test suite'); },
-    },
-  });
   const opportunityController = createOpportunityController({ opportunityService: createOpportunityService() });
 
   // This suite registers/logs in many users across its cases — the production
@@ -108,7 +101,7 @@ beforeAll(async () => {
   );
   apiRoutes.use(
     '/companies',
-    createCompanyRoutes(companyController, officeController, memberController, inviteController, opportunityController, verificationController, {
+    createCompanyRoutes(companyController, officeController, memberController, inviteController, opportunityController, {
       create: createInviteRateLimiter(NO_PRACTICAL_LIMIT),
     }),
   );
@@ -144,7 +137,7 @@ function authHeader(token: string) {
 }
 
 async function registerAndLogin(
-  overrides: { role?: 'BUILDER' | 'MENTOR' | 'PARTNER' | 'ADMIN'; email?: string } = {},
+  overrides: { role?: 'BUILDER' | 'MENTOR' | 'PARTNER'; email?: string } = {},
 ) {
   const email = overrides.email ?? uniqueEmail('user');
   // Only BUILDER/COMPANY_USER are registerable (ticket 001 VR-05) — every other
@@ -179,7 +172,7 @@ describe('POST /companies', () => {
     const res = await createCompanyAs(accessToken);
 
     expect(res.status).toBe(201);
-    expect(res.body.data.verificationStatus).toBe('UNVERIFIED');
+    expect(res.body.data).not.toHaveProperty('verificationStatus');
     expect(res.body.data.slug).toBe('orbit-commerce');
     expect(res.body.data.memberCount).toBe(1);
     expect(res.body.data.yourRole).toBe('OWNER');
@@ -301,13 +294,13 @@ describe('GET /companies/:companyId', () => {
     expect(res.body.data.yourRole).toBe('OWNER');
   });
 
-  it('404 COMPANY_NOT_FOUND for a platform admin viewing a nonexistent company', async () => {
-    const admin = await registerAndLogin({ role: 'ADMIN' });
+  it('403 when a nonmember requests a company identifier', async () => {
+    const admin = await registerAndLogin({ role: 'PARTNER' });
     const res = await request(app)
       .get('/api/v1/companies/00000000-0000-0000-0000-000000000000')
       .set(authHeader(admin.accessToken));
-    expect(res.status).toBe(404);
-    expect(res.body.error.code).toBe('COMPANY_NOT_FOUND');
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('COMPANY_FORBIDDEN');
   });
 });
 
@@ -460,7 +453,7 @@ describe('PATCH /companies/:companyId/career-page', () => {
   it('AC-2 (ticket 101): stores fields at any verificationStatus — a freshly created (UNVERIFIED) company accepts the toggle', async () => {
     const owner = await registerAndLogin();
     const created = await createCompanyAs(owner.accessToken);
-    expect(created.body.data.verificationStatus).toBe('UNVERIFIED');
+    expect(created.body.data).not.toHaveProperty('verificationStatus');
 
     const res = await request(app)
       .patch(`/api/v1/companies/${created.body.data.id}/career-page`)
@@ -475,7 +468,7 @@ describe('PATCH /companies/:companyId/career-page', () => {
     expect(res.body.data.careerHeadline).toBe('Build your proof with us');
     expect(res.body.data.careerAbout).toBe('We hire on evidence.');
     expect(res.body.data.isCareerPageLive).toBe(true);
-    expect(res.body.data.verificationStatus).toBe('UNVERIFIED');
+    expect(res.body.data).not.toHaveProperty('verificationStatus');
   });
 
   it('422 VALIDATION_FAILED for careerHeadline over 160 characters', async () => {

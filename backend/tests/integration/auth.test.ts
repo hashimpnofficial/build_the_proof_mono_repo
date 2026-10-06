@@ -44,10 +44,13 @@ beforeAll(async () => {
   const { createAuthController } = await import('@/modules/auth/auth.controller.js');
   const { createAuthRoutes } = await import('@/modules/auth/auth.routes.js');
   const authRepo = await import('@/modules/auth/auth.repository.js');
+  const {findAuthState} = await import('@/modules/auth/session.repository.js');
   const { parseDurationSeconds } = await import('@/lib/duration.js');
   const { prisma: prismaSingleton } = await import('@/lib/prisma.js');
 
   prisma = prismaSingleton;
+  const [identity]=await prisma.$queryRaw<{database:string}[]>`SELECT current_database() AS database`;
+  if(identity?.database !== new URL(db.databaseUrl).pathname.slice(1)) throw new Error('Test client is not connected to its disposable database');
 
   const env = loadEnv({
     DATABASE_URL: db.databaseUrl,
@@ -89,6 +92,7 @@ beforeAll(async () => {
     env,
     logger,
     checkDb: createPrismaCheckDb(prisma),
+    getAuthState: findAuthState,
     getTokenVersion: (userId) => authRepo.findTokenVersion(userId),
     routes: apiRoutes,
   });
@@ -100,7 +104,8 @@ beforeAll(async () => {
       env,
       logger,
       checkDb: createPrismaCheckDb(prisma),
-      getTokenVersion: (userId) => authRepo.findTokenVersion(userId),
+      getAuthState: findAuthState,
+    getTokenVersion: (userId) => authRepo.findTokenVersion(userId),
       routes,
     });
   };
@@ -148,7 +153,8 @@ describe('POST /auth/register', () => {
     expect(res.body.data.user.email).toBe(email);
     expect(res.body.data.user.role).toBe('BUILDER');
     expect(typeof res.body.data.accessToken).toBe('string');
-    expect(typeof res.body.data.refreshToken).toBe('string');
+    expect(typeof refreshFromResponse(res)).toBe('string');
+    expect(res.body.data).not.toHaveProperty('refreshToken');
     expect(res.body.data.expiresIn).toBe(900);
   });
 
@@ -170,7 +176,7 @@ describe('POST /auth/register', () => {
   });
 
   it('422 PASSWORD_TOO_WEAK on a common password', async () => {
-    const { res } = await registerUser({ password: 'unbelievable' });
+    const { res } = await registerUser({ password: 'Password123' });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('PASSWORD_TOO_WEAK');
   });
@@ -241,11 +247,11 @@ describe('POST /auth/refresh', () => {
   it('AC-6: a valid token rotates — new pair issued, old marked revokedAt + replacedBy', async () => {
     const { email } = await registerUser();
     const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
-    const oldToken: string = login.body.data.refreshToken;
+    const oldToken: string = refreshFromResponse(login);
 
     const res = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: oldToken });
     expect(res.status).toBe(200);
-    expect(res.body.data.refreshToken).not.toBe(oldToken);
+    expect(refreshFromResponse(res)).not.toBe(oldToken);
 
     const { hashRefreshToken } = await import('@/lib/refresh-token.js');
     const oldRow = await prisma.refreshToken.findUnique({ where: { tokenHash: hashRefreshToken(oldToken) } });
@@ -256,12 +262,13 @@ describe('POST /auth/refresh', () => {
   it('AC-7: an already-rotated token presented again returns 401 REFRESH_TOKEN_REUSED and revokes the whole family', async () => {
     const { email } = await registerUser();
     const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
-    const firstToken: string = login.body.data.refreshToken;
+    const firstToken: string = refreshFromResponse(login);
 
     const rotated = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: firstToken });
     expect(rotated.status).toBe(200);
-    const secondToken: string = rotated.body.data.refreshToken;
+    const secondToken: string = refreshFromResponse(rotated);
 
+    await prisma.refreshToken.updateMany({where:{revokedAt:{not:null}},data:{revokedAt:new Date(Date.now()-6000)}});
     const reuse = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: firstToken });
     expect(reuse.status).toBe(401);
     expect(reuse.body.error.code).toBe('REFRESH_TOKEN_REUSED');
@@ -288,7 +295,7 @@ describe('POST /auth/refresh', () => {
 
     const res = await request(app)
       .post('/api/v1/auth/refresh')
-      .send({ refreshToken: login.body.data.refreshToken });
+      .send({ refreshToken: refreshFromResponse(login) });
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('ACCOUNT_SUSPENDED');
   });
@@ -297,7 +304,7 @@ describe('POST /auth/refresh', () => {
     const isolatedApp = buildIsolatedApp({ refresh: createRefreshRateLimiter({ windowMs: 60_000, limit: 10 }) });
     const { email } = await registerUser({}, isolatedApp);
     const login = await request(isolatedApp).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
-    const token: string = login.body.data.refreshToken;
+    const token: string = refreshFromResponse(login);
 
     for (let i = 0; i < 10; i++) {
       await request(isolatedApp).post('/api/v1/auth/refresh').send({ refreshToken: token });
@@ -309,15 +316,16 @@ describe('POST /auth/refresh', () => {
 });
 
 describe('POST /auth/logout', () => {
-  it('401 UNAUTHENTICATED without a Bearer token', async () => {
+  it('204 without a Bearer token', async () => {
     const res = await request(app).post('/api/v1/auth/logout').send({ refreshToken: 'x' });
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(204);
   });
 
   it('204 and revokes a known token', async () => {
     const { email } = await registerUser();
     const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
-    const { accessToken, refreshToken } = login.body.data;
+    const { accessToken } = login.body.data;
+    const refreshToken=refreshFromResponse(login);
 
     const res = await request(app)
       .post('/api/v1/auth/logout')
@@ -445,7 +453,8 @@ describe('POST /auth/change-password', () => {
   it('AC-8: correct current password succeeds and revokes every refresh token, including invalidating the access token used here', async () => {
     const { email } = await registerUser();
     const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
-    const { accessToken, refreshToken } = login.body.data;
+    const { accessToken } = login.body.data;
+    const refreshToken=refreshFromResponse(login);
 
     const res = await request(app)
       .post('/api/v1/auth/change-password')
@@ -501,7 +510,7 @@ describe('POST /auth/change-password', () => {
     const res = await request(app)
       .post('/api/v1/auth/change-password')
       .set(authHeader(login.body.data.accessToken))
-      .send({ currentPassword: VALID_PASSWORD, newPassword: 'unbelievable' });
+      .send({ currentPassword: VALID_PASSWORD, newPassword: 'Password123' });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('PASSWORD_TOO_WEAK');
   });
@@ -553,7 +562,7 @@ describe('POST /auth/reset-password', () => {
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
 
-  it('410 INVITE_EXPIRED for an already-consumed token', async () => {
+  it('410 PASSWORD_RESET_EXPIRED for an already-consumed token', async () => {
     const { email } = await registerUser();
     await request(app).post('/api/v1/auth/request-password-reset').send({ email });
     const token = emailCalls[0]!.resetToken;
@@ -567,10 +576,10 @@ describe('POST /auth/reset-password', () => {
       .post('/api/v1/auth/reset-password')
       .send({ token, newPassword: 'yet-another-long-passphrase' });
     expect(second.status).toBe(410);
-    expect(second.body.error.code).toBe('INVITE_EXPIRED');
+    expect(second.body.error.code).toBe('PASSWORD_RESET_EXPIRED');
   });
 
-  it('410 INVITE_EXPIRED for an expired token', async () => {
+  it('410 PASSWORD_RESET_EXPIRED for an expired token', async () => {
     const { email } = await registerUser();
     await request(app).post('/api/v1/auth/request-password-reset').send({ email });
     const { hashRefreshToken } = await import('@/lib/refresh-token.js');
@@ -583,7 +592,7 @@ describe('POST /auth/reset-password', () => {
       .post('/api/v1/auth/reset-password')
       .send({ token: emailCalls[0]!.resetToken, newPassword: 'a-different-long-passphrase' });
     expect(res.status).toBe(410);
-    expect(res.body.error.code).toBe('INVITE_EXPIRED');
+    expect(res.body.error.code).toBe('PASSWORD_RESET_EXPIRED');
   });
 
   it('422 PASSWORD_TOO_WEAK for a common newPassword', async () => {
@@ -592,7 +601,7 @@ describe('POST /auth/reset-password', () => {
 
     const res = await request(app)
       .post('/api/v1/auth/reset-password')
-      .send({ token: emailCalls[0]!.resetToken, newPassword: 'unbelievable' });
+      .send({ token: emailCalls[0]!.resetToken, newPassword: 'Password123' });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('PASSWORD_TOO_WEAK');
   });
@@ -618,5 +627,86 @@ describe('POST /auth/reset-password', () => {
       .post('/api/v1/auth/login')
       .send({ email, password: 'a-different-long-passphrase' });
     expect(newLogin.status).toBe(200);
+  });
+});
+
+function refreshFromResponse(response:{headers:Record<string,unknown>}) {
+ const cookies=response.headers['set-cookie'];
+ const cookie=(Array.isArray(cookies)?cookies:[cookies]).find(c=>typeof c==='string'&&c.startsWith('refreshToken='));
+ expect(cookie).toContain('HttpOnly');
+ if(typeof cookie!=='string')throw new Error('Missing refresh cookie');
+ return decodeURIComponent(cookie.split(';')[0]!.slice('refreshToken='.length));
+}
+
+
+describe('session isolation and concurrent refresh', () => {
+  it('allows expired access logout and invalidates the current session immediately', async () => {
+    const {email}=await registerUser();
+    const login=await request(app).post('/api/v1/auth/login').send({email,password:VALID_PASSWORD});
+    const access=login.body.data.accessToken;
+    const response=await request(app).post('/api/v1/auth/logout').set('Authorization','Bearer expired').send({refreshToken:refreshFromResponse(login)});
+    expect(response.status).toBe(204);
+    expect(response.headers['set-cookie']).toBeDefined();
+    expect((await request(app).get('/api/v1/auth/me').set('Authorization',`Bearer ${access}`)).status).toBe(401);
+  });
+  it('serializes simultaneous refreshes and keeps the winner usable', async () => {
+    const {email}=await registerUser();
+    const login=await request(app).post('/api/v1/auth/login').send({email,password:VALID_PASSWORD});
+    const token=refreshFromResponse(login);
+    const responses=await Promise.all([request(app).post('/api/v1/auth/refresh').send({refreshToken:token}),request(app).post('/api/v1/auth/refresh').send({refreshToken:token})]);
+    expect(responses.map(r=>r.status).sort()).toEqual([200,409]);
+    const winner=responses.find(r=>r.status===200)!;
+    expect(responses.find(r=>r.status===409)!.body.error.code).toBe('REFRESH_IN_PROGRESS');
+    expect((await request(app).post('/api/v1/auth/refresh').send({refreshToken:refreshFromResponse(winner)})).status).toBe(200);
+  });
+  it('revokes replayed sessions without revoking other sessions', async () => {
+    const {email}=await registerUser();
+    const first=await request(app).post('/api/v1/auth/login').send({email,password:VALID_PASSWORD});
+    const other=await request(app).post('/api/v1/auth/login').send({email,password:VALID_PASSWORD});
+    await request(app).post('/api/v1/auth/refresh').send({refreshToken:refreshFromResponse(first)});
+    await prisma.refreshToken.updateMany({where:{revokedAt:{not:null}},data:{revokedAt:new Date(Date.now()-6000)}});
+    expect((await request(app).post('/api/v1/auth/refresh').send({refreshToken:refreshFromResponse(first)})).status).toBe(401);
+    expect((await request(app).get('/api/v1/auth/me').set('Authorization',`Bearer ${first.body.data.accessToken}`)).status).toBe(401);
+    expect((await request(app).post('/api/v1/auth/refresh').send({refreshToken:refreshFromResponse(other)})).status).toBe(200);
+  });
+  it('checks current account status on every request', async () => {
+    const {email}=await registerUser();
+    const login=await request(app).post('/api/v1/auth/login').send({email,password:VALID_PASSWORD});
+    await prisma.user.update({where:{email},data:{status:'SUSPENDED'}});
+    expect((await request(app).get('/api/v1/auth/me').set('Authorization',`Bearer ${login.body.data.accessToken}`)).status).toBe(401);
+  });
+  it('cannot resurrect a session by racing logout with refresh', async () => {
+    const {email}=await registerUser();
+    const login=await request(app).post('/api/v1/auth/login').send({email,password:VALID_PASSWORD});
+    const token=refreshFromResponse(login);
+    const [,rotation]=await Promise.all([request(app).post('/api/v1/auth/logout').send({refreshToken:token}),request(app).post('/api/v1/auth/refresh').send({refreshToken:token})]);
+    if(rotation.status===200)expect((await request(app).post('/api/v1/auth/refresh').send({refreshToken:refreshFromResponse(rotation)})).status).toBe(401);
+    expect((await request(app).get('/api/v1/auth/me').set('Authorization',`Bearer ${login.body.data.accessToken}`)).status).toBe(401);
+  });
+});
+
+describe('outbox leases',()=>{
+  it('commits the claim before SMTP and only one worker can deliver it',async()=>{
+    const {deliverNextEmail}=await import('@/lib/email/outbox.js');
+    const {createLogger}=await import('@/lib/logger.js');
+    const logger=createLogger({},new Writable({write(_c,_e,cb){cb();}}));
+    const row=await prisma.emailOutbox.create({data:{recipient:'test@example.com',subject:'test',body:'secret'}});
+    let calls=0;
+    const send=async()=>{calls++;expect((await db.prisma.emailOutbox.findUniqueOrThrow({where:{id:row.id}})).lockedBy).not.toBeNull();await new Promise(resolve=>setTimeout(resolve,50));};
+    await Promise.all([deliverNextEmail(send,logger),deliverNextEmail(send,logger)]);
+    expect(calls).toBe(1);
+    expect((await prisma.emailOutbox.findUniqueOrThrow({where:{id:row.id}})).body).toBe('');
+    await prisma.emailOutbox.deleteMany();
+  });
+  it('recovers expired claims and records retry exhaustion',async()=>{
+    const {deliverNextEmail}=await import('@/lib/email/outbox.js');
+    const {createLogger}=await import('@/lib/logger.js');
+    const logger=createLogger({},new Writable({write(_c,_e,cb){cb();}}));
+    const row=await prisma.emailOutbox.create({data:{recipient:'test@example.com',subject:'test',body:'secret',attempts:9,lockedBy:'dead-worker',lockedUntil:new Date(Date.now()-1000)}});
+    await deliverNextEmail(async()=>{throw new Error('timeout');},logger);
+    const failed=await prisma.emailOutbox.findUniqueOrThrow({where:{id:row.id}});
+    expect(failed.attempts).toBe(10);expect(failed.lockedBy).toBeNull();expect(failed.sentAt).toBeNull();
+    expect(await deliverNextEmail(async()=>{},logger)).toBe(false);
+    await prisma.emailOutbox.deleteMany();
   });
 });

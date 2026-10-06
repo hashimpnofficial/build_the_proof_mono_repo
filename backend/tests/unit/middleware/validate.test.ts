@@ -92,12 +92,12 @@ describe('validate middleware', () => {
     expect(res.body.error.details.fieldErrors.title).toBeDefined();
   });
 
-  it('AC-4: rejects a markdown field containing a script tag outright, not sanitized', async () => {
+  it('AC-4: preserves text without interpreting HTML', async () => {
     const app = buildApp({ body: z.object({ description: markdownText(1000) }).strict() });
     const res = await request(app)
       .post('/items/abc')
       .send({ description: '<script>alert(1)</script>' });
-    expect(res.status).toBe(422);
-    expect(res.body.error.details.fieldErrors.description).toBeDefined();
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(res.body)).toContain('<script>alert(1)</script>');
   });
 });

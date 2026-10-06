@@ -1,3 +1,4 @@
+import {errorHandler} from '@/middleware/error-handler.js';
 import { Writable } from 'node:stream';
 import express from 'express';
 import request from 'supertest';
@@ -20,6 +21,7 @@ function buildApp(
   app.get('/whoami', (req, res) => {
     res.json({ auth: req.auth });
   });
+  app.use(errorHandler);
   return app;
 }
 
@@ -80,17 +82,17 @@ describe('createAuthenticate', () => {
     expect(res.body.auth).toBeNull();
   });
 
-  it('never rejects the request, even when getTokenVersion throws', async () => {
+  it('returns service unavailable when getTokenVersion throws', async () => {
     const token = signAccessToken({ sub: 'user-1', role: 'BUILDER', tv: 0 }, SECRET, 900);
     const app = buildApp(async () => {
       throw new Error('db unreachable');
     });
     const res = await request(app).get('/whoami').set('Authorization', `Bearer ${token}`);
-    expect(res.status).toBe(200);
-    expect(res.body.auth).toBeNull();
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('SERVICE_UNAVAILABLE');
   });
 
-  it('never rejects the request, even when getMemberships throws — fails closed to unauthenticated', async () => {
+  it('returns service unavailable when getMemberships throws — fails closed to unauthenticated', async () => {
     const token = signAccessToken({ sub: 'user-1', role: 'BUILDER', tv: 0 }, SECRET, 900);
     const app = buildApp(
       async () => 0,
@@ -99,8 +101,8 @@ describe('createAuthenticate', () => {
       },
     );
     const res = await request(app).get('/whoami').set('Authorization', `Bearer ${token}`);
-    expect(res.status).toBe(200);
-    expect(res.body.auth).toBeNull();
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('SERVICE_UNAVAILABLE');
   });
 
   it('looks up the token version exactly once per request', async () => {

@@ -1,8 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
+import { publicApiClient } from "@/lib/api/client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,22 +23,16 @@ import {
   MapPin,
   Megaphone,
   MessageCircle,
-  MoreHorizontal,
   Palette,
   Phone,
   Search,
   Send,
-  Settings,
   Share2,
   ShieldCheck,
   Target,
-  UploadCloud,
   User,
   Users,
-  Video,
   Wrench,
-  Zap,
-  Laptop,
 } from "lucide-react";
 import { LoadingSkeleton, VerificationBadge } from "@/components/common";
 import { getPublicBuilderProfile, getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
@@ -45,14 +40,11 @@ import { roleAppHref } from "@/lib/role-apps";
 import type { ProofContentBlock, PublicBuilderProfileDto, PublicProofDto } from "@/types";
 
 const CATEGORIES = [
-  { name: "AI", icon: Code, bg: "#ebf4fe", color: "#0066FF" },
-  { name: "Design", icon: Palette, bg: "#ebf4fe", color: "#0066FF" },
-  { name: "Marketing", icon: Megaphone, bg: "#ebf4fe", color: "#0066FF" },
-  { name: "Content", icon: Video, bg: "#ebf4fe", color: "#0066FF" },
-  { name: "Technology", icon: Laptop, bg: "#ebf4fe", color: "#0066FF" },
-  { name: "Business", icon: BarChart3, bg: "#ebf4fe", color: "#0066FF" },
-  { name: "Automation", icon: Settings, bg: "#ebf4fe", color: "#0066FF" },
-  { name: "Other", icon: MoreHorizontal, bg: "#ebf4fe", color: "#0066FF" },
+ {name:"Programming",slug:"programming",icon:Code,bg:"#ebf4fe",color:"#0066FF"},
+ {name:"Marketing",slug:"marketing",icon:Megaphone,bg:"#ebf4fe",color:"#0066FF"},
+ {name:"Finance",slug:"finance",icon:BarChart3,bg:"#ebf4fe",color:"#0066FF"},
+ {name:"Design",slug:"design",icon:Palette,bg:"#ebf4fe",color:"#0066FF"},
+ {name:"Product",slug:"product",icon:Target,bg:"#ebf4fe",color:"#0066FF"}
 ];
 
 const PROCESS_STEPS = [
@@ -74,8 +66,8 @@ const PROCESS_STEPS = [
   },
   {
     num: "03",
-    title: "VERIFY",
-    desc: "Make your work more credible with verification.",
+    title: "SUPPORT",
+    desc: "Tell your project story with supporting evidence.",
     icon: ShieldCheck,
     bg: "#dcfce7",
     color: "#16a34a",
@@ -116,209 +108,22 @@ export interface ExploreProofItem {
     views: number;
     likes: number;
   };
-  verified: boolean;
+  published: boolean;
 }
 
-export const CURATED_EXPLORE_PROOFS: ExploreProofItem[] = [
-  {
-    id: "p1",
-    title: "Fitness App UI Design & Design System",
-    slug: "fitness-app-ui-design",
-    category: "Design",
-    description: "Complete UX architecture, clickable interactive prototypes, and atomic component library for an active community workout mobile app.",
-    image: "/images/fitness_app_thumb.jpg",
-    creator: {
-      name: "Sneha K",
-      role: "Lead UI/UX Designer",
-      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face",
-      username: "snehak",
-    },
-    skills: ["Figma", "UI Design", "Mobile UX", "Design Systems"],
-    metrics: { views: 4620, likes: 320 },
-    verified: true,
-  },
-  {
-    id: "p2",
-    title: "E-commerce Headless Storefront & Checkout",
-    slug: "e-commerce-landing-page",
-    category: "Web & Full-Stack",
-    description: "Production-ready headless storefront built on Next.js 15, Tailwind CSS, and Stripe with 99+ Lighthouse performance scores.",
-    image: "/images/saas_landing_thumb.jpg",
-    creator: {
-      name: "Aisha Rahman",
-      role: "Full-Stack Engineer",
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face",
-      username: "aishar",
-    },
-    skills: ["Next.js", "TypeScript", "Tailwind CSS", "Stripe API"],
-    metrics: { views: 3210, likes: 248 },
-    verified: true,
-  },
-  {
-    id: "p3",
-    title: "Brand Identity System – Riyah Studio",
-    slug: "brand-identity-system-riyah",
-    category: "Design",
-    description: "Complete visual identity, typographic guidelines, sustainable packaging, and digital collateral for an artisanal design studio.",
-    image: "/images/riyah_brand.jpg",
-    creator: {
-      name: "Nikhil S",
-      role: "Brand Strategist",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face",
-      username: "nikhils",
-    },
-    skills: ["Branding", "Art Direction", "Typography", "Packaging"],
-    metrics: { views: 2450, likes: 210 },
-    verified: true,
-  },
-  {
-    id: "p4",
-    title: "Omnichannel Growth & Acquisition for D2C Brand",
-    slug: "marketing-campaign-d2c",
-    category: "Marketing",
-    description: "Full-funnel organic and performance acquisition strategy delivering 3.4x ROAS and +140% monthly subscriber growth.",
-    image: "/images/marketing_campaign.jpg",
-    creator: {
-      name: "Riyaz M",
-      role: "Growth & Performance Lead",
-      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=face",
-      username: "riyazm",
-    },
-    skills: ["Growth Marketing", "Google Analytics 4", "Meta Ads", "SEO Strategy"],
-    metrics: { views: 1890, likes: 154 },
-    verified: true,
-  },
-  {
-    id: "p5",
-    title: "The Shift – Narrative Visual Direction & Short Film",
-    slug: "short-film-the-shift",
-    category: "Media",
-    description: "Cinematic narrative exploring modern creative burnout, edited and color-graded in DaVinci Resolve with an original soundtrack.",
-    image: "/images/film_shift.jpg",
-    creator: {
-      name: "Vishnu PK",
-      role: "Visual Storyteller & Director",
-      avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop&crop=face",
-      username: "vishnupk",
-    },
-    skills: ["DaVinci Resolve", "Cinematography", "Sound Design", "Directing"],
-    metrics: { views: 4910, likes: 372 },
-    verified: true,
-  },
-  {
-    id: "p6",
-    title: "MediTrack – Hospital Patient & EHR Management System",
-    slug: "meditrack-healthcare-dashboard",
-    category: "Web & Full-Stack",
-    description: "HIPAA-conscious triage scheduling, real-time vital telemetry, and patient charting dashboard with granular role-based permissions.",
-    image: "/images/project_meditrack.jpg",
-    creator: {
-      name: "Dr. Farhan A",
-      role: "HealthTech Engineer",
-      avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=80&h=80&fit=crop&crop=face",
-      username: "farhana",
-    },
-    skills: ["React", "Node.js", "PostgreSQL", "HIPAA Compliance"],
-    metrics: { views: 2980, likes: 195 },
-    verified: true,
-  },
-  {
-    id: "p7",
-    title: "MindMate – AI-Powered Cognitive Wellness Journal",
-    slug: "mindmate-ai-wellness",
-    category: "AI & ML",
-    description: "Conversational mental health companion applying CBT techniques, mood analysis vectors, and privacy-first local storage.",
-    image: "/images/project_mindmate.jpg",
-    creator: {
-      name: "Ananya Sen",
-      role: "Applied AI Researcher",
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face",
-      username: "ananyas",
-    },
-    skills: ["Python", "PyTorch", "LLM Fine-Tuning", "FastAPI"],
-    metrics: { views: 5120, likes: 430 },
-    verified: true,
-  },
-  {
-    id: "p8",
-    title: "GreenSteps – Community Eco-Impact & Carbon Tracker",
-    slug: "greensteps-carbon-tracker",
-    category: "Design",
-    description: "Behavioral-economics powered mobile interface gamifying daily carbon reduction through peer challenges and micro-rewards.",
-    image: "/images/project_greensteps.jpg",
-    creator: {
-      name: "Kavya N",
-      role: "Product Designer",
-      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face",
-      username: "kavyan",
-    },
-    skills: ["Product Design", "Figma", "Behavioral Design", "Prototyping"],
-    metrics: { views: 2130, likes: 168 },
-    verified: true,
-  },
-  {
-    id: "p9",
-    title: "Autonomous Lead Enrichment & CRM Sync Engine",
-    slug: "autonomous-workflow-bot",
-    category: "Automation",
-    description: "Event-driven workflow routing prospective company leads, enriching firmographic data, and scheduling calendar invites autonomously.",
-    image: "/images/hero_student.jpg",
-    creator: {
-      name: "Afnan K",
-      role: "Automation Specialist",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face",
-      username: "afnank",
-    },
-    skills: ["Python", "Webhooks", "Zapier", "HubSpot API"],
-    metrics: { views: 3410, likes: 280 },
-    verified: true,
-  },
-];
-
-export const FEATURED_PROOFS_MOCKUP = CURATED_EXPLORE_PROOFS.map((p) => ({
-  id: p.id,
-  title: p.title,
-  author: p.creator.name,
-  avatar: p.creator.avatar,
-  image: p.image,
-  tags: p.skills.slice(0, 3),
-  views: p.metrics.views >= 1000 ? `${(p.metrics.views / 1000).toFixed(1)}K` : `${p.metrics.views}`,
-  likes: `${p.metrics.likes}`,
-  slug: p.slug,
-}));
+const PROOF_CATEGORIES=[{label:"All proofs",value:"all"},{label:"Programming",value:"programming"},{label:"Marketing",value:"marketing"},{label:"Finance",value:"finance"},{label:"Design",value:"design"},{label:"Product",value:"product"}];
+function mapProof(p:PublicProofDto):ExploreProofItem{return {id:p.id,title:p.title,slug:p.slug,category:p.skillCategory?.name??"Proof",description:p.summary,image:p.thumbnailUrl??"",creator:{name:p.owner.displayName??p.owner.username??"Proof builder",role:"Proof Builder",avatar:p.owner.avatarUrl??"",username:p.owner.username??""},skills:p.skills.map(s=>s.name),metrics:{views:p.metrics.views,likes:p.metrics.bookmarks},published:["PUBLISHED","FEATURED"].includes(p.status)};}
 
 export function ExploreProofCard({ proof }: { proof: ExploreProofItem }) {
-  const [bookmarked, setBookmarked] = useState(false);
-  const [likes, setLikes] = useState(proof.metrics.likes);
-  const [liked, setLiked] = useState(false);
-
-  const toggleLike = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (liked) {
-      setLikes((prev) => prev - 1);
-      setLiked(false);
-    } else {
-      setLikes((prev) => prev + 1);
-      setLiked(true);
-    }
-  };
-
-  const toggleBookmark = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setBookmarked((prev) => !prev);
-  };
-
   return (
     <article className="proof-card-premium">
       <Link href={`/proofs/${proof.slug}`} style={{ textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", height: "100%" }}>
         {/* Cover Thumbnail */}
         <div className="proof-card-thumb-wrap">
-          <img src={proof.image} alt={proof.title} className="proof-card-thumb-img" />
+          {proof.image?<img src={proof.image} alt={proof.title} className="proof-card-thumb-img" loading="lazy"/>:<div className="proof-card-thumb-img" style={{display:"grid",placeItems:"center",background:"#edf3fb"}}><FileText size={35}/></div>}
           <span className="proof-card-category-tag">{proof.category}</span>
-          {proof.verified && (
-            <span className="proof-card-verified-badge" title="Verified Proof">
+          {proof.published && (
+            <span className="proof-card-published-badge" title="Published Proof">
               <Check size={14} strokeWidth={3} />
             </span>
           )}
@@ -331,11 +136,7 @@ export function ExploreProofCard({ proof }: { proof: ExploreProofItem }) {
 
           {/* Creator Info */}
           <div className="proof-card-creator">
-            <img
-              src={proof.creator.avatar}
-              alt={proof.creator.name}
-              className="proof-card-creator-avatar"
-            />
+            {proof.creator.avatar?<img src={proof.creator.avatar} alt={proof.creator.name} className="proof-card-creator-avatar" loading="lazy"/>:<span className="avatar">{proof.creator.name.slice(0,2)}</span>}
             <div>
               <div className="proof-card-creator-name">{proof.creator.name}</div>
               <div className="proof-card-creator-role">{proof.creator.role}</div>
@@ -358,41 +159,7 @@ export function ExploreProofCard({ proof }: { proof: ExploreProofItem }) {
                 <Eye size={13} />
                 <span>{proof.metrics.views >= 1000 ? `${(proof.metrics.views / 1000).toFixed(1)}k` : proof.metrics.views}</span>
               </span>
-              <button
-                type="button"
-                onClick={toggleLike}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                  fontSize: 12,
-                  color: liked ? "#ef4444" : "#94a3b8",
-                  padding: 0,
-                }}
-                title="Like this proof"
-              >
-                <Heart size={13} fill={liked ? "#ef4444" : "none"} />
-                <span>{likes}</span>
-              </button>
-              <button
-                type="button"
-                onClick={toggleBookmark}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  color: bookmarked ? "#0066FF" : "#94a3b8",
-                  padding: 0,
-                }}
-                title="Bookmark proof"
-              >
-                <Bookmark size={13} fill={bookmarked ? "#0066FF" : "none"} />
-              </button>
+              <span className="proof-card-stat-item" title="Saved by builders"><Bookmark size={13}/>{proof.metrics.likes}</span>
             </div>
 
             <span className="proof-card-btn">
@@ -405,36 +172,13 @@ export function ExploreProofCard({ proof }: { proof: ExploreProofItem }) {
   );
 }
 
-const CANDIDATES = [
-  {
-    name: "Aisha Rahman",
-    role: "UI/UX Designer",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face",
-    tags: ["Figma", "UI Design", "UX Research"],
-    proofs: "6 Proofs · 4 Verified",
-    profileSlug: "aisha-rahman",
-  },
-  {
-    name: "Nikhil S",
-    role: "Growth Marketer",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face",
-    tags: ["Marketing", "Analytics", "Content"],
-    proofs: "8 Proofs · 5 Verified",
-    profileSlug: "nikhil-s",
-  },
-  {
-    name: "Vishnu PK",
-    role: "Product Builder",
-    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=face",
-    tags: ["No-Code", "Product", "Automation"],
-    proofs: "5 Proofs · 3 Verified",
-    profileSlug: "vishnu-pk",
-  },
-];
+
 
 export function HomePage() {
   const [talentSearch, setTalentSearch] = useState("");
   const [homeProofCategory, setHomeProofCategory] = useState("all");
+  const [homeProofs,setHomeProofs]=useState<PublicProofDto[]>([]),[homeProofError,setHomeProofError]=useState("");
+  useEffect(()=>{let active=true;listPublicProofs({limit:"6",...(homeProofCategory!=="all"?{skillCategorySlug:homeProofCategory}:{})}).then(r=>{if(active){setHomeProofs(r.items);setHomeProofError("");}}).catch(e=>{if(active)setHomeProofError(e.message);});return()=>{active=false;};},[homeProofCategory]);
 
   return (
     <main id="main-content">
@@ -541,8 +285,8 @@ export function HomePage() {
                 {/* Tilted Blue Accent Backdrop Card */}
                 <div className="hero-card-accent-backdrop" />
 
-                {/* Top Floating Badge: Verified Proof */}
-                <div className="hero-verified-pill">
+                {/* Top Floating Badge: Published Proof */}
+                <div className="hero-published-pill">
                   <span
                     style={{
                       width: 18,
@@ -558,7 +302,7 @@ export function HomePage() {
                   >
                     ✓
                   </span>
-                  Verified Proof
+                  Published Proof
                 </div>
 
                 {/* Main White Card */}
@@ -687,7 +431,7 @@ export function HomePage() {
           {CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             return (
-              <Link key={cat.name} href={`/proofs?category=${cat.name}`} className="category-item">
+              <Link key={cat.name} href={`/proofs?category=${cat.slug}`} className="category-item">
                 <div className="category-icon-box" style={{ background: cat.bg, color: cat.color }}>
                   <Icon size={24} strokeWidth={2.2} />
                 </div>
@@ -882,7 +626,7 @@ export function HomePage() {
                 }}
               >
                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#0066FF" }} />
-                EXPLORE VERIFIED PROOFS
+                EXPLORE PUBLISHED PROOFS
               </div>
               <h2
                 style={{
@@ -915,13 +659,7 @@ export function HomePage() {
 
           {/* Category Filter Pills */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 28 }}>
-            {[
-              { label: "All Proofs", value: "all" },
-              { label: "UI/UX Design", value: "Design" },
-              { label: "Web & Full-Stack", value: "Web & Full-Stack" },
-              { label: "AI & ML", value: "AI & ML" },
-              { label: "Growth & Marketing", value: "Marketing" },
-            ].map((cat) => {
+            {PROOF_CATEGORIES.map((cat) => {
               const active = homeProofCategory === cat.value;
               return (
                 <button
@@ -937,14 +675,8 @@ export function HomePage() {
           </div>
 
           <div className="proofs-explore-grid">
-            {CURATED_EXPLORE_PROOFS.filter((p) => {
-              if (homeProofCategory === "all") return true;
-              return p.category.toLowerCase().includes(homeProofCategory.toLowerCase());
-            })
-              .slice(0, 6)
-              .map((p) => (
-                <ExploreProofCard key={p.id} proof={p} />
-              ))}
+            {homeProofs.map(p=><ExploreProofCard key={p.id} proof={mapProof(p)}/>)}
+            {homeProofError&&<p role="alert">Could not load featured work. {homeProofError}</p>}
           </div>
         </div>
       </section>
@@ -984,7 +716,7 @@ export function HomePage() {
               </h2>
 
               <p style={{ fontSize: 16, color: "#4b5563", lineHeight: 1.6, margin: "0 0 24px" }}>
-                Discover talent through real projects and verified proof.
+                Discover talent through real projects and published proof.
                 <br />
                 Go beyond resumes and find people who create results.
               </p>
@@ -992,7 +724,7 @@ export function HomePage() {
               <div style={{ display: "grid", gap: 12, marginBottom: 32 }}>
                 {[
                   "Search by skills, roles and projects",
-                  "Review verified proof",
+                  "Review published proof",
                   "Evaluate real work and outcomes",
                   "Shortlist and connect with talent",
                   "Build high-performance teams",
@@ -1047,7 +779,7 @@ export function HomePage() {
 
               {/* Filter Pills */}
               <div className="talent-filter-row">
-                {["Role", "Skills", "Experience", "Proof Type", "Verified"].map((filter) => (
+                {["Role", "Skills", "Experience", "Proof Type", "Published"].map((filter) => (
                   <span key={filter} className="talent-filter-pill">
                     {filter} <ChevronDown size={13} />
                   </span>
@@ -1056,7 +788,7 @@ export function HomePage() {
 
               {/* Candidate Rows */}
               <div>
-                {CANDIDATES.map((c) => (
+                {homeProofs.slice(0,3).map(p=>({name:p.owner.displayName??p.owner.username??"Proof builder",role:"Proof Builder",avatar:p.owner.avatarUrl??"",tags:p.skills.slice(0,3).map(s=>s.name),proofs:"Published project",profileSlug:p.owner.username??""})).map((c) => (
                   <div key={c.name} className="candidate-item-row">
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <img
@@ -1090,7 +822,7 @@ export function HomePage() {
                         ))}
                       </div>
                       <Link
-                        href={`/builder/${c.profileSlug}`}
+                        href={`/builders/${c.profileSlug}`}
                         className="btn-white-pill candidate-view-btn"
                         style={{ padding: "6px 14px", fontSize: 12 }}
                       >
@@ -1520,7 +1252,7 @@ export function HowItWorksPage() {
                 Our Vision
               </h3>
               <p style={{ fontSize: 15, color: "#4b5563", lineHeight: 1.6, margin: 0 }}>
-                To build India&apos;s largest proof-of-skills ecosystem where every learner owns a verified professional identity and gains real opportunities.
+                To build India&apos;s largest proof-of-skills ecosystem where every learner owns a published professional identity and gains real opportunities.
               </p>
             </div>
           </div>
@@ -1798,129 +1530,12 @@ function ProofsPageContent() {
   const searchParams = useSearchParams();
   const initialQ = searchParams?.get("q") || "";
   const [query, setQuery] = useState(initialQ);
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [apiProofs, setApiProofs] = useState<PublicProofDto[]>([]);
-  const [, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (initialQ) {
-      setQuery(initialQ);
-    }
-  }, [initialQ]);
-
-  useEffect(() => {
-    let cancelled = false;
-    listPublicProofs(query.trim().length >= 2 ? { q: query.trim() } : {})
-      .then((page) => {
-        if (!cancelled) setApiProofs(page.items);
-      })
-      .catch(() => {
-        if (!cancelled) setApiProofs([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [query]);
-
-  // Combine API proofs with curated proofs
-  const getCoverForProof = (skills: string[], index: number) => {
-    const skillNames = skills.map((s) => s.toLowerCase()).join(" ");
-    if (skillNames.includes("fitness") || skillNames.includes("mobile") || skillNames.includes("app")) {
-      return "/images/fitness_app_thumb.jpg";
-    }
-    if (skillNames.includes("brand") || skillNames.includes("identity") || skillNames.includes("graphic")) {
-      return "/images/riyah_brand.jpg";
-    }
-    if (skillNames.includes("market") || skillNames.includes("growth") || skillNames.includes("seo")) {
-      return "/images/marketing_campaign.jpg";
-    }
-    if (skillNames.includes("film") || skillNames.includes("video") || skillNames.includes("photo")) {
-      return "/images/film_shift.jpg";
-    }
-    if (skillNames.includes("health") || skillNames.includes("hospital") || skillNames.includes("doctor")) {
-      return "/images/project_meditrack.jpg";
-    }
-    if (skillNames.includes("ai") || skillNames.includes("mental") || skillNames.includes("chat")) {
-      return "/images/project_mindmate.jpg";
-    }
-    if (skillNames.includes("eco") || skillNames.includes("green") || skillNames.includes("climate")) {
-      return "/images/project_greensteps.jpg";
-    }
-    const fallbacks = [
-      "/images/saas_landing_thumb.jpg",
-      "/images/workshop_fullstack.jpg",
-      "/images/workshop_product_design.jpg",
-      "/images/workshop_ai_product.jpg",
-      "/images/hero_student.jpg",
-    ];
-    return fallbacks[index % fallbacks.length];
-  };
-
-  const avatarPool = [
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face",
-    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face",
-    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face",
-    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=face",
-    "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=80&h=80&fit=crop&crop=face",
-    "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop&crop=face",
-  ];
-
-  const mappedApiProofs: ExploreProofItem[] = apiProofs.map((p, idx) => {
-    const skillsList = p.skills.map((s) => s.name);
-    return {
-      id: p.id,
-      title: p.title,
-      slug: p.slug,
-      category: p.skills[0]?.name || "Web & Tech",
-      description: p.summary || p.description || "Verified proof of work showcasing practical technical execution.",
-      image: getCoverForProof(skillsList, idx),
-      creator: {
-        name: p.owner.username || "Anonymous Builder",
-        role: "Proof Builder",
-        avatar: avatarPool[idx % avatarPool.length],
-        username: p.owner.username || "builder",
-      },
-      skills: skillsList,
-      metrics: { views: p.metrics?.views || 120, likes: p.metrics?.bookmarks || 15 },
-      verified: p.status === "VERIFIED",
-    };
-  });
-
-  const allProofs: ExploreProofItem[] = [
-    ...mappedApiProofs,
-    ...CURATED_EXPLORE_PROOFS.filter((cp) => !mappedApiProofs.some((ap) => ap.slug === cp.slug)),
-  ];
-
-  // Filtering
-  const filteredProofs = allProofs.filter((item) => {
-    const matchesCategory =
-      selectedCategory === "all" ||
-      item.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
-      item.skills.some((s) => s.toLowerCase().includes(selectedCategory.toLowerCase()));
-
-    const q = query.trim().toLowerCase();
-    const matchesQuery =
-      !q ||
-      item.title.toLowerCase().includes(q) ||
-      item.description.toLowerCase().includes(q) ||
-      item.creator.name.toLowerCase().includes(q) ||
-      item.skills.some((s) => s.toLowerCase().includes(q));
-
-    return matchesCategory && matchesQuery;
-  });
-
-  const categories = [
-    { label: "All Proofs", value: "all" },
-    { label: "UI/UX & Design", value: "Design" },
-    { label: "Web & Full-Stack", value: "Web & Full-Stack" },
-    { label: "AI & Machine Learning", value: "AI & ML" },
-    { label: "Growth & Marketing", value: "Marketing" },
-    { label: "Media & Video", value: "Media" },
-    { label: "Automation", value: "Automation" },
-  ];
+  const [selectedCategory, setSelectedCategory] = useState(searchParams?.get("category")?.toLowerCase()||"all");
+  const [apiProofs,setApiProofs]=useState<PublicProofDto[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[cursor,setCursor]=useState<string|null>(null),[busy,setBusy]=useState(false);
+  const parameters=()=>({limit:"12",...(query.trim().length>=2?{q:query.trim()}:{}),...(selectedCategory!=="all"?{skillCategorySlug:selectedCategory}:{})});
+  useEffect(()=>{let active=true;setLoading(true);setError("");const timer=setTimeout(()=>{listPublicProofs({limit:"12",...(query.trim().length>=2?{q:query.trim()}:{}),...(selectedCategory!=="all"?{skillCategorySlug:selectedCategory}:{})}).then(r=>{if(active){setApiProofs(r.items);setCursor(r.nextCursor);}}).catch(e=>{if(active){setApiProofs([]);setError(e.message);}}).finally(()=>{if(active)setLoading(false);});},250);return()=>{active=false;clearTimeout(timer);};},[query,selectedCategory]);
+  async function more(){if(!cursor)return;setBusy(true);try{const r=await listPublicProofs({...parameters(),cursor});setApiProofs(old=>[...old,...r.items]);setCursor(r.nextCursor);}catch(e){setError(e instanceof Error?e.message:"Could not load more proofs.");}finally{setBusy(false);}}
+  const filteredProofs=apiProofs.map(mapProof),categories=PROOF_CATEGORIES;
 
   return (
     <main id="main-content">
@@ -1944,7 +1559,7 @@ function ProofsPageContent() {
             }}
           >
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#0066FF" }} />
-            VERIFIED PROOF DIRECTORY
+            PUBLISHED PROOF DIRECTORY
           </div>
 
           <h1
@@ -1970,7 +1585,7 @@ function ProofsPageContent() {
               margin: "0 auto 28px",
             }}
           >
-            Discover pre-verified projects, real code, designs, and case studies from top builders — backed by evidence, not claims.
+            Discover published projects, real code, designs, and case studies from top builders — backed by evidence, not claims.
           </p>
 
           {/* Interactive Search Bar */}
@@ -2055,7 +1670,7 @@ function ProofsPageContent() {
         <div className="container">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8, flexWrap: "wrap", gap: 12 }}>
             <div style={{ fontSize: 14, fontWeight: 600, color: "#64748b" }}>
-              Showing <strong style={{ color: "#0f172a" }}>{filteredProofs.length}</strong> verified proof{filteredProofs.length === 1 ? "" : "s"}
+              Showing <strong style={{ color: "#0f172a" }}>{filteredProofs.length}</strong> published proof{filteredProofs.length === 1 ? "" : "s"}
               {selectedCategory !== "all" && <span> in <strong>{selectedCategory}</strong></span>}
               {query && <span> for &ldquo;{query}&rdquo;</span>}
             </div>
@@ -2081,7 +1696,7 @@ function ProofsPageContent() {
           </div>
 
           {/* Proofs Grid */}
-          {filteredProofs.length > 0 ? (
+          {loading?<LoadingSkeleton/>:error?<div role="alert" className="card card-pad"><h2>Could not load proofs</h2><p>{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button></div>:filteredProofs.length > 0 ? (
             <div className="proofs-explore-grid">
               {filteredProofs.map((proof) => (
                 <ExploreProofCard key={proof.id} proof={proof} />
@@ -2113,7 +1728,7 @@ function ProofsPageContent() {
                 <Search size={24} />
               </div>
               <h3 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "0 0 8px" }}>
-                No verified proofs found
+                No published proofs found
               </h3>
               <p style={{ fontSize: 14, color: "#64748b", maxWidth: 420, margin: "0 auto 20px" }}>
                 We couldn&apos;t find any proofs matching your search criteria. Try adjusting keywords or clearing category filters.
@@ -2132,6 +1747,7 @@ function ProofsPageContent() {
             </div>
           )}
 
+          {cursor&&!loading&&<button className="btn btn-secondary" style={{marginBlock:24}} disabled={busy} onClick={more}>{busy?"Loading?":"Load more proofs"}</button>}
           {/* 3. INVITATION CTA STRIP */}
           <div className="explore-cta-strip">
             <div>
@@ -2175,30 +1791,34 @@ export function ProofsPage() {
 export function ProofDetailPage({ slug }: { slug: string }) {
   const [proof, setProof] = useState<PublicProofDto | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState("");
+  const [retry,setRetry]=useState(0);
 
   useEffect(() => {
-    let cancelled = false;
+    let cancelled = false;setLoading(true);setError("");
     getPublicProofBySlug(slug)
       .then((result) => {
         if (cancelled) return;
         setProof(result);
         recordProofView(slug);
       })
-      .catch(() => { if (!cancelled) setProof(null); })
+      .catch(e => { if (!cancelled) {setProof(null);if(e?.status!==404)setError("Could not load this proof. Please try again.");} })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [slug]);
+  }, [slug,retry]);
 
   if (loading) return <main id="main-content" className="container page-section"><LoadingSkeleton/></main>;
+  if(error)return <main id="main-content" className="container page-section"><p role="alert">{error}</p><button className="btn" onClick={()=>setRetry(v=>v+1)}>Try again</button></main>;
   if (!proof) return <NotFoundCard/>;
-  return <main id="main-content"><section className="page-section compact"><div className="container detail-grid"><article><div className="eyebrow">{proof.skills[0]?.name ?? "Proof"}</div><h1 className="page-title">{proof.title}</h1><p className="lede">{proof.summary}</p><div className="actions"><VerificationBadge value={proof.status}/>{proof.verifiedAt && <span className="tiny">Verified {new Date(proof.verifiedAt).toLocaleDateString()}</span>}</div><Panel title="About this work">
+  return <main id="main-content"><section className="page-section compact"><div className="container detail-grid"><article><div className="eyebrow">{proof.skills[0]?.name ?? "Proof"}</div><h1 className="page-title">{proof.title}</h1><p className="lede">{proof.summary}</p><div className="actions"><VerificationBadge value={proof.status}/>{proof.publishedAt && <span className="tiny">Published {new Date(proof.publishedAt).toLocaleDateString()}</span>}</div>{proof.thumbnailUrl&&<img src={proof.thumbnailUrl} alt={proof.title} style={{width:"100%",borderRadius:16,marginBlock:24}}/>}<Panel title="About this work"><p className="subtle" style={{whiteSpace:"pre-wrap"}}>{proof.description}</p>{(["roleTitle","clientName","durationText","challenge","approach","contribution","solution","outcome","keyOutcomes","methods"] as const).map(key=>proof[key]&&<section key={key}><h3>{({roleTitle:"Your role",clientName:"Client",durationText:"Duration",challenge:"Challenge",approach:"Approach",contribution:"Contribution",solution:"Solution",outcome:"Results",keyOutcomes:"Key outcomes",methods:"Methods"})[key]}</h3><p className="subtle" style={{whiteSpace:"pre-wrap"}}>{proof[key]}</p></section>)}
     {proof.contentBlocks && proof.contentBlocks.length > 0 ? (
       <div className="proof-blocks stack" style={{ marginBottom: 24 }}>
         {proof.contentBlocks.map((block: ProofContentBlock) => (
           <div key={block.id} className="proof-block">
             {block.type === "heading" && <h3 style={{ marginTop: 24 }}>{block.value}</h3>}
-            {block.type === "text" && <p style={{ whiteSpace: "pre-wrap" }} className="subtle">{block.value}</p>}
-            {block.type === "image" && (
+            {(block.type === "text" || block.type === "paragraph") && <p style={{ whiteSpace: "pre-wrap" }} className="subtle">{block.value}</p>}
+            {block.type === "video" && block.url && <a href={block.url} target="_blank" rel="noreferrer" className="btn btn-secondary">{block.caption||"Open video"}</a>}
+            {block.type === "image" && block.url && (
               <figure style={{ margin: 0, marginTop: 16, marginBottom: 16 }}>
                 <img src={block.url} alt={block.caption || "Image"} style={{ maxWidth: "100%", borderRadius: "var(--radius)" }} />
                 {block.caption && <figcaption className="tiny subtle" style={{ marginTop: 8, textAlign: "center" }}>{block.caption}</figcaption>}
@@ -2208,37 +1828,43 @@ export function ProofDetailPage({ slug }: { slug: string }) {
         ))}
       </div>
     ) : (
-      <p className="subtle">{proof.description}</p>
+      null
     )}
-  <div className="tag-row">{proof.skills.map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div><div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(location.href)}><Copy size={15}/> Copy link</button></div></Panel><Panel title="Files and links"><div className="stack">{proof.files.map((file) => <FileRow key={file.id} name={file.label || (file.kind === "LINK" ? "Link" : "File")} meta={file.kind} href={file.objectId ? undefined : undefined}/>)}</div><EmptyWhen items={proof.files} title="No files attached"/></Panel></article><aside className="stack"><div className="card card-pad"><div className="person"><span className="avatar avatar-lg">{(proof.owner.username || "?").slice(0, 2).toUpperCase()}</span><div><strong>{proof.owner.username || "Anonymous builder"}</strong><div className="tiny">Proof Builder</div></div></div><Link className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }} href={`/builders/${proof.owner.username || ""}`}>View profile</Link></div><div className="card card-pad"><VerificationBadge value={proof.status}/><h3 style={{ marginTop: 14 }}>Review summary</h3><p className="subtle" style={{ fontSize: 13 }}>This proof was approved through a structured review and linked to the builder profile.</p></div><div className="card card-pad"><div className="metric-top"><span>Public activity</span><Eye size={16}/></div><div className="list"><InfoRow icon={Eye} label={`${proof.metrics.views.toLocaleString()} views`}/><InfoRow icon={Heart} label={`${proof.metrics.bookmarks} bookmarks`}/></div></div></aside></div></section></main>;
+  <div className="tag-row">{proof.skills.map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div><div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(location.href)}><Copy size={15}/> Copy link</button><Link className="btn btn-secondary btn-sm" href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)}><Bookmark size={15}/> Save proof</Link></div></Panel><Panel title="Files and links"><div className="stack">{proof.files.map((file) => <FileRow key={file.id} name={file.label || (file.kind === "LINK" ? "Link" : "File")} meta={file.description||file.kind} href={file.url??undefined}/>)}</div><EmptyWhen items={proof.files} title="No files attached"/></Panel></article><aside className="stack"><div className="card card-pad"><div className="person"><span className="avatar avatar-lg">{proof.owner.avatarUrl?<img src={proof.owner.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:(proof.owner.username || "?").slice(0, 2).toUpperCase()}</span><div><strong>{proof.owner.username || "Anonymous builder"}</strong><div className="tiny">Proof Builder</div></div></div><Link className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }} href={`/builders/${proof.owner.username || ""}`}>View profile</Link></div><div className="card card-pad"><VerificationBadge value={proof.status}/><h3 style={{ marginTop: 14 }}>Publication</h3><p className="subtle" style={{ fontSize: 13 }}>This work was published by its owner. The project includes their story and supporting evidence.</p></div><div className="card card-pad"><div className="metric-top"><span>Public activity</span><Eye size={16}/></div><div className="list"><InfoRow icon={Eye} label={`${proof.metrics.views.toLocaleString()} views`}/><InfoRow icon={Heart} label={`${proof.metrics.bookmarks} bookmarks`}/></div></div></aside></div></section></main>;
 }
 
 export function BuilderPage({ username }: { username: string }) {
+  const generation=useRef(0);
   const [profile, setProfile] = useState<PublicBuilderProfileDto | null>(null);
+  const [cursor,setCursor]=useState<string|null>(null),[moreBusy,setMoreBusy]=useState(false),[moreError,setMoreError]=useState("");
   const [work, setWork] = useState<PublicProofDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState(""); const [retry,setRetry]=useState(0);
 
   useEffect(() => {
-    let cancelled = false;
+    let cancelled = false;const current=++generation.current;setLoading(true);setError("");setMoreBusy(false);setMoreError('');
     Promise.all([getPublicBuilderProfile(username), getPublicBuilderProofs(username)])
       .then(([profileResult, proofsResult]) => {
         if (cancelled) return;
         setProfile(profileResult);
-        setWork(proofsResult);
+        setWork(proofsResult.items);setCursor(proofsResult.nextCursor);
       })
-      .catch(() => { if (!cancelled) setProfile(null); })
+      .catch(e=>{if(!cancelled){setProfile(null);if(e?.status!==404)setError("Could not load this profile. Please try again.");}})
       .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [username]);
+    return () => { cancelled = true;generation.current=current+1; };
+  }, [username,retry]);
 
+  async function more(){if(!cursor||moreBusy)return;const current=generation.current;setMoreBusy(true);setMoreError('');try{const page=await getPublicBuilderProofs(username,cursor);if(current!==generation.current)return;setWork(old=>[...old,...page.items.filter(p=>!old.some(o=>o.id===p.id))]);setCursor(page.nextCursor);}catch{if(current===generation.current)setMoreError('Could not load more projects. Please retry.');}finally{if(current===generation.current)setMoreBusy(false);}}
   if (loading) return <main id="main-content" className="container page-section"><LoadingSkeleton/></main>;
+  if(error)return <main id="main-content" className="container page-section"><p role="alert">{error}</p><button className="btn" onClick={()=>setRetry(v=>v+1)}>Try again</button></main>;
   if (!profile) return <NotFoundCard/>;
-  return <main id="main-content"><section className="hero"><div className="container"><div className="card card-pad" style={{ padding: 34 }}><div className="person" style={{ alignItems: "start" }}><span className="avatar avatar-lg">{profile.username.slice(0, 2).toUpperCase()}</span><div style={{ flex: 1 }}><div className="eyebrow">Public Proof Builder profile</div><h1 className="page-title" style={{ marginTop: 7 }}>@{profile.username}</h1><p className="lede">{profile.headline}</p><div className="actions"><span className="badge"><MapPin size={12}/>{profile.location}</span><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(window.location.href)}><Copy size={14}/> Share profile</button></div></div></div><div className="tag-row" style={{ marginTop: 24 }}>{profile.skills.map((skill) => <span className="tag" key={skill.slug}>{skill.name} ({skill.verifiedProofCount})</span>)}</div></div><StatsStrip items={[["Verified proofs", work.length], ["Core skills", profile.skills.length], ["Experience", profile.experience.length]]}/></div></section><section className="page-section compact"><div className="container detail-grid"><div><div className="section-head"><div><div className="eyebrow">Portfolio</div><h2>Selected work</h2></div><span className="tiny">{work.length} public projects</span></div><div className="stack">{work.map((proof) => <RealProofCard proof={proof} key={proof.id}/>)}</div><EmptyWhen items={work} title="No verified proofs yet"/></div><aside className="stack"><div className="card card-pad"><h3>About</h3><p className="subtle">{profile.bio}</p><div className="list" style={{ marginTop: 18 }}>{profile.email && <InfoRow icon={Mail} label={profile.email}/>} {profile.phone && <InfoRow icon={Phone} label={profile.phone}/>}</div>{profile.socialLinks.length > 0 && <div className="actions" style={{ marginTop: 18 }}>{profile.socialLinks.map((link) => <a className="btn btn-secondary btn-sm" href={link.url} target="_blank" rel="noreferrer" key={link.id}><ExternalLink size={13}/>{link.label}</a>)}</div>}</div><ProfileList title="Experience" items={profile.experience.map((item) => ({ title: item.role, meta: `${item.company} - ${new Date(item.startDate).getFullYear()}${item.isCurrent ? " - present" : item.endDate ? ` - ${new Date(item.endDate).getFullYear()}` : ""}`, detail: item.description ?? undefined }))}/><ProfileList title="Education" items={profile.education.map((item) => ({ title: item.degree ?? item.institution, meta: item.institution, detail: item.description ?? undefined }))}/></aside></div></section></main>;
+  return <main id="main-content"><section className="hero"><div className="container"><div className="card card-pad" style={{ padding: 34 }}><div className="person" style={{ alignItems: "start" }}><span className="avatar avatar-lg">{profile.avatarUrl?<img src={profile.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:profile.username.slice(0, 2).toUpperCase()}</span><div style={{ flex: 1 }}><div className="eyebrow">Public Proof Builder profile</div><h1 className="page-title" style={{ marginTop: 7 }}>@{profile.username}</h1><p className="lede">{profile.headline}</p><div className="actions"><span className="badge"><MapPin size={12}/>{profile.location}</span><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(window.location.href)}><Copy size={14}/> Share profile</button></div></div></div><div className="tag-row" style={{ marginTop: 24 }}>{profile.skills.map((skill) => <span className="tag" key={skill.slug}>{skill.name} ({skill.publishedProofCount})</span>)}</div></div><StatsStrip items={[["Loaded proofs", work.length], ["Core skills", profile.skills.length], ["Experience", profile.experience.length]]}/></div></section><section className="page-section compact"><div className="container detail-grid"><div><div className="section-head"><div><div className="eyebrow">Portfolio</div><h2>Selected work</h2></div><span className="tiny">{work.length} public projects</span></div><div className="stack">{work.map((proof) => <RealProofCard proof={proof} key={proof.id}/>)}</div><EmptyWhen items={work} title="No published proofs yet"/>{moreError&&<p role="alert">{moreError}</p>}{cursor&&<button className="btn btn-secondary" disabled={moreBusy} onClick={more}>Load more projects</button>}</div><aside className="stack"><div className="card card-pad"><h3>About</h3><p className="subtle">{profile.bio}</p><div className="list" style={{ marginTop: 18 }}>{profile.email && <InfoRow icon={Mail} label={profile.email}/>} {profile.phone && <InfoRow icon={Phone} label={profile.phone}/>}</div>{profile.socialLinks.length > 0 && <div className="actions" style={{ marginTop: 18 }}>{profile.socialLinks.map((link) => <a className="btn btn-secondary btn-sm" href={link.url} target="_blank" rel="noreferrer" key={link.id}><ExternalLink size={13}/>{link.label}</a>)}</div>}</div><ProfileList title="Experience" items={profile.experience.map((item) => ({ title: item.role, meta: `${item.company} - ${new Date(item.startDate).getFullYear()}${item.isCurrent ? " - present" : item.endDate ? ` - ${new Date(item.endDate).getFullYear()}` : ""}`, detail: item.description ?? undefined }))}/><ProfileList title="Education" items={profile.education.map((item) => ({ title: item.degree ?? item.institution, meta: item.institution, detail: item.description ?? undefined }))}/></aside></div></section></main>;
 }
 
 function RealProofCard({ proof }: { proof: PublicProofDto }) {
   return (
     <article className="card card-pad" style={{ borderRadius: 16, border: "1px solid #e5e7eb", transition: "transform 0.2s, box-shadow 0.2s" }}>
+      {proof.thumbnailUrl&&<img src={proof.thumbnailUrl} alt={proof.title} style={{width:"100%",borderRadius:12,marginBottom:18}} loading="lazy"/>}
       <div className="program-card-top" style={{ marginBottom: 12 }}>
         <div>
           <div className="eyebrow" style={{ color: "#0066FF", fontWeight: 700 }}>{proof.skills[0]?.name ?? "Proof"}</div>
@@ -2313,7 +1939,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                     margin: "0 0 28px",
                   }}
                 >
-                  Discover job-ready talent through real projects, verified proof and measurable outcomes — not just resumes.
+                  Discover job-ready talent through real projects, published proof and measurable outcomes — not just resumes.
                 </p>
 
                 {/* Dual Action Buttons */}
@@ -2376,7 +2002,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                       alt="Nihal K"
                       className="company-candidate-photo"
                     />
-                    <div className="company-verified-badge" title="Verified Proof">
+                    <div className="company-published-badge" title="Published Proof">
                       ✓
                     </div>
                   </div>
@@ -2424,7 +2050,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                         <span style={{ color: "#10b981", fontSize: 14, fontWeight: 900 }}>✓</span>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: "#0f172a" }}>Verified</span>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#0f172a" }}>Published</span>
                       </div>
                       <Link
                         href="/proofs"
@@ -2742,7 +2368,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
             <div>
               <div style={{ fontSize: 13, fontWeight: 800, color: "#e11d48", marginBottom: 3 }}>02</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 4px" }}>Review Proofs</div>
-              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.45 }}>Get submissions from verified talent.</div>
+              <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.45 }}>Get submissions from published talent.</div>
             </div>
           </div>
 
@@ -2780,11 +2406,11 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
         </div>
       </section>
 
-      {/* 5. TESTIMONIALS: Companies are building with verified talent */}
+      {/* 5. TESTIMONIALS: Companies are building with published talent */}
       <section className="container" style={{ margin: "80px auto" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28, flexWrap: "wrap", gap: 12 }}>
           <h2 style={{ fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 900, color: "#111827", margin: 0, letterSpacing: "-0.02em" }}>
-            Companies are building with verified talent.
+            Companies are building with published talent.
           </h2>
           <a href={roleAppHref("company", "/dashboard")} style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
             View All Stories <ArrowRight size={14} />
@@ -2930,7 +2556,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
             </h2>
 
             <p style={{ fontSize: 16, color: "#cbd5e1", lineHeight: 1.55, margin: "0 0 28px", maxWidth: 440 }}>
-              Find verified talent, get real solutions and build what&apos;s next.
+              Find published talent, get real solutions and build what&apos;s next.
             </p>
 
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
@@ -3031,15 +2657,16 @@ export function ContactPage() {
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const formName = (formData.get("name") as string) || name;
-    const formEmail = (formData.get("email") as string) || email;
-    const formSubject = (formData.get("subject") as string) || subject;
-    const formMsg = (formData.get("message") as string) || message;
-    if (!formName || !formEmail) return;
-    setSubmitted(true);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  async function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); const formData = new FormData(e.currentTarget);
+    setBusy(true); setError("");
+    try {
+      await publicApiClient('/contact', {method:'POST',body:JSON.stringify({name:String(formData.get('name')||name),email:String(formData.get('email')||email),subject:String(formData.get('subject')||subject),message:String(formData.get('message')||message)})});
+      setSubmitted(true);
+    } catch(e) {setError(e instanceof Error?e.message:'Could not send your message. Please try again.');}
+    finally {setBusy(false);}
   }
 
   return (
@@ -3428,7 +3055,7 @@ export function ContactPage() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleFormSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <form aria-busy={busy} onSubmit={handleFormSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 {/* Row 1: Full Name & Email */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="contact-form-row">
                   <div>
@@ -3538,7 +3165,7 @@ export function ContactPage() {
                         Select a topic
                       </option>
                       <option value="General Inquiry">General Inquiry</option>
-                      <option value="Proof Verification">Proof Verification</option>
+                      <option value="Proof Support">Proof Support</option>
                       <option value="For Companies & Hiring">For Companies &amp; Hiring</option>
                       <option value="Partnership & Collaboration">Partnership &amp; Collaboration</option>
                       <option value="Technical Support">Technical Support</option>
@@ -3598,9 +3225,10 @@ export function ContactPage() {
                   </div>
                 </div>
 
+                {error && <p role="alert">{error}</p>}
                 {/* Submit Button */}
                 <button
-                  type="submit"
+                  disabled={busy} type="submit"
                   style={{
                     background: "#0066FF",
                     color: "#ffffff",
@@ -3620,7 +3248,7 @@ export function ContactPage() {
                   onMouseEnter={(e) => (e.currentTarget.style.background = "#0052cc")}
                   onMouseLeave={(e) => (e.currentTarget.style.background = "#0066FF")}
                 >
-                  Send Message <ArrowRight size={15} />
+                  {busy ? "Sending…" : "Send message"} <ArrowRight size={15} />
                 </button>
               </form>
             )}
@@ -3861,7 +3489,7 @@ export function LoginPage() {
               lineHeight: 1.6,
             }}
           >
-            Select your workspace to access your dedicated dashboard, tools, and verified records.
+            Select your workspace to access your dedicated dashboard, tools, and published records.
           </p>
         </div>
 
@@ -3949,7 +3577,7 @@ export function LoginPage() {
                   margin: "0 0 20px",
                 }}
               >
-                Manage your proofs, verify GitHub projects, submit challenge deliverables, and build your verified reputation.
+                Manage your proofs, verify GitHub projects, submit challenge deliverables, and build your published reputation.
               </p>
             </div>
 
@@ -4066,7 +3694,7 @@ export function LoginPage() {
                   margin: "0 0 20px",
                 }}
               >
-                Post hiring challenges, evaluate builder submissions, discover verified talent, and manage your team pipeline.
+                Post hiring challenges, evaluate builder submissions, discover published talent, and manage your team pipeline.
               </p>
             </div>
 
@@ -4147,9 +3775,9 @@ export function LoginPage() {
   );
 }
 
-function PageHero({ eyebrow, title, text, children }: { eyebrow: string; title: string; text: string; children?: React.ReactNode }) { return <section className="hero"><div className="container"><div className="eyebrow">{eyebrow}</div><h1 className="page-title">{title}</h1><p className="lede">{text}</p>{children}</div></section>; }
-function FlowCard({ dark, icon: Icon, title, badge, text, steps }: { dark?: boolean; icon: typeof FileText; title: string; badge: string; text: string; steps: string[] }) { return <div className={`card flow-card ${dark ? "dark" : ""}`}><span className="icon-box"><Icon size={20}/></span><h3 style={{ fontSize: 26, margin: "18px 0 8px" }}>{title}</h3><VerificationBadge value={badge}/><p className="subtle">{text}</p><div className="step-list">{steps.map((step, index) => <div className="step" key={step}><span className="step-number">{index + 1}</span><span>{step}</span></div>)}</div></div>; }
-function Panel({ title, children }: { title: string; children: React.ReactNode }) { return <section className="card card-pad" style={{ marginTop: 18 }}><div className="panel-head"><h2>{title}</h2></div>{children}</section>; }
+
+
+
 function ProfileList({ title, items }: { title: string; items: { title: string; meta: string; detail?: string }[] }) { if (!items.length) return null; return <div className="card card-pad"><h3>{title}</h3><div className="stack" style={{ marginTop: 16 }}>{items.map((item) => <div className="list-row" key={`${item.title}-${item.meta}`}><div><strong>{item.title}</strong><div className="tiny">{item.meta}</div>{item.detail && <p className="subtle" style={{ fontSize: 13, margin: "6px 0 0" }}>{item.detail}</p>}</div></div>)}</div></div>; }
 function InfoRow({ icon: Icon, label }: { icon: typeof FileText; label: string }) { return <div className="list-row"><span className="person"><Icon size={16}/><span>{label}</span></span></div>; }
 function FileRow({ name, meta, href }: { name: string; meta: string; href?: string }) {
@@ -4157,8 +3785,9 @@ function FileRow({ name, meta, href }: { name: string; meta: string; href?: stri
   if (href) return <a className="file-card" href={href} target="_blank" rel="noreferrer">{content}</a>;
   return <div className="file-card">{content}</div>;
 }
-function Field({ label, id, placeholder, type = "text" }: { label: string; id: string; placeholder: string; type?: string }) { return <div className="field"><label htmlFor={id}>{label}</label><input id={id} name={id} type={type} className="input" required placeholder={placeholder}/></div>; }
+
 function StatsStrip({ items }: { items: [string, string | number][] }) { return <div className="trust-strip">{items.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>; }
 function EmptyWhen<T>({ items, title }: { items: T[]; title: string }) { return items.length ? null : <div className="card empty"><div><Search size={32}/><h3>{title}</h3></div></div>; }
 function NotFoundCard({ title = "We could not find that record" }: { title?: string }) { return <main id="main-content" className="container page-section"><div className="card empty"><div><Search size={38}/><h1>{title}</h1><p className="subtle">Try another route or return to the directory.</p><Link className="btn" href="/">Return home</Link></div></div></main>; }
-function CTA() { return <section className="page-section"><div className="container"><div className="cta-panel"><div><div className="eyebrow" style={{ color: "#ffffff" }}>Build the evidence</div><h2 style={{ fontSize: 34, margin: "10px 0" }}>Ready to make your work verifiable?</h2><p style={{ color: "#e8f0fe", margin: 0 }}>Publish real work and let it speak for itself.</p></div><div className="actions"><Link className="btn btn-accent" href="/signup">Get started</Link><Link className="btn btn-secondary" href="/proofs">Browse proofs</Link></div></div></div></section>; }
+
+function Panel({title,children}:{title:string;children:React.ReactNode}){return <section className="card card-pad" style={{marginTop:18}}><div className="panel-head"><h2>{title}</h2></div>{children}</section>;}

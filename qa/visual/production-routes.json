@@ -1,0 +1,584 @@
+{
+  "date": "2026-10-04",
+  "routes": [
+    {
+      "app": "company",
+      "route": "/company/dashboard",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Hire people who build the future."
+    },
+    {
+      "app": "company",
+      "route": "/company/talent",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Find Talent"
+    },
+    {
+      "app": "company",
+      "route": "/company/opportunities",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1440,
+      "broken": [],
+      "heading": "Opportunities"
+    },
+    {
+      "app": "company",
+      "route": "/company/opportunities/new",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Post a Job"
+    },
+    {
+      "app": "company",
+      "route": "/company/applications",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1440,
+      "broken": [],
+      "heading": "Manage Applications"
+    },
+    {
+      "app": "company",
+      "route": "/company/saved-talent",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Saved Talent"
+    },
+    {
+      "app": "company",
+      "route": "/company/profile",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Company Profile"
+    },
+    {
+      "app": "company",
+      "route": "/company/messages",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Messages"
+    },
+    {
+      "app": "company",
+      "route": "/company/settings",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Settings"
+    },
+    {
+      "app": "company",
+      "route": "/company/offices",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1440,
+      "broken": [],
+      "heading": "Offices"
+    },
+    {
+      "app": "company",
+      "route": "/company/team",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1440,
+      "broken": [],
+      "heading": "Team & invites"
+    },
+    {
+      "app": "company",
+      "route": "/company/challenges",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1440,
+      "broken": [],
+      "heading": "Company Challenges"
+    },
+    {
+      "app": "company",
+      "route": "/company/challenges/new",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Create Challenge"
+    },
+    {
+      "app": "company",
+      "route": "/company/dashboard",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Hire people who build the future."
+    },
+    {
+      "app": "company",
+      "route": "/company/talent",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Find Talent"
+    },
+    {
+      "app": "company",
+      "route": "/company/opportunities",
+      "status": 200,
+      "width": 390,
+      "scroll": 390,
+      "broken": [],
+      "heading": "Opportunities"
+    },
+    {
+      "app": "company",
+      "route": "/company/opportunities/new",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Post a Job"
+    },
+    {
+      "app": "company",
+      "route": "/company/applications",
+      "status": 200,
+      "width": 390,
+      "scroll": 390,
+      "broken": [],
+      "heading": "Manage Applications"
+    },
+    {
+      "app": "company",
+      "route": "/company/saved-talent",
+      "status": 200,
+      "width": 390,
+      "scroll": 390,
+      "broken": [],
+      "heading": "Saved Talent"
+    },
+    {
+      "app": "company",
+      "route": "/company/profile",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Company Profile"
+    },
+    {
+      "app": "company",
+      "route": "/company/messages",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Messages"
+    },
+    {
+      "app": "company",
+      "route": "/company/settings",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Settings"
+    },
+    {
+      "app": "company",
+      "route": "/company/offices",
+      "status": 200,
+      "width": 390,
+      "scroll": 390,
+      "broken": [],
+      "heading": "Offices"
+    },
+    {
+      "app": "company",
+      "route": "/company/team",
+      "status": 200,
+      "width": 390,
+      "scroll": 390,
+      "broken": [],
+      "heading": "Team & invites"
+    },
+    {
+      "app": "company",
+      "route": "/company/challenges",
+      "status": 200,
+      "width": 390,
+      "scroll": 390,
+      "broken": [],
+      "heading": "Company Challenges"
+    },
+    {
+      "app": "company",
+      "route": "/company/challenges/new",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Create Challenge"
+    },
+    {
+      "app": "public",
+      "route": "/",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "What will you build today?"
+    },
+    {
+      "app": "public",
+      "route": "/proofs",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Explore proof of what builders can actually do."
+    },
+    {
+      "app": "public",
+      "route": "/proofs/demo-project-1",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Commerce analytics workspace"
+    },
+    {
+      "app": "public",
+      "route": "/builders/aisha-patel",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "@aisha-patel"
+    },
+    {
+      "app": "public",
+      "route": "/companies",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Hire people who can prove what they can do."
+    },
+    {
+      "app": "public",
+      "route": "/companies/orbit-commerce",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Build your next chapter at Orbit Commerce"
+    },
+    {
+      "app": "public",
+      "route": "/about",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "We believeskills createreal opportunities."
+    },
+    {
+      "app": "public",
+      "route": "/how-it-works",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "We believeskills createreal opportunities."
+    },
+    {
+      "app": "public",
+      "route": "/contact",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Let's Build What's Next."
+    },
+    {
+      "app": "public",
+      "route": "/",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "What will you build today?"
+    },
+    {
+      "app": "public",
+      "route": "/proofs",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Explore proof of what builders can actually do."
+    },
+    {
+      "app": "public",
+      "route": "/proofs/demo-project-1",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Commerce analytics workspace"
+    },
+    {
+      "app": "public",
+      "route": "/builders/aisha-patel",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "@aisha-patel"
+    },
+    {
+      "app": "public",
+      "route": "/companies",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Hire people who can prove what they can do."
+    },
+    {
+      "app": "public",
+      "route": "/companies/orbit-commerce",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Build your next chapter at Orbit Commerce"
+    },
+    {
+      "app": "public",
+      "route": "/about",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "We believeskills createreal opportunities."
+    },
+    {
+      "app": "public",
+      "route": "/how-it-works",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "We believeskills createreal opportunities."
+    },
+    {
+      "app": "public",
+      "route": "/contact",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Let's Build What's Next."
+    },
+    {
+      "app": "builder",
+      "route": "/user/dashboard",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "What will you create today, Aisha?"
+    },
+    {
+      "app": "builder",
+      "route": "/user/proofs",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Your work. Your proof."
+    },
+    {
+      "app": "builder",
+      "route": "/user/proofs/new",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Create proof"
+    },
+    {
+      "app": "builder",
+      "route": "/user/challenges",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Company challenges"
+    },
+    {
+      "app": "builder",
+      "route": "/user/opportunities",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Open doors. Real opportunities."
+    },
+    {
+      "app": "builder",
+      "route": "/user/applications",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1440,
+      "broken": [],
+      "heading": "Track your next chapter."
+    },
+    {
+      "app": "builder",
+      "route": "/user/bookmarks",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Keep good work close."
+    },
+    {
+      "app": "builder",
+      "route": "/user/messages",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1440,
+      "broken": [],
+      "heading": "Conversations"
+    },
+    {
+      "app": "builder",
+      "route": "/user/settings",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Your profile and settings"
+    },
+    {
+      "app": "builder",
+      "route": "/user/notifications",
+      "status": 200,
+      "width": 1440,
+      "scroll": 1425,
+      "broken": [],
+      "heading": "Your latest updates."
+    },
+    {
+      "app": "builder",
+      "route": "/user/dashboard",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "What will you create today, Aisha?"
+    },
+    {
+      "app": "builder",
+      "route": "/user/proofs",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Your work. Your proof."
+    },
+    {
+      "app": "builder",
+      "route": "/user/proofs/new",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Create proof"
+    },
+    {
+      "app": "builder",
+      "route": "/user/challenges",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Company challenges"
+    },
+    {
+      "app": "builder",
+      "route": "/user/opportunities",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Open doors. Real opportunities."
+    },
+    {
+      "app": "builder",
+      "route": "/user/applications",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Track your next chapter."
+    },
+    {
+      "app": "builder",
+      "route": "/user/bookmarks",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Keep good work close."
+    },
+    {
+      "app": "builder",
+      "route": "/user/messages",
+      "status": 200,
+      "width": 390,
+      "scroll": 390,
+      "broken": [],
+      "heading": "Conversations"
+    },
+    {
+      "app": "builder",
+      "route": "/user/settings",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Your profile and settings"
+    },
+    {
+      "app": "builder",
+      "route": "/user/notifications",
+      "status": 200,
+      "width": 390,
+      "scroll": 375,
+      "broken": [],
+      "heading": "Your latest updates."
+    }
+  ],
+  "finalBuilderResponses": [],
+  "finalBuilderConsole": [],
+  "regressionConsole": []
+}

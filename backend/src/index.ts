@@ -1,37 +1,37 @@
+// Install Express 4 promise error handling before any module constructs a router.
+import 'express-async-errors';
+import { createLoginRateLimiter, createRefreshRateLimiter } from '@/middleware/rate-limit.js';
+import { createBookmarkRoutes } from '@/modules/workspace/bookmarks.routes.js';
 import { Router } from 'express';
+import { createWorkspaceRoutes, workspaceFileVisible } from '@/modules/workspace/workspace.routes.js';
 import { loadEnv } from '@/config/env.js';
 import { initSentry, captureError } from '@/lib/sentry.js';
 import { createPrismaCheckDb } from '@/health/check-db.js';
-import { createConsoleEmailSender } from '@/lib/email/console-email-sender.js';
-import { createConsoleInviteEmailSender } from '@/lib/email/console-invite-email-sender.js';
+import { createOutboxSenders, startEmailWorker } from '@/lib/email/outbox.js';
+import { createContactRoutes } from '@/modules/contact/contact.routes.js';
 import { parseDurationSeconds } from '@/lib/duration.js';
 import { createLogger } from '@/lib/logger.js';
 import { findActiveMemberships } from '@/lib/memberships.js';
+import { findAuthState } from '@/modules/auth/session.repository.js';
+import { sessionOrigin } from '@/middleware/session-origin.js';
 import { prisma } from '@/lib/prisma.js';
 import { createGracefulShutdown } from '@/lib/shutdown.js';
 import { createLocalDriver } from '@/lib/storage/local.driver.js';
 import { createLocalStorageRoutes } from '@/lib/storage/local-storage.routes.js';
 import { startOrphanSweepJob } from '@/lib/storage/orphan-sweep.js';
 import { createS3Driver } from '@/lib/storage/s3.driver.js';
-import { CloudinaryDriver } from '@/lib/storage/cloudinary.driver.js';
 import type { StorageService } from '@/lib/storage/storage.service.js';
 import { createAuthController } from '@/modules/auth/auth.controller.js';
 import * as authRepo from '@/modules/auth/auth.repository.js';
 import { createAuthRoutes } from '@/modules/auth/auth.routes.js';
-import { createAuditController } from '@/modules/audit/audit.controller.js';
-import { createAuditRoutes } from '@/modules/audit/audit.routes.js';
 import { createCompanyController } from '@/modules/company/company.controller.js';
 import { createCompanyOfficeController } from '@/modules/company/company-office.controller.js';
 import { createCompanyOfficeService } from '@/modules/company/company-office.service.js';
 import { createCompanyMemberController } from '@/modules/company/company-member.controller.js';
 import { createCompanyMemberService } from '@/modules/company/company-member.service.js';
-import { createCompanyVerificationController } from '@/modules/company/company-verification.controller.js';
 import { createCompanyInviteController } from '@/modules/company/company-invite.controller.js';
 import { createCompanyInviteService } from '@/modules/company/company-invite.service.js';
 import { createInviteRoutes } from '@/modules/company/invite.routes.js';
-import { createAdminCompanyController } from '@/modules/company/admin-company.controller.js';
-import { createAdminCompanyService } from '@/modules/company/admin-company.service.js';
-import { createAdminCompanyRoutes } from '@/modules/company/admin-company.routes.js';
 import { findByLogoObjectId } from '@/modules/company/company.repository.js';
 import { createCompanyRoutes } from '@/modules/company/company.routes.js';
 import { createCompanyService } from '@/modules/company/company.service.js';
@@ -44,7 +44,6 @@ import { createOpportunityController } from '@/modules/opportunity/opportunity.c
 import { createOpportunityRoutes } from '@/modules/opportunity/opportunity.routes.js';
 import {
   createOpportunityService,
-  countOpportunitiesByCompany,
   countOpportunitiesReferencingOffice,
   hasPublishedOpportunity,
 } from '@/modules/opportunity/opportunity.service.js';
@@ -54,9 +53,6 @@ import { createOpportunityPublicRoutes } from '@/modules/opportunity/opportunity
 import { createProofService } from '@/modules/proof/proof.service.js';
 import { createProofController } from '@/modules/proof/proof.controller.js';
 import { createProofRoutes } from '@/modules/proof/proof.routes.js';
-import { createProofReviewService } from '@/modules/proof/proof-review.service.js';
-import { createProofReviewController } from '@/modules/proof/proof-review.controller.js';
-import { createProofReviewRoutes } from '@/modules/proof/proof-review.routes.js';
 import * as proofCurationService from '@/modules/proof/proof-curation.service.js';
 import { createProofCurationController } from '@/modules/proof/proof-curation.controller.js';
 import { createProofCurationRoutes } from '@/modules/proof/proof-curation.routes.js';
@@ -90,26 +86,33 @@ const logger = createLogger({ level: env.LOG_LEVEL });
 // (cron callbacks, Promise chains outside middleware) can still produce
 // unhandled rejections. We log + capture + exit to avoid silent corruption.
 process.on('unhandledRejection', (reason: unknown) => {
-  logger.fatal({ err: reason }, 'unhandledRejection — exiting');
+  logger.fatal({ err: reason }, 'unhandledRejection â€” exiting');
   captureError(reason, { tags: { source: 'unhandledRejection' } });
   process.exit(1);
 });
 
 process.on('uncaughtException', (err: Error) => {
-  logger.fatal({ err }, 'uncaughtException — exiting');
+  logger.fatal({ err }, 'uncaughtException â€” exiting');
   captureError(err, { tags: { source: 'uncaughtException' } });
   process.exit(1);
 });
 
 
 
+const senders = createOutboxSenders(env);
+
+
 const authController = createAuthController({
   tokenConfig: {
+    ...(env.GOOGLE_CLIENT_ID ? {googleClientId:env.GOOGLE_CLIENT_ID} : {}),
+    ...(env.GOOGLE_CLIENT_SECRET ? {googleClientSecret:env.GOOGLE_CLIENT_SECRET} : {}),
+    googleCallbackUrl:env.GOOGLE_CALLBACK_URL,
+    googleAllowedOrigins:env.CORS_ORIGINS,
     jwtAccessSecret: env.JWT_ACCESS_SECRET,
     accessTokenTtlSeconds: parseDurationSeconds(env.ACCESS_TOKEN_TTL),
     refreshTokenTtlSeconds: parseDurationSeconds(env.REFRESH_TOKEN_TTL),
   },
-  emailSender: createConsoleEmailSender(logger),
+  emailSender: senders.emailSender,
 });
 
 let storage: StorageService;
@@ -120,12 +123,14 @@ if (env.STORAGE_DRIVER === 's3') {
     endpoint: env.S3_ENDPOINT!,
     region: env.S3_REGION!,
     bucket: env.S3_BUCKET!,
-    accessKeyId: env.S3_ACCESS_KEY_ID!,
-    secretAccessKey: env.S3_SECRET_ACCESS_KEY!,
+    ...(env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY ? {
+      accessKeyId: env.S3_ACCESS_KEY_ID,
+      secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+      ...(env.S3_SESSION_TOKEN ? { sessionToken: env.S3_SESSION_TOKEN } : {}),
+    } : {}),
     forcePathStyle: env.S3_FORCE_PATH_STYLE,
   });
-} else if (env.STORAGE_DRIVER === 'cloudinary') {
-  storage = new CloudinaryDriver();
+
 } else {
   // env.ts refuses STORAGE_DRIVER=local when NODE_ENV=production.
   const localRoutes = Router();
@@ -138,20 +143,36 @@ if (env.STORAGE_DRIVER === 's3') {
   });
 }
 
-// COMPANY_LOGO gets its own visibility/in-use rule (files.md §"Company logo": public
+// COMPANY_LOGO gets its own visibility/in-use rule (files.md Â§"Company logo": public
 // once the owning company is verified and not suspended, else owner-or-admin like
-// every other purpose) — every other purpose falls through to file.service.ts's default.
+// every other purpose) â€” every other purpose falls through to file.service.ts's default.
 async function isVisible({ object, actor }: { object: StorageObject; actor: Actor | null }): Promise<boolean> {
+  if (object.purpose === 'COMPANY_MEDIA' || object.purpose === 'CHALLENGE_RESOURCE' || object.purpose === 'PROOF_EVIDENCE') {
+    if (await workspaceFileVisible(object.id, actor)) return true;
+  }
+  if (object.purpose === 'PROOF_EVIDENCE' || object.purpose === 'PROOF_COVER') {
+    const proofFile = await prisma.proofFile.findFirst({ where: { objectId: object.id, proof: { visibility: {in:['PUBLIC','UNLISTED']}, status: { in: ['PUBLISHED', 'FEATURED'] }, archivedAt: null, owner: { status: 'ACTIVE', builderProfile: { visibility: 'PUBLIC' } } } } });
+    if (proofFile) return true;
+  }
+  if (object.purpose === 'AVATAR') {
+    const profile = await prisma.builderProfile.findFirst({ where: { avatarObjectId: object.id, visibility: 'PUBLIC', user: { status: 'ACTIVE' } } });
+    if (profile) return true;
+  }
   if (object.purpose === 'COMPANY_LOGO') {
     const company = await findByLogoObjectId(object.id);
-    if (company && company.verificationStatus === 'VERIFIED' && !company.isSuspended) return true;
+    if (company && !company.isSuspended) return true;
   }
   if (!actor) return false;
-  if (actor.platformRole === 'ADMIN') return true;
   return actor.userId === object.uploadedById;
 }
 
 async function isInUse(objectId: string): Promise<boolean> {
+  if (await prisma.company.count({ where: { OR: [{ coverObjectId: objectId }, { galleryObjectIds: { has: objectId } }] } })) return true;
+  if (await prisma.companyChallenge.count({ where: { resourceObjectIds: { has: objectId } } })) return true;
+  if (await prisma.challengeSubmission.count({ where: { evidenceObjectIds: { has: objectId } } })) return true;
+  if (await prisma.applicationProof.count({ where: { evidenceObjectIds: { has: objectId } } })) return true;
+  if (await prisma.builderProfile.count({ where: { OR: [{avatarObjectId: objectId}, {resumeObjectId: objectId}] } })) return true;
+  if (await prisma.proofFile.count({ where: { objectId } })) return true;
   return (await findByLogoObjectId(objectId)) !== null;
 }
 
@@ -165,65 +186,62 @@ const fileService = createFileService({
 });
 const fileController = createFileController({ fileService });
 const skillController = createSkillController();
-const auditController = createAuditController();
 // hasActiveApplications stays at its conservative default (always false)
 // until ticket 121 wires the real check.
 const companyController = createCompanyController({
-  companyService: createCompanyService({ fileService, hasPublishedOpportunity }),
+  companyService: createCompanyService({ fileService, hasPublishedOpportunity, hasActiveApplications: async companyId => (await prisma.application.count({where:{opportunity:{companyId},withdrawnAt:null,stage:{notIn:["HIRED","REJECTED"]}}})) > 0 }),
 });
 const officeController = createCompanyOfficeController({
   officeService: createCompanyOfficeService({ countReferencingOpportunities: countOpportunitiesReferencingOffice }),
 });
 const memberController = createCompanyMemberController({ memberService: createCompanyMemberService() });
 const inviteController = createCompanyInviteController({
-  inviteService: createCompanyInviteService({ fileService, inviteEmailSender: createConsoleInviteEmailSender(logger) }),
+  inviteService: createCompanyInviteService({ fileService, inviteEmailSender: senders.inviteEmailSender }),
 });
-const companyVerificationController = createCompanyVerificationController({ fileService });
-// countApplications stays at its conservative default (every company reads 0)
-// until ticket 120 wires the real batch count.
-const adminCompanyController = createAdminCompanyController({
-  adminCompanyService: createAdminCompanyService({ countOpportunities: countOpportunitiesByCompany }),
-});
-const opportunityController = createOpportunityController({ opportunityService: createOpportunityService() });
+const opportunityController = createOpportunityController({countApplications: id=>prisma.application.count({where:{opportunityId:id,withdrawnAt:null}}), opportunityService: createOpportunityService({ countApplications: async ids => {
+    const rows = await prisma.application.groupBy({ by: ["opportunityId", "stage"], where: { opportunityId: { in: ids }, withdrawnAt: null }, _count: true });
+    const counts = new Map<string, {total:number;new:number}>();
+    for (const row of rows) { const value = counts.get(row.opportunityId) ?? {total:0,new:0}; value.total += row._count; if (row.stage === "APPLIED") value.new += row._count; counts.set(row.opportunityId,value); }
+    return counts;
+  } }) });
 // getViewerContext stays at its conservative default (always null) until
 // ticket 120 wires the real check.
 const opportunityPublicController = createOpportunityPublicController({
   opportunityPublicService: createOpportunityPublicService({ fileService }),
 });
 const proofController = createProofController({
+  resolve:Object.assign((objectId: string)=>fileService.resolveUrl(objectId,true),{fromObject:(object: Pick<StorageObject,"id"|"key"|"status">|null)=>fileService.resolveUrlFromObject(object,true)}),
+  privateUrlTtlSeconds: env.STORAGE_PRIVATE_URL_TTL,
   proofService: createProofService({ fileService }),
-});
-const proofReviewController = createProofReviewController({
-  reviewService: createProofReviewService(),
 });
 const proofCurationController = createProofCurationController({
   curationService: proofCurationService,
 });
 const proofAnalyticsController = createProofAnalyticsController();
-const proofPublicController = createProofPublicController();
+const proofPublicController = createProofPublicController(fileService.resolveUrl);
 const builderProfileController = createBuilderProfileController({ fileService });
-const builderPortfolioController = createBuilderPortfolioController();
+const builderPortfolioController = createBuilderPortfolioController(fileService.resolveUrl);
 const builderResumeService = createBuilderResumeService({ fileService });
 const builderResumeController = createBuilderResumeController({ resumeService: builderResumeService });
 
 const apiRoutes = Router();
-apiRoutes.use('/auth', createAuthRoutes(authController));
+apiRoutes.use(createContactRoutes(env.CONTACT_EMAIL));
+apiRoutes.use(createWorkspaceRoutes(fileService, env.WORKSPACE_ENABLED));
+apiRoutes.use(createBookmarkRoutes(fileService.resolveUrl));
+apiRoutes.use('/auth', createAuthRoutes(authController, {sessionOrigin: sessionOrigin(env.CORS_ORIGINS), ...(process.env.LOCAL_DEMO==='1' && env.NODE_ENV==='development' && ['localhost','127.0.0.1','[::1]'].includes(new URL(env.DATABASE_URL).hostname) && new URL(env.DATABASE_URL).pathname==='/build_proof_demo' ? {login:createLoginRateLimiter({limit:1000}),refresh:createRefreshRateLimiter({limit:3000})} : {})}));
 apiRoutes.use(
   '/companies',
-  createCompanyRoutes(companyController, officeController, memberController, inviteController, opportunityController, companyVerificationController),
+  createCompanyRoutes(companyController, officeController, memberController, inviteController, opportunityController),
 );
 apiRoutes.use(createInviteRoutes(inviteController));
-apiRoutes.use(createAdminCompanyRoutes(adminCompanyController, companyVerificationController));
 apiRoutes.use('/files', createFileRoutes(fileController));
 apiRoutes.use(createSkillRoutes(skillController));
-apiRoutes.use(createAuditRoutes(auditController));
 apiRoutes.use(createOpportunityRoutes(opportunityController));
 apiRoutes.use(createOpportunityPublicRoutes(opportunityPublicController));
 apiRoutes.use('/public/proofs', createProofPublicRoutes(proofPublicController));
 apiRoutes.use('/proofs', createProofAnalyticsRoutes(proofAnalyticsController));
 apiRoutes.use('/proofs', createProofRoutes(proofController, proofPublicController));
 apiRoutes.use('/proofs', createProofCurationRoutes(proofCurationController));
-apiRoutes.use('/review/proofs', createProofReviewRoutes(proofReviewController));
 apiRoutes.use('/builder-profile/resume', createBuilderResumeRoutes(builderResumeController));
 apiRoutes.use('/builder-profile', createBuilderProfileRoutes(builderProfileController));
 apiRoutes.use(createBuilderPortfolioRoutes(builderPortfolioController));
@@ -234,12 +252,15 @@ const app = createServer({
   env,
   logger,
   checkDb: createPrismaCheckDb(prisma),
+  getAuthState: findAuthState,
   getTokenVersion: (userId) => authRepo.findTokenVersion(userId),
   getMemberships: (userId) => findActiveMemberships(userId),
   routes: apiRoutes,
   ...(rootRoutes ? { rootRoutes } : {}),
 });
 
+await createPrismaCheckDb(prisma)();
+const stopEmailWorker = startEmailWorker(env, logger);
 startOrphanSweepJob(storage, logger);
 
 const server = app.listen(env.PORT, () => {
@@ -248,5 +269,5 @@ const server = app.listen(env.PORT, () => {
 
 const shutdown = createGracefulShutdown({ server, prisma, logger });
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => {stopEmailWorker();shutdown('SIGTERM');});
+process.on('SIGINT', () => {stopEmailWorker();shutdown('SIGINT');});

@@ -52,16 +52,16 @@ describe('STORAGE_LIMITS (file-storage.md §5)', () => {
     );
   });
 
-  it('VERIFICATION_DOC: pdf/png/jpeg, 10 MB', () => {
-    expect(STORAGE_LIMITS.VERIFICATION_DOC.maxBytes).toBe(10 * MB);
-    expect(STORAGE_LIMITS.VERIFICATION_DOC.allowedMimeTypes.sort()).toEqual(
+  it('ARCHIVED_DOCUMENT: pdf/png/jpeg, 10 MB', () => {
+    expect(STORAGE_LIMITS.ARCHIVED_DOCUMENT.maxBytes).toBe(10 * MB);
+    expect(STORAGE_LIMITS.ARCHIVED_DOCUMENT.allowedMimeTypes.sort()).toEqual(
       ['application/pdf', 'image/png', 'image/jpeg'].sort(),
     );
   });
 
   it('has an entry for every StoragePurpose, no more, no fewer', () => {
     expect(Object.keys(STORAGE_LIMITS).sort()).toEqual(
-      ['PROOF_EVIDENCE', 'PROOF_COVER', 'AVATAR', 'RESUME', 'COMPANY_LOGO', 'VERIFICATION_DOC'].sort(),
+      ['PROOF_EVIDENCE', 'PROOF_COVER', 'AVATAR', 'RESUME', 'COMPANY_LOGO', 'ARCHIVED_DOCUMENT', 'COMPANY_MEDIA', 'CHALLENGE_RESOURCE'].sort(),
     );
   });
 });

@@ -12,13 +12,12 @@ export const shortText = (max: number) => z.string().trim().min(1).max(max);
 
 export const longText = (max: number) => z.string().trim().max(max);
 
-const noHtml = (s: string) => !/<[a-z][\s\S]*>/i.test(s);
+// Developer text is stored verbatim. Renderers must escape it, never inject HTML.
 export const markdownText = (max: number) =>
   z
     .string()
     .trim()
-    .max(max)
-    .refine(noHtml, 'HTML is not permitted; use Markdown');
+    .max(max);
 
 export const uuid = z.string().uuid();
 

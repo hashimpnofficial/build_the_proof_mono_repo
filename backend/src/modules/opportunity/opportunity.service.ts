@@ -59,7 +59,7 @@ export interface CreateOpportunityInput extends CompensationInput {
   hiringManagerId?: string;
 }
 
-export type UpdateOpportunityInput = Partial<CreateOpportunityInput>;
+export type UpdateOpportunityInput = Partial<Omit<CreateOpportunityInput,"officeId"|"locationText"|"compensationMin"|"compensationMax"|"compensationCurrency"|"compensationPeriod"|"applicationDeadline">> & {officeId?:string|null;locationText?:string|null;compensationMin?:number|null;compensationMax?:number|null;compensationCurrency?:string|null;compensationPeriod?:CompensationPeriod|null;applicationDeadline?:Date|null};
 
 export interface ListOpportunitiesInput {
   status?: OpportunityStatus[];
@@ -289,13 +289,13 @@ export function createOpportunityService(deps: OpportunityServiceDeps = {}) {
     // BR-72: the FINAL shape must satisfy all-or-nothing, not just the delta —
     // merge with the existing row before validating.
     assertValidCompensation({
-      min: input.compensationMin ?? existing.compensationMin,
-      max: input.compensationMax ?? existing.compensationMax,
-      currency: input.compensationCurrency ?? existing.compensationCurrency,
-      period: input.compensationPeriod ?? existing.compensationPeriod,
+      min: input.compensationMin === undefined ? existing.compensationMin : input.compensationMin,
+      max: input.compensationMax === undefined ? existing.compensationMax : input.compensationMax,
+      currency: input.compensationCurrency === undefined ? existing.compensationCurrency : input.compensationCurrency,
+      period: input.compensationPeriod === undefined ? existing.compensationPeriod : input.compensationPeriod,
     });
 
-    await assertReferencesBelongToCompany(existing.companyId, input.officeId, input.hiringManagerId);
+    await assertReferencesBelongToCompany(existing.companyId, input.officeId ?? undefined, input.hiringManagerId);
 
     const fields = definedFields({
       title: input.title,
@@ -385,9 +385,6 @@ export function createOpportunityService(deps: OpportunityServiceDeps = {}) {
     const company = await findCompanyById(existing.companyId);
     if (!company) throw new NotFoundError('OPPORTUNITY_NOT_FOUND');
     if (company.isSuspended) throw new ForbiddenError('COMPANY_SUSPENDED');
-    if (company.verificationStatus !== 'VERIFIED') {
-      throw new ConflictError('COMPANY_NOT_VERIFIED', { verificationStatus: company.verificationStatus });
-    }
 
     // Gate 2 — completeness (BR-70), every unmet condition at once.
     const unmet = completenessGate(existing);

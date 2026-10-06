@@ -1,25 +1,27 @@
+import { withProofMedia, type MediaResolver } from '@/lib/media.js';
+import { proofQuery } from './proof.schema.js';
 import type { Request, Response } from 'express';
 import { toProofDto } from './proof.mapper.js';
 import type { createProofService } from './proof.service.js';
 
 type ProofService = ReturnType<typeof createProofService>;
 
-export function createProofController(deps: { proofService: ProofService }) {
-  const { proofService } = deps;
+export function createProofController(deps: { proofService: ProofService; resolve?:MediaResolver; privateUrlTtlSeconds?: number }) {
+  const { proofService,resolve=async()=>null } = deps;
 
   async function createProof(req: Request, res: Response) {
     const proof = await proofService.createProof(req.auth!, req.body);
-    res.status(201).json({ data: toProofDto(proof as any) });
+    res.status(201).json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files) });
   }
 
   async function getProof(req: Request, res: Response) {
     const proof = await proofService.getProof(req.auth!, req.params.id as string);
-    res.json({ data: toProofDto(proof as any) });
+    res.json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files) });
   }
 
   async function updateProof(req: Request, res: Response) {
     const proof = await proofService.updateProof(req.auth!, req.params.id as string, req.body);
-    res.json({ data: toProofDto(proof as any) });
+    res.json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files) });
   }
 
   async function deleteProof(req: Request, res: Response) {
@@ -28,10 +30,12 @@ export function createProofController(deps: { proofService: ProofService }) {
   }
 
   async function listProofs(req: Request, res: Response) {
-    const proofs = await proofService.listProofs(req.auth!, req.query as any);
+    const limit=Number(req.query.limit??20);
+    const proofs = await proofService.listProofs(req.auth!, { ...proofQuery.parse(req.query), limit: limit + 1 });
+    const hasMore=proofs.length>limit,items=proofs.slice(0,limit);
     res.json({
-      data: proofs.map((p) => toProofDto(p as any)),
-      meta: { nextCursor: null, hasMore: false },
+      data: await Promise.all(items.map((p) => withProofMedia(toProofDto(p),resolve,p.files))),
+      meta: { nextCursor: hasMore?items.at(-1)!.id:null, hasMore },
     });
   }
 
@@ -41,12 +45,12 @@ export function createProofController(deps: { proofService: ProofService }) {
   }
 
   async function completeUpload(req: Request, res: Response) {
-    const evidence = await proofService.completeEvidenceUpload(req.auth!, req.params.id as string, req.params.objectId as string, req.body.label);
-    res.json({ data: evidence });
+    const evidence = await proofService.completeEvidenceUpload(req.auth!, req.params.id as string, req.params.objectId as string, req.body.label, {description:req.body.description,presentation:req.body.presentation});
+    res.json({ data: {...evidence, url: evidence.objectId ? await resolve(evidence.objectId) : evidence.url, expiresAt: new Date(Date.now() + (deps.privateUrlTtlSeconds ?? 300) * 1000).toISOString()} });
   }
 
   async function addLink(req: Request, res: Response) {
-    const evidence = await proofService.addEvidenceLink(req.auth!, req.params.id as string, req.body.url, req.body.label);
+    const evidence = await proofService.addEvidenceLink(req.auth!, req.params.id as string, req.body.url, req.body.label, {description:req.body.description,presentation:req.body.presentation});
     res.status(201).json({ data: evidence });
   }
 
@@ -62,7 +66,7 @@ export function createProofController(deps: { proofService: ProofService }) {
 
   async function submitProof(req: Request, res: Response) {
     const proof = await proofService.submitProof(req.auth!, req.params.id as string);
-    res.json({ data: toProofDto(proof as any) });
+    res.json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files) });
   }
 
   return {

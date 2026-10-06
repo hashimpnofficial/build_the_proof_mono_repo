@@ -1,0 +1,147 @@
+import 'express-async-errors';
+import express,{type ErrorRequestHandler} from 'express';
+import request from 'supertest';
+import {afterAll,beforeAll,describe,it,expect,vi} from 'vitest';
+import {randomUUID} from 'node:crypto';
+import {startTestDatabase,stopTestDatabase,type TestDatabase} from '../../../fixtures/test-db.js';
+import type {Actor} from '@/types/actor.js';
+let db:TestDatabase;
+let routes:typeof import('@/modules/workspace/workspace.routes.js');
+const companyId=randomUUID(),builderId=randomUUID(),recruiterId=randomUUID(),proofId=randomUUID(),otherCompanyId=randomUUID();
+const recruiter:Actor={userId:recruiterId,platformRole:'COMPANY_USER',memberships:[{companyId,role:'RECRUITER'}]};
+const builder:Actor={userId:builderId,platformRole:'BUILDER',memberships:[]};
+const files={resolveUrl:vi.fn(async()=>null)};
+function app(actor:Actor){const server=express();server.use(express.json());server.use((req,_res,next)=>{req.auth=actor;next();});server.use(routes.createWorkspaceRoutes(files as unknown as Parameters<typeof routes.createWorkspaceRoutes>[0]));const errors:ErrorRequestHandler=(e,_req,res,_next)=>{res.status(e.status??500).json({error:e.code??e.message});};server.use(errors);return server;}
+beforeAll(async()=>{
+ db=await startTestDatabase();process.env.DATABASE_URL=db.databaseUrl;
+ routes=await import('@/modules/workspace/workspace.routes.js');
+ await db.prisma.user.createMany({data:[{id:recruiterId,email:'recruiter@workspace.test',displayName:'Recruiter',role:'COMPANY_USER'},{id:builderId,email:'builder@workspace.test',displayName:'Builder',role:'BUILDER'}]});
+ await db.prisma.company.createMany({data:[{id:companyId,slug:'workspace-company',legalName:'Workspace Company',displayName:'Workspace Company',},{id:otherCompanyId,slug:'another-company',legalName:'Another Company',displayName:'Another Company'}]});
+ await db.prisma.companyMember.create({data:{companyId,userId:recruiterId,role:'RECRUITER',status:'ACTIVE'}});
+ await db.prisma.builderProfile.create({data:{userId:builderId,username:'workspace-builder',visibility:'COMPANY_ONLY'}});
+ const category=await db.prisma.skillCategory.create({data:{slug:'workspace-category',name:'Workspace category',colorToken:'blue'}});
+ await db.prisma.proof.create({data:{id:proofId,ownerId:builderId,slug:'workspace-proof',title:'Verified work',summary:'My verified work',description:'Real proof details',skillCategoryId:category.id,tools:[],status:'PUBLISHED',publishedAt:new Date()}});
+},120000);
+afterAll(async()=>{if(routes){const {prisma}=await import('@/lib/prisma.js');await prisma.$disconnect();}if(db)await stopTestDatabase(db);});
+describe('workspace on PostgreSQL after migration',()=>{
+ it('keeps saved talent scoped and redacts newly private profiles',async()=>{
+  expect((await request(app(recruiter)).put('/companies/'+companyId+'/saved-talent/'+builderId)).status).toBe(200);
+  const visible=await request(app(recruiter)).get('/companies/'+companyId+'/talent?saved=true');expect(visible.status).toBe(200);expect(visible.body.data[0].name).toBe('Builder');
+  expect((await request(app(recruiter)).get('/companies/'+otherCompanyId+'/talent?saved=true')).status).toBe(403);
+  await db.prisma.builderProfile.update({where:{userId:builderId},data:{visibility:'PRIVATE'}});
+  const hidden=await request(app(recruiter)).get('/companies/'+companyId+'/talent?saved=true');expect(hidden.body.data[0]).toMatchObject({name:'Unavailable profile',username:'',proofs:[],unavailable:true});
+  expect((await request(app(recruiter)).get('/companies/'+companyId+'/talent/'+builderId)).status).toBe(404);
+  await db.prisma.builderProfile.update({where:{userId:builderId},data:{visibility:'COMPANY_ONLY'}});
+ });
+ it('deduplicates concurrent sends and allows candidate replies',async()=>{
+  const create=await request(app(recruiter)).post('/companies/'+companyId+'/conversations').send({builderId});expect(create.status).toBe(200);const id=create.body.data.id;
+  const input={text:'Tell us about your work.',clientMessageId:randomUUID()};
+  const [first,retry]=await Promise.all([request(app(recruiter)).post('/conversations/'+id+'/messages').send(input),request(app(recruiter)).post('/conversations/'+id+'/messages').send(input)]);
+  expect(first.status).toBe(201);expect(retry.status).toBe(201);expect(first.body.data.id).toBe(retry.body.data.id);expect(await db.prisma.conversationMessage.count({where:{conversationId:id}})).toBe(1);
+  expect(await db.prisma.workspaceNotification.count({where:{userId:builderId}})).toBe(1);
+  const reply=await request(app(builder)).post('/conversations/'+id+'/messages').send({text:'Happy to share.',clientMessageId:randomUUID()});expect(reply.status).toBe(201);
+  const read=await request(app(recruiter)).post('/conversations/'+id+'/read').send({messageId:reply.body.data.id});expect(read.status).toBe(200);
+  const list=await request(app(recruiter)).get('/conversations?companyId='+companyId);expect(list.status).toBe(200);expect(list.body.data[0].unread).toBe(0);
+ });
+ it('publishes a brief, snapshots a consenting submission, freezes edits and records a winner',async()=>{
+  const brief={title:'Build a commerce dashboard',deadline:new Date(Date.now()+86400000).toISOString(),brief:{objective:'Design a usable commerce dashboard for a small business.',skills:['React'],deliverables:'Working application and explanation.',criteria:['Usability','Correctness']}};
+  const create=await request(app(recruiter)).post('/companies/'+companyId+'/challenges').send(brief);expect(create.status).toBe(201);const id=create.body.data.id;
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'publish'})).status).toBe(200);
+  const submission=await request(app(builder)).put('/challenges/'+id+'/submission').send({proofId,shareConsent:true,note:'Here is my solution.'});expect(submission.status).toBe(200);expect(submission.body.data.snapshot.title).toBe('Verified work');
+  expect((await request(app(recruiter)).patch('/challenges/'+id).send(brief)).status).toBe(409);
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'close'})).status).toBe(200);
+  expect((await request(app(builder)).put('/challenges/'+id+'/submission').send({proofId,shareConsent:true})).status).toBe(409);
+  expect((await request(app(recruiter)).put('/challenges/'+id+'/winners').send({winners:[{submissionId:submission.body.data.id,rank:1}]})).status).toBe(200);
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'complete'})).status).toBe(200);
+  expect((await db.prisma.challengeSubmission.findUniqueOrThrow({where:{id:submission.body.data.id}})).winnerRank).toBe(1);
+ });
+});
+
+describe('talent search and pagination',()=>{
+ it('matches public titles and skills once per proof, excludes private matches, and validates cursors',async()=>{
+  const {talentPage}=await import('@/modules/workspace/talent.repository.js');
+  const category=await db.prisma.skillCategory.findUniqueOrThrow({where:{slug:'workspace-category'}});
+  const skills=await Promise.all(['one','two'].map(s=>db.prisma.skill.create({data:{slug:'talent-query-'+s,name:'Queryneedle '+s,categoryId:category.id}})));
+  const ids=[randomUUID(),randomUUID(),randomUUID()];
+  for(const [index,userId] of ids.entries()){
+   await db.prisma.user.create({data:{id:userId,email:userId+'@talent.test',displayName:'Candidate',role:'BUILDER',builderProfile:{create:{username:'talent-'+index,visibility:'PUBLIC'}}}});
+   await db.prisma.proof.create({data:{ownerId:userId,slug:'talent-'+index,title:index===0?'Queryneedle project':'Other project',summary:'Example',description:'Example proof',status:'PUBLISHED',visibility:index===2?'PRIVATE':'PUBLIC',publishedAt:new Date(2026,0,index+1),skills:{create:skills.map(s=>({skillId:s.id}))}}});
+  }
+  const query={q:'Queryneedle',skill:'',category:'',role:'',location:'',minYears:0,sort:'publishedAt' as const,saved:'false' as const,limit:1};
+  const first=await talentPage(companyId,query);
+  expect(first).toMatchObject({total:2,hasMore:true,rows:[{id:ids[1],proofCount:1}]});
+  const second=await talentPage(companyId,{...query,cursor:first.rows[0]!.id});
+  expect(second).toMatchObject({total:2,hasMore:false,rows:[{id:ids[0],proofCount:1}]});
+  await expect(talentPage(companyId,{...query,cursor:ids[2]})).rejects.toMatchObject({code:'INVALID_CURSOR'});
+  const title=await talentPage(companyId,{...query,q:'Queryneedle project'});
+  expect(title.rows.map(r=>r.id)).toEqual([ids[0]]);
+ });
+});
+
+describe('production publication and consent contracts',()=>{
+ it('saves partial drafts and rejects incomplete publication',async()=>{
+  const {createProofService}=await import('@/modules/proof/proof.service.js');
+  const {createProofBody}=await import('@/modules/proof/proof.schema.js');
+  const service=createProofService({fileService:files as unknown as Parameters<typeof createProofService>[0]['fileService']});
+  const draft=await service.createProof(builder,createProofBody.parse({approach:'Interviews',visibility:'PRIVATE'}));
+  expect(draft).toMatchObject({title:'',summary:'',description:'',approach:'Interviews',visibility:'PRIVATE',status:'DRAFT',skillCategoryId:null});
+  await expect(service.submitProof(builder,draft.id)).rejects.toMatchObject({code:'PROOF_INCOMPLETE'});
+  expect((await db.prisma.proof.findUniqueOrThrow({where:{id:draft.id}})).status).toBe('DRAFT');
+ });
+ it('snapshots private work only with consent and scopes evidence to its recipient',async()=>{
+  const service=await import('@/modules/application/application.service.js');
+  const objectId=randomUUID();
+  await db.prisma.storageObject.create({data:{id:objectId,key:'proof/'+proofId+'/'+objectId,bucket:'test',purpose:'PROOF_EVIDENCE',status:'READY',originalName:'private.pdf',mimeType:'application/pdf',sizeBytes:10,uploadedById:builderId}});
+  await db.prisma.proofFile.create({data:{proofId,objectId,kind:'FILE',label:'Private evidence',sortOrder:0}});
+  await db.prisma.proof.update({where:{id:proofId},data:{visibility:'PRIVATE',approach:'Original approach'}});
+  const opportunity=await db.prisma.opportunity.create({data:{companyId,slug:'snapshot-job',title:'Engineer',type:'FULL_TIME',workMode:'REMOTE',experienceLevel:'MID',status:'PUBLISHED',publishedAt:new Date()}});
+  await expect(service.createApplication(builder,opportunity.id,{proofIds:[proofId]})).rejects.toMatchObject({code:'PROOF_NOT_ATTACHABLE'});
+  const application=await service.createApplication(builder,opportunity.id,{proofIds:[proofId],shareConsent:true});
+  await db.prisma.proof.update({where:{id:proofId},data:{approach:'Changed approach'}});
+  const snapshot=await db.prisma.applicationProof.findUniqueOrThrow({where:{applicationId_proofId:{applicationId:application.id,proofId}}});
+  expect(snapshot.snapshot).toMatchObject({approach:'Original approach'});expect(snapshot.consentedAt).not.toBeNull();expect(snapshot.evidenceObjectIds).toContain(objectId);
+  expect(await routes.workspaceFileVisible(objectId,recruiter)).toBe(true);
+  expect(await routes.workspaceFileVisible(objectId,{...recruiter,memberships:[{companyId:otherCompanyId,role:'OWNER'}]})).toBe(false);
+  expect(await routes.workspaceFileVisible(objectId,null)).toBe(false);
+  await expect(service.createApplication(recruiter,opportunity.id,{})).rejects.toMatchObject({code:'FORBIDDEN'});
+ });
+ it('hides private proofs and exposes unlisted proofs only by direct slug',async()=>{
+  const repo=await import('@/modules/proof/proof-public.repository.js');
+  await db.prisma.builderProfile.update({where:{userId:builderId},data:{visibility:'PUBLIC'}});
+  expect(await repo.findPublicProofBySlug('workspace-proof')).toBeNull();
+  await db.prisma.proof.update({where:{id:proofId},data:{visibility:'UNLISTED'}});
+  expect((await repo.findPublicProofBySlug('workspace-proof'))?.id).toBe(proofId);
+  const listed=await repo.listPublicProofs({limit:20,sort:'publishedAt'});
+  expect(listed.some(p=>p.id===proofId)).toBe(false);
+ });
+});
+
+describe('contact delivery persistence',()=>{
+ it('accepts a valid message only after recording it and queuing mail',async()=>{
+  const {createContactRoutes}=await import('@/modules/contact/contact.routes.js');
+  const server=express();server.use(express.json());server.use(createContactRoutes('support@workspace.test'));
+  const input={name:'Example User',email:'contact@workspace.test',subject:'Product question',message:'Please explain the supported publication flow.'};
+  const result=await request(server).post('/contact').send(input);
+  expect(result.status).toBe(202);
+  expect(await db.prisma.contactSubmission.count({where:{email:input.email}})).toBe(1);
+  expect(await db.prisma.emailOutbox.count({where:{recipient:'support@workspace.test',sentAt:null}})).toBe(1);
+ });
+});
+
+describe('complete proof publication',()=>{
+ it('publishes complete owner work, preserves evidence metadata, and rolls back incomplete edits',async()=>{
+  const {createProofService}=await import('@/modules/proof/proof.service.js');
+  const {createProofBody}=await import('@/modules/proof/proof.schema.js');
+  const service=createProofService({fileService:files as unknown as Parameters<typeof createProofService>[0]['fileService']});
+  const category=await db.prisma.skillCategory.findUniqueOrThrow({where:{slug:'workspace-category'}});
+  const skill=await db.prisma.skill.create({data:{categoryId:category.id,slug:'publication-skill',name:'Publication skill'}});
+  const input=createProofBody.parse({title:'Completed checkout project',summary:'An accessible commerce checkout.',description:'Built and tested an accessible checkout with clear validation and recoverable errors.',approach:'Usability interviews',solution:'Accessible checkout',keyOutcomes:'Fewer failed tasks',methods:'User testing',durationText:'Four weeks',skillCategoryId:category.id,skillIds:[skill.id]});
+  const draft=await service.createProof(builder,input);
+  const evidence=await service.addEvidenceLink(builder,draft.id,'https://example.com/case-study','Case study',{description:'Design rationale and outcomes',presentation:'DOCUMENT'});
+  expect(evidence).toMatchObject({description:'Design rationale and outcomes',presentation:'DOCUMENT'});
+  const published=await service.submitProof(builder,draft.id);
+  expect(published.status).toBe('PUBLISHED');expect(published.publishedAt).not.toBeNull();expect(published.approach).toBe(input.approach);
+  await expect(service.updateProof(builder,draft.id,{description:''})).rejects.toMatchObject({code:'PROOF_INCOMPLETE'});
+  expect((await db.prisma.proof.findUniqueOrThrow({where:{id:draft.id}})).description).toBe(input.description);
+ });
+});

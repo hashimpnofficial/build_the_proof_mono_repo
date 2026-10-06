@@ -1,0 +1,157 @@
+{
+  "date": "2026-10-01",
+  "framework": "Playwright",
+  "target": "http://localhost:5005",
+  "apiMode": "Browser-only intercepted fixtures; hosted backend was not exercised or modified",
+  "errors": [],
+  "failedRequests": [],
+  "cancelledPrefetchCount": 165,
+  "pages": [
+    {
+      "width": 1440,
+      "section": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "section": "talent",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "section": "opportunities/new",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "section": "applications",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "section": "saved-talent",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "section": "profile",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "section": "messages",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "section": "settings",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "section": "challenges/new",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "section": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "section": "talent",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "section": "opportunities/new",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "section": "applications",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "section": "saved-talent",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "section": "profile",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "section": "messages",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "section": "settings",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "section": "challenges/new",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "section": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "section": "talent",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "section": "opportunities/new",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "section": "applications",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "section": "saved-talent",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "section": "profile",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "section": "messages",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "section": "settings",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "section": "challenges/new",
+      "overflow": false
+    }
+  ],
+  "interactions": [
+    "candidate drawer",
+    "job draft with salary enum",
+    "message send",
+    "mobile navigation",
+    "application stage and notes",
+    "keyboard dismissal and focus restoration",
+    "saved talent CSV and removal",
+    "notification preferences",
+    "four-step challenge draft"
+  ]
+}

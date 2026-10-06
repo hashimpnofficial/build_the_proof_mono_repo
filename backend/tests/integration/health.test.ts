@@ -1,5 +1,5 @@
 import { Writable } from 'node:stream';
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../fixtures/test-db.js';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -21,23 +21,21 @@ function envFor(databaseUrl: string) {
 }
 
 describe('health endpoints against a real Postgres container', () => {
-  let container: StartedPostgreSqlContainer;
+  let db: TestDatabase;
   let prisma: PrismaClient;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer('postgres:15-alpine').start();
-    prisma = new PrismaClient({ datasources: { db: { url: container.getConnectionUri() } } });
-    await prisma.$connect();
+    db = await startTestDatabase();
+    prisma = db.prisma;
   }, 120_000);
 
   afterAll(async () => {
-    await prisma.$disconnect();
-    await container.stop();
+    if (db) await stopTestDatabase(db);
   });
 
   it('AC-2: GET /health returns 200 { status: "ok" } while Postgres is reachable', async () => {
     const app = createServer({
-      env: envFor(container.getConnectionUri()),
+      env: envFor(db.databaseUrl),
       logger: silentLogger(),
       checkDb: createPrismaCheckDb(prisma),
     });
@@ -49,7 +47,7 @@ describe('health endpoints against a real Postgres container', () => {
 
   it('AC-3: GET /health/ready returns 200 with a postgres: ok check when Postgres is reachable', async () => {
     const app = createServer({
-      env: envFor(container.getConnectionUri()),
+      env: envFor(db.databaseUrl),
       logger: silentLogger(),
       checkDb: createPrismaCheckDb(prisma),
     });
@@ -64,7 +62,7 @@ describe('health endpoints against a real Postgres container', () => {
       datasources: { db: { url: 'postgresql://user:pass@127.0.0.1:1/nonexistent?connect_timeout=1' } },
     });
     const app = createServer({
-      env: envFor(container.getConnectionUri()),
+      env: envFor(db.databaseUrl),
       logger: silentLogger(),
       checkDb: createPrismaCheckDb(deadPrisma),
     });
@@ -74,4 +72,15 @@ describe('health endpoints against a real Postgres container', () => {
 
     await deadPrisma.$disconnect();
   }, 20_000);
+
+  it('rejects an incomplete schema while liveness remains available', async () => {
+    await prisma.$executeRaw`ALTER TABLE email_outbox RENAME COLUMN "lockedUntil" TO "missingLeaseColumn"`;
+    try {
+      const app = createServer({ env: envFor(db.databaseUrl), logger: silentLogger(), checkDb: createPrismaCheckDb(prisma) });
+      expect((await request(app).get('/health/ready')).status).toBe(503);
+      expect((await request(app).get('/health')).status).toBe(200);
+    } finally {
+      await prisma.$executeRaw`ALTER TABLE email_outbox RENAME COLUMN "missingLeaseColumn" TO "lockedUntil"`;
+    }
+  });
 });

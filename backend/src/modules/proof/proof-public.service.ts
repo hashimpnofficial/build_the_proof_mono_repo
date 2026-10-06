@@ -11,13 +11,14 @@ function computeViewerHash(ip: string, userAgent: string, userId: string | null)
   return createHash('sha256').update(data).digest('hex');
 }
 
-export async function listPublicProofs(query: ListPublicProofsQuery) {
+export async function listPublicProofs(query: ListPublicProofsQuery & {ownerUsername?:string}) {
   const proofs = await repo.listPublicProofs({
     q: query.q,
+    ownerUsername: query.ownerUsername,
     skillCategorySlug: query.skillCategorySlug,
     skillSlugs: query.skillSlug,
-    verifiedAfter: query.verifiedAfter,
-    verifiedBefore: query.verifiedBefore,
+    publishedAfter: query.publishedAfter,
+    publishedBefore: query.publishedBefore,
     limit: query.limit,
     cursorId: query.cursor,
     sort: query.sort,
@@ -63,6 +64,9 @@ export async function saveProof(actor: Actor, id: string) {
   const proof = await prisma.proof.findUnique({ where: { id } });
   if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
 
+  if (proof.visibility === 'PRIVATE' || proof.archivedAt || !['PUBLISHED','FEATURED'].includes(proof.status)) throw new NotFoundError('PROOF_NOT_FOUND');
+  const owner=await prisma.user.findUnique({where:{id:proof.ownerId},include:{builderProfile:true}});
+  if(owner?.status!=='ACTIVE'||owner.builderProfile?.visibility!=='PUBLIC')throw new NotFoundError('PROOF_NOT_FOUND');
   if (proof.ownerId === actor.userId) {
     throw new ForbiddenError('CANNOT_SAVE_OWN_PROOF');
   }

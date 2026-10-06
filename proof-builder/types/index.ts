@@ -1,5 +1,5 @@
 export type CategorySlug = "marketing" | "programming" | "finance";
-export type UserRole = "user" | "mentor" | "partner" | "company" | "admin";
+export type UserRole = "user" | "mentor" | "partner" | "company";
 export type ProofStatus = "Draft" | "Pending Verification" | "Under Review" | "Changes Requested" | "Verified" | "Published" | "Rejected";
 export type ProgramStatus = "Draft" | "Pending Approval" | "Approved" | "Published" | "Rejected" | "Archived";
 export type VerificationBadge = string;
@@ -14,6 +14,7 @@ export interface Experience { company: string; role: string; period: string; det
 export interface SocialLink { label: string; url: string; }
 
 export interface User {
+  avatarUrl?:string|null;
   id: string; username: string; name: string; initials: string; headline: string;
   bio: string; location: string; categories: CategorySlug[]; skills: string[];
   proofCount: number; certificateCount: number; availability?: string;
@@ -101,12 +102,13 @@ export type RealProofStatus =
   | "SUBMITTED"
   | "UNDER_REVIEW"
   | "REVISION_REQUESTED"
-  | "VERIFIED"
+  | "PUBLISHED"
   | "REJECTED"
   | "FEATURED"
   | "ARCHIVED";
 
 export interface SkillDto {
+  categoryId: string;
   id: string;
   slug: string;
   name: string;
@@ -142,10 +144,15 @@ export interface ProofBlock {
   type: "heading" | "text" | "image";
   value?: string;
   url?: string;
+  objectId?: string;
   caption?: string;
 }
 
 export interface ProofDto {
+  proofType: string; clientType: string | null; clientName: string | null; showClientName: boolean; durationText: string | null;
+  approach: string | null; solution: string | null; keyOutcomes: string | null; methods: string | null;
+  visibility: "PUBLIC" | "UNLISTED" | "PRIVATE";
+  thumbnailUrl?:string|null;
   id: string;
   ownerId: string;
   slug: string;
@@ -165,8 +172,8 @@ export interface ProofDto {
   createdAt: string;
   updatedAt: string;
   submittedAt: string | null;
-  verifiedAt: string | null;
-  skillCategory: { id: string; name: string };
+  publishedAt: string | null;
+  skillCategory: { id: string; name: string } | null;
   skills: { id: string; name: string }[];
   files: ProofFileDto[];
 }
@@ -198,7 +205,7 @@ export interface BuilderApplicationDto {
   createdAt: string;
   updatedAt: string;
   withdrawnAt: string | null;
-  proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotVerifiedAt: string; proofAvailable: boolean }[];
+  proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotPublishedAt: string; proofAvailable: boolean }[];
   stageEvents: { id: string; fromStage: ApplicationStageValue | null; toStage: ApplicationStageValue; createdAt: string }[];
   interviews?: InterviewDto[];
 }
@@ -225,7 +232,7 @@ export interface PublicOpportunityDto {
   skills: Array<{ slug: string; name: string; isRequired: boolean }>;
   applicationDeadline: string | null;
   publishedAt: string;
-  company: { slug: string; displayName: string; logoUrl: string | null; isVerified: true };
+  company: { slug: string; displayName: string; logoUrl: string | null };
   description?: string | null;
   responsibilities?: string | null;
   requirements?: string | null;

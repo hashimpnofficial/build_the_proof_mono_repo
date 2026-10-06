@@ -60,34 +60,19 @@ export function createCompanyInviteService(deps: InviteServiceDeps = {}) {
     const tokenHash = hashRefreshToken(rawToken);
     const expiresAt = new Date(Date.now() + INVITE_TTL_DAYS * 24 * 60 * 60 * 1000);
 
-    let invite: InviteWithInviter;
+    const company = deps.inviteEmailSender ? await findCompanyById(companyId) : null;
     try {
-      invite = await repo.create({
-        companyId,
-        email: input.email,
-        role: input.role,
-        tokenHash,
-        invitedById: actor.userId,
-        expiresAt,
+      return await prisma.$transaction(async tx => {
+        const invite = await repo.create({companyId, email: input.email, role: input.role, tokenHash, invitedById: actor.userId, expiresAt}, tx);
+        if (deps.inviteEmailSender) {
+          await deps.inviteEmailSender.sendInvite({to: input.email, companyDisplayName: company?.displayName ?? '', role: input.role, inviteToken: rawToken, expiresAt}, tx);
+        }
+        return invite;
       });
     } catch (err) {
-      // VR-78, enforced by company_invites_pending_idx — never a pre-check.
       if (isUniqueConstraintOn(err, 'lower(email)')) throw new ConflictError('INVITE_ALREADY_PENDING');
       throw err;
     }
-
-    if (deps.inviteEmailSender) {
-      const company = await findCompanyById(companyId);
-      await deps.inviteEmailSender.sendInvite({
-        to: input.email,
-        companyDisplayName: company?.displayName ?? '',
-        role: input.role,
-        inviteToken: rawToken,
-        expiresAt,
-      });
-    }
-
-    return invite;
   }
 
   async function listInvites(companyId: string): Promise<InviteWithInviter[]> {

@@ -53,13 +53,13 @@ describe('sweepOrphans', () => {
     expect(cutoff.toISOString()).toBe('2026-08-07T11:00:00.000Z');
   });
 
-  it('deletes the row even if the storage delete fails (an absent object is fine)', async () => {
+  it('retains the row when storage deletion fails so the next sweep retries', async () => {
     vi.mocked(repo.findPendingOlderThan).mockResolvedValue([anOrphan({ id: 'orphan-1' })]);
     const deleteFn = vi.fn().mockRejectedValue(new Error('object already gone'));
 
     await sweepOrphans({ storage: { delete: deleteFn } as never });
 
-    expect(repo.deleteById).toHaveBeenCalledWith('orphan-1');
+    expect(repo.deleteById).not.toHaveBeenCalled();
   });
 
   it('sweeps every orphan found, not just the first', async () => {

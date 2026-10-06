@@ -1,9 +1,16 @@
+import { enforceTransition } from './proof.state.js';
+import { NotFoundError } from '@/lib/errors.js';
 import { prisma } from '@/lib/prisma.js';
 
 export async function featureProof(id: string, ownerId: string, actorId: string) {
   // Use SERIALIZABLE to strictly guard the limit
   return prisma.$transaction(
     async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${ownerId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${id} FOR UPDATE`;
+      const current=await tx.proof.findUnique({where:{id}});
+      if (!current || current.ownerId!==actorId) throw new NotFoundError("PROOF_NOT_FOUND");
+      enforceTransition(current.status,"feature");
       const count = await tx.proof.count({
         where: { ownerId, status: 'FEATURED' },
       });
@@ -21,30 +28,33 @@ export async function featureProof(id: string, ownerId: string, actorId: string)
       await tx.proofStatusEvent.create({
         data: {
           proofId: id,
-          fromStatus: 'VERIFIED',
+          fromStatus: 'PUBLISHED',
           toStatus: 'FEATURED',
           actorId,
         },
       });
 
       return updated;
-    },
-    { isolationLevel: 'Serializable' }
+    }
   );
 }
 
 export async function unfeatureProof(id: string, actorId: string) {
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${id} FOR UPDATE`;
+    const current=await tx.proof.findUnique({where:{id}});
+    if (!current || current.ownerId!==actorId) throw new NotFoundError("PROOF_NOT_FOUND");
+    enforceTransition(current.status,"unfeature");
     const updated = await tx.proof.update({
       where: { id },
-      data: { status: 'VERIFIED' },
+      data: { status: 'PUBLISHED' },
     });
 
     await tx.proofStatusEvent.create({
       data: {
         proofId: id,
         fromStatus: 'FEATURED',
-        toStatus: 'VERIFIED',
+        toStatus: 'PUBLISHED',
         actorId,
       },
     });
@@ -55,7 +65,10 @@ export async function unfeatureProof(id: string, actorId: string) {
 
 export async function archiveProof(id: string, actorId: string) {
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${id} FOR UPDATE`;
     const proof = await tx.proof.findUniqueOrThrow({ where: { id } });
+    if(proof.ownerId!==actorId) throw new NotFoundError("PROOF_NOT_FOUND");
+    enforceTransition(proof.status,"archive");
     
     const updated = await tx.proof.update({
       where: { id },
@@ -80,6 +93,11 @@ export async function archiveProof(id: string, actorId: string) {
 
 export async function restoreProof(id: string, ownerId: string, actorId: string) {
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${ownerId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${id} FOR UPDATE`;
+    const current=await tx.proof.findUnique({where:{id}});
+    if (!current || current.ownerId!==actorId) throw new NotFoundError("PROOF_NOT_FOUND");
+    enforceTransition(current.status,"restore");
     // Find the state prior to ARCHIVED
     const events = await tx.proofStatusEvent.findMany({
       where: { proofId: id },
@@ -97,14 +115,14 @@ export async function restoreProof(id: string, ownerId: string, actorId: string)
         where: { ownerId, status: 'FEATURED' },
       });
       if (count >= 6) {
-        targetStatus = 'VERIFIED';
+        targetStatus = 'PUBLISHED';
         downgraded = true;
       }
     }
 
     const updated = await tx.proof.update({
       where: { id },
-      data: { status: targetStatus },
+      data: { status: targetStatus, archivedAt: null },
     });
 
     await tx.proofStatusEvent.create({

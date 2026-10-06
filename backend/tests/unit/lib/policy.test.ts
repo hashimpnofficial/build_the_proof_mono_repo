@@ -51,17 +51,17 @@ describe('hasCompanyRole — no membership', () => {
   });
 });
 
-describe('hasCompanyRole — platform ADMIN short-circuit', () => {
-  it('a platform ADMIN passes every check for a company they have no membership in', () => {
-    const actor = actorWith([], 'ADMIN');
+describe('hasCompanyRole — platform PARTNER short-circuit', () => {
+  it('a platform PARTNER is denied every check for a company they have no membership in', () => {
+    const actor = actorWith([], 'PARTNER');
     for (const min of ROLES) {
-      expect(hasCompanyRole(actor, COMPANY_A, min)).toBe(true);
+      expect(hasCompanyRole(actor, COMPANY_A, min)).toBe(false);
     }
   });
 
-  it('a platform ADMIN passes even for a company that does not appear in memberships at all', () => {
-    const actor = actorWith([{ companyId: COMPANY_B, role: 'VIEWER' }], 'ADMIN');
-    expect(hasCompanyRole(actor, 'some-other-company-entirely', 'OWNER')).toBe(true);
+  it('a platform PARTNER is denied even for a company that does not appear in memberships at all', () => {
+    const actor = actorWith([{ companyId: COMPANY_B, role: 'VIEWER' }], 'PARTNER');
+    expect(hasCompanyRole(actor, 'some-other-company-entirely', 'OWNER')).toBe(false);
   });
 
   it('a non-admin platform role with the exact same shape does not get the bypass', () => {

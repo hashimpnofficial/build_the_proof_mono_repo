@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 export interface InviteEmail {
   to: string;
   companyDisplayName: string;
@@ -11,5 +12,5 @@ export interface InviteEmail {
 // object literal in a dozen call sites; extending it would break every one
 // of them for a feature they don't touch.
 export interface InviteEmailSender {
-  sendInvite(email: InviteEmail): Promise<void>;
+  sendInvite(email: InviteEmail, tx?: Prisma.TransactionClient): Promise<void>;
 }

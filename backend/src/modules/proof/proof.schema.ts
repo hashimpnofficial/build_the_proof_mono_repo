@@ -1,31 +1,41 @@
 import { z } from 'zod';
-import { ProofStatus } from '@prisma/client';
-
-export const proofIdParam = z.object({
-  id: z.string().uuid(),
-});
-
+import { ProofStatus, ProofVisibility } from '@prisma/client';
+export const proofIdParam = z.object({ id: z.string().uuid() });
+const httpsUrl = z.string().url().max(2000).refine(url => new URL(url).protocol === 'https:', 'Use an HTTPS URL');
+export const contentBlock = z.discriminatedUnion('type', [
+  z.object({ id: z.string().min(1).max(100), type: z.literal('heading'), value: z.string().max(300) }).strict(),
+  z.object({ id: z.string().min(1).max(100), type: z.literal('text'), value: z.string().max(10000) }).strict(),
+  z.object({ id: z.string().min(1).max(100), type: z.literal('image'), objectId: z.string().uuid(), caption: z.string().max(500).optional() }).strict(),
+  z.object({ id: z.string().min(1).max(100), type: z.literal('video'), url: httpsUrl, caption: z.string().max(500).optional() }).strict(),
+]);
 export const createProofBody = z.object({
-  title: z.string().trim().min(5).max(100),
-  summary: z.string().trim().min(10).max(300),
-  description: z.string().trim().min(50).max(5000),
-  skillCategoryId: z.string().uuid(),
-  skillIds: z.array(z.string().uuid()).min(1).max(10).refine((ids) => new Set(ids).size === ids.length, {
-    message: 'Duplicate skills are not allowed',
-  }),
+  title: z.string().trim().max(100).default(''),
+  summary: z.string().trim().max(300).default(''),
+  description: z.string().trim().max(5000).default(''),
+  skillCategoryId: z.string().uuid().nullable().optional(),
+  skillIds: z.array(z.string().uuid()).max(10).refine(ids => new Set(ids).size === ids.length, 'Duplicate skills are not allowed').default([]),
   templateId: z.string().uuid().optional(),
+  proofType: z.enum(['PROJECT', 'CASE_STUDY', 'DESIGN_SYSTEM', 'CODE_REPOSITORY', 'CAMPAIGN', 'RESEARCH']).optional(),
+  clientType: z.string().trim().max(100).optional(),
+  clientName: z.string().trim().max(200).optional(),
+  showClientName: z.boolean().optional(),
+  durationText: z.string().trim().max(200).optional(),
   roleTitle: z.string().trim().max(100).optional(),
   challenge: z.string().trim().max(2000).optional(),
   contribution: z.string().trim().max(2000).optional(),
   outcome: z.string().trim().max(2000).optional(),
+  approach: z.string().trim().max(2000).optional(),
+  solution: z.string().trim().max(2000).optional(),
+  keyOutcomes: z.string().trim().max(2000).optional(),
+  methods: z.string().trim().max(2000).optional(),
   timelineStart: z.string().datetime().optional(),
   timelineEnd: z.string().datetime().optional(),
-  tools: z.array(z.string().trim()).max(20).optional(),
-  contentBlocks: z.array(z.any()).optional(),
+  tools: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
+  visibility: z.nativeEnum(ProofVisibility).optional(),
+  contentBlocks: z.array(contentBlock).max(100).optional(),
 }).strict();
-
+export type CreateProofInput = z.infer<typeof createProofBody>;
 export const updateProofBody = createProofBody.partial().strict();
-
 export const proofQuery = z.object({
   status: z.union([z.nativeEnum(ProofStatus), z.array(z.nativeEnum(ProofStatus))]).optional(),
   skillCategoryId: z.string().uuid().optional(),
@@ -34,5 +44,5 @@ export const proofQuery = z.object({
   sort: z.enum(['createdAt', 'updatedAt']).default('createdAt'),
   order: z.enum(['asc', 'desc']).default('desc'),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  cursor: z.string().optional(),
+  cursor: z.string().uuid().optional(),
 });

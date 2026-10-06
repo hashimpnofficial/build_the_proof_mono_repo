@@ -18,8 +18,6 @@ export interface CompanyDto {
   careerHeadline: string | null;
   careerAbout: string | null;
   isCareerPageLive: boolean;
-  verificationStatus: Company['verificationStatus'];
-  verifiedAt: Date | null;
   isSuspended: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -48,8 +46,6 @@ export function toCompanyDto(
     careerHeadline: company.careerHeadline,
     careerAbout: company.careerAbout,
     isCareerPageLive: company.isCareerPageLive,
-    verificationStatus: company.verificationStatus,
-    verifiedAt: company.verifiedAt,
     isSuspended: company.isSuspended,
     createdAt: company.createdAt,
     updatedAt: company.updatedAt,

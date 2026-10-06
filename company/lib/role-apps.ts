@@ -1,11 +1,10 @@
-export type PortalRole = "user" | "mentor" | "partner" | "company" | "super-admin";
+export type PortalRole = "user" | "mentor" | "partner" | "company";
 
 const rolePaths: Record<PortalRole, string> = {
   user: "/user",
   mentor: "/mentor",
   partner: "/partner",
   company: "/company",
-  "super-admin": "/super-admin",
 };
 
 const roleAppUrls: Partial<Record<PortalRole, string | undefined>> = {
@@ -13,7 +12,6 @@ const roleAppUrls: Partial<Record<PortalRole, string | undefined>> = {
   mentor: process.env.NEXT_PUBLIC_MENTOR_APP_URL || "http://localhost:5003",
   partner: process.env.NEXT_PUBLIC_PARTNER_APP_URL || "http://localhost:5004",
   company: process.env.NEXT_PUBLIC_COMPANY_APP_URL || "https://company.buildtheproof.in",
-  "super-admin": process.env.NEXT_PUBLIC_ADMIN_APP_URL || "http://localhost:5006",
 };
 
 function joinUrl(baseUrl: string, path: string) {

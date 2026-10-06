@@ -3,14 +3,16 @@ import { prisma } from '@/lib/prisma.js';
 
 type Tx = Prisma.TransactionClient | PrismaClient;
 
-export async function getBuilderVerifiedProofCountsBySkill(ownerId: string, tx: Tx = prisma) {
+export async function getBuilderPublishedProofCountsBySkill(ownerId: string, tx: Tx = prisma) {
   // Join Proof -> ProofSkill -> Skill to get counts per skill for verified/featured proofs
   // We can do this via Prisma fluent API or raw query
   // Since we need to group by skill ID across all proofs for an owner:
   const proofs = await tx.proof.findMany({
     where: {
       ownerId,
-      status: { in: ['VERIFIED', 'FEATURED'] }
+      visibility:'PUBLIC',
+      archivedAt:null,
+      status: { in: ['PUBLISHED', 'FEATURED'] }
     },
     include: {
       skills: {

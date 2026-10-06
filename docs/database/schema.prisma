@@ -1,0 +1,919 @@
+// =============================================================================
+// Build The Proof — Prisma schema
+// Modules: Proof Builder + Company Management (+ shared foundation)
+//
+// Paste-ready. Copy to backend/prisma/schema.prisma.
+//
+// NOTE ON PARTIAL INDEXES
+// Prisma cannot express partial unique indexes. Three are required by the
+// design and MUST be added as raw SQL in a migration — see database/migrations.md
+// §4. They are marked "PARTIAL INDEX REQUIRED" below.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// ENUMS
+// =============================================================================
+
+enum PlatformRole {
+  BUILDER
+  MENTOR
+  PARTNER
+  COMPANY_USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum ProfileVisibility {
+  PUBLIC
+  COMPANY_ONLY
+  PRIVATE
+}
+
+/// Proof lifecycle. See workflows/proof-lifecycle.md for the transition table.
+/// FEATURED and ARCHIVED are states, not flags — see analysis/04-conflicts.md C-02.
+enum ProofStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFIED
+  REVISION_REQUESTED
+  REJECTED
+  FEATURED
+  ARCHIVED
+}
+
+enum ProofFileKind {
+  FILE
+  LINK
+}
+
+enum ReviewDecision {
+  VERIFIED
+  REVISION_REQUESTED
+  REJECTED
+}
+
+enum CompanyRole {
+  OWNER
+  ADMIN
+  RECRUITER
+  HIRING_MANAGER
+  VIEWER
+}
+
+enum MemberStatus {
+  ACTIVE
+  REMOVED
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum CompanySizeBand {
+  SIZE_1_10
+  SIZE_11_50
+  SIZE_51_200
+  SIZE_201_500
+  SIZE_501_1000
+  SIZE_1001_5000
+  SIZE_5000_PLUS
+}
+
+enum Industry {
+  TECHNOLOGY
+  FINANCE
+  HEALTHCARE
+  EDUCATION
+  RETAIL
+  MANUFACTURING
+  MEDIA
+  CONSULTING
+  NONPROFIT
+  GOVERNMENT
+  HOSPITALITY
+  TRANSPORT
+  ENERGY
+  REAL_ESTATE
+  OTHER
+}
+
+enum OpportunityStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  ARCHIVED
+}
+
+/// The ten role types from the v2 "Create Opportunity" picker, verbatim.
+/// REMOTE overlaps workMode and is retained for fidelity — see AD-07.
+enum OpportunityType {
+  FULL_TIME
+  PART_TIME
+  INTERNSHIP
+  APPRENTICESHIP
+  FREELANCE
+  CONTRACT
+  CAMPUS
+  GRADUATE
+  REMOTE
+  WALK_IN
+}
+
+enum WorkMode {
+  ON_SITE
+  HYBRID
+  REMOTE
+}
+
+enum ExperienceLevel {
+  INTERN
+  ENTRY
+  JUNIOR
+  MID
+  SENIOR
+  LEAD
+}
+
+enum CompensationPeriod {
+  HOURLY
+  DAILY
+  MONTHLY
+  YEARLY
+  PROJECT
+}
+
+/// The nine pipeline stages from v2 "Company Dashboard > Pipeline", verbatim.
+enum ApplicationStage {
+  APPLIED
+  PROOF_REVIEW
+  QUALIFIED
+  SHORTLISTED
+  ASSESSMENT
+  INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+}
+
+enum StoragePurpose {
+  PROOF_EVIDENCE
+  PROOF_COVER
+  AVATAR
+  RESUME
+  COMPANY_LOGO
+  VERIFICATION_DOC
+}
+
+enum StorageStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+// =============================================================================
+// FOUNDATION
+// =============================================================================
+
+model User {
+  id            String       @id @default(uuid())
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  role          PlatformRole @default(BUILDER)
+  status        UserStatus   @default(ACTIVE)
+  displayName   String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  lastLoginAt   DateTime?
+
+  credential     AuthCredential?
+  refreshTokens  RefreshToken[]
+  builderProfile BuilderProfile?
+
+  proofs            Proof[]            @relation("ProofOwner")
+  claimedProofs     Proof[]            @relation("ProofClaimedBy")
+  proofReviews      ProofReview[]      @relation("ProofReviewedBy")
+  proofStatusEvents ProofStatusEvent[]
+  proofSaves        ProofSave[]
+
+  companyMemberships   CompanyMember[]
+  sentInvites          CompanyInvite[]         @relation("InviteSender")
+  managedOpportunities Opportunity[]           @relation("HiringManager")
+  applications         Application[]           @relation("Applicant")
+  applicationEvents    ApplicationStageEvent[]
+
+  storageObjects StorageObject[]
+  auditEntries   AuditLog[]
+
+  @@index([role, status])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model AuthCredential {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passwordHash String
+  /// Bumped on password change; invalidates every outstanding refresh token.
+  tokenVersion Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@map("auth_credentials")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the token. The plaintext is never stored.
+  tokenHash  String    @unique
+  /// Set when this token is rotated. A request presenting a revoked token
+  /// signals theft and nukes the whole family.
+  revokedAt  DateTime?
+  replacedBy String?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  userAgent  String?
+  ipAddress  String?
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model SkillCategory {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  description String?
+  colorToken  String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  skills Skill[]
+  proofs Proof[]
+
+  @@index([isActive, sortOrder])
+  @@map("skill_categories")
+}
+
+model Skill {
+  id         String        @id @default(uuid())
+  slug       String        @unique
+  name       String
+  categoryId String
+  category   SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  isActive   Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  proofSkills       ProofSkill[]
+  builderSkills     BuilderSkill[]
+  opportunitySkills OpportunitySkill[]
+
+  @@unique([categoryId, name])
+  @@index([isActive, name])
+  @@map("skills")
+}
+
+model StorageObject {
+  id           String         @id @default(uuid())
+  key          String         @unique
+  bucket       String
+  purpose      StoragePurpose
+  status       StorageStatus  @default(PENDING)
+  /// Shown to users on download. NEVER part of the storage key.
+  originalName String
+  /// The VERIFIED type from magic-byte inspection, not the client's claim.
+  mimeType     String
+  /// Integer bytes from HEAD. Never a display string like "6.4 MB".
+  sizeBytes    Int
+  checksum     String?
+  uploadedById String
+  uploadedBy   User           @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  createdAt    DateTime       @default(now())
+  readyAt      DateTime?
+
+  proofFile       ProofFile?
+  verificationDoc CompanyVerificationDocument?
+
+  @@index([status, createdAt])
+  @@index([uploadedById, purpose])
+  @@map("storage_objects")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  /// Null for system-initiated actions.
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+// =============================================================================
+// BUILDER PROFILE
+// =============================================================================
+
+model BuilderProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Immutable once the builder has a verified proof.
+  username     String  @unique
+  headline     String?
+  bio          String?
+  location     String?
+  availability String?
+  pronouns     String?
+  websiteUrl   String?
+
+  visibility ProfileVisibility @default(PUBLIC)
+  showEmail  Boolean           @default(false)
+  showPhone  Boolean           @default(false)
+  phone      String?
+
+  avatarObjectId String?
+  resumeObjectId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  skills      BuilderSkill[]
+  experiences ExperienceEntry[]
+  educations  EducationEntry[]
+  socialLinks SocialLink[]
+
+  @@index([visibility])
+  @@map("builder_profiles")
+}
+
+model BuilderSkill {
+  profileId String
+  profile   BuilderProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  skillId   String
+  skill     Skill          @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  addedAt   DateTime       @default(now())
+
+  @@id([profileId, skillId])
+  @@index([skillId])
+  @@map("builder_skills")
+}
+
+model ExperienceEntry {
+  id           String         @id @default(uuid())
+  profileId    String
+  profile      BuilderProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  organisation String
+  title        String
+  description  String?
+  startDate    DateTime
+  endDate      DateTime?
+  isCurrent    Boolean        @default(false)
+  sortOrder    Int            @default(0)
+
+  @@index([profileId, sortOrder])
+  @@map("experience_entries")
+}
+
+model EducationEntry {
+  id           String         @id @default(uuid())
+  profileId    String
+  profile      BuilderProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  institution  String
+  degree       String?
+  fieldOfStudy String?
+  description  String?
+  startDate    DateTime
+  endDate      DateTime?
+  isCurrent    Boolean        @default(false)
+  sortOrder    Int            @default(0)
+
+  @@index([profileId, sortOrder])
+  @@map("education_entries")
+}
+
+model SocialLink {
+  id        String         @id @default(uuid())
+  profileId String
+  profile   BuilderProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  label     String
+  url       String
+  sortOrder Int            @default(0)
+
+  @@unique([profileId, label])
+  @@index([profileId, sortOrder])
+  @@map("social_links")
+}
+
+// =============================================================================
+// PROOF
+// =============================================================================
+
+model Proof {
+  id      String @id @default(uuid())
+  /// Globally unique. Frozen once the proof reaches VERIFIED.
+  slug    String @unique
+  ownerId String
+  owner   User   @relation("ProofOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  title       String
+  summary     String
+  description String
+
+  roleTitle     String?
+  challenge     String?
+  contribution  String?
+  outcome       String?
+  timelineStart DateTime?
+  timelineEnd   DateTime?
+  /// Free-text tool names. Not taxonomy-controlled — see AD-05.
+  tools         String[]  @default([])
+
+  skillCategoryId String
+  skillCategory   SkillCategory @relation(fields: [skillCategoryId], references: [id], onDelete: Restrict)
+
+  status ProofStatus @default(DRAFT)
+
+  /// Set while UNDER_REVIEW; cleared on release or decision.
+  reviewerId String?
+  reviewer   User?   @relation("ProofClaimedBy", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  templateId String?
+  template   ProofTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  coverObjectId String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  submittedAt DateTime?
+  claimedAt   DateTime?
+  verifiedAt  DateTime?
+  featuredAt  DateTime?
+  archivedAt  DateTime?
+  /// How many times this proof has been submitted. Informational.
+  submitCount Int       @default(0)
+
+  skills                 ProofSkill[]
+  files                  ProofFile[]
+  statusEvents           ProofStatusEvent[]
+  reviews                ProofReview[]
+  metric                 ProofMetric?
+  views                  ProofView[]
+  saves                  ProofSave[]
+  applicationAttachments ApplicationProof[]
+
+  /// Owner list view: "my proofs, filtered by status, newest first".
+  @@index([ownerId, status, createdAt(sort: Desc), id(sort: Desc)])
+  /// Reviewer queue: oldest SUBMITTED first.
+  @@index([status, submittedAt])
+  /// Public directory. A PARTIAL index on status IN ('VERIFIED','FEATURED')
+  /// is added in raw SQL — see migrations.md §4.
+  @@index([status, verifiedAt(sort: Desc), id(sort: Desc)])
+  @@index([skillCategoryId, status])
+  @@index([reviewerId, status])
+  @@map("proofs")
+}
+
+model ProofSkill {
+  proofId String
+  proof   Proof  @relation(fields: [proofId], references: [id], onDelete: Cascade)
+  skillId String
+  skill   Skill  @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([proofId, skillId])
+  @@index([skillId])
+  @@map("proof_skills")
+}
+
+model ProofFile {
+  id      String        @id @default(uuid())
+  proofId String
+  proof   Proof         @relation(fields: [proofId], references: [id], onDelete: Cascade)
+  kind    ProofFileKind
+
+  /// Set when kind = FILE.
+  objectId String?        @unique
+  object   StorageObject? @relation(fields: [objectId], references: [id], onDelete: Cascade)
+
+  /// Set when kind = LINK. https only.
+  url   String?
+  label String?
+
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([proofId, sortOrder])
+  @@map("proof_files")
+}
+
+/// Immutable transition log. The proof's current status is derivable from this;
+/// Proof.status is a denormalization for query performance.
+model ProofStatusEvent {
+  id         String       @id @default(uuid())
+  proofId    String
+  proof      Proof        @relation(fields: [proofId], references: [id], onDelete: Cascade)
+  fromStatus ProofStatus?
+  toStatus   ProofStatus
+  actorId    String?
+  actor      User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  reason     String?
+  createdAt  DateTime     @default(now())
+
+  @@index([proofId, createdAt(sort: Desc)])
+  @@map("proof_status_events")
+}
+
+/// Provenance for every reviewer decision. One row per decision, never updated.
+model ProofReview {
+  id         String         @id @default(uuid())
+  proofId    String
+  proof      Proof          @relation(fields: [proofId], references: [id], onDelete: Cascade)
+  reviewerId String
+  reviewer   User           @relation("ProofReviewedBy", fields: [reviewerId], references: [id], onDelete: Restrict)
+  decision   ReviewDecision
+  /// Required for REVISION_REQUESTED and REJECTED. Never public.
+  reason     String?
+  claimedAt  DateTime
+  decidedAt  DateTime       @default(now())
+
+  @@index([proofId, decidedAt(sort: Desc)])
+  @@index([reviewerId, decidedAt(sort: Desc)])
+  @@map("proof_reviews")
+}
+
+/// Rolled-up counters. Never client-writable; updated only by server-side
+/// atomic increments after an authorization and rate-limit check.
+model ProofMetric {
+  proofId      String    @id
+  proof        Proof     @relation(fields: [proofId], references: [id], onDelete: Cascade)
+  viewCount    Int       @default(0)
+  saveCount    Int       @default(0)
+  lastViewedAt DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  @@map("proof_metrics")
+}
+
+/// One row per viewer per proof per day. The unique constraint is what makes
+/// view counting idempotent — replacing the old freely-writable `likes` field.
+model ProofView {
+  id         String   @id @default(uuid())
+  proofId    String
+  proof      Proof    @relation(fields: [proofId], references: [id], onDelete: Cascade)
+  /// SHA-256 of (userId ?? ipAddress) + a rotating salt. No raw IP is stored.
+  viewerHash String
+  viewedOn   DateTime @db.Date
+  createdAt  DateTime @default(now())
+
+  @@unique([proofId, viewerHash, viewedOn])
+  @@index([proofId, viewedOn])
+  @@map("proof_views")
+}
+
+model ProofSave {
+  proofId String
+  proof   Proof    @relation(fields: [proofId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  savedAt DateTime @default(now())
+
+  @@id([proofId, userId])
+  @@index([userId, savedAt(sort: Desc)])
+  @@map("proof_saves")
+}
+
+model ProofTemplate {
+  id                String   @id @default(uuid())
+  slug              String   @unique
+  name              String
+  description       String
+  /// Ordered prompts, e.g. [{ field: "challenge", prompt: "…", hint: "…" }].
+  prompts           Json
+  /// Suggested evidence, e.g. ["A link to the repository", "A short demo"].
+  evidenceChecklist String[] @default([])
+  isActive          Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  proofs Proof[]
+
+  @@index([isActive, sortOrder])
+  @@map("proof_templates")
+}
+
+// =============================================================================
+// COMPANY
+// =============================================================================
+
+model Company {
+  id          String           @id @default(uuid())
+  /// Frozen once the company has ever published an opportunity.
+  slug        String           @unique
+  legalName   String
+  displayName String
+  description String?
+  industry    Industry?
+  sizeBand    CompanySizeBand?
+  website     String?
+  foundedYear Int?
+
+  logoObjectId     String?
+  brandColor       String?
+  careerHeadline   String?
+  careerAbout      String?
+  isCareerPageLive Boolean @default(false)
+
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  verificationReason String?
+  verifiedAt         DateTime?
+  isSuspended        Boolean            @default(false)
+  suspendedAt        DateTime?
+  suspensionReason   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members          CompanyMember[]
+  invites          CompanyInvite[]
+  offices          CompanyOffice[]
+  verificationDocs CompanyVerificationDocument[]
+  opportunities    Opportunity[]
+
+  /// Admin directory: filter by verification status, newest first.
+  @@index([verificationStatus, createdAt(sort: Desc)])
+  @@index([isSuspended])
+  @@map("companies")
+}
+
+model CompanyMember {
+  id        String       @id @default(uuid())
+  companyId String
+  company   Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      CompanyRole
+  status    MemberStatus @default(ACTIVE)
+  joinedAt  DateTime     @default(now())
+  removedAt DateTime?
+
+  @@unique([companyId, userId])
+  /// PARTIAL INDEX REQUIRED: exactly one OWNER per company.
+  ///   CREATE UNIQUE INDEX company_members_single_owner_idx
+  ///     ON company_members (company_id) WHERE role = 'OWNER' AND status = 'ACTIVE';
+  @@index([userId, status])
+  @@index([companyId, role, status])
+  @@map("company_members")
+}
+
+model CompanyInvite {
+  id          String       @id @default(uuid())
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  email       String
+  role        CompanyRole
+  /// SHA-256 of the invitation token. The plaintext appears only in the email.
+  tokenHash   String       @unique
+  status      InviteStatus @default(PENDING)
+  invitedById String
+  invitedBy   User         @relation("InviteSender", fields: [invitedById], references: [id], onDelete: Restrict)
+  expiresAt   DateTime
+  createdAt   DateTime     @default(now())
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+
+  /// PARTIAL INDEX REQUIRED: at most one PENDING invite per (company, email).
+  ///   CREATE UNIQUE INDEX company_invites_pending_idx
+  ///     ON company_invites (company_id, lower(email)) WHERE status = 'PENDING';
+  @@index([companyId, status])
+  @@index([email, status])
+  @@index([expiresAt, status])
+  @@map("company_invites")
+}
+
+model CompanyOffice {
+  id           String   @id @default(uuid())
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  label        String
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  region       String?
+  postalCode   String?
+  /// ISO 3166-1 alpha-2.
+  country      String
+  isPrimary    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  opportunities Opportunity[]
+
+  /// PARTIAL INDEX REQUIRED: at most one primary office per company.
+  ///   CREATE UNIQUE INDEX company_offices_single_primary_idx
+  ///     ON company_offices (company_id) WHERE is_primary = true;
+  @@index([companyId])
+  @@map("company_offices")
+}
+
+model CompanyVerificationDocument {
+  id        String        @id @default(uuid())
+  companyId String
+  company   Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  objectId  String        @unique
+  object    StorageObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
+  label     String?
+  createdAt DateTime      @default(now())
+
+  @@index([companyId])
+  @@map("company_verification_documents")
+}
+
+// =============================================================================
+// OPPORTUNITY
+// =============================================================================
+
+model Opportunity {
+  id        String  @id @default(uuid())
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Unique within the company. Frozen once PUBLISHED.
+  slug      String
+
+  title            String
+  description      String?
+  responsibilities String?
+  requirements     String?
+
+  /// Frozen once PUBLISHED.
+  type            OpportunityType
+  workMode        WorkMode
+  experienceLevel ExperienceLevel
+
+  officeId     String?
+  office       CompanyOffice? @relation(fields: [officeId], references: [id], onDelete: Restrict)
+  locationText String?
+
+  compensationMin      Int?
+  compensationMax      Int?
+  compensationCurrency String?
+  compensationPeriod   CompensationPeriod?
+
+  headcount           Int       @default(1)
+  applicationDeadline DateTime?
+
+  hiringManagerId String?
+  hiringManager   User?   @relation("HiringManager", fields: [hiringManagerId], references: [id], onDelete: SetNull)
+
+  status OpportunityStatus @default(DRAFT)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime?
+  closedAt    DateTime?
+  archivedAt  DateTime?
+
+  skills       OpportunitySkill[]
+  applications Application[]
+
+  @@unique([companyId, slug])
+  /// Company list view: all states, one filterable list.
+  @@index([companyId, status, createdAt(sort: Desc), id(sort: Desc)])
+  /// Public listing. A PARTIAL index on status = 'PUBLISHED' is added in raw SQL.
+  @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([type, status])
+  @@index([hiringManagerId, status])
+  @@map("opportunities")
+}
+
+model OpportunitySkill {
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  skillId       String
+  skill         Skill       @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  isRequired    Boolean     @default(true)
+
+  @@id([opportunityId, skillId])
+  @@index([skillId])
+  @@map("opportunity_skills")
+}
+
+// =============================================================================
+// APPLICATION
+// =============================================================================
+
+model Application {
+  id            String      @id @default(uuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  builderId     String
+  builder       User        @relation("Applicant", fields: [builderId], references: [id], onDelete: Cascade)
+
+  /// Denormalized from the event log for query performance. A consistency
+  /// check between the two is part of the test suite.
+  stage ApplicationStage @default(APPLIED)
+
+  coverNote String?
+
+  /// Internal, company-only. Never returned to the applicant.
+  internalNote     String?
+  /// Optional applicant-facing message. Two separate fields, deliberately —
+  /// so an internal note cannot leak by a flag being wrong.
+  candidateMessage String?
+  /// Internal rejection reason. Never returned to the applicant.
+  rejectionReason  String?
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  stageChangedAt DateTime  @default(now())
+  withdrawnAt    DateTime?
+
+  stageEvents ApplicationStageEvent[]
+  proofs      ApplicationProof[]
+
+  @@unique([opportunityId, builderId])
+  /// Company pipeline view and stage counts.
+  @@index([opportunityId, stage, createdAt(sort: Desc), id(sort: Desc)])
+  /// Builder mirror view.
+  @@index([builderId, stage, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([stage, stageChangedAt])
+  @@map("applications")
+}
+
+/// Immutable. The current stage is derivable from this log.
+model ApplicationStageEvent {
+  id            String            @id @default(uuid())
+  applicationId String
+  application   Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fromStage     ApplicationStage?
+  toStage       ApplicationStage
+  actorId       String?
+  actor         User?             @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// Internal. Required for a backward step and for a rejection.
+  note          String?
+  createdAt     DateTime          @default(now())
+
+  @@index([applicationId, createdAt(sort: Desc)])
+  @@map("application_stage_events")
+}
+
+/// A proof attached to an application, with a SNAPSHOT of the proof at attach
+/// time. The company sees what was actually submitted even if the builder later
+/// archives the proof or it is re-verified with different content.
+model ApplicationProof {
+  id            String      @id @default(uuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  proofId       String
+  proof         Proof       @relation(fields: [proofId], references: [id], onDelete: Restrict)
+
+  snapshotTitle      String
+  snapshotSummary    String
+  snapshotSlug       String
+  snapshotVerifiedAt DateTime
+
+  attachedAt DateTime @default(now())
+
+  @@unique([applicationId, proofId])
+  @@index([proofId])
+  @@map("application_proofs")
+}

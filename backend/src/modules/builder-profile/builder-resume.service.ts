@@ -31,7 +31,7 @@ export function createBuilderResumeService(deps: { fileService: FileService }) {
       // Complete the upload in file service, marking it READY.
       // Supersede the old resume object if one exists.
       await fileService.completeUpload(objectId, actor, {
-        supersedes: profile.resumeObjectId
+        supersedes: profile.resumeObjectId, expectedPurpose: 'RESUME', entityId: actor.userId
       });
 
       // Update the profile to point to the new resume
@@ -47,11 +47,8 @@ export function createBuilderResumeService(deps: { fileService: FileService }) {
       let targetUserId = actor.userId;
       
       if (username) {
-         if (actor.platformRole !== 'ADMIN') {
-           throw new NotFoundError('PROFILE_NOT_FOUND');
-         }
          const profile = await prisma.builderProfile.findUnique({ where: { username }});
-         if (!profile) throw new NotFoundError('PROFILE_NOT_FOUND');
+         if (!profile || profile.userId !== actor.userId) throw new NotFoundError('PROFILE_NOT_FOUND');
          targetUserId = profile.userId;
       }
 

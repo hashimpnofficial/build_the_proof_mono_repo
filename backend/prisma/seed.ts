@@ -167,7 +167,6 @@ function requireSeedPassword(): string {
 // One per role, per migrations.md §5.3 — a status with no fixture is a status with no
 // UI and no test. Proof/company/opportunity fixtures land once those modules exist.
 const USER_FIXTURES: Array<{ email: string; displayName: string; role: PlatformRole }> = [
-  { email: 'admin@buildtheproof.dev', displayName: 'Platform Admin', role: 'ADMIN' },
   { email: 'mentor1@buildtheproof.dev', displayName: 'Mentor One', role: 'MENTOR' },
   { email: 'mentor2@buildtheproof.dev', displayName: 'Mentor Two', role: 'MENTOR' },
   { email: 'builder1@buildtheproof.dev', displayName: 'Builder One', role: 'BUILDER' },

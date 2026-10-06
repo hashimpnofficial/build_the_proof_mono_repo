@@ -11,7 +11,7 @@ async function enforceOwnershipAndState(id: string, actor: Actor, action: Curati
   if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
   // Non-owner (and non-admin) gets 404, not 403 — a 403 would confirm the
   // proof exists (AC-9, same discipline as proof.service.ts's AC-8).
-  if (proof.ownerId !== actor.userId && actor.platformRole !== 'ADMIN') {
+  if (proof.ownerId !== actor.userId) {
     throw new NotFoundError('PROOF_NOT_FOUND');
   }
 
@@ -47,7 +47,7 @@ export async function restoreProof(actor: Actor, id: string) {
 export async function getHistory(actor: Actor, id: string) {
   const proof = await findById(id);
   if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
-  if (proof.ownerId !== actor.userId && actor.platformRole !== 'ADMIN') {
+  if (proof.ownerId !== actor.userId) {
     throw new NotFoundError('PROOF_NOT_FOUND');
   }
   return repo.getHistory(id);

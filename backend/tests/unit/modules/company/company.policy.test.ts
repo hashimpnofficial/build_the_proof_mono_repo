@@ -35,32 +35,8 @@ function oppWith(isNamedHiringManager: boolean, overrides: Partial<OpportunityLi
 }
 
 describe('isCareerPageEligible', () => {
-  it('true when verified, not suspended, and the toggle is on', () => {
-    expect(
-      isCareerPageEligible({ verificationStatus: 'VERIFIED', isSuspended: false, isCareerPageLive: true }),
-    ).toBe(true);
-  });
-
-  it('AC-1: false when UNVERIFIED, even with the toggle on', () => {
-    expect(
-      isCareerPageEligible({ verificationStatus: 'UNVERIFIED', isSuspended: false, isCareerPageLive: true }),
-    ).toBe(false);
-  });
-
-  it('false when suspended, even if verified and toggled on', () => {
-    expect(
-      isCareerPageEligible({ verificationStatus: 'VERIFIED', isSuspended: true, isCareerPageLive: true }),
-    ).toBe(false);
-  });
-
-  it('false when the toggle is off, even if verified and not suspended', () => {
-    expect(
-      isCareerPageEligible({ verificationStatus: 'VERIFIED', isSuspended: false, isCareerPageLive: false }),
-    ).toBe(false);
-  });
-
-  it.each(['PENDING', 'REJECTED'] as const)('false for verificationStatus %s', (verificationStatus) => {
-    expect(isCareerPageEligible({ verificationStatus, isSuspended: false, isCareerPageLive: true })).toBe(false);
+  it.each([[false,true,true],[true,true,false],[false,false,false]])('suspended=%s live=%s visible=%s', (isSuspended,isCareerPageLive,expected) => {
+    expect(isCareerPageEligible({isSuspended,isCareerPageLive})).toBe(expected);
   });
 });
 
@@ -90,9 +66,9 @@ describe('canManageOpportunity', () => {
     expect(canManageOpportunity(actor, opportunityB)).toBe(false);
   });
 
-  it('AC-2: a platform ADMIN with no company membership always passes', () => {
-    const actor = actorWith(null, { platformRole: 'ADMIN' });
-    expect(canManageOpportunity(actor, oppWith(false))).toBe(true);
+  it('AC-2: a platform PARTNER without company membership is denied', () => {
+    const actor = actorWith(null, { platformRole: 'PARTNER' });
+    expect(canManageOpportunity(actor, oppWith(false))).toBe(false);
   });
 
   it('a RECRUITER at a different company has no power here', () => {
@@ -133,9 +109,9 @@ describe('canActOnApplication', () => {
     expect(canActOnApplication(actorWith(role), { opportunity: oppWith(isHm) })).toBe(expected);
   });
 
-  it('AC-2: a platform ADMIN with no company membership always passes', () => {
-    const actor = actorWith(null, { platformRole: 'ADMIN' });
-    expect(canActOnApplication(actor, { opportunity: oppWith(false) })).toBe(true);
+  it('AC-2: a platform PARTNER without company membership is denied', () => {
+    const actor = actorWith(null, { platformRole: 'PARTNER' });
+    expect(canActOnApplication(actor, { opportunity: oppWith(false) })).toBe(false);
   });
 });
 
@@ -167,8 +143,8 @@ describe('canManageCompany', () => {
     expect(canManageCompany(actorWith(role), COMPANY_ID)).toBe(expected);
   });
 
-  it('AC-2: a platform ADMIN with no company membership always passes', () => {
-    expect(canManageCompany(actorWith(null, { platformRole: 'ADMIN' }), COMPANY_ID)).toBe(true);
+  it('AC-2: a platform PARTNER without company membership is denied', () => {
+    expect(canManageCompany(actorWith(null, { platformRole: 'PARTNER' }), COMPANY_ID)).toBe(false);
   });
 
   it('AC-3: a VIEWER is denied — a write-capable predicate', () => {

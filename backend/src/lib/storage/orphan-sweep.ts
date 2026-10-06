@@ -27,9 +27,8 @@ export async function sweepOrphans(deps: SweepOrphansDeps): Promise<SweepResult>
 
   let deletedCount = 0;
   for (const orphan of orphans) {
-    await deps.storage.delete(orphan.key).catch(() => {
-      // Absent object is fine — the row is the source of truth for the sweep.
-    });
+    // Failed storage deletions retain the row so the next sweep retries.
+    try { await deps.storage.delete(orphan.key); } catch { continue; }
     await fileRepo.deleteById(orphan.id);
     deletedCount += 1;
   }

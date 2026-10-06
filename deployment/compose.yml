@@ -1,0 +1,69 @@
+name: build-proof
+x-ui-args: &ui-args
+  NEXT_PUBLIC_API_URL: https://${API_HOST:?Set API_HOST}/api/v1
+  NEXT_PUBLIC_PUBLIC_APP_URL: https://${PUBLIC_HOST:?Set PUBLIC_HOST}
+  NEXT_PUBLIC_PROOF_BUILDER_APP_URL: https://${BUILDER_HOST:?Set BUILDER_HOST}
+  NEXT_PUBLIC_COMPANY_APP_URL: https://${COMPANY_HOST:?Set COMPANY_HOST}
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: build_proof
+      POSTGRES_USER: build_proof
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U build_proof -d build_proof]
+      interval: 5s
+      retries: 20
+  migrate:
+    build: {context: ../backend, target: migrate}
+    env_file: backend.env
+    environment:
+      DATABASE_URL: postgresql://build_proof:${POSTGRES_PASSWORD}@postgres:5432/build_proof
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+  backend:
+    build: {context: ../backend, target: runtime}
+    restart: unless-stopped
+    env_file: backend.env
+    environment:
+      DATABASE_URL: postgresql://build_proof:${POSTGRES_PASSWORD}@postgres:5432/build_proof
+      NODE_ENV: production
+      TRUST_PROXY: uniquelocal
+      CORS_ORIGINS: https://${PUBLIC_HOST},https://${BUILDER_HOST},https://${COMPANY_HOST}
+      BUILDER_APP_URL: https://${BUILDER_HOST}
+      COMPANY_APP_URL: https://${COMPANY_HOST}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    expose: [4000]
+  public:
+    build: {context: ../public, args: *ui-args}
+    restart: unless-stopped
+    expose: [3000]
+  builder:
+    build: {context: ../proof-builder, args: *ui-args}
+    restart: unless-stopped
+    expose: [3000]
+  company:
+    build: {context: ../company, args: *ui-args}
+    restart: unless-stopped
+    expose: [3000]
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      API_HOST: ${API_HOST}
+      PUBLIC_HOST: ${PUBLIC_HOST}
+      BUILDER_HOST: ${BUILDER_HOST}
+      COMPANY_HOST: ${COMPANY_HOST}
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy-data:/data, caddy-config:/config]
+    depends_on: [backend, public, builder, company]
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

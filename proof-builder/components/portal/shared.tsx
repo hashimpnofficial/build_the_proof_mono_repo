@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useId } from "react";
 import { CheckCircle2, ChevronRight, Eye, FileText } from "lucide-react";
 import type { User } from "@/types";
 import type { useAppData } from "@/lib/data";
@@ -20,8 +21,8 @@ export function FileRow({ name, meta, href }: { name: string; meta: string; href
 }
 export function TimelineItem({ done, current, title, text }: { done?: boolean; current?: boolean; title: string; text: string }) { return <div className={`timeline-item ${done ? "done" : ""} ${current ? "current" : ""}`}><span className="timeline-dot"/><div><strong style={{ fontSize: 13 }}>{title}</strong><div className="tiny">{text}</div></div></div>; }
 export function FeatureLine({ text }: { text: string }) { return <div className="person"><CheckCircle2 size={17} color="var(--teal)"/><span style={{ fontSize: 13 }}>{text}</span></div>; }
-export function Field({ label, value, placeholder, name, type = "text", required = true }: { label: string; value?: string; placeholder?: string; name?: string; type?: string; required?: boolean }) { return <div className="field"><label>{label}</label><input name={name} type={type} className="input" required={required} defaultValue={value} placeholder={placeholder}/></div>; }
-export function Textarea({ label, placeholder, name, defaultValue }: { label: string; placeholder: string; name?: string; defaultValue?: string }) { return <div className="field field-full"><label>{label}</label><textarea name={name} className="textarea" required placeholder={placeholder} defaultValue={defaultValue}/></div>; }
+export function Field({ label, value, placeholder, name, type = "text", required = true }: { label: string; value?: string; placeholder?: string; name?: string; type?: string; required?: boolean }) { const id=useId(); return <div className="field"><label htmlFor={id}>{label}</label><input id={id} name={name} type={type} className="input" required={required} defaultValue={value} placeholder={placeholder}/></div>; }
+export function Textarea({ label, placeholder, name, defaultValue }: { label: string; placeholder: string; name?: string; defaultValue?: string }) { const id=useId(); return <div className="field field-full"><label htmlFor={id}>{label}</label><textarea id={id} name={name} className="textarea" required placeholder={placeholder} defaultValue={defaultValue}/></div>; }
 export function Sparkline({ values, labels }: { values: number[]; labels: string[] }) { const max = Math.max(...values, 1); return <div className="chart" role="img" aria-label={`Trend from ${values[0]} to ${values.at(-1)}`}>{values.map((value, index) => <div className="chart-bar-group" key={`${labels[index]}-${value}`}><div className="chart-bar" style={{ height: `${Math.max(12, (value / max) * 145)}px` }} title={String(value)}/><span>{labels[index]}</span></div>)}</div>; }
 export function EmptyInline<T>({ items, text }: { items: T[]; text: string }) { return items.length ? null : <p className="subtle">{text}</p>; }
 export function splitList(value: string) { return value.split(",").map((item) => item.trim()).filter(Boolean); }

@@ -33,7 +33,7 @@ describe('createEntry', () => {
         entityType: 'Company',
         entityId: 'company-1',
         before: { status: 'PENDING' },
-        after: { status: 'VERIFIED' },
+        after: { status: 'PUBLISHED' },
         metadata: { reason: 'docs checked' },
       },
       prisma,
@@ -44,7 +44,7 @@ describe('createEntry', () => {
     expect(entry.entityType).toBe('Company');
     expect(entry.entityId).toBe('company-1');
     expect(entry.before).toEqual({ status: 'PENDING' });
-    expect(entry.after).toEqual({ status: 'VERIFIED' });
+    expect(entry.after).toEqual({ status: 'PUBLISHED' });
     expect(entry.metadata).toEqual({ reason: 'docs checked' });
   });
 

@@ -14,7 +14,6 @@ export const COMPANY_ROLE_RANK: Record<CompanyRole, number> = {
 };
 
 export function hasCompanyRole(actor: Actor, companyId: string, min: CompanyRole): boolean {
-  if (actor.platformRole === 'ADMIN') return true;
   const membership = actor.memberships.find((m) => m.companyId === companyId);
   return membership !== undefined && COMPANY_ROLE_RANK[membership.role] >= COMPANY_ROLE_RANK[min];
 }

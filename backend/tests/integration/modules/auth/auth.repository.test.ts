@@ -107,7 +107,7 @@ describe('refresh tokens', () => {
   it('creates and finds a refresh token by hash', async () => {
     const user = await seedUser();
     const created = await repo.createRefreshToken(
-      { userId: user.id, tokenHash: 'hash-a', expiresAt: new Date(Date.now() + 1000) },
+      { userId: user.id, sessionId: (await prisma.authSession.create({data: {userId: user.id, expiresAt: new Date(Date.now()+100000)}})).id, tokenHash: 'hash-a', expiresAt: new Date(Date.now() + 1000) },
       prisma,
     );
     const found = await repo.findRefreshTokenByHash('hash-a', prisma);
@@ -118,11 +118,11 @@ describe('refresh tokens', () => {
   it('revokeRefreshToken sets revokedAt and replacedBy', async () => {
     const user = await seedUser();
     const original = await repo.createRefreshToken(
-      { userId: user.id, tokenHash: 'hash-old', expiresAt: new Date(Date.now() + 1000) },
+      { userId: user.id, sessionId: (await prisma.authSession.create({data: {userId: user.id, expiresAt: new Date(Date.now()+100000)}})).id, tokenHash: 'hash-old', expiresAt: new Date(Date.now() + 1000) },
       prisma,
     );
     const successor = await repo.createRefreshToken(
-      { userId: user.id, tokenHash: 'hash-new', expiresAt: new Date(Date.now() + 1000) },
+      { userId: user.id, sessionId: (await prisma.authSession.create({data: {userId: user.id, expiresAt: new Date(Date.now()+100000)}})).id, tokenHash: 'hash-new', expiresAt: new Date(Date.now() + 1000) },
       prisma,
     );
 
@@ -136,9 +136,9 @@ describe('refresh tokens', () => {
   it('revokeAllRefreshTokensForUser revokes every outstanding token for that user only', async () => {
     const userA = await seedUser({ email: 'a@example.com' });
     const userB = await seedUser({ email: 'b@example.com' });
-    await repo.createRefreshToken({ userId: userA.id, tokenHash: 'a1', expiresAt: new Date(Date.now() + 1000) }, prisma);
-    await repo.createRefreshToken({ userId: userA.id, tokenHash: 'a2', expiresAt: new Date(Date.now() + 1000) }, prisma);
-    await repo.createRefreshToken({ userId: userB.id, tokenHash: 'b1', expiresAt: new Date(Date.now() + 1000) }, prisma);
+    await repo.createRefreshToken({ userId: userA.id, sessionId: (await prisma.authSession.create({data: {userId: userA.id, expiresAt: new Date(Date.now()+100000)}})).id, tokenHash: 'a1', expiresAt: new Date(Date.now() + 1000) }, prisma);
+    await repo.createRefreshToken({ userId: userA.id, sessionId: (await prisma.authSession.create({data: {userId: userA.id, expiresAt: new Date(Date.now()+100000)}})).id, tokenHash: 'a2', expiresAt: new Date(Date.now() + 1000) }, prisma);
+    await repo.createRefreshToken({ userId: userB.id, sessionId: (await prisma.authSession.create({data: {userId: userB.id, expiresAt: new Date(Date.now()+100000)}})).id, tokenHash: 'b1', expiresAt: new Date(Date.now() + 1000) }, prisma);
 
     const result = await repo.revokeAllRefreshTokensForUser(userA.id, prisma);
     expect(result.count).toBe(2);

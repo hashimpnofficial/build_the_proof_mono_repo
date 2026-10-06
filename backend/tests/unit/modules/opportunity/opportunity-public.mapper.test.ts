@@ -37,7 +37,7 @@ describe('toPublicListItemDto', () => {
 
   it('company.isVerified is always true — only VERIFIED companies ever reach this mapper', () => {
     const dto = toPublicListItemDto(aPublicOpportunity(), null);
-    expect(dto.company.isVerified).toBe(true);
+    expect(dto.company).not.toHaveProperty('isVerified');
   });
 
   it('carries the resolved logoUrl', () => {

@@ -1,18 +1,23 @@
+/* eslint-disable @next/next/no-img-element -- API avatar has a signed URL. */
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Bell, ChevronDown, HelpCircle, Menu, Search } from "lucide-react";
+import { publicAppHref } from "@/lib/role-apps";
 import { portalConfig } from "@/lib/navigation";
+import { logout } from "@/lib/api/client";
 import { useAuthProfile } from "@/lib/data";
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const config = portalConfig;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [logoutError,setLogoutError] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
   const { profile } = useAuthProfile();
-  const initials = profile?.initials || "H";
-  const name = profile?.name || "Hashim PN";
+  const initials = profile?.initials || "?";
+  const name = profile?.name || "Your account";
 
   if (!profile) {
     return <main className="fullscreen-login">{children}</main>;
@@ -93,13 +98,13 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
-          <Link href="/help" className="sidebar-help-link">
+          <Link href={publicAppHref("/contact")} className="sidebar-help-link">
             <div className="sidebar-help-icon-wrap">
               <HelpCircle size={18} />
             </div>
             <div className="sidebar-help-text">
               <span className="sidebar-help-title">Need help?</span>
-              <span className="sidebar-help-sub">Visit our Help Center</span>
+              <span className="sidebar-help-sub">Contact support</span>
             </div>
           </Link>
         </div>
@@ -143,13 +148,13 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               <Bell size={20} strokeWidth={1.8} />
               <span className="notification-dot" />
             </Link>
-            <div className="topbar-user-menu">
-              <span className="avatar avatar-md avatar-accent">{initials}</span>
+            <details className="builder-account-menu"><summary className="topbar-user-menu" aria-label="Account menu">
+              <span className="avatar avatar-md avatar-accent">{profile.avatarUrl?<img src={profile.avatarUrl} alt=""/>:initials}</span>
               <span className="topbar-user-name">
                 {name}
                 <ChevronDown size={14} className="topbar-chevron" strokeWidth={2.2} />
               </span>
-            </div>
+            </summary><div className="builder-account-options"><strong>{name}</strong><Link href="/user/settings">Profile and settings</Link><button type="button" disabled={signingOut} onClick={async()=>{setSigningOut(true);setLogoutError("");try{await logout();window.location.assign("/login");}catch(e){setLogoutError(e instanceof Error?e.message:"Sign out failed. Retry.");setSigningOut(false);}}}>{signingOut ? "Signing out..." : "Sign out"}</button>{logoutError&&<p role="alert">{logoutError}</p>}</div></details>
           </div>
         </header>
         <main id="main-content" className="portal-content">

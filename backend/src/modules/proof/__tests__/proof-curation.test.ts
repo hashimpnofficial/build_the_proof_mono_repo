@@ -102,7 +102,7 @@ function authHeader(token: string) {
   return { Authorization: `Bearer ${token}` };
 }
 
-async function registerAndLogin(overrides: { role?: 'BUILDER' | 'ADMIN' } = {}) {
+async function registerAndLogin(overrides: { role?: 'BUILDER' | 'PARTNER' } = {}) {
   const email = uniqueEmail('user');
   await request(app).post('/api/v1/auth/register').send({ email, password: VALID_PASSWORD, displayName: 'Test User' });
   if (overrides.role && overrides.role !== 'BUILDER') {
@@ -112,11 +112,11 @@ async function registerAndLogin(overrides: { role?: 'BUILDER' | 'ADMIN' } = {}) 
   return { email, accessToken: login.body.data.accessToken as string, userId: login.body.data.user.id as string };
 }
 
-async function seedProof(ownerId: string, status: 'DRAFT' | 'VERIFIED' | 'FEATURED' | 'ARCHIVED' | 'REJECTED' = 'VERIFIED') {
-  // proof_verified_at_present CHECK (migrations.md §4.3) requires verifiedAt
+async function seedProof(ownerId: string, status: 'DRAFT' | 'PUBLISHED' | 'FEATURED' | 'ARCHIVED'  = 'PUBLISHED') {
+  // proof_verified_at_present CHECK (migrations.md §4.3) requires publishedAt
   // whenever status is VERIFIED/FEATURED — and a FEATURED fixture must have
   // passed through VERIFIED first, so it needs both timestamps.
-  const needsVerifiedAt = status === 'VERIFIED' || status === 'FEATURED';
+  const needsVerifiedAt = status === 'PUBLISHED' || status === 'FEATURED';
   return prisma.proof.create({
     data: {
       ownerId,
@@ -126,7 +126,7 @@ async function seedProof(ownerId: string, status: 'DRAFT' | 'VERIFIED' | 'FEATUR
       description: 'A description',
       skillCategoryId: 'cat-1',
       status,
-      verifiedAt: needsVerifiedAt ? new Date() : null,
+      publishedAt: needsVerifiedAt ? new Date() : null,
       featuredAt: status === 'FEATURED' ? new Date() : null,
     }
   });
@@ -135,7 +135,7 @@ async function seedProof(ownerId: string, status: 'DRAFT' | 'VERIFIED' | 'FEATUR
 describe('POST /proofs/:id/feature', () => {
   it('AC-1: a VERIFIED proof featured -> FEATURED, featuredAt set', async () => {
     const { accessToken, userId } = await registerAndLogin();
-    const proof = await seedProof(userId, 'VERIFIED');
+    const proof = await seedProof(userId, 'PUBLISHED');
 
     const res = await request(app).post(`/api/v1/proofs/${proof.id}/feature`).set(authHeader(accessToken));
     
@@ -147,7 +147,7 @@ describe('POST /proofs/:id/feature', () => {
   it('AC-2: a builder with 6 featured proofs -> a 7th is featured -> 422 limit:6', async () => {
     const { accessToken, userId } = await registerAndLogin();
     for (let i = 0; i < 6; i++) await seedProof(userId, 'FEATURED');
-    const proof = await seedProof(userId, 'VERIFIED');
+    const proof = await seedProof(userId, 'PUBLISHED');
 
     const res = await request(app).post(`/api/v1/proofs/${proof.id}/feature`).set(authHeader(accessToken));
     
@@ -158,8 +158,8 @@ describe('POST /proofs/:id/feature', () => {
     const { accessToken, userId } = await registerAndLogin();
     for (let i = 0; i < 5; i++) await seedProof(userId, 'FEATURED');
     
-    const p1 = await seedProof(userId, 'VERIFIED');
-    const p2 = await seedProof(userId, 'VERIFIED');
+    const p1 = await seedProof(userId, 'PUBLISHED');
+    const p2 = await seedProof(userId, 'PUBLISHED');
 
     const req1 = request(app).post(`/api/v1/proofs/${p1.id}/feature`).set(authHeader(accessToken));
     const req2 = request(app).post(`/api/v1/proofs/${p2.id}/feature`).set(authHeader(accessToken));
@@ -206,7 +206,7 @@ describe('POST /proofs/:id/archive and restore', () => {
     const res = await request(app).post(`/api/v1/proofs/${proof.id}/restore`).set(authHeader(accessToken));
     
     expect(res.status).toBe(200);
-    expect(res.body.data.status).toBe('VERIFIED');
+    expect(res.body.data.status).toBe('PUBLISHED');
     expect(res.body.meta.downgradedFromFeatured).toBe(true);
   });
 });
@@ -215,19 +215,19 @@ describe('Role access', () => {
   it('AC-9: a non-owner features someone elses proof -> 404, not 403', async () => {
     const owner = await registerAndLogin();
     const stranger = await registerAndLogin();
-    const proof = await seedProof(owner.userId, 'VERIFIED');
+    const proof = await seedProof(owner.userId, 'PUBLISHED');
 
     const res = await request(app).post(`/api/v1/proofs/${proof.id}/feature`).set(authHeader(stranger.accessToken));
     // AC-9 (ticket 204): a 403 would confirm the proof exists to a non-owner.
     expect(res.status).toBe(404);
   });
 
-  it('ADMIN can feature any proof', async () => {
+  it('a partner cannot feature another owner?s proof', async () => {
     const owner = await registerAndLogin();
-    const admin = await registerAndLogin({ role: 'ADMIN' });
-    const proof = await seedProof(owner.userId, 'VERIFIED');
+    const admin = await registerAndLogin({ role: 'PARTNER' });
+    const proof = await seedProof(owner.userId, 'PUBLISHED');
 
     const res = await request(app).post(`/api/v1/proofs/${proof.id}/feature`).set(authHeader(admin.accessToken));
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(404);
   });
 });

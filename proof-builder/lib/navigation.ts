@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, FileText, Home, Plus, Send, Settings, Zap } from "lucide-react";
+import { MessageSquare, Bookmark, Briefcase, FileText, Home, Plus, Send, Settings, Zap } from "lucide-react";
 
 export const portalConfig = {
   label: "Proof Builder",
@@ -12,6 +12,7 @@ export const portalConfig = {
     ["Opportunities", "opportunities", Briefcase],
     ["My Applications", "applications", Send],
     ["Bookmarks", "bookmarks", Bookmark],
+    ["Messages", "messages", MessageSquare],
     ["Settings", "settings", Settings],
   ],
 } as const;

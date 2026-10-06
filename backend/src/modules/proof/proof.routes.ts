@@ -46,7 +46,7 @@ export function createProofRoutes(ctrl: ProofController, publicCtrl?: ProofPubli
 
   routes.post('/:id/files/:objectId/complete',
     requireAuth,
-    validate({ params: s.proofIdParam, ...es.objectIdParam, body: es.completeUploadBody }),
+    validate({ params: s.proofIdParam.merge(es.objectIdParam), body: es.completeUploadBody }),
     ctrl.completeUpload);
 
   routes.post('/:id/links',
@@ -56,7 +56,7 @@ export function createProofRoutes(ctrl: ProofController, publicCtrl?: ProofPubli
 
   routes.delete('/:id/files/:fileId',
     requireAuth,
-    validate({ params: s.proofIdParam, ...es.fileIdParam }),
+    validate({ params: s.proofIdParam.merge(es.fileIdParam) }),
     ctrl.removeEvidence);
 
   routes.patch('/:id/files/order',

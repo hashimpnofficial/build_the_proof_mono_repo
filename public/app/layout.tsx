@@ -1,27 +1,15 @@
 import type { Metadata } from "next";
-import { Inter, Caveat } from "next/font/google";
+import "./fonts.css";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const caveat = Caveat({
-  subsets: ["latin"],
-  variable: "--font-caveat",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: { default: "Build The Proof", template: "%s · Build The Proof" },
-  description: "Verified real-world work, not self-reported claims.",
+  description: "Real projects, supporting evidence, and builder portfolios.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${caveat.variable}`}>
+    <html lang="en">
       <body>
         <a className="skip-link" href="#main-content">
           Skip to content

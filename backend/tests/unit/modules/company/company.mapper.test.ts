@@ -9,7 +9,7 @@ describe('toCompanyDto', () => {
       [
         'id', 'slug', 'legalName', 'displayName', 'description', 'industry', 'sizeBand',
         'website', 'foundedYear', 'logoUrl', 'brandColor', 'careerHeadline', 'careerAbout',
-        'isCareerPageLive', 'verificationStatus', 'verifiedAt', 'isSuspended', 'createdAt',
+        'isCareerPageLive',   'isSuspended', 'createdAt',
         'updatedAt', 'memberCount', 'yourRole',
       ].sort(),
     );

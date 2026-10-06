@@ -12,16 +12,16 @@ export { hasCompanyRole };
 // public career-page read endpoint and 105's verification-approval side
 // effect both need the identical check (docs/api/company.md §2, §7).
 export function isCareerPageEligible(
-  company: Pick<Company, 'verificationStatus' | 'isSuspended' | 'isCareerPageLive'>,
+  company: Pick<Company, 'isSuspended' | 'isCareerPageLive'>,
 ): boolean {
-  return company.verificationStatus === 'VERIFIED' && !company.isSuspended && company.isCareerPageLive;
+  return !company.isSuspended && company.isCareerPageLive;
 }
 
 // Narrower than isCareerPageEligible — the public job board doesn't gate on
 // isCareerPageLive (api/opportunities.md §3: "status=PUBLISHED, company
 // VERIFIED and not suspended", no career-page-live condition).
-export function isOpportunityVisible(company: Pick<Company, 'verificationStatus' | 'isSuspended'>): boolean {
-  return company.verificationStatus === 'VERIFIED' && !company.isSuspended;
+export function isOpportunityVisible(company: Pick<Company, 'isSuspended'>): boolean {
+  return !company.isSuspended;
 }
 
 // ADMIN company-role floor — settings, branding, offices, team, verification

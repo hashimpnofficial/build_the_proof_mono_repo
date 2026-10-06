@@ -17,80 +17,72 @@ let tokenRefreshPromise: Promise<string | null> | null = null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
+  if (token) loggingOut = false;
 }
 
 export function getAccessToken(): string | null {
   return accessToken;
 }
 
-// Refresh tokens are stored in HttpOnly cookies by the backend.
-export function setRefreshToken(_token: string | null) {
-  void _token;
-  // No-op: handled by backend cookies
-}
-
-export function getRefreshToken(): string | null {
-  // We cannot read HttpOnly cookies, so we return a dummy value
-  // to let the refresh logic attempt the request.
-  return 'cookie-managed';
-}
+// Cookies remain HttpOnly. A generation change cancels in-flight restoration.
+let sessionGeneration = 0;
+let loggingOut = false;
+export function setRefreshToken(_token: string | null) { void _token; }
+export function getRefreshToken(): string { return 'cookie-managed'; }
 
 export async function refreshAccessToken(): Promise<string | null> {
+  if (loggingOut) return null;
   if (tokenRefreshPromise) return tokenRefreshPromise;
-
-  tokenRefreshPromise = (async () => {
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) {
-      setAccessToken(null);
-      return null;
-    }
-    try {
+  const generation = sessionGeneration;
+  const pending = (async () => {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      if (generation !== sessionGeneration) return null;
       const res = await fetch(`${API_URL}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'include', body: '{}',
       });
+      if (generation !== sessionGeneration) return null;
+      if (res.status === 409) {
+        const body = await res.json();
+        if (body.error?.code === 'REFRESH_IN_PROGRESS' && attempt < 3) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          continue;
+        }
+      }
       if (!res.ok) {
         setAccessToken(null);
-        return null;
+        if (res.status === 401) return null;
+        throw new ApiError(res.status, 'Could not restore your session. Please try again.');
       }
       const data = await res.json();
+      if (generation !== sessionGeneration) return null;
       setAccessToken(data.data.accessToken);
-      return data.data.accessToken;
-    } catch {
-      setAccessToken(null);
-      return null;
-    } finally {
-      tokenRefreshPromise = null;
+      return data.data.accessToken as string;
     }
+    return null;
   })();
-
-  return tokenRefreshPromise;
+  tokenRefreshPromise = pending;
+  try { return await pending; }
+  finally { if (tokenRefreshPromise === pending) tokenRefreshPromise = null; }
 }
 
 export async function logout(): Promise<void> {
-  // /auth/logout requires a valid access token AND the refresh token to
-  // revoke in its body — capture both before clearing local state.
-  const currentAccessToken = accessToken;
-  const refreshToken = getRefreshToken();
+  loggingOut = true;
+  sessionGeneration++;
+  taxonomyCache.clear();
   setAccessToken(null);
-  setRefreshToken(null);
-  if (!refreshToken || !currentAccessToken) return;
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('session-ended'));
+  try { await tokenRefreshPromise; } catch { /* Logout still proceeds. */ }
   try {
-    await fetch(`${API_URL}/auth/logout`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${currentAccessToken}`,
-      },
-      credentials: 'include',
+    const response = await fetch(`${API_URL}/auth/logout`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'include', body: '{}',
     });
-  } catch {
-    // Best-effort — tokens are already cleared client-side either way.
+    if (!response.ok) throw new ApiError(response.status, 'Sign out failed. Please retry.');
+  } catch (error) {
+    throw error instanceof ApiError ? error : new Error('Sign out failed. Check your connection and retry.');
   }
 }
 
-export async function apiClient(endpoint: string, options: RequestInit = {}) {
+async function requestApi(endpoint: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers);
   if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
@@ -133,4 +125,15 @@ export async function apiClient(endpoint: string, options: RequestInit = {}) {
   }
 
   return isJson ? response.json() : response.text();
+}
+
+const taxonomyCache = new Map<string, {expires: number; value: unknown}>();
+export async function apiClient(endpoint: string, options: RequestInit = {}) {
+  const cacheable = (!options.method || options.method === 'GET') && /^\/(skills|skill-categories)(\?|$)/.test(endpoint);
+  const cached = cacheable ? taxonomyCache.get(endpoint) : undefined;
+  if (cached && cached.expires > Date.now()) return cached.value as Awaited<ReturnType<typeof requestApi>>;
+  const generation = sessionGeneration;
+  const result = await requestApi(endpoint, options);
+  if (cacheable && generation === sessionGeneration) taxonomyCache.set(endpoint, {expires: Date.now()+300000, value: result});
+  return result;
 }

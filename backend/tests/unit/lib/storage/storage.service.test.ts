@@ -18,7 +18,7 @@ describe('buildStorageKey', () => {
     expect(buildStorageKey('COMPANY_LOGO', 'company-1', 'object-1', 'image/webp')).toBe(
       'companies/company-1/logo/object-1.webp',
     );
-    expect(buildStorageKey('VERIFICATION_DOC', 'company-1', 'object-1', 'application/pdf')).toBe(
+    expect(buildStorageKey('ARCHIVED_DOCUMENT', 'company-1', 'object-1', 'application/pdf')).toBe(
       'companies/company-1/verification/object-1.pdf',
     );
   });

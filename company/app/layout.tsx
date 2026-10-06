@@ -1,28 +1,20 @@
 import type { Metadata } from "next";
-import { Inter, Caveat } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
+import "./workspace.css";
+import "./chat.css";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const caveat = Caveat({
-  subsets: ["latin"],
-  variable: "--font-caveat",
-  display: "swap",
-});
+const inter = localFont({src:"./fonts/geist-latin.woff2",variable:"--font-geist",display:"swap"});
 
 export const metadata: Metadata = {
   title: { default: "Company Portal · Build The Proof", template: "%s · Build The Proof" },
-  description: "Company workspace for verified candidate discovery and evaluations.",
+  description: "Company workspace for candidate discovery and evidence-based evaluations.",
 };
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${caveat.variable}`}>
+    <html lang="en" className={`${inter.variable}`}>
       <body>
         <a className="skip-link" href="#main-content">
           Skip to content

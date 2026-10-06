@@ -45,7 +45,7 @@ describe('listPublicOpportunities', () => {
     const resolveUrl = vi.fn().mockResolvedValue('https://cdn.example.com/logo.png');
     const service = createOpportunityPublicService({ fileService: { resolveUrl } });
     vi.mocked(repo.findManyPublic).mockResolvedValue([
-      aPublicOpportunity({ company: { slug: 'orbit-commerce', displayName: 'Orbit', logoObjectId: 'obj-1', verificationStatus: 'VERIFIED', isSuspended: false } }),
+      aPublicOpportunity({ company: { slug: 'orbit-commerce', displayName: 'Orbit', logoObjectId: 'obj-1', isSuspended: false } }),
     ]);
 
     const page = await service.listPublicOpportunities({ sort: 'publishedAt', limit: 20 });
@@ -57,7 +57,7 @@ describe('listPublicOpportunities', () => {
   it('logoUrl is null without a fileService, even if logoObjectId is set', async () => {
     const service = createOpportunityPublicService();
     vi.mocked(repo.findManyPublic).mockResolvedValue([
-      aPublicOpportunity({ company: { slug: 'orbit-commerce', displayName: 'Orbit', logoObjectId: 'obj-1', verificationStatus: 'VERIFIED', isSuspended: false } }),
+      aPublicOpportunity({ company: { slug: 'orbit-commerce', displayName: 'Orbit', logoObjectId: 'obj-1', isSuspended: false } }),
     ]);
 
     const page = await service.listPublicOpportunities({ sort: 'publishedAt', limit: 20 });

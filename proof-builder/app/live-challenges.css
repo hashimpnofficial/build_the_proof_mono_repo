@@ -1,0 +1,17 @@
+.live-challenges{display:grid;gap:24px;max-width:1200px;margin:auto;color:#14213c}
+.live-challenges .page-header{margin-bottom:0}
+.live-challenges h1{font-size:34px;line-height:1.15;font-weight:750;letter-spacing:-1px}
+.live-challenges h2{font-size:20px;line-height:1.3;font-weight:650;margin-bottom:16px}
+.live-challenges h3{font-size:15px;font-weight:650;margin:24px 0 8px}
+.live-challenges p{line-height:1.65;margin:8px 0;color:#59677f;max-width:76ch}
+.live-challenges ul{list-style:disc;padding-left:22px;line-height:1.8;color:#59677f}
+.live-challenges .card-pad{padding:28px}
+.live-challenges .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.live-challenges .form-stack{display:grid;gap:20px;max-width:780px}
+.live-challenges .field{display:grid;gap:8px;font-size:13px;font-weight:600}
+.live-challenges .select,.live-challenges .textarea{font-weight:400}
+.live-challenges .badge{display:block;padding:14px 16px;border-radius:8px;font-size:13px;max-width:none}
+.live-challenges .btn{justify-self:start;margin-top:4px}
+.live-challenges .consent-label{font-size:13px;font-weight:400;line-height:1.7;color:#59677f}
+.live-challenges .consent-label input{flex-shrink:0;margin-top:4px;accent-color:#0066e8}
+@media(max-width:767px){.live-challenges{gap:20px}.live-challenges h1{font-size:28px}.live-challenges .grid-2{grid-template-columns:1fr}.live-challenges .card-pad{padding:20px}}

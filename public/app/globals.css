@@ -885,7 +885,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   height: 100%;
   object-fit: cover;
 }
-.verified-pill-overlay {
+.published-pill-overlay {
   position: absolute;
   bottom: 8px;
   right: 8px;
@@ -1257,7 +1257,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .hero-mockup-wrap { position: relative; width: 100%; max-width: 490px; margin-inline: auto; }
 .hero-card-accent-backdrop { position: absolute; inset: -8px 8px 12px -24px; background: linear-gradient(135deg, #70aeff 0%, #9bcaff 100%); border-radius: 28px; transform: rotate(-7deg); z-index: 1; box-shadow: 0 16px 36px rgba(74, 144, 226, 0.25); }
 .hero-main-white-card { position: relative; z-index: 2; background: #ffffff; border-radius: 28px; padding: 18px; box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04); }
-.hero-verified-pill { position: absolute; top: -14px; left: 36px; z-index: 10; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9999px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #0f172a; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+.hero-published-pill { position: absolute; top: -14px; left: 36px; z-index: 10; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9999px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #0f172a; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
 .hero-inner-dark-card { background: #0c1427; border-radius: 20px; padding: 22px; color: #ffffff; }
 .hero-inner-card-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 16px; align-items: center; }
 .hero-handwritten-note { position: absolute; right: -32px; bottom: -54px; color: #1e293b; font-size: 22px; text-align: left; transform: rotate(2deg); pointer-events: none; line-height: 1.25; }
@@ -1318,7 +1318,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .company-candidate-card { background: #ffffff; border-radius: 24px; padding: 16px; box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04); width: 255px; position: relative; z-index: 2; }
 .company-candidate-photo-wrap { position: relative; width: 100%; height: 155px; border-radius: 16px; overflow: hidden; }
 .company-candidate-photo { width: 100%; height: 100%; object-fit: cover; }
-.company-verified-badge { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; background: #10b981; color: #ffffff; display: grid; place-items: center; font-size: 13px; font-weight: 900; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4); }
+.company-published-badge { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; background: #10b981; color: #ffffff; display: grid; place-items: center; font-size: 13px; font-weight: 900; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4); }
 .company-proof-floating-card { position: absolute; background: #ffffff; border-radius: 18px; padding: 10px 14px; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.04); display: flex; align-items: center; gap: 12px; width: 220px; z-index: 3; }
 .company-proof-floating-card.top-card { top: 16px; right: 0; }
 .company-proof-floating-card.bottom-card { top: 122px; right: -12px; }
@@ -1564,7 +1564,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.proof-card-verified-badge {
+.proof-card-published-badge {
   position: absolute;
   top: 12px;
   right: 12px;

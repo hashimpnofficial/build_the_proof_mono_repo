@@ -71,7 +71,7 @@ beforeAll(async () => {
   // A small demo router, test-only, exercising the generic authorize.ts gates end to end.
   const demo = Router();
   demo.get('/auth-required', requireAuth, (_req, res) => res.status(200).json({ ok: true }));
-  demo.get('/admin-only', requirePlatformRole('ADMIN'), (_req, res) => res.status(200).json({ ok: true }));
+  demo.get('/admin-only', requirePlatformRole('PARTNER'), (_req, res) => res.status(200).json({ ok: true }));
   demo.get('/companies/:companyId/viewer', requireCompanyRole('VIEWER'), (_req, res) =>
     res.status(200).json({ ok: true }),
   );
@@ -104,14 +104,14 @@ function uniqueEmail(label: string): string {
   return `${label}-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
 }
 
-async function registerAndLogin(overrides: { role?: 'ADMIN' } = {}) {
+async function registerAndLogin(overrides: { role?: 'PARTNER' } = {}) {
   const email = uniqueEmail('user');
-  // 'ADMIN' cannot be self-assigned at registration (ticket 001 AC-2) — always
+  // 'PARTNER' cannot be self-assigned at registration (ticket 001 AC-2) — always
   // register as the BUILDER default, then promote directly for this fixture.
   await request(app).post('/api/v1/auth/register').send({ email, password: VALID_PASSWORD, displayName: 'Test User' });
 
-  if (overrides.role === 'ADMIN') {
-    await prisma.user.update({ where: { email }, data: { role: 'ADMIN' } });
+  if (overrides.role === 'PARTNER') {
+    await prisma.user.update({ where: { email }, data: { role: 'PARTNER' } });
   }
 
   const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
@@ -152,8 +152,8 @@ describe('requirePlatformRole (AC-2)', () => {
     expect(res.body.error.code).toBe('FORBIDDEN');
   });
 
-  it('passes for a platform ADMIN', async () => {
-    const { accessToken } = await registerAndLogin({ role: 'ADMIN' });
+  it('passes for the required platform role', async () => {
+    const { accessToken } = await registerAndLogin({ role: 'PARTNER' });
     const res = await request(app).get('/api/v1/_demo/admin-only').set(authHeader(accessToken));
     expect(res.status).toBe(200);
   });
@@ -171,14 +171,14 @@ describe('requireCompanyRole (AC-3, AC-4)', () => {
     expect(res.body.error.code).toBe('COMPANY_FORBIDDEN');
   });
 
-  it('AC-4: a platform ADMIN with no company membership anywhere still passes', async () => {
-    const { accessToken } = await registerAndLogin({ role: 'ADMIN' });
+  it('a platform role never substitutes for company membership', async () => {
+    const { accessToken } = await registerAndLogin({ role: 'PARTNER' });
     const company = await seedCompany();
 
     const res = await request(app)
       .get(`/api/v1/_demo/companies/${company.id}/owner`)
       .set(authHeader(accessToken));
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
   });
 
   it('passes for an active member meeting the rank floor', async () => {

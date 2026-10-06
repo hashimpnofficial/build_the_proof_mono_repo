@@ -40,42 +40,9 @@ export async function getProofAnalytics(actor: Actor, proofId: string) {
 }
 
 export async function getAnalyticsSummary(actor: Actor) {
-  const { statusCounts, topProofs } = await repo.getBuilderProofSummary(actor.userId);
-
-  let everSubmitted = 0;
-  let verified = 0;
-
-  const counts: Record<ProofStatus, number> = {
-    DRAFT: 0,
-    SUBMITTED: 0,
-    UNDER_REVIEW: 0,
-    REVISION_REQUESTED: 0,
-    VERIFIED: 0,
-    REJECTED: 0,
-    FEATURED: 0,
-    ARCHIVED: 0
-  };
-
-  for (const row of statusCounts) {
-    counts[row.status] = row._count.id;
-    if (row.status !== 'DRAFT') {
-      everSubmitted += row._count.id;
-    }
-    if (row.status === 'VERIFIED' || row.status === 'FEATURED') {
-      verified += row._count.id;
-    }
-  }
-
-  const verificationRate = everSubmitted > 0 ? (verified / everSubmitted) : null;
-
-  return {
-    statusCounts: counts,
-    verificationRate,
-    topProofs: topProofs.map(p => ({
-      id: p.id,
-      slug: p.slug,
-      title: p.title,
-      views: p.metric?.views ?? 0
-    }))
-  };
+ const {statusCounts,topProofs}=await repo.getBuilderProofSummary(actor.userId);
+ const counts:Record<ProofStatus,number>={DRAFT:0,PUBLISHED:0,FEATURED:0,ARCHIVED:0};
+ for(const row of statusCounts) counts[row.status]=row._count.id;
+ const applications=await prisma.application.count({where:{builderId:actor.userId}});
+ return {statusCounts:counts,applications,published:counts.PUBLISHED+counts.FEATURED,topProofs:topProofs.map(p=>({id:p.id,slug:p.slug,title:p.title,views:p.metric?.views??0}))};
 }

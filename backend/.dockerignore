@@ -1,6 +1,11 @@
 node_modules
+.next
 dist
+.git
 .env
-.env.local
-*.log
-coverage
+.env.*
+!.env.example
+qa
+.storage
+prisma/demo/.state
+production-audit.json

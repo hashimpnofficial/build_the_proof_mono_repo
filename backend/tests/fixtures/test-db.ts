@@ -14,7 +14,7 @@ export interface TestDatabase {
 }
 
 export async function startTestDatabase(): Promise<TestDatabase> {
-  const container = await new PostgreSqlContainer('postgres:15-alpine').start();
+  const container = await new PostgreSqlContainer('postgres:16-alpine').start();
   const databaseUrl = container.getConnectionUri();
 
   execSync('npx prisma migrate deploy', {

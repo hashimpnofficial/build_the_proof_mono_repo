@@ -46,13 +46,13 @@ describe('requireAuth', () => {
 
 describe('requirePlatformRole', () => {
   it('401 UNAUTHENTICATED with no auth', async () => {
-    const res = await request(buildApp(null, requirePlatformRole('ADMIN'))).get('/x');
+    const res = await request(buildApp(null, requirePlatformRole('COMPANY_USER'))).get('/x');
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('UNAUTHENTICATED');
   });
 
   it('AC-2: 403 FORBIDDEN for the wrong platform role', async () => {
-    const res = await request(buildApp(anActor({ platformRole: 'BUILDER' }), requirePlatformRole('ADMIN'))).get(
+    const res = await request(buildApp(anActor({ platformRole: 'BUILDER' }), requirePlatformRole('COMPANY_USER'))).get(
       '/x',
     );
     expect(res.status).toBe(403);
@@ -60,16 +60,16 @@ describe('requirePlatformRole', () => {
   });
 
   it('passes for the exact matching role', async () => {
-    const res = await request(buildApp(anActor({ platformRole: 'ADMIN' }), requirePlatformRole('ADMIN'))).get(
+    const res = await request(buildApp(anActor({ platformRole: 'COMPANY_USER' }), requirePlatformRole('COMPANY_USER'))).get(
       '/x',
     );
     expect(res.status).toBe(200);
   });
 
   it('accepts multiple allowed roles', async () => {
-    const guard = requirePlatformRole('MENTOR', 'ADMIN');
+    const guard = requirePlatformRole('MENTOR', 'PARTNER');
     const asMentor = await request(buildApp(anActor({ platformRole: 'MENTOR' }), guard)).get('/x');
-    const asAdmin = await request(buildApp(anActor({ platformRole: 'ADMIN' }), guard)).get('/x');
+    const asAdmin = await request(buildApp(anActor({ platformRole: 'PARTNER' }), guard)).get('/x');
     const asBuilder = await request(buildApp(anActor({ platformRole: 'BUILDER' }), guard)).get('/x');
     expect(asMentor.status).toBe(200);
     expect(asAdmin.status).toBe(200);
@@ -93,11 +93,11 @@ describe('requireCompanyRole', () => {
     expect(res.body.error.code).toBe('COMPANY_FORBIDDEN');
   });
 
-  it('AC-4: a platform ADMIN with no company membership anywhere still passes', async () => {
+  it('AC-4: a platform PARTNER without membership is denied', async () => {
     const res = await request(
-      buildApp(anActor({ platformRole: 'ADMIN', memberships: [] }), requireCompanyRole('OWNER'), routePath),
+      buildApp(anActor({ platformRole: 'PARTNER', memberships: [] }), requireCompanyRole('OWNER'), routePath),
     ).get('/companies/c1/x');
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
   });
 
   it('passes when the member meets the rank floor', async () => {
@@ -144,14 +144,14 @@ describe('createRequireProofOwner', () => {
     expect(res.status).toBe(200);
   });
 
-  it('ADMIN bypasses ownership entirely, without even calling the lookup', async () => {
+  it('a platform PARTNER cannot bypass ownership', async () => {
     const getOwner = vi.fn().mockResolvedValue('someone-else');
     const guard = createRequireProofOwner(getOwner);
     const res = await request(
-      buildApp(anActor({ userId: 'user-1', platformRole: 'ADMIN' }), guard, routePath),
+      buildApp(anActor({ userId: 'user-1', platformRole: 'PARTNER' }), guard, routePath),
     ).get('/proofs/p1/x');
-    expect(res.status).toBe(200);
-    expect(getOwner).not.toHaveBeenCalled();
+    expect(res.status).toBe(403);
+    expect(getOwner).toHaveBeenCalled();
   });
 
   it('404 NOT_FOUND when the proof does not exist', async () => {
@@ -187,7 +187,7 @@ describe('requireSelf', () => {
 
   it('an ADMIN does NOT bypass requireSelf — the short-circuit lives in exactly two places, not here', async () => {
     const res = await request(
-      buildApp(anActor({ userId: 'admin-1', platformRole: 'ADMIN' }), requireSelf('userId'), routePath),
+      buildApp(anActor({ userId: 'admin-1', platformRole: 'PARTNER' }), requireSelf('userId'), routePath),
     ).get('/users/u2/x');
     expect(res.status).toBe(403);
   });

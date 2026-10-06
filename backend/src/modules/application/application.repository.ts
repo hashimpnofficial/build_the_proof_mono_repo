@@ -11,7 +11,7 @@ const includeRelations = {
     include: { builderProfile: true }, // Include builder profile for avatar/headline
   },
   stageEvents: { orderBy: { createdAt: 'desc' as const } },
-  proofs: { include: { proof: { select: { status: true } } } },
+  proofs: { include: { proof: { select: { status: true, visibility:true } } } },
   interviews: { orderBy: { scheduledAt: 'asc' as const } },
 };
 
@@ -20,7 +20,7 @@ export async function createApplication(
     opportunityId: string;
     builderId: string;
     coverNote?: string | undefined;
-    proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotVerifiedAt: Date }[];
+    proofs: AttachProofData[];
   },
   tx: Tx = prisma
 ) {
@@ -53,12 +53,15 @@ export async function findById(id: string, tx: Tx = prisma) {
   });
 }
 
-type AttachProofData = {
+export type AttachProofData = {
   proofId: string;
   snapshotTitle: string;
   snapshotSummary: string;
   snapshotSlug: string;
-  snapshotVerifiedAt: Date;
+  snapshotPublishedAt: Date | null;
+  snapshot: Prisma.InputJsonValue;
+  evidenceObjectIds: string[];
+  consentedAt: Date;
 };
 
 export async function attachProof(applicationId: string, proofData: AttachProofData, tx: Tx = prisma) {
@@ -231,7 +234,8 @@ export async function listCompanyApplications(companyId: string, filters: {
 
   return tx.application.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{createdAt:'desc'},{id:'desc'}],
+    ...(filters.cursor?{cursor:{id:filters.cursor},skip:1}:{}),
     ...(filters.limit !== undefined ? { take: filters.limit } : {}),
     include: includeRelations,
   });
@@ -266,7 +270,8 @@ export async function listBuilderApplications(builderId: string, filters: {
 
   return tx.application.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{createdAt:'desc'},{id:'desc'}],
+    ...(filters.cursor?{cursor:{id:filters.cursor},skip:1}:{}),
     ...(filters.limit !== undefined ? { take: filters.limit } : {}),
     include: includeRelations,
   });

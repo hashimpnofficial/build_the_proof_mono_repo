@@ -9,57 +9,58 @@ import type { createFileService } from '@/modules/file/file.service.js';
 import { enforceTransition } from './proof.state.js';
 import { validateSkillIds } from '@/modules/skill/skill.service.js';
 
+import { contentBlock, type CreateProofInput } from './proof.schema.js';
+
 type FileService = ReturnType<typeof createFileService>;
 
-export interface AttachableProof {
-  id: string;
-  title: string;
-  summary: string;
-  slug: string;
-  verifiedAt: Date;
+export async function getAttachableProof(proofId: string, ownerId: string, tx: Prisma.TransactionClient = prisma) {
+  await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR SHARE`;
+  const proof = await repo.findById(proofId, tx);
+  if (!proof || proof.ownerId !== ownerId) throw new NotFoundError('PROOF_NOT_FOUND');
+  if (proof.status === 'ARCHIVED' || !proof.title.trim()) throw new ValidationError('PROOF_NOT_ATTACHABLE');
+  const files = proof.files.filter(f => f.kind === 'LINK' || f.object?.status === 'READY');
+  const snapshot = {
+    title: proof.title, summary: proof.summary, description: proof.description,
+    roleTitle: proof.roleTitle, challenge: proof.challenge, contribution: proof.contribution,
+    outcome: proof.outcome, approach: proof.approach, solution: proof.solution,
+    keyOutcomes: proof.keyOutcomes, methods: proof.methods, tools: proof.tools,
+    proofType: proof.proofType, clientType: proof.clientType,
+    clientName: proof.showClientName ? proof.clientName : null, durationText: proof.durationText,
+    contentBlocks: proof.contentBlocks, skills: proof.skills.map(s => ({ id:s.skill.id, name:s.skill.name })),
+    files: files.map(f => ({ id:f.id,kind:f.kind,label:f.label,description:f.description,presentation:f.presentation,url:f.url,objectId:f.objectId })),
+  } satisfies Prisma.InputJsonObject;
+  return { proofId: proof.id, snapshotTitle: proof.title, snapshotSummary: proof.summary,
+    snapshotSlug: proof.slug, snapshotPublishedAt: proof.publishedAt, snapshot,
+    evidenceObjectIds: files.flatMap(f => f.objectId ? [f.objectId] : []), consentedAt: new Date() };
 }
 
-// Standalone (not part of the DI factory below) since it needs no fileService
-// dependency — this is the single seam application.service.ts calls across
-// module boundaries (AD-09), so it stays a plain importable function.
-export async function getAttachableProof(proofId: string, ownerId: string): Promise<AttachableProof> {
-  const proof = await repo.findById(proofId);
+export function assertPublishable(proof: NonNullable<Awaited<ReturnType<typeof repo.findById>>>) {
+  const failures: string[] = [];
 
-  if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
-  if (proof.ownerId !== ownerId) throw new ForbiddenError('PROOF_NOT_OWNED_BY_APPLICANT');
+  if (!proof.title || proof.title.length < 5) failures.push('Title must be at least 5 characters');
+  if (!proof.summary || proof.summary.length < 10) failures.push('Summary must be at least 10 characters');
+  if (!proof.description || proof.description.length < 50) failures.push('Description must be at least 50 characters');
+  if (!proof.skillCategoryId) failures.push('Skill category is required');
+  if (!proof.skills || proof.skills.length === 0) failures.push('At least one skill is required');
+  // A LINK item is always "ready" once created; a FILE item is only ready
+  // once its underlying storage object has cleared magic-byte inspection —
+  // a PENDING/FAILED upload must not satisfy the gate.
+  const readyEvidenceCount = (proof.files || []).filter(
+    (f) => f.kind === 'LINK' || f.object?.status === 'READY',
+  ).length;
+  const contentBlocksCount = Array.isArray(proof.contentBlocks) ? proof.contentBlocks.filter(b => b && typeof b==='object' && !Array.isArray(b) && ((typeof b.value==='string'&&b.value.trim()) || (b.type==='image'&&proof.files.some(f=>f.objectId===b.objectId&&f.object?.status==='READY')) || (b.type==='video'&&typeof b.url==='string'))).length : 0;
 
-  if (proof.status !== 'VERIFIED' && proof.status !== 'FEATURED') {
-    throw new ValidationError('PROOF_NOT_ATTACHABLE');
+  if (readyEvidenceCount === 0 && contentBlocksCount === 0) failures.push('At least one ready evidence item or content block is required');
+
+  if (failures.length > 0) {
+    throw new ValidationError('PROOF_INCOMPLETE', { failures });
   }
 
-  return {
-    id: proof.id,
-    title: proof.title,
-    summary: proof.summary,
-    slug: proof.slug,
-    verifiedAt: proof.verifiedAt || new Date(),
-  };
 }
 
 export function createProofService(deps: { fileService: FileService }) {
-  type CreateProofData = {
-    title: string;
-    summary: string;
-    description: string;
-    skillCategoryId: string;
-    skillIds: string[];
-    templateId?: string;
-    roleTitle?: string;
-    challenge?: string;
-    contribution?: string;
-    outcome?: string;
-    timelineStart?: string;
-    timelineEnd?: string;
-    tools?: string[];
-    contentBlocks?: Prisma.InputJsonValue;
-  };
-
-  type UpdateProofData = Partial<Omit<CreateProofData, 'skillCategoryId'>> & { skillIds?: string[] };
+  type CreateProofData = CreateProofInput;
+  type UpdateProofData = Partial<CreateProofData>;
 
   type EvidenceUploadData = {
     filename: string;
@@ -68,18 +69,30 @@ export function createProofService(deps: { fileService: FileService }) {
   };
 
   type ProofListFilters = {
-    status?: ProofStatus | ProofStatus[];
+    status?: ProofStatus | ProofStatus[] | undefined;
     limit?: number;
-    cursor?: string;
+    cursor?: string | undefined;
   };
+
+  async function validateBlocks(blocks: unknown, proofId: string | null, actor: Actor) {
+    if (!Array.isArray(blocks)) return;
+    for (const value of blocks) {
+      const block = contentBlock.parse(value);
+      if (block.type !== 'image') continue;
+      const object = await prisma.storageObject.findFirst({where:{id:block.objectId,purpose:'PROOF_EVIDENCE',status:'READY',uploadedById:actor.userId,proofFiles:{some:{proofId:proofId ?? ''}}}});
+      if (!object || !proofId || !object.key.includes(`/${proofId}/`)) throw new ValidationError('EVIDENCE_NOT_FOUND');
+    }
+  }
 
   async function createProof(actor: Actor, data: CreateProofData) {
     if (!policy.canCreateProof(actor)) {
       throw new ForbiddenError('CANNOT_CREATE_PROOF');
     }
 
-    const category = await prisma.skillCategory.findUnique({ where: { id: data.skillCategoryId } });
-    if (!category || !category.isActive) throw new ValidationError('INVALID_SKILL_CATEGORY');
+    if (data.skillCategoryId) {
+      const category = await prisma.skillCategory.findUnique({ where: { id: data.skillCategoryId } });
+      if (!category?.isActive) throw new ValidationError('INVALID_SKILL_CATEGORY');
+    }
 
     if (data.templateId) {
       const template = await prisma.proofTemplate.findUnique({ where: { id: data.templateId } });
@@ -87,14 +100,25 @@ export function createProofService(deps: { fileService: FileService }) {
     }
 
     await validateSkillIds(data.skillIds);
+    await validateBlocks(data.contentBlocks, null, actor);
 
     let attempts = 0;
     const maxAttempts = 3;
-    let slug = slugify(data.title);
+    let slug = slugify(data.title || 'untitled-proof');
 
     while (attempts < maxAttempts) {
       try {
         return await repo.create({
+          proofType: data.proofType,
+          clientType: data.clientType,
+          clientName: data.clientName,
+          showClientName: data.showClientName,
+          durationText: data.durationText,
+          approach: data.approach,
+          solution: data.solution,
+          keyOutcomes: data.keyOutcomes,
+          methods: data.methods,
+          visibility: data.visibility,
           ownerId: actor.userId,
           slug,
           title: data.title,
@@ -115,7 +139,7 @@ export function createProofService(deps: { fileService: FileService }) {
       } catch (e: unknown) {
         if (isUniqueConstraintOn(e, 'slug')) {
           attempts++;
-          slug = `${slugify(data.title)}-${Math.floor(Math.random() * 10000)}`;
+          slug = `${slugify(data.title || 'untitled-proof')}-${Math.floor(Math.random() * 10000)}`;
           continue;
         }
         throw e;
@@ -137,7 +161,9 @@ export function createProofService(deps: { fileService: FileService }) {
   }
 
   async function updateProof(actor: Actor, id: string, data: UpdateProofData) {
-    const proof = await repo.findById(id);
+    return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${id} FOR UPDATE`;
+    const proof = await repo.findById(id,tx);
     if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
     assertOwnerOrNotFound(actor, proof);
 
@@ -145,14 +171,22 @@ export function createProofService(deps: { fileService: FileService }) {
       throw new ConflictError('PROOF_NOT_EDITABLE', { currentStatus: proof.status });
     }
 
+    if (data.skillCategoryId) {
+      const category = await prisma.skillCategory.findUnique({ where: { id: data.skillCategoryId } });
+      if (!category?.isActive) throw new ValidationError('INVALID_SKILL_CATEGORY');
+    }
     if (data.skillIds) {
       await validateSkillIds(data.skillIds);
     }
 
-    return repo.update(id, {
+    await validateBlocks(data.contentBlocks, id, actor);
+    const updated = await repo.update(id, {
       ...data,
       timelineStart: data.timelineStart ? new Date(data.timelineStart) : undefined,
       timelineEnd: data.timelineEnd ? new Date(data.timelineEnd) : undefined,
+    },tx);
+    if (updated.status === "PUBLISHED" || updated.status === "FEATURED") assertPublishable(updated);
+    return updated;
     });
   }
 
@@ -205,39 +239,52 @@ export function createProofService(deps: { fileService: FileService }) {
     });
   }
 
-  async function completeEvidenceUpload(actor: Actor, proofId: string, objectId: string, label?: string) {
+  async function completeEvidenceUpload(actor: Actor, proofId: string, objectId: string, label?: string, metadata:{description?:string;presentation?:string}={}) {
     const proof = await repo.findById(proofId);
     if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
     if (!policy.canEditProof(actor, proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
 
-    await deps.fileService.completeUpload(objectId, actor);
-    return repo.addFileEvidence(proofId, objectId, label);
+    await deps.fileService.completeUpload(objectId, actor, { expectedPurpose: 'PROOF_EVIDENCE', entityId: proofId });
+    return prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR UPDATE`;
+      const current=await repo.findById(proofId,tx);
+      if (!current || current.ownerId!==actor.userId) throw new NotFoundError('PROOF_NOT_FOUND');
+      if (!policy.canEditProof(actor,current)) throw new ConflictError('PROOF_NOT_EDITABLE');
+      const existing=current.files.find(f=>f.objectId===objectId);
+      if(existing)return existing;
+      if(current.files.length>=20)throw new ValidationError('PROOF_EVIDENCE_LIMIT_REACHED');
+      const object=await tx.storageObject.findUniqueOrThrow({where:{id:objectId}});
+      const bytes=current.files.reduce((total,f)=>total+(f.object?.sizeBytes??0),0);
+      if(bytes+object.sizeBytes>100*1024*1024)throw new ValidationError('PROOF_STORAGE_QUOTA_EXCEEDED');
+      return repo.addFileEvidence(proofId,objectId,label,tx,metadata);
+    });
   }
 
-  async function addEvidenceLink(actor: Actor, proofId: string, url: string, label?: string) {
-    const proof = await repo.findById(proofId);
-    if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
-    if (!policy.canEditProof(actor, proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
-
-    const count = await repo.countEvidence(proofId);
-    if (count >= 20) throw new ValidationError('PROOF_EVIDENCE_LIMIT_REACHED');
-
-    return repo.addLinkEvidence(proofId, url, label);
+  async function addEvidenceLink(actor: Actor, proofId: string, url: string, label?: string, metadata:{description?:string;presentation?:string}={}) {
+    return prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR UPDATE`;
+      const proof=await repo.findById(proofId,tx);
+      if(!proof||proof.ownerId!==actor.userId)throw new NotFoundError('PROOF_NOT_FOUND');
+      if(!policy.canEditProof(actor,proof))throw new ConflictError('PROOF_NOT_EDITABLE');
+      if(proof.files.length>=20)throw new ValidationError('PROOF_EVIDENCE_LIMIT_REACHED');
+      return repo.addLinkEvidence(proofId,url,label,tx,metadata);
+    });
   }
 
   async function removeEvidence(actor: Actor, proofId: string, fileId: string) {
-    const proof = await repo.findById(proofId);
-    if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
-    if (!policy.canEditProof(actor, proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
-
-    const file = await repo.findEvidenceById(proofId, fileId);
-    if (!file) throw new NotFoundError('EVIDENCE_NOT_FOUND');
-
-    await repo.deleteEvidence(fileId);
-    
-    if (file.kind === 'FILE' && file.objectId) {
-      await deps.fileService.deleteObject(file.objectId, actor);
-    }
+    await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR UPDATE`;
+      const proof=await repo.findById(proofId,tx);
+      if (!proof || proof.ownerId!==actor.userId) throw new NotFoundError('PROOF_NOT_FOUND');
+      if (!policy.canEditProof(actor,proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
+      const file=proof.files.find(f=>f.id===fileId);
+      if (!file) throw new NotFoundError('EVIDENCE_NOT_FOUND');
+      if (file.objectId && Array.isArray(proof.contentBlocks) && proof.contentBlocks.some(b=>b&&typeof b==='object'&&!Array.isArray(b)&&b.objectId===file.objectId)) throw new ValidationError('PROOF_INCOMPLETE',{reason:'Remove the image block before removing its evidence.'});
+      await tx.proofFile.delete({where:{id:fileId}});
+      if(proof.status==='PUBLISHED'||proof.status==='FEATURED')assertPublishable({...proof,files:proof.files.filter(f=>f.id!==fileId)});
+      // Detached objects are retained for immutable application snapshots.
+      // Storage cleanup must check all live and snapshot references first.
+    });
   }
 
   async function reorderEvidence(actor: Actor, proofId: string, fileIds: string[]) {
@@ -255,7 +302,9 @@ export function createProofService(deps: { fileService: FileService }) {
   }
 
   async function submitProof(actor: Actor, proofId: string) {
-    const proof = await repo.findById(proofId);
+    return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR UPDATE`;
+    const proof = await repo.findById(proofId,tx);
     if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
     
     // Ownership check (canEditProof already verifies ownership and draft state, 
@@ -266,28 +315,10 @@ export function createProofService(deps: { fileService: FileService }) {
 
     enforceTransition(proof.status, 'submit');
 
-    const failures: string[] = [];
+    assertPublishable(proof);
 
-    if (!proof.title || proof.title.length < 5) failures.push('Title must be at least 5 characters');
-    if (!proof.summary || proof.summary.length < 10) failures.push('Summary must be at least 10 characters');
-    if (!proof.description || proof.description.length < 50) failures.push('Description must be at least 50 characters');
-    if (!proof.skillCategoryId) failures.push('Skill category is required');
-    if (!proof.skills || proof.skills.length === 0) failures.push('At least one skill is required');
-    // A LINK item is always "ready" once created; a FILE item is only ready
-    // once its underlying storage object has cleared magic-byte inspection —
-    // a PENDING/FAILED upload must not satisfy the gate.
-    const readyEvidenceCount = (proof.files || []).filter(
-      (f) => f.kind === 'LINK' || f.object?.status === 'READY',
-    ).length;
-    const contentBlocksCount = Array.isArray(proof.contentBlocks) ? proof.contentBlocks.length : 0;
-
-    if (readyEvidenceCount === 0 && contentBlocksCount === 0) failures.push('At least one ready evidence item or content block is required');
-
-    if (failures.length > 0) {
-      throw new ValidationError('PROOF_INCOMPLETE', { failures });
-    }
-
-    return repo.submitProof(proofId, actor.userId);
+    return repo.submitProof(proofId, actor.userId,tx);
+    });
   }
 
   return {
