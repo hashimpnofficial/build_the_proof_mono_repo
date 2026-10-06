@@ -1,0 +1,30 @@
+# dependencies
+node_modules
+
+# next.js build output
+.next
+out
+
+# environment variables (secrets) - keep the example template only
+.env*
+!.env.example
+
+# firebase local emulator / cli artifacts
+.firebase
+*-debug.log
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+pubsub-debug.log
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# typescript incremental build cache
+*.tsbuildinfo
+
+# os / editor cruft
+.DS_Store
+Thumbs.db
