@@ -5,7 +5,6 @@ Original repositories and working trees are never modified. Run again only with
 a new destination; existing destinations are deliberately refused.
 """
 import argparse
-import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -17,6 +16,8 @@ SKIP_FILES = {'backend.env', 'postgres.env', 'release.env', 'production-config.j
 
 
 def excluded(relative):
+    if len(relative.parts) >= 3 and relative.parts[0] in APPS and relative.parts[1:3] == ('.github', 'workflows'):
+        return True
     if any(part in SKIP_DIRECTORIES for part in relative.parts):
         return True
     if relative.parts[:3] == ('prisma', 'demo', '.state') or '.state' in relative.parts:
