@@ -1,0 +1,60 @@
+import type { Prisma, PrismaClient, Skill, SkillCategory } from '@prisma/client';
+import { prisma } from '@/lib/prisma.js';
+
+type Tx = Prisma.TransactionClient | PrismaClient;
+
+export interface SkillCursor {
+  name: string;
+  id: string;
+}
+
+export interface FindActiveSkillsParams {
+  categoryId?: string;
+  q?: string;
+  cursor?: SkillCursor;
+  limit: number;
+}
+
+// Never hard-deleted (ticket 005) — historical references on proofs/profiles/
+// opportunities must stay valid forever. Only deactivate() is exposed; there is
+// deliberately no deleteSkill/deleteCategory.
+
+export function findActiveCategories(tx: Tx = prisma): Promise<SkillCategory[]> {
+  return tx.skillCategory.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+  });
+}
+
+export function findActiveSkills(params: FindActiveSkillsParams, tx: Tx = prisma): Promise<Skill[]> {
+  const { categoryId, q, cursor, limit } = params;
+
+  return tx.skill.findMany({
+    where: {
+      isActive: true,
+      ...(categoryId ? { categoryId } : {}),
+      ...(q ? { name: { contains: q, mode: 'insensitive' } } : {}),
+      // Keyset pagination on (name, id) — a total order, so paging is stable
+      // even as rows are inserted between requests.
+      ...(cursor
+        ? {
+            OR: [{ name: { gt: cursor.name } }, { name: cursor.name, id: { gt: cursor.id } }],
+          }
+        : {}),
+    },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    take: limit,
+  });
+}
+
+export function findActiveByIds(ids: string[], tx: Tx = prisma): Promise<Skill[]> {
+  return tx.skill.findMany({ where: { id: { in: ids }, isActive: true } });
+}
+
+export function deactivateSkill(id: string, tx: Tx = prisma): Promise<Skill> {
+  return tx.skill.update({ where: { id }, data: { isActive: false } });
+}
+
+export function deactivateCategory(id: string, tx: Tx = prisma): Promise<SkillCategory> {
+  return tx.skillCategory.update({ where: { id }, data: { isActive: false } });
+}

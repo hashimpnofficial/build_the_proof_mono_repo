@@ -1,0 +1,116 @@
+import type { Application, ApplicationStageEvent, ApplicationProof, Opportunity, Company, User, ProofStatus, InterviewSchedule } from '@prisma/client';
+
+type BuilderProfileSnapshot = {
+  username?: string | null;
+  headline?: string | null;
+  avatarUrl?: string | null;
+};
+
+export type ApplicationFull = Application & {
+  opportunity: Opportunity & { company: Company };
+  builder: User & { builderProfile?: BuilderProfileSnapshot | null };
+  stageEvents: ApplicationStageEvent[];
+  proofs: (ApplicationProof & { proof: { status: ProofStatus } })[];
+  interviews?: InterviewSchedule[];
+};
+
+export function toCompanyApplicationDto(app: ApplicationFull) {
+  return {
+    id: app.id,
+    opportunityId: app.opportunityId,
+    builderId: app.builderId,
+    coverNote: app.coverNote,
+    stage: app.stage,
+    stageChangedAt: app.stageChangedAt,
+    rejectionReason: app.rejectionReason,
+    candidateMessage: app.candidateMessage,
+    internalNote: app.internalNote,
+    createdAt: app.createdAt,
+    updatedAt: app.updatedAt,
+    withdrawnAt: app.withdrawnAt,
+    applicant: {
+      id: app.builder.id,
+      username: app.builder.builderProfile?.username || 'unknown',
+      displayName: app.builder.displayName,
+      headline: app.builder.builderProfile?.headline || null,
+      avatarUrl: app.builder.builderProfile?.avatarUrl || null,
+      // Strictly no email or phone here, regardless of privacy settings
+    },
+    proofs: app.proofs.map(p => ({
+      proofId: p.proofId,
+      snapshotTitle: p.snapshotTitle,
+      snapshotSummary: p.snapshotSummary,
+      snapshotSlug: p.snapshotSlug,
+      snapshotVerifiedAt: p.snapshotVerifiedAt,
+      proofAvailable: p.proof.status === 'VERIFIED' || p.proof.status === 'FEATURED',
+    })),
+    stageEvents: app.stageEvents.map(e => ({
+      id: e.id,
+      fromStage: e.fromStage,
+      toStage: e.toStage,
+      actorId: e.actorId,
+      note: e.note, // internal note visible to company
+      createdAt: e.createdAt,
+    })),
+    interviews: app.interviews?.map(i => ({
+      id: i.id,
+      scheduledAt: i.scheduledAt,
+      durationMinutes: i.durationMinutes,
+      type: i.type,
+      location: i.location,
+      notes: i.notes,
+      status: i.status,
+      createdAt: i.createdAt,
+    })) || [],
+  };
+}
+
+export function toBuilderApplicationDto(app: ApplicationFull) {
+  return {
+    id: app.id,
+    opportunityId: app.opportunityId,
+    opportunity: {
+      id: app.opportunity.id,
+      title: app.opportunity.title,
+      slug: app.opportunity.slug,
+      company: {
+        id: app.opportunity.company.id,
+        legalName: app.opportunity.company.legalName,
+        displayName: app.opportunity.company.displayName,
+        slug: app.opportunity.company.slug,
+        logoObjectId: app.opportunity.company.logoObjectId,
+      },
+    },
+    coverNote: app.coverNote,
+    stage: app.stage,
+    stageChangedAt: app.stageChangedAt,
+    candidateMessage: app.candidateMessage,
+    createdAt: app.createdAt,
+    updatedAt: app.updatedAt,
+    withdrawnAt: app.withdrawnAt,
+    proofs: app.proofs.map(p => ({
+      proofId: p.proofId,
+      snapshotTitle: p.snapshotTitle,
+      snapshotSummary: p.snapshotSummary,
+      snapshotSlug: p.snapshotSlug,
+      snapshotVerifiedAt: p.snapshotVerifiedAt,
+      proofAvailable: p.proof.status === 'VERIFIED' || p.proof.status === 'FEATURED',
+    })),
+    stageEvents: app.stageEvents.map(e => ({
+      id: e.id,
+      fromStage: e.fromStage,
+      toStage: e.toStage,
+      createdAt: e.createdAt,
+      // Note is strictly omitted here
+    })),
+    interviews: app.interviews?.map(i => ({
+      id: i.id,
+      scheduledAt: i.scheduledAt,
+      durationMinutes: i.durationMinutes,
+      type: i.type,
+      location: i.location,
+      status: i.status,
+      // Internal notes strictly omitted for builder
+    })) || [],
+  };
+}

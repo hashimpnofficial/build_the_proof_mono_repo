@@ -1,0 +1,87 @@
+import { z } from 'zod';
+import { email, password } from '@/lib/validators.js';
+
+export const registerBody = z
+  .object({
+    email,
+    password,
+    displayName: z.string().trim().min(2).max(120),
+    role: z.enum(['BUILDER', 'COMPANY_USER']).default('BUILDER'),
+  })
+  .strict();
+
+export const loginBody = z
+  .object({
+    email,
+    password: z.string().min(1),
+  })
+  .strict();
+
+export const refreshBody = z
+  .object({
+    refreshToken: z.string().min(1).optional(),
+  })
+  .strict();
+
+export const logoutBody = z
+  .object({
+    refreshToken: z.string().min(1).optional(),
+  })
+  .strict();
+
+export const changePasswordBody = z
+  .object({
+    currentPassword: z.string().min(1),
+    newPassword: password,
+  })
+  .strict();
+
+export const requestPasswordResetBody = z
+  .object({
+    email,
+  })
+  .strict();
+
+export const resetPasswordBody = z
+  .object({
+    token: z.string().min(1),
+    newPassword: password,
+  })
+  .strict();
+
+// Signup survey answered once by every new user, regardless of role, before
+// the role-specific onboarding wizard. OTHER requires a free-text follow-up.
+export const surveyBody = z
+  .object({
+    heardAboutSource: z.enum([
+      'SEARCH_ENGINE',
+      'SOCIAL_MEDIA',
+      'FRIEND_REFERRAL',
+      'COLLEGE_UNIVERSITY',
+      'JOB_BOARD',
+      'BLOG_ARTICLE',
+      'OTHER',
+    ]),
+    heardAboutOther: z.string().trim().min(1).max(200).optional(),
+  })
+  .strict()
+  .refine((data) => data.heardAboutSource !== 'OTHER' || !!data.heardAboutOther, {
+    message: 'heardAboutOther is required when heardAboutSource is OTHER',
+    path: ['heardAboutOther'],
+  });
+
+export type SurveyBody = z.infer<typeof surveyBody>;
+
+export const googleLoginBody = z
+  .object({
+    code: z.string().min(1),
+    app: z.enum(['builder', 'company']),
+  })
+  .strict();
+
+export const updateOnboardingBody = z
+  .object({
+    step: z.number().int().min(0),
+    isComplete: z.boolean().optional(),
+  })
+  .strict();

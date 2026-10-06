@@ -1,0 +1,80 @@
+import type { StoragePurpose } from '@prisma/client';
+
+export interface CreatePresignedUploadParams {
+  objectId: string;
+  key: string;
+  mimeType: string;
+  maxBytes: number;
+  expiresInSeconds?: number;
+}
+
+export interface PresignedUpload {
+  objectId: string;
+  key: string;
+  uploadUrl: string;
+  expiresAt: Date;
+  requiredHeaders: Record<string, string>;
+  uploadMethod?: 'PUT' | 'POST';
+  formData?: Record<string, string>;
+}
+
+export interface ObjectHead {
+  contentLength: number;
+  contentType: string;
+  etag: string;
+}
+
+export interface StorageService {
+  createPresignedUpload(params: CreatePresignedUploadParams): Promise<PresignedUpload>;
+
+  /** Short-lived read URL. TTL is short by design — see file-storage.md §7. */
+  createSignedReadUrl(key: string, expiresInSeconds?: number): Promise<string>;
+
+  /** Verifies what actually landed in the bucket. */
+  head(key: string): Promise<ObjectHead | null>;
+
+  /** First bytes only, for magic-byte inspection. */
+  readRange(key: string, bytes: number): Promise<Buffer>;
+
+  delete(key: string): Promise<void>;
+  deletePrefix(prefix: string): Promise<void>;
+}
+
+// Server-generated key convention per file-storage.md §3. A client-supplied
+// filename never becomes part of a key; objectId (a UUID) is what makes
+// collisions impossible, replacing the old proofs/{uid}/draft/ bug.
+const KEY_PREFIX: Record<StoragePurpose, (entityId: string) => string> = {
+  PROOF_EVIDENCE: (entityId) => `proofs/${entityId}/evidence`,
+  PROOF_COVER: (entityId) => `proofs/${entityId}/cover`,
+  AVATAR: (entityId) => `users/${entityId}/avatar`,
+  RESUME: (entityId) => `users/${entityId}/resume`,
+  COMPANY_LOGO: (entityId) => `companies/${entityId}/logo`,
+  VERIFICATION_DOC: (entityId) => `companies/${entityId}/verification`,
+};
+
+export function buildStorageKey(
+  purpose: StoragePurpose,
+  entityId: string,
+  objectId: string,
+  mimeType: string,
+): string {
+  return `${KEY_PREFIX[purpose](entityId)}/${objectId}${extensionForMimeType(mimeType)}`;
+}
+
+const MIME_EXTENSIONS: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp',
+  'application/zip': '.zip',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+  'application/msword': '.doc',
+};
+
+// The extension is derived from the validated MIME type, never from the upload
+// name, so a .exe renamed to .pdf cannot produce a .exe key.
+export function extensionForMimeType(mimeType: string): string {
+  return MIME_EXTENSIONS[mimeType] ?? '';
+}
