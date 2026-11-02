@@ -4,8 +4,8 @@ import { STORAGE_LIMITS } from '@/config/constants.js';
 const MB = 1024 * 1024;
 
 describe('STORAGE_LIMITS (file-storage.md §5)', () => {
-  it('PROOF_EVIDENCE: pdf/png/jpeg/webp/zip/docx/pptx/xlsx, 25 MB', () => {
-    expect(STORAGE_LIMITS.PROOF_EVIDENCE.maxBytes).toBe(25 * MB);
+  it('PROOF_EVIDENCE: pdf/png/jpeg/webp/zip/docx/pptx/xlsx, 100 MB', () => {
+    expect(STORAGE_LIMITS.PROOF_EVIDENCE.maxBytes).toBe(100 * MB);
     expect(STORAGE_LIMITS.PROOF_EVIDENCE.allowedMimeTypes.sort()).toEqual(
       [
         'application/pdf',

@@ -11,8 +11,9 @@ import { CompanyProfileEditor } from "./profile-page";
 import { SettingsWorkspace } from "./settings-page";
 import { ChallengeEditor, ChallengeManagement, ChallengeList } from "./challenges-page";
 import { MessagesWorkspace } from "./messages-page";
-import { CreateCompanyPage, OfficesPage, TeamPage, OpportunitiesPage, OpportunityDetailPage } from "./legacy-pages";
+import { OfficesPage, OpportunitiesPage, OpportunityDetailPage } from "./legacy-pages";
 import { Empty, Feedback, Skeleton } from "./ui";
+import { CompanyOnboarding } from "./onboarding-page";
 export function PortalPage({segments}:{segments:string[]}){
   const workspace=useWorkspace(),{auth,data,loading,error,sectionErrors,capabilities}=workspace;
   const page=segments[0]??"dashboard";
@@ -20,7 +21,7 @@ export function PortalPage({segments}:{segments:string[]}){
   if(!auth.profile)return <LoginForm/>;
   if(auth.profile.role!=="company")return <WrongWorkspace role={auth.profile.role??"unknown"} expected="company"/>;
   if(error)return <Empty title="Could not load your workspace" description={error} action={<button className="btn" onClick={workspace.refresh}>Try again</button>}/>;
-  if(!data.company)return <CreateCompanyPage/>;
+  if(!data.company || page==="onboarding")return <CompanyOnboarding onComplete={() => window.location.assign("/company/dashboard")}/>;
   const props={data,profile:auth.profile};
   let content:React.ReactNode;
   if(page==="dashboard")content=<DashboardPage/>;
@@ -28,7 +29,6 @@ export function PortalPage({segments}:{segments:string[]}){
   else if(page==="profile")content=<CompanyProfileEditor/>;
   else if(page==="settings")content=<SettingsWorkspace/>;
   else if(page==="offices")content=<OfficesPage {...props}/>;
-  else if(page==="team")content=<TeamPage {...props}/>;
   else if(page==="opportunities"&&segments[1]==="new")content=<JobEditor/>;
   else if(page==="opportunities"&&segments[1])content=<OpportunityDetailPage id={segments[1]} {...props}/>;
   else if(page==="opportunities")content=<OpportunitiesPage {...props}/>;

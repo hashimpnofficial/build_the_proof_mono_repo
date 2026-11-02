@@ -169,8 +169,7 @@ export async function getStageCounts(companyId: string, opportunityId?: string, 
   });
   
   const result: Record<ApplicationStage, number> = {
-    APPLIED: 0, PROOF_REVIEW: 0, QUALIFIED: 0, SHORTLISTED: 0, 
-    ASSESSMENT: 0, INTERVIEW: 0, OFFER: 0, HIRED: 0, REJECTED: 0
+    APPLIED: 0, UNDER_REVIEW: 0, SHORTLISTED: 0, INTERVIEW: 0, HIRED: 0, REJECTED: 0
   };
   
   for (const c of counts) {

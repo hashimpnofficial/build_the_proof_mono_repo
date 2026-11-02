@@ -4,6 +4,7 @@ import { createLoginRateLimiter, createRefreshRateLimiter } from '@/middleware/r
 import { createBookmarkRoutes } from '@/modules/workspace/bookmarks.routes.js';
 import { Router } from 'express';
 import { createWorkspaceRoutes, workspaceFileVisible } from '@/modules/workspace/workspace.routes.js';
+import { startChallengeScheduler } from '@/modules/workspace/challenge.scheduler.js';
 import { loadEnv } from '@/config/env.js';
 import { initSentry, captureError } from '@/lib/sentry.js';
 import { createPrismaCheckDb } from '@/health/check-db.js';
@@ -261,6 +262,7 @@ const app = createServer({
 
 await createPrismaCheckDb(prisma)();
 const stopEmailWorker = startEmailWorker(env, logger);
+const stopChallengeScheduler = startChallengeScheduler(logger);
 startOrphanSweepJob(storage, logger);
 
 const server = app.listen(env.PORT, () => {
@@ -269,5 +271,5 @@ const server = app.listen(env.PORT, () => {
 
 const shutdown = createGracefulShutdown({ server, prisma, logger });
 
-process.on('SIGTERM', () => {stopEmailWorker();shutdown('SIGTERM');});
-process.on('SIGINT', () => {stopEmailWorker();shutdown('SIGINT');});
+process.on('SIGTERM', () => {stopEmailWorker();stopChallengeScheduler();shutdown('SIGTERM');});
+process.on('SIGINT', () => {stopEmailWorker();stopChallengeScheduler();shutdown('SIGINT');});

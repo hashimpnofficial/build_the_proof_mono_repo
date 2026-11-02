@@ -4,11 +4,12 @@ export function formatCurrency(value: number) {
 
 export function badgeClass(value: string) {
   const slug = value.toLowerCase().replaceAll(" ", "-").replaceAll("_", "-");
-  if (value === "Mentor Verified") return "badge badge-mentor";
-  if (["Published", "Valid", "Paid", "Paid Out", "Approved", "Verified", "PUBLISHED", "FEATURED", "Featured", "Active", "Complete", "HIRED", "Hired", "OFFER", "Offer"].includes(value)) return `badge badge-success badge-${slug}`;
-  if (["Rejected", "REJECTED", "Revoked", "Overdue", "Changes Requested", "REVISION_REQUESTED", "Revision requested", "Suspended", "Failed", "ARCHIVED", "Archived"].includes(value)) return `badge badge-danger badge-${slug}`;
-  if (["Pending", "Pending Approval", "Payout Pending", "Due Soon", "Unclaimed 24h+", "In progress", "DRAFT", "Draft"].includes(value)) return `badge badge-warning badge-${slug}`;
-  if (["Under Review", "UNDER_REVIEW", "Generating", "SUBMITTED", "Submitted", "PROOF_REVIEW", "ASSESSMENT", "INTERVIEW", "SHORTLISTED", "QUALIFIED", "APPLIED"].includes(value)) return `badge badge-info badge-${slug}`;
+  if (["Winner", "WINNER"].includes(value)) return `badge badge-success badge-winner`;
+  if (["Finalist", "FINALIST"].includes(value)) return `badge badge-info badge-finalist`;
+  if (["Published", "Valid", "Approved", "PUBLISHED", "FEATURED", "Featured", "Active", "Complete", "HIRED", "Hired"].includes(value)) return `badge badge-success badge-${slug}`;
+  if (["Rejected", "REJECTED", "Revoked", "Overdue", "Suspended", "Failed", "ARCHIVED", "Archived", "WITHDRAWN", "Withdrawn"].includes(value)) return `badge badge-danger badge-${slug}`;
+  if (["Pending", "Due Soon", "DRAFT", "Draft"].includes(value)) return `badge badge-warning badge-${slug}`;
+  if (["Under Review", "UNDER_REVIEW", "In Progress", "SUBMITTED", "Submitted", "INTERVIEW", "Interview", "SHORTLISTED", "Shortlisted", "APPLIED", "Applied"].includes(value)) return `badge badge-info badge-${slug}`;
   return `badge badge-${slug}`;
 }
 

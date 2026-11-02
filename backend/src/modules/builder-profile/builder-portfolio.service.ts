@@ -34,12 +34,27 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     }
   }
 
-  const skillCounts = await repo.getBuilderPublishedProofCountsBySkill(profile.userId);
+  const [skillCounts, badges, challengeHistory] = await Promise.all([
+    repo.getBuilderPublishedProofCountsBySkill(profile.userId),
+    prisma.builderBadge.findMany({
+      where: { builderId: profile.userId },
+      include: { challenge: { select: { id: true, title: true, company: { select: { displayName: true, slug: true } } } } },
+      orderBy: { awardedAt: 'desc' },
+      take: 20,
+    }),
+    prisma.challengeSubmission.findMany({
+      where: { builderId: profile.userId, challenge: { status: { in: ['RESULTS_ANNOUNCED','COMPLETED'] }, resultsPublishedAt: { not: null } } },
+      include: { challenge: { select: { id: true, title: true, resultsPublishedAt: true, company: { select: { displayName: true, slug: true } } } } },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    }),
+  ]);
   const skillCountMap = Object.fromEntries(skillCounts.map(s => [s.slug, s.count]));
 
   // Build safe DTO
   return {
     id: profile.id,
+    builderId: profile.userId,
     username: profile.username,
     headline: profile.headline,
     bio: profile.bio,
@@ -47,9 +62,21 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     location: profile.location,
     showEmail: profile.showEmail,
     showPhone: profile.showPhone,
+    allowMessages: profile.allowMessages,
     email: profile.showEmail ? profile.user.email : null,
     phone: profile.showPhone ? profile.phone : null,
     visibility: profile.visibility,
+    badges: badges.map(badge => ({ id: badge.id, type: badge.type, label: badge.label, awardedAt: badge.awardedAt, challenge: badge.challenge })),
+    challengeHistory: challengeHistory.map(submission => ({
+      id: submission.id,
+      status: submission.status,
+      winnerRank: submission.winnerRank,
+      submittedAt: submission.createdAt,
+      proofTitle: typeof submission.snapshot === 'object' && submission.snapshot !== null && !Array.isArray(submission.snapshot) && typeof (submission.snapshot as Record<string, unknown>).title === 'string'
+        ? (submission.snapshot as Record<string, unknown>).title as string
+        : 'Challenge proof',
+      challenge: submission.challenge,
+    })),
     skills: profile.skills.map(s => ({
       slug: s.skill.slug,
       name: s.skill.name,

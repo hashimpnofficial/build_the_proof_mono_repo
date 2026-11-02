@@ -10,7 +10,7 @@ export const contentBlock = z.discriminatedUnion('type', [
 ]);
 export const createProofBody = z.object({
   title: z.string().trim().max(100).default(''),
-  summary: z.string().trim().max(300).default(''),
+  summary: z.string().trim().max(200).default(''),
   description: z.string().trim().max(5000).default(''),
   skillCategoryId: z.string().uuid().nullable().optional(),
   skillIds: z.array(z.string().uuid()).max(10).refine(ids => new Set(ids).size === ids.length, 'Duplicate skills are not allowed').default([]),
@@ -33,6 +33,8 @@ export const createProofBody = z.object({
   tools: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
   visibility: z.nativeEnum(ProofVisibility).optional(),
   contentBlocks: z.array(contentBlock).max(100).optional(),
+  sourceChallengeId: z.string().trim().optional().nullable(),
+  sourceChallengeTag: z.string().trim().max(100).optional().nullable(),
 }).strict();
 export type CreateProofInput = z.infer<typeof createProofBody>;
 export const updateProofBody = createProofBody.partial().strict();

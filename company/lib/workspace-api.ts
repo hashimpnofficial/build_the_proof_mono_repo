@@ -5,7 +5,7 @@ import { apiClient } from "./api/client";
 export interface PageResult<T>{data:T[];meta:{nextCursor:string|null;hasMore:boolean;totalCount?:number}}
 export interface TalentCandidate {
   unavailable?:boolean;id:string;name:string;username:string;headline:string|null;location:string|null;avatarUrl:string|null;
-  years:number;skills:{name:string;slug:string}[];saved:boolean;proofCount:number;
+  years:number;skills:{name:string;slug:string}[];saved:boolean;savedTag?:string|null;allowMessages?:boolean;proofCount:number;
   proofs:{id:string;slug:string;title:string;thumbnailUrl:string|null}[];
 }
 export interface ChallengeBrief {
@@ -13,12 +13,17 @@ export interface ChallengeBrief {
   criteria:string[];rewards:{rank:number;label:string;amount?:number;currency:string}[];location:string;experience:string;
 }
 export interface ChallengeDto {
-  id:string;companyId:string;title:string;brief:ChallengeBrief;status:"DRAFT"|"PUBLISHED"|"CLOSED"|"COMPLETED"|"ARCHIVED";
-  startsAt:string|null;deadline:string|null;createdAt:string;updatedAt:string;resourceObjectIds:string[];
-  resources?:{objectId:string;url:string|null}[];company?:{displayName:string;slug:string};_count?:{submissions:number};
+  id:string;companyId:string;title:string;brief:ChallengeBrief;status:"DRAFT"|"UPCOMING"|"LIVE"|"SUBMISSIONS_CLOSED"|"JUDGING"|"RESULTS_ANNOUNCED"|"COMPLETED"|"ARCHIVED";
+  visibility?: "PUBLIC" | "PRIVATE";
+  format?: "STANDARD" | "SPRINT";
+  linkedOpportunityId?: string | null;
+  startsAt:string|null;deadline:string|null;resultsDueAt?:string|null;resultsDelayed?:boolean;
+  publishedAt?:string|null;submissionsClosedAt?:string|null;resultsPublishedAt?:string|null;completedAt?:string|null;
+  createdAt:string;updatedAt:string;resourceObjectIds:string[];
+  resources?:{objectId:string;url:string|null}[];company?:{displayName:string;slug:string};_count?:{submissions:number;participants?:number;interests?:number};
 }
 export interface SubmissionDto {
-  id:string;builderId:string;builder:{id:string;displayName:string};proofId:string;note:string;reviewNote:string;winnerRank:number|null;
+  id:string;builderId:string;builder:{id:string;displayName:string};proofId:string;note:string;reviewNote:string|null;winnerRank:number|null;status:string;
   snapshot:{title:string;summary:string;description:string;files:{id:string;label:string|null;url:string|null;objectId:string|null}[]};
 }
 export interface ConversationDto {

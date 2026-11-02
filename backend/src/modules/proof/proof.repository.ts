@@ -42,6 +42,8 @@ export async function create(
     timelineEnd?: Date | undefined;
     tools?: string[] | undefined;
     contentBlocks?: Prisma.InputJsonValue | undefined;
+    sourceChallengeId?: string | null | undefined;
+    sourceChallengeTag?: string | null | undefined;
   },
   tx: Tx = prisma
 ) {
@@ -57,6 +59,8 @@ export async function create(
       keyOutcomes: data.keyOutcomes ?? null,
       methods: data.methods ?? null,
       visibility: data.visibility ?? 'PUBLIC',
+      sourceChallengeId: data.sourceChallengeId ?? null,
+      sourceChallengeTag: data.sourceChallengeTag ?? null,
       ownerId: data.ownerId,
       slug: data.slug,
       title: data.title,

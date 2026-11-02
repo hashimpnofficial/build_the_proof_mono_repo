@@ -7,7 +7,7 @@ import { apiClient } from '@/lib/api/client';
 import { publicAppHref } from '@/lib/role-apps';
 import { formatEnumLabel } from '@/lib/utils';
 import type { ProofDto, PublicOpportunityDto, BuilderApplicationDto, User } from '@/types';
-import type { AppData } from '@/lib/data';
+import { type AppData, getProfileStrength } from '@/lib/data';
 import { StatusBadge } from '@/components/common';
 
 type Page<T>={data:T[];meta:{hasMore:boolean;nextCursor:string|null}};
@@ -32,9 +32,53 @@ function More({collection}:{collection:{cursor:string|null;busy:boolean;more:()=
 function ProofCard({proof}:{proof:ProofDto}){return <article className="live-card"><Link className="live-cover" href={'/user/proofs/'+proof.id}>{proof.thumbnailUrl?<img src={proof.thumbnailUrl} alt={proof.title} loading="lazy"/>:<div className="live-image-empty"><FileText size={36}/></div>}</Link><div className="live-card-body"><div className="live-row"><span className="live-eyebrow">{proof.skillCategory?.name ?? "Uncategorized"}</span><StatusBadge value={proof.status}/></div><h2><Link href={'/user/proofs/'+proof.id}>{proof.title}</Link></h2><p>{proof.summary}</p><div className="tag-row">{proof.skills.slice(0,3).map(s=><span className="tag" key={s.id}>{s.name}</span>)}</div><div className="live-row"><small>Updated {new Date(proof.updatedAt).toLocaleDateString()}</small><Link className="text-link" href={'/user/proofs/'+proof.id}>View project <ArrowRight size={14}/></Link></div></div></article>;}
 export function LiveDashboard({data,profile}:{data:AppData;profile:User}){
  const [stats,setStats]=useState<{statusCounts:Record<string,number>;applications:number}|null>(null),[error,setError]=useState('');
- useEffect(()=>{apiClient('/proofs/analytics/summary').then(r=>setStats(r.data)).catch(e=>setError(e.message));},[]);
+ const [strength,setStrength]=useState<{score:number;unmet:string[]}|null>(null);
+ useEffect(()=>{
+   apiClient('/proofs/analytics/summary').then(r=>setStats(r.data)).catch(e=>setError(e.message));
+   getProfileStrength().then(s=>setStrength(s)).catch(()=>{});
+ },[]);
  const total=stats?Object.values(stats.statusCounts).reduce((a,b)=>a+b,0):null,published=stats?(stats.statusCounts.PUBLISHED??0)+(stats.statusCounts.FEATURED??0):null;
- return <div className="live-workspace"><Banner title={'What will you create today, '+profile.name.split(' ')[0]+'?'} text="Turn your skills into useful work. Document your decisions, share your results, and find your next opportunity." action={<Link className="btn" href="/user/proofs/new"><Plus size={18}/> Create proof</Link>}/>{error&&<p role="alert">{error}</p>}<div className="live-metrics">{[['Total proofs',total],['Published work',published],['Applications',stats?.applications],['Drafts',stats?.statusCounts.DRAFT]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value??'—'}</strong></div>)}</div><div className="live-actions">{[['My proofs','/user/proofs',FileText],['Opportunities','/user/opportunities',Briefcase],['Challenges','/user/challenges',Zap]].map(([label,href,Icon])=>{const I=Icon as typeof FileText;return <Link key={String(label)} href={String(href)}><I size={24}/><strong>{String(label)}</strong><ArrowRight size={18}/></Link>;})}</div><div className="live-section-head"><h2>Your recent work</h2><Link href="/user/proofs">View all projects →</Link></div><div className="live-grid">{data.proofs.slice(0,6).map(p=><ProofCard proof={p} key={p.id}/>)}</div>{!data.proofs.length&&<State loading={false} error="" empty onRetry={()=>{}}/>}</div>;
+ return <div className="live-workspace">
+   <Banner title={'What will you create today, '+profile.name.split(' ')[0]+'?'} text="Turn your skills into useful work. Document your decisions, share your results, and find your next opportunity." action={<Link className="btn" href="/user/proofs/new"><Plus size={18}/> Create proof</Link>}/>
+   {error&&<p role="alert">{error}</p>}
+   {strength&&<div className="card card-pad" style={{background:'#fff',borderRadius:12,margin:'16px 0'}}>
+     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+       <div>
+         <strong style={{fontSize:16}}>Profile Strength</strong>
+         <p style={{margin:'2px 0 0',fontSize:13,color:'#64748b'}}>Complete your profile to increase your visibility to recruiters.</p>
+       </div>
+       <span style={{fontSize:22,fontWeight:800,color:strength.score>=80?'#059669':strength.score>=50?'#d97706':'#2563eb'}}>
+         {strength.score}%
+       </span>
+     </div>
+     <div style={{width:'100%',height:8,background:'#f1f5f9',borderRadius:4,overflow:'hidden',marginBottom:12}}>
+       <div style={{width:`${strength.score}%`,height:'100%',background:strength.score>=80?'#059669':strength.score>=50?'#d97706':'#2563eb',transition:'width 0.4s'}}/>
+     </div>
+     {strength.unmet?.length>0&&(
+       <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
+         <span style={{fontSize:12,color:'#64748b',fontWeight:600}}>Suggested:</span>
+         {strength.unmet.map(item=>{
+           const labels:Record<string,{label:string;href:string}>={
+             avatar:{label:'+ Profile picture',href:'/user/settings'},
+             headline:{label:'+ Headline',href:'/user/settings'},
+             bio_length:{label:'+ Detailed bio',href:'/user/settings'},
+             skills_min_3:{label:'+ 3+ Skills',href:'/user/settings'},
+             experience_min_1:{label:'+ Experience',href:'/user/settings'},
+             resume:{label:'+ Resume',href:'/user/settings'},
+             verified_proofs_min_1:{label:'+ First proof',href:'/user/proofs/new'},
+           };
+           const cfg=labels[item];if(!cfg)return null;
+           return <Link key={item} href={cfg.href} className="tag" style={{fontSize:12,textDecoration:'none'}}>{cfg.label}</Link>;
+         })}
+       </div>
+     )}
+   </div>}
+   <div className="live-metrics">{[['Total proofs',total],['Published work',published],['Applications',stats?.applications],['Drafts',stats?.statusCounts.DRAFT]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value??'—'}</strong></div>)}</div>
+   <div className="live-actions">{[{label:'Take a challenge',href:'/user/challenges',Icon:Zap,tag:'Live now'},{label:'Create proof',href:'/user/proofs/new',Icon:Plus,tag:''},{label:'Opportunities',href:'/user/opportunities',Icon:Briefcase,tag:''}].map(({label,href,Icon,tag})=><Link key={label} href={href} className={tag?'lead-card':''}>{tag?<span className="badge badge-success" style={{fontSize:11,marginBottom:4}}>{tag}</span>:null}<Icon size={24}/><strong>{label}</strong><ArrowRight size={18}/></Link>)}</div>
+   <div className="live-section-head"><h2>Your recent work</h2><Link href="/user/proofs">View all projects →</Link></div>
+   <div className="live-grid">{data.proofs.slice(0,6).map(p=><ProofCard proof={p} key={p.id}/>)}</div>
+   {!data.proofs.length&&<State loading={false} error="" empty onRetry={()=>{}}/>}
+ </div>;
 }
 export function LiveProofs(){const [q,setQ]=useState(''),[status,setStatus]=useState(''),search=useDebounced(q);const params=new URLSearchParams({limit:'12'});if(search.trim().length>=2)params.set('q',search.trim());if(status)params.set('status',status);const result=useCollection<ProofDto>('/proofs?'+params);
  return <div className="live-workspace"><Banner title="Your work. Your proof." text="Keep your projects, evidence and publication history in one place." action={<Link className="btn" href="/user/proofs/new"><Plus size={18}/> Create proof</Link>}/><div className="live-toolbar"><label className="live-search"><Search size={18}/><input aria-label="Search your proofs" placeholder="Search your projects…" value={q} onChange={e=>setQ(e.target.value)}/></label><select aria-label="Proof status" className="input" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{['DRAFT','PUBLISHED','FEATURED','ARCHIVED'].map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select></div><State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/>{!result.loading&&!result.error&&<div className="live-grid">{result.items.map(p=><ProofCard proof={p} key={p.id}/>)}</div>}<More collection={result}/></div>;
@@ -43,7 +87,203 @@ export function LiveOpportunities(){const [q,setQ]=useState(''),[actionError,set
  async function bookmark(item:PublicOpportunityDto){try{const r=await apiClient('/public/opportunities/'+item.company.slug+'/'+item.slug);await saved.toggle(r.data.id,'/opportunities/'+item.company.slug+'/'+item.slug);}catch(e){setActionError(e instanceof Error?e.message:'Could not save role.');}}
  return <div className="live-workspace"><Banner title="Open doors. Real opportunities." text="Find teams that value your skills and the work behind them."/><div className="live-toolbar"><label className="live-search"><Search size={18}/><input aria-label="Search opportunities" placeholder="Role, company, or skill…" value={q} onChange={e=>setQ(e.target.value)}/></label><select aria-label="Work mode" className="input" value={workMode} onChange={e=>setWorkMode(e.target.value)}><option value="">Every work mode</option>{['REMOTE','HYBRID','ON_SITE'].map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select></div>{(saved.error||actionError)&&<p role="alert">{saved.error||actionError}</p>}<State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/><div className="live-grid">{!result.loading&&result.items.map(o=>{const href='/opportunities/'+o.company.slug+'/'+o.slug,isSaved=saved.items.some(s=>s.href===href);return <article className="live-card live-job" key={href}><div className="live-card-body"><div className="live-row"><div className="live-company">{o.company.logoUrl?<img src={o.company.logoUrl} alt=""/>:<Briefcase size={28}/>}<strong>{o.company.displayName}</strong></div><button className="live-icon" aria-label={(isSaved?'Unsave ':'Save ')+o.title} aria-pressed={isSaved} disabled={!!saved.busy} onClick={()=>bookmark(o)}><Bookmark size={21} fill={isSaved?'currentColor':'none'}/></button></div><h2>{o.title}</h2><p>{formatEnumLabel(o.type)} · {formatEnumLabel(o.workMode)} · {o.location?.city??'Flexible location'}</p><div className="tag-row">{o.skills.slice(0,4).map(s=><span className="tag" key={s.slug}>{s.name}</span>)}</div><p>{o.compensation?`${o.compensation.currency} ${o.compensation.min.toLocaleString()}–${o.compensation.max.toLocaleString()} / ${formatEnumLabel(o.compensation.period)}`:'Discuss compensation with the team'}</p><Link className="btn btn-secondary" href={'/user'+href}>View opportunity <ArrowRight size={16}/></Link></div></article>;})}</div><More collection={result}/></div>;
 }
-export function LiveApplications(){const [stage,setStage]=useState('');const result=useCollection<BuilderApplicationDto>('/applications?limit=20&includeWithdrawn=true'+(stage?'&stage='+stage:''));return <div className="live-workspace"><Banner title="Track your next chapter." text="Follow your applications, submitted work, and upcoming conversations."/><div className="live-toolbar"><select className="input" aria-label="Application stage" value={stage} onChange={e=>setStage(e.target.value)}><option value="">All stages</option>{['APPLIED','PROOF_REVIEW','QUALIFIED','SHORTLISTED','ASSESSMENT','INTERVIEW','OFFER','HIRED','REJECTED'].map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select></div><State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/><div className="live-list">{!result.loading&&result.items.map(a=><article className="live-card live-application" key={a.id}><div><span className="live-eyebrow">{a.opportunity.company.displayName}</span><h2>{a.opportunity.title}</h2><p>{a.proofs.length} submitted proofs · Applied {new Date(a.createdAt).toLocaleDateString()}</p></div><StatusBadge value={a.withdrawnAt?'WITHDRAWN':a.stage}/><Link className="btn btn-secondary" href={'/user/applications/'+a.id}>View application</Link></article>)}</div><More collection={result}/></div>;}
-export function LiveApplication({id}:{id:string}){const [app,setApp]=useState<BuilderApplicationDto|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);useEffect(()=>{apiClient('/applications/'+id).then(r=>setApp(r.data)).catch(e=>setError(e.message));},[id]);async function withdraw(){setBusy(true);setError('');try{const r=await apiClient('/applications/'+id+'/withdraw',{method:'POST'});if(r?.data)setApp(r.data);else setApp(a=>a?{...a,withdrawnAt:new Date().toISOString()}:a);}catch(e){setError(e instanceof Error?e.message:'Could not withdraw.');}finally{setBusy(false);}}return <div className="live-workspace"><Link href="/user/applications">← All applications</Link>{error&&<p role="alert">{error}</p>}{app?<><Banner title={app.opportunity.title} text={app.opportunity.company.displayName}/><StatusBadge value={app.withdrawnAt?'WITHDRAWN':app.stage}/><section className="live-card live-card-body"><h2>Submitted work</h2>{app.proofs.map(p=><p key={p.proofId}>{p.proofAvailable?<a href={publicAppHref('/proofs/'+p.snapshotSlug)}>{p.snapshotTitle}</a>:p.snapshotTitle}</p>)}<p>{app.coverNote}</p></section><section className="live-card live-card-body"><h2>Interview schedule</h2>{app.interviews?.length?app.interviews.map(i=><p key={i.id}>{formatEnumLabel(i.type)} · {new Date(i.scheduledAt).toLocaleString()} · {i.durationMinutes} minutes<br/>{i.location}</p>):<p>No interviews scheduled.</p>}</section><section className="live-card live-card-body"><h2>Application history</h2>{app.stageEvents.map(e=><p key={e.id}>{formatEnumLabel(e.toStage)} · {new Date(e.createdAt).toLocaleDateString()}</p>)}</section>{app.candidateMessage&&<p>{app.candidateMessage}</p>}{!app.withdrawnAt&&!['HIRED','REJECTED'].includes(app.stage)&&<button className="btn btn-secondary" disabled={busy} onClick={withdraw}>Withdraw application</button>}</>:!error&&<p role="status">Loading application…</p>}</div>;}
+export function LiveApplications(){
+ const [tab,setTab]=useState<'jobs'|'challenges'>('jobs');
+ const [stage,setStage]=useState('');
+ const result=useCollection<BuilderApplicationDto>('/applications?limit=20&includeWithdrawn=true'+(stage?'&stage='+stage:''));
+ const bookmarkedChallenges=useBookmarks('challenge');
+ return <div className="live-workspace">
+   <Banner title="Track your next chapter." text="Follow your job applications, submitted work, and challenge participations."/>
+   <div style={{display:'flex',gap:10,marginBottom:16}}>
+     <button type="button" className={`btn btn-sm ${tab==='jobs'?'btn-primary':'btn-secondary'}`} onClick={()=>setTab('jobs')}>
+       Job Applications ({result.items.length})
+     </button>
+     <button type="button" className={`btn btn-sm ${tab==='challenges'?'btn-primary':'btn-secondary'}`} onClick={()=>setTab('challenges')}>
+       My Challenges ({bookmarkedChallenges.items.length})
+     </button>
+   </div>
+   {tab==='jobs'?(
+     <>
+       <div className="live-toolbar"><select className="input" aria-label="Application stage" value={stage} onChange={e=>setStage(e.target.value)}><option value="">All stages</option>{['APPLIED','UNDER_REVIEW','SHORTLISTED','INTERVIEW','HIRED','REJECTED'].map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select></div>
+       <State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/>
+       <div className="live-list">{!result.loading&&result.items.map(a=><article className="live-card live-application" key={a.id}><div><span className="live-eyebrow">{a.opportunity.company.displayName}</span><h2>{a.opportunity.title}</h2><p>{a.proofs.length} submitted proofs · Applied {new Date(a.createdAt).toLocaleDateString()}</p></div><StatusBadge value={a.withdrawnAt?'WITHDRAWN':a.stage}/><Link className="btn btn-secondary" href={'/user/applications/'+a.id}>View application</Link></article>)}</div>
+       <More collection={result}/>
+     </>
+   ):(
+     <>
+       <State loading={false} error={bookmarkedChallenges.error} empty={!bookmarkedChallenges.items.length} onRetry={()=>{}}/>
+       <div className="live-list">
+         {bookmarkedChallenges.items.map(c=>(
+           <article className="live-card live-application" key={c.id}>
+             <div>
+               <span className="live-eyebrow">{c.author||'Company Challenge'}</span>
+               <h2>{c.title}</h2>
+               <p>Joined on {new Date(c.savedAt).toLocaleDateString()}</p>
+             </div>
+             <div style={{display:'flex',alignItems:'center',gap:12}}>
+               <span className="badge badge-info">Joined</span>
+               <Link className="btn btn-secondary" href={`/user/challenges/${c.id}`}>View challenge →</Link>
+             </div>
+           </article>
+         ))}
+       </div>
+     </>
+   )}
+ </div>;
+}
+export function LiveApplication({id}:{id:string}){
+  const [app,setApp]=useState<BuilderApplicationDto|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[confirmWithdraw,setConfirmWithdraw]=useState(false);
+  useEffect(()=>{apiClient('/applications/'+id).then(r=>setApp(r.data)).catch(e=>setError(e.message));},[id]);
+  async function withdraw(){
+    setBusy(true);setError('');
+    try{
+      const r=await apiClient('/applications/'+id+'/withdraw',{method:'POST'});
+      if(r?.data)setApp(r.data);
+      else setApp(a=>a?{...a,withdrawnAt:new Date().toISOString()}:a);
+      setConfirmWithdraw(false);
+    }catch(e){setError(e instanceof Error?e.message:'Could not withdraw.');}finally{setBusy(false);}
+  }
+  const stages = [
+    { key: "APPLIED", label: "Applied" },
+    { key: "UNDER_REVIEW", label: "Under Review" },
+    { key: "SHORTLISTED", label: "Shortlisted" },
+    { key: "INTERVIEW", label: "Interview" },
+    { key: "HIRED", label: "Hired" },
+  ];
+  const mappedStage = app ? app.stage : '';
+  const currentIndex = stages.findIndex(s => s.key === mappedStage);
+  return (
+    <div className="live-workspace">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Link href="/user/applications" className="btn btn-secondary btn-sm">← All applications</Link>
+        {app && <StatusBadge value={app.withdrawnAt ? 'WITHDRAWN' : mappedStage} />}
+      </div>
+      {error && <p role="alert" className="notice notice-danger">{error}</p>}
+      {app ? (
+        <>
+          <Banner title={app.opportunity.title} text={app.opportunity.company.displayName} />
+
+          {/* Canonical 5-Stage Stepper Tracker (B9) */}
+          <div className="application-stepper-container">
+            {app.withdrawnAt ? (
+              <div style={{ padding: '8px 4px', color: '#64748b', fontSize: 14 }}>
+                <strong>Application Withdrawn</strong> on {new Date(app.withdrawnAt).toLocaleDateString()}. This application is no longer active.
+              </div>
+            ) : app.stage === 'REJECTED' ? (
+              <div style={{ padding: '8px 4px', color: '#dc2626', fontSize: 14 }}>
+                <strong>Application Closed:</strong> The company has concluded review for this role.
+              </div>
+            ) : (
+              <div className="application-stepper">
+                <div
+                  className="stepper-progress-line"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (currentIndex / (stages.length - 1)) * 100))}%`
+                  }}
+                />
+                {stages.map((st, idx) => {
+                  const isDone = currentIndex > idx;
+                  const isActive = currentIndex === idx;
+                  return (
+                    <div
+                      key={st.key}
+                      className={`stepper-step ${isDone ? 'completed' : ''} ${isActive ? 'active' : ''}`}
+                    >
+                      <div className="stepper-circle">
+                        {isDone ? '✓' : idx + 1}
+                      </div>
+                      <span className="stepper-label">{st.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <section className="live-card live-card-body">
+            <h2>Submitted Work & Proofs ({app.proofs.length})</h2>
+            <div style={{ display: 'grid', gap: 10 }}>
+              {app.proofs.map(p => (
+                <div key={p.proofId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: '#f8fafc', borderRadius: 8 }}>
+                  <div>
+                    <strong>{p.snapshotTitle}</strong>
+                    <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>{p.snapshotSummary}</p>
+                  </div>
+                  {p.proofAvailable ? (
+                    <a className="btn btn-secondary btn-sm" href={publicAppHref('/proofs/' + p.snapshotSlug)} target="_blank" rel="noreferrer">
+                      View proof ↗
+                    </a>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            {app.coverNote && (
+              <div style={{ marginTop: 14 }}>
+                <h3>Cover Note</h3>
+                <p style={{ whiteSpace: 'pre-wrap', color: '#475569', fontSize: 14 }}>{app.coverNote}</p>
+              </div>
+            )}
+          </section>
+
+          <section className="live-card live-card-body">
+            <h2>Interview Schedule</h2>
+            {app.interviews?.length ? (
+              <div style={{ display: 'grid', gap: 10 }}>
+                {app.interviews.map(i => (
+                  <div key={i.id} style={{ padding: '12px 16px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8 }}>
+                    <strong>{formatEnumLabel(i.type)} Interview</strong> · {new Date(i.scheduledAt).toLocaleString()} ({i.durationMinutes} mins)
+                    {i.location && <p style={{ margin: '4px 0 0', fontSize: 13, color: '#166534' }}>Location: {i.location}</p>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ color: '#64748b', margin: 0 }}>No interviews scheduled at this time.</p>
+            )}
+          </section>
+
+          <section className="live-card live-card-body">
+            <h2>Application History</h2>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {app.stageEvents.map(e => (
+                <div key={e.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '6px 0', borderBottom: '1px solid #f1f5f9' }}>
+                  <span>Stage changed to <strong>{formatEnumLabel(e.toStage)}</strong></span>
+                  <span style={{ color: '#64748b' }}>{new Date(e.createdAt).toLocaleDateString()}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Withdrawal flow with confirmation prompt */}
+          {!app.withdrawnAt && !['HIRED', 'REJECTED'].includes(app.stage) && (
+            <div style={{ marginTop: 8 }}>
+              {confirmWithdraw ? (
+                <div className="withdrawal-prompt">
+                  <strong>Are you sure you want to withdraw this application?</strong>
+                  <p style={{ margin: 0, fontSize: 13, color: '#7f1d1d' }}>
+                    Withdrawing will notify {app.opportunity.company.displayName} that you are no longer considering this role. This action cannot be reversed.
+                  </p>
+                  <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                    <button className="btn" style={{ background: '#dc2626', borderColor: '#dc2626' }} disabled={busy} onClick={withdraw}>
+                      {busy ? 'Withdrawing…' : 'Yes, withdraw application'}
+                    </button>
+                    <button className="btn btn-secondary" disabled={busy} onClick={() => setConfirmWithdraw(false)}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button className="btn btn-secondary" onClick={() => setConfirmWithdraw(true)}>
+                  Withdraw application
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      ) : (
+        !error && <p role="status">Loading application details…</p>
+      )}
+    </div>
+  );
+}
 export function LiveBookmarks(){const [pendingProof,setPendingProof]=useState<string|null>(null);useEffect(()=>{const id=new URLSearchParams(window.location.search).get('saveProof');if(id&&/^[0-9a-f-]{36}$/i.test(id))setPendingProof(id);},[]);async function savePending(){if(!pendingProof)return;try{await apiClient('/bookmarks/proof/'+pendingProof,{method:'PUT'});setPendingProof(null);window.history.replaceState(null,'','/user/bookmarks');result.reload();}catch(e){setError(e instanceof Error?e.message:'Could not save proof.');}}const [type,setType]=useState<BookmarkItem['type']>('proof'),[q,setQ]=useState(''),search=useDebounced(q),[error,setError]=useState('');const result=useCollection<BookmarkItem>('/bookmarks?type='+type+'&limit=12'+(search?'&q='+encodeURIComponent(search):''));async function remove(item:BookmarkItem){try{await apiClient('/bookmarks/'+item.type+'/'+item.id,{method:'DELETE'});result.reload();}catch(e){setError(e instanceof Error?e.message:'Could not remove bookmark.');}}return <div className="live-workspace"><Banner title="Keep good work close." text="Your saved projects, opportunities and challenges, ready when you need them."/>{pendingProof&&<div className="live-card live-card-body"><h2>Save the proof you just viewed?</h2><div className="actions"><button className="btn btn-primary" onClick={savePending}>Save this proof</button><button className="btn btn-secondary" onClick={()=>setPendingProof(null)}>Cancel</button></div></div>}<div className="live-toolbar"><div className="live-tabs">{(['proof','opportunity','challenge'] as const).map(t=><button aria-pressed={type===t} onClick={()=>setType(t)} key={t}>{t==='proof'?'Saved proofs':t==='opportunity'?'Opportunities':'Challenges'}</button>)}</div><input className="input" aria-label="Search bookmarks" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search saved work…"/></div>{error&&<p role="alert">{error}</p>}<State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/><div className="live-grid">{!result.loading&&result.items.map(s=><article className="live-card" key={s.type+s.id}>{s.imageUrl&&<img className={s.type==='proof'?'live-bookmark-cover':'live-bookmark-logo'} src={s.imageUrl} alt={s.title}/>}<div className="live-card-body"><div className="live-row"><small>{s.author}</small><button className="live-icon" aria-label={'Remove '+s.title} onClick={()=>remove(s)}><Bookmark fill="currentColor" size={20}/></button></div><h2>{s.title}</h2><p>{s.description}</p><div className="tag-row">{s.skills.slice(0,3).map(s=><span className="tag" key={s}>{s}</span>)}</div><Link className="btn btn-secondary" href={s.type==='proof'?publicAppHref(s.href):'/user'+s.href}>View {s.type} →</Link></div></article>)}</div><More collection={result}/></div>;}
 export function LiveNotifications(){const [actionError,setActionError]=useState('');const result=useCollection<{id:string;title:string;href:string;readAt:string|null;createdAt:string}>('/notifications?limit=20');async function read(id:string){try{await apiClient('/notifications/'+id+'/read',{method:'POST'});result.reload();}catch(e){setActionError(e instanceof Error?e.message:'Could not mark notification read.');}}return <div className="live-workspace"><Banner title="Your latest updates." text="Application activity and hiring conversations in one place."/>{actionError&&<p role="alert">{actionError}</p>}<State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/><div className="live-list">{result.items.map(n=><article className="live-card live-application" key={n.id}><Bell size={24}/><div><h2><Link href={n.href}>{n.title}</Link></h2><p>{new Date(n.createdAt).toLocaleString()}</p></div>{!n.readAt&&<button className="btn btn-secondary" onClick={()=>read(n.id)}>Mark read</button>}</article>)}</div><More collection={result}/></div>;}

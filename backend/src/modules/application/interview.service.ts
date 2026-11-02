@@ -32,8 +32,7 @@ export async function createInterview(actor: Actor, applicationId: string, data:
       },
     });
 
-    // Auto-advance to INTERVIEW stage if currently in SHORTLISTED or ASSESSMENT
-    if (application.stage === 'SHORTLISTED' || application.stage === 'ASSESSMENT') {
+    if (application.stage === 'SHORTLISTED') {
       await tx.application.update({
         where: { id: applicationId },
         data: { 

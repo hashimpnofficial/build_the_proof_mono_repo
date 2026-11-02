@@ -5,6 +5,10 @@ export const challengeBody = z.object({
   title: z.string().trim().min(5).max(160),
   startsAt: z.string().datetime().nullable().optional(),
   deadline: z.string().datetime().nullable().optional(),
+  resultsDueAt: z.string().datetime().nullable().optional(),
+  visibility: z.enum(['PUBLIC', 'PRIVATE']).default('PUBLIC'),
+  format: z.enum(['STANDARD', 'SPRINT']).default('STANDARD'),
+  linkedOpportunityId: z.string().uuid().nullable().optional(),
   brief: z.object({
     type: z.string().max(80).default('Design challenge'),
     category: z.string().max(80).default(''),
@@ -18,7 +22,9 @@ export const challengeBody = z.object({
     experience: z.string().max(80).default('Open to all'),
   }).strict(),
 }).strict();
+export const challengePatchBody = challengeBody.partial();
 export const messageBody = z.object({ text: z.string().trim().min(1).max(5000), clientMessageId: z.string().uuid() }).strict();
 export const notificationPreferences = z.object({
   applications: z.boolean().default(true), messages: z.boolean().default(true), challenges: z.boolean().default(true),
+  email: z.boolean().default(true),
 }).strict();

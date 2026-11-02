@@ -1,4 +1,5 @@
 import type { Actor } from '@/types/actor.js';
+import type { ChallengeStatus } from '@prisma/client';
 import { hasCompanyRole } from '@/lib/policy.js';
 import { ForbiddenError } from '@/lib/errors.js';
 
@@ -23,10 +24,40 @@ export function experienceYears(entries: Array<{ startDate: Date; endDate: Date 
   return Math.floor((total + end - start) / (365.25 * 86400000));
 }
 
-export function challengeTransition(status: string, action: string) {
-  const transitions: Record<string, Record<string, string>> = {
-    publish: { DRAFT: 'PUBLISHED' }, close: { PUBLISHED: 'CLOSED' },
-    complete: { CLOSED: 'COMPLETED' }, archive: { CLOSED: 'ARCHIVED', COMPLETED: 'ARCHIVED' },
-  };
+const transitions: Record<string, Partial<Record<ChallengeStatus, ChallengeStatus>>> = {
+  publish: { DRAFT: 'UPCOMING' },
+  start: { UPCOMING: 'LIVE' },
+  close: { LIVE: 'SUBMISSIONS_CLOSED' },
+  judge: { SUBMISSIONS_CLOSED: 'JUDGING' },
+  announce: { SUBMISSIONS_CLOSED: 'RESULTS_ANNOUNCED', JUDGING: 'RESULTS_ANNOUNCED' },
+  complete: { RESULTS_ANNOUNCED: 'COMPLETED' },
+  archive: { RESULTS_ANNOUNCED: 'ARCHIVED', COMPLETED: 'ARCHIVED' },
+};
+
+export function challengeTransition(status: ChallengeStatus, action: string): ChallengeStatus | null {
   return transitions[action]?.[status] ?? null;
+}
+
+export const CHALLENGE_VISIBLE_STATUSES: ChallengeStatus[] = [
+  'UPCOMING',
+  'LIVE',
+  'SUBMISSIONS_CLOSED',
+  'JUDGING',
+  'RESULTS_ANNOUNCED',
+  'COMPLETED',
+];
+
+export function isChallengePublic(status: ChallengeStatus) {
+  return CHALLENGE_VISIBLE_STATUSES.includes(status);
+}
+
+export function challengeResultsDelayed(challenge: {
+  deadline: Date | null;
+  resultsDueAt: Date | null;
+  resultsPublishedAt: Date | null;
+  status: ChallengeStatus;
+}, now = new Date()) {
+  if (challenge.resultsPublishedAt || challenge.status === 'RESULTS_ANNOUNCED' || challenge.status === 'COMPLETED') return false;
+  const due = challenge.resultsDueAt ?? (challenge.deadline ? new Date(challenge.deadline.getTime() + 7 * 86400000) : null);
+  return Boolean(due && due.getTime() < now.getTime() && challenge.status !== 'DRAFT' && challenge.status !== 'ARCHIVED');
 }

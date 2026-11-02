@@ -1,4 +1,14 @@
-import { Briefcase, Building2, LayoutDashboard, MapPin, Search, Users } from "lucide-react";
+import {
+  Bookmark,
+  Building2,
+  LayoutDashboard,
+  MessageSquare,
+  PlusCircle,
+  Search,
+  Settings,
+  Users,
+  Zap,
+} from "lucide-react";
 
 export const portalConfig = {
   label: "Company workspace",
@@ -6,11 +16,13 @@ export const portalConfig = {
   base: "/company",
   nav: [
     ["Dashboard", "dashboard", LayoutDashboard],
-    ["Discover talent", "talent", Search],
-    ["Opportunities", "opportunities", Briefcase],
+    ["Find Talent", "talent", Search],
+    ["Post a Job", "opportunities/new", PlusCircle],
+    ["Create Challenge", "challenges/new", Zap],
     ["Applications", "applications", Users],
-    ["Offices", "offices", MapPin],
-    ["Team", "team", Users],
-    ["Company profile", "profile", Building2],
+    ["Saved Talent", "saved-talent", Bookmark],
+    ["Company Profile", "profile", Building2],
+    ["Messages", "messages", MessageSquare],
+    ["Settings", "settings", Settings],
   ],
 } as const;

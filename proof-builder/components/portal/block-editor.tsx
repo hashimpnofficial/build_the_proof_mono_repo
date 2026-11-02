@@ -1,11 +1,11 @@
 "use client";
 import { uploadProofFile } from "@/lib/data";
 import { useState, useRef } from "react";
-import { ArrowUp, ArrowDown, Trash2, Image as ImageIcon, Type, Heading } from "lucide-react";
+import { ArrowUp, ArrowDown, Trash2, Image as ImageIcon, Type, Heading, Video } from "lucide-react";
 
 export type Block = {
   id: string;
-  type: "heading" | "text" | "image";
+  type: "heading" | "text" | "image" | "video";
   value?: string;
   url?: string;
   objectId?: string;
@@ -22,7 +22,7 @@ export function BlockEditor({ blocks, onChange, proofId }: { proofId?: string; b
   }
 
   function addBlock(type: Block["type"]) {
-    onChange([...blocks, { id: generateId(), type, value: "" }]);
+    onChange([...blocks, type === "video" ? { id: generateId(), type } : { id: generateId(), type, value: "" }]);
   }
 
   function updateBlock(id: string, updates: Partial<Block>) {
@@ -115,6 +115,24 @@ export function BlockEditor({ blocks, onChange, proofId }: { proofId?: string; b
                   />
                 </div>
               )}
+              {block.type === "video" && (
+                <div className="video-block" style={{ border: "1px solid var(--line)", borderRadius: "var(--radius)", padding: 8, background: "var(--surface-soft)" }}>
+                  <input
+                    className="input"
+                    type="url"
+                    placeholder="https://youtube.com/watch?v=... or Loom share link"
+                    value={block.url || ""}
+                    onChange={(e) => updateBlock(block.id, { url: e.target.value })}
+                  />
+                  <input
+                    className="input"
+                    style={{ marginTop: 8, border: "none", background: "transparent", padding: "8px 0" }}
+                    placeholder="Video caption (optional)"
+                    value={block.caption || ""}
+                    onChange={(e) => updateBlock(block.id, { caption: e.target.value })}
+                  />
+                </div>
+              )}
             </div>
             <div className="block-actions" style={{ marginLeft: 12 }}>
               <button type="button" className="btn btn-secondary btn-sm" aria-label="Remove block" onClick={() => removeBlock(block.id)}>
@@ -132,6 +150,9 @@ export function BlockEditor({ blocks, onChange, proofId }: { proofId?: string; b
         </button>
         <button type="button" className="btn btn-secondary" style={{ justifyContent: "flex-start" }} onClick={() => addBlock("text")}>
           <Type size={16} /> Text
+        </button>
+        <button type="button" className="btn btn-secondary" style={{ justifyContent: "flex-start" }} onClick={() => addBlock("video")}>
+          <Video size={16} /> Video
         </button>
         <label className="btn btn-secondary" style={{ cursor: busy ? "not-allowed" : "pointer", justifyContent: "flex-start" }}>
           {busy ? "Uploading..." : <><ImageIcon size={16} /> Image</>}

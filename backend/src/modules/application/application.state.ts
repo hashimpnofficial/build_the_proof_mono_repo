@@ -2,13 +2,10 @@ import type { ApplicationStage } from '@prisma/client';
 
 export const STAGE_ORDINALS: Record<ApplicationStage, number> = {
   APPLIED: 1,
-  PROOF_REVIEW: 2,
-  QUALIFIED: 3,
-  SHORTLISTED: 4,
-  ASSESSMENT: 5,
-  INTERVIEW: 6,
-  OFFER: 7,
-  HIRED: 8,
+  UNDER_REVIEW: 2,
+  SHORTLISTED: 3,
+  INTERVIEW: 4,
+  HIRED: 5,
   REJECTED: 99,
 };
 
@@ -25,7 +22,7 @@ export function isValidTransition(
   }
 
   if (to === 'HIRED') {
-    if (from === 'OFFER') return { valid: true };
+    if (from === 'INTERVIEW') return { valid: true };
     return { valid: false, reason: 'APPLICATION_INVALID_TRANSITION' };
   }
 

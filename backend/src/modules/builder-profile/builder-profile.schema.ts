@@ -10,8 +10,10 @@ export const createProfileBody = z.object({
   avatarObjectId: z.string().uuid().optional(),
   showEmail: z.boolean().optional(),
   showPhone: z.boolean().optional(),
+  allowMessages: z.boolean().optional(),
   visibility: z.nativeEnum(ProfileVisibility).optional(),
   resumeObjectId: z.string().uuid().optional(),
+  primarySkillCategoryId: z.string().uuid().optional(),
 }).strict();
 
 export const updateProfileBody = createProfileBody.partial().strict();

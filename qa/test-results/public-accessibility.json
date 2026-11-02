@@ -1,0 +1,46 @@
+[
+  {
+    "route": "/",
+    "violations": []
+  },
+  {
+    "route": "/proofs",
+    "violations": []
+  },
+  {
+    "route": "/proofs/demo-project-1",
+    "violations": []
+  },
+  {
+    "route": "/builders/aisha-patel",
+    "violations": []
+  },
+  {
+    "route": "/companies",
+    "violations": []
+  },
+  {
+    "route": "/companies/orbit-commerce",
+    "violations": []
+  },
+  {
+    "route": "/about",
+    "violations": []
+  },
+  {
+    "route": "/how-it-works",
+    "violations": []
+  },
+  {
+    "route": "/contact",
+    "violations": []
+  },
+  {
+    "route": "/login",
+    "violations": []
+  },
+  {
+    "route": "/signup",
+    "violations": []
+  }
+]

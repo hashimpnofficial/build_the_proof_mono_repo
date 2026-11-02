@@ -219,6 +219,8 @@ export interface ProofFormInput {
   timelineEnd?: string;
   tools?: string[];
   contentBlocks?: ProofBlock[];
+  sourceChallengeId?: string | null;
+  sourceChallengeTag?: string | null;
 }
 
 export async function createProof(input: ProofFormInput): Promise<ProofDto> {
@@ -358,13 +360,17 @@ export async function uploadResume(file: File) {
 
 // --- Builder profile ---
 
-export async function createBuilderProfile(input: { username: string; headline?: string; bio?: string; location?: string; phone?: string }) {
+export async function createBuilderProfile(input: { username: string; headline?: string; bio?: string; location?: string; phone?: string; primarySkillCategoryId?: string }) {
   const res = await apiClient('/builder-profile', { method: 'POST', body: JSON.stringify(input) });
   return res.data;
 }
 
-export async function updateUserProfile(updates: { username?: string; headline?: string; bio?: string; location?: string; phone?: string }) {
+export async function updateUserProfile(updates: { username?: string; headline?: string; bio?: string; location?: string; phone?: string; allowMessages?: boolean; primarySkillCategoryId?: string }) {
   return apiClient('/builder-profile', { method: 'PATCH', body: JSON.stringify(updates) });
+}
+
+export async function setBuilderSkills(skillIds: string[]) {
+  return apiClient('/builder-profile/skills', { method: 'PUT', body: JSON.stringify({ skillIds }) });
 }
 
 export async function getProfileStrength() {

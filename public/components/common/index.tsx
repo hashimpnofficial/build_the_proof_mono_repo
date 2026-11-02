@@ -9,7 +9,8 @@ export function StatusBadge({ value }: { value: string }) {
 }
 
 export function VerificationBadge({ value }: { value: string }) {
-  const Icon = value === "Mentor Published" ? Award : CheckCircle2;
+  if (!value || ["Verified", "AI Verified", "Mentor Verified"].includes(value)) return null;
+  const Icon = ["Winner", "WINNER"].includes(value) ? Award : CheckCircle2;
   return <span className={badgeClass(value)}><Icon size={12}/>{value}</span>;
 }
 

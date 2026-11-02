@@ -204,12 +204,9 @@ export interface OpportunityDto {
 
 export type ApplicationStageValue =
   | "APPLIED"
-  | "PROOF_REVIEW"
-  | "QUALIFIED"
+  | "UNDER_REVIEW"
   | "SHORTLISTED"
-  | "ASSESSMENT"
   | "INTERVIEW"
-  | "OFFER"
   | "HIRED"
   | "REJECTED";
 
@@ -263,8 +260,8 @@ export interface CandidateProfileDto {
 }
 
 export interface StageCounts {
-  APPLIED: number; PROOF_REVIEW: number; QUALIFIED: number; SHORTLISTED: number;
-  ASSESSMENT: number; INTERVIEW: number; OFFER: number; HIRED: number; REJECTED: number;
+  APPLIED: number; UNDER_REVIEW: number; SHORTLISTED: number;
+  INTERVIEW: number; HIRED: number; REJECTED: number;
 }
 
 // Talent discovery — the same public proof directory the marketing site uses

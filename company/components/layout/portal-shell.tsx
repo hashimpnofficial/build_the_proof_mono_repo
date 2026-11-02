@@ -45,7 +45,7 @@ function Shell({children}:{children:React.ReactNode}) {
   if(!profile)return <main id="main-content" className="fullscreen-login">{children}</main>;
   if(profile.role==="company"&&profile.onboardingCompletedAt===null){
     if(loading)return <main id="main-content"><Skeleton/></main>;
-    if(!company)return <main id="main-content" className="fullscreen-login"><OnboardingFlow profile={profile}/></main>;
+    if(!company)return <main id="main-content" className="fullscreen-login"><OnboardingFlow/></main>;
   }
   const navigation=<>{logoutError&&<p role="alert">{logoutError}</p>}
     <Link className="workspace-brand" href="/company/dashboard"><span className="brand-symbol"><i/><i/><i/><i/></span><span>Build<br/>The Proof</span></Link>

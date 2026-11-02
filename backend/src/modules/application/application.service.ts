@@ -218,7 +218,7 @@ export async function attachProofs(actor: Actor, id: string, proofIds: string[],
     await tx.$queryRaw`SELECT id FROM applications WHERE id = ${id} FOR UPDATE`;
     const app = await repo.findById(id, tx);
     if (!app || app.builderId !== actor.userId) throw new NotFoundError('APPLICATION_NOT_FOUND');
-    if (app.withdrawnAt || !['APPLIED','PROOF_REVIEW'].includes(app.stage)) throw new ConflictError('PROOF_ATTACHMENTS_FROZEN');
+    if (app.withdrawnAt || !['APPLIED','UNDER_REVIEW'].includes(app.stage)) throw new ConflictError('PROOF_ATTACHMENTS_FROZEN');
     if (app.proofs.length + proofIds.length > 5 || new Set(proofIds).size !== proofIds.length) throw new ValidationError('TOO_MANY_PROOFS_ATTACHED');
     const results = [];
     for (const pid of [...proofIds].sort()) results.push(await repo.attachProof(id, await getAttachableProof(pid, actor.userId, tx), tx));
@@ -231,7 +231,7 @@ export async function detachProof(actor: Actor, id: string, attachmentId: string
     await tx.$queryRaw`SELECT id FROM applications WHERE id = ${id} FOR UPDATE`;
     const app=await repo.findById(id,tx);
     if(!app||app.builderId!==actor.userId)throw new NotFoundError('APPLICATION_NOT_FOUND');
-    if(app.withdrawnAt||!['APPLIED','PROOF_REVIEW'].includes(app.stage))throw new ConflictError('PROOF_ATTACHMENTS_FROZEN');
+    if(app.withdrawnAt||!['APPLIED','UNDER_REVIEW'].includes(app.stage))throw new ConflictError('PROOF_ATTACHMENTS_FROZEN');
     const attachment=app.proofs.find(p=>p.proofId===attachmentId);
     if(!attachment)throw new NotFoundError('PROOF_NOT_FOUND');
     return repo.detachProof(id,attachment.proofId,tx);

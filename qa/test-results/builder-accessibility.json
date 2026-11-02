@@ -1,0 +1,58 @@
+[
+  {
+    "route": "dashboard",
+    "violations": []
+  },
+  {
+    "route": "proofs",
+    "violations": []
+  },
+  {
+    "route": "proofs/new",
+    "violations": []
+  },
+  {
+    "route": "proofs/d3000000-0000-4000-8000-000000060000",
+    "violations": []
+  },
+  {
+    "route": "challenges",
+    "violations": []
+  },
+  {
+    "route": "challenges/d3000000-0000-4000-8000-000000190002",
+    "violations": []
+  },
+  {
+    "route": "opportunities",
+    "violations": []
+  },
+  {
+    "route": "opportunities/fieldnote-finance/demo-role-10",
+    "violations": []
+  },
+  {
+    "route": "applications",
+    "violations": []
+  },
+  {
+    "route": "applications/d3000000-0000-4000-8000-000000160000",
+    "violations": []
+  },
+  {
+    "route": "bookmarks",
+    "violations": []
+  },
+  {
+    "route": "messages",
+    "violations": []
+  },
+  {
+    "route": "notifications",
+    "violations": []
+  },
+  {
+    "route": "settings",
+    "violations": []
+  }
+]

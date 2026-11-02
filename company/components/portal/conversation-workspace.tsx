@@ -6,12 +6,13 @@ import { apiClient } from "@/lib/api/client";
 
 type Message={id:string;senderId:string;text:string;clientMessageId:string;createdAt:string};
 type Conversation={id:string;builderId:string;unread:number;builder:{displayName:string;builderProfile:{headline:string|null;username:string}|null};company:{displayName:string};messages:Message[]};
-export function ConversationWorkspace({companyId,userId}:{companyId?:string;userId:string;profileBase?:string}){
+export function ConversationWorkspace({companyId,userId,builderId}:{companyId?:string;userId:string;profileBase?:string;builderId?:string}){
   const params=useSearchParams(),router=useRouter(),[selected,setSelected]=useState(params.get("conversation")??""),[query,setQuery]=useState(""),[source,setSource]=useState("all");
   const [conversations,setConversations]=useState<Conversation[]>([]),[listCursor,setListCursor]=useState<string|null>(null),[messages,setMessages]=useState<Message[]>([]),[messageCursor,setMessageCursor]=useState<string|null>(null),[error,setError]=useState(""),[text,setText]=useState(""),[sending,setSending]=useState(false),[loading,setLoading]=useState(true),[pending,setPending]=useState<{id:string;text:string}|null>(null);
   const scroller=useRef<HTMLDivElement>(null),selectedRef=useRef(selected);
   selectedRef.current=selected;
   useEffect(()=>{const id=params.get("conversation");if(id)setSelected(id);},[params]);
+  useEffect(()=>{if(!companyId||!builderId)return;let cancelled=false;apiClient("/companies/"+companyId+"/conversations",{method:"POST",body:JSON.stringify({builderId})}).then(r=>{if(!cancelled){const id=r.data.id;setSelected(id);router.replace("?conversation="+id,{scroll:false});}}).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:"Could not start this conversation.");});return()=>{cancelled=true;};},[companyId,builderId,router]);
   const listUrl="/conversations?limit=20"+(companyId?"&companyId="+companyId:"")+"&q="+encodeURIComponent(query)+"&source="+source;
   useEffect(()=>{
     let cancelled=false;

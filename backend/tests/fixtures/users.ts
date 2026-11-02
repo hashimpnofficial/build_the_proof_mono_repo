@@ -15,6 +15,9 @@ export function aUser(overrides: Partial<User> = {}): User {
     heardAboutOther: null,
     notificationPreferences: {}, onboardingStep: 0,
     onboardingCompletedAt: null,
+    twoFactorEnabled: false,
+    twoFactorSecret: null,
+    twoFactorRecoveryCodes: [],
     ...overrides,
   };
 }

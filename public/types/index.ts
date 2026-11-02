@@ -132,6 +132,7 @@ export interface PublicProofDto {
 export interface PublicBuilderProfileDto {
   avatarUrl?:string|null;
   id: string;
+  builderId?: string;
   username: string;
   headline: string | null;
   bio: string | null;
@@ -139,9 +140,12 @@ export interface PublicBuilderProfileDto {
   location: string | null;
   showEmail: boolean;
   showPhone: boolean;
+  allowMessages: boolean;
   email: string | null;
   phone: string | null;
   visibility: string;
+  badges: { id: string; type: string; label: string; awardedAt: string; challenge: { id: string; title: string; company: { displayName: string; slug: string } } }[];
+  challengeHistory: { id: string; status: string; winnerRank: number | null; submittedAt: string; proofTitle: string; challenge: { id: string; title: string; resultsPublishedAt: string | null; company: { displayName: string; slug: string } } }[];
   skills: { slug: string; name: string; publishedProofCount: number }[];
   experience: { id: string; company: string; role: string; startDate: string; endDate: string | null; isCurrent: boolean; description: string | null }[];
   education: { id: string; institution: string; degree: string | null; field: string | null; startDate: string | null; endDate: string | null; isCurrent: boolean; description: string | null }[];

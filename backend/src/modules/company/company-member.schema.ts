@@ -8,6 +8,8 @@ export const listMembersQuery = z
   .object({
     role: z.nativeEnum(CompanyRole).optional(),
     status: z.nativeEnum(MemberStatus).default('ACTIVE'),
+    limit: z.coerce.number().optional(),
+    cursor: z.string().optional(),
   })
   .strict();
 

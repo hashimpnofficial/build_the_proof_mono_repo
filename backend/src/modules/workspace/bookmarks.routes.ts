@@ -32,7 +32,7 @@ export function createBookmarkRoutes(resolve:MediaResolver){
    for(const s of saves){const p=s.opportunity;rows.push({type:'opportunity',id:p.id,title:p.title,description:p.description,author:p.company.displayName,href:'/opportunities/'+p.company.slug+'/'+p.slug,imageUrl:p.company.logoObjectId?await resolve(p.company.logoObjectId):null,savedAt:s.createdAt.toISOString(),skills:p.skills.map(s=>s.skill.name),status:p.status});}
   }
   if(!input.type||input.type==='challenge'){
-   const saves=await prisma.challengeSave.findMany({where:{userId,...seek('challenge','challengeId'),challenge:{status:{in:['PUBLISHED','CLOSED','COMPLETED']},company,...(title?{title}:{})}},include:{challenge:{include:{company:true}}},orderBy:[{createdAt:'desc'},{challengeId:'desc'}],take:input.limit+1});
+   const saves=await prisma.challengeSave.findMany({where:{userId,...seek('challenge','challengeId'),challenge:{status:{in:['UPCOMING','LIVE','SUBMISSIONS_CLOSED','JUDGING','RESULTS_ANNOUNCED','COMPLETED']},company,...(title?{title}:{})}},include:{challenge:{include:{company:true}}},orderBy:[{createdAt:'desc'},{challengeId:'desc'}],take:input.limit+1});
    for(const s of saves){const p=s.challenge;rows.push({type:'challenge',id:p.id,title:p.title,description:null,author:p.company.displayName,href:'/challenges/'+p.id,imageUrl:p.company.logoObjectId?await resolve(p.company.logoObjectId):null,savedAt:s.createdAt.toISOString(),skills:[],status:p.status});}
   }
   rows.sort((a,b)=>b.savedAt.localeCompare(a.savedAt)||b.type.localeCompare(a.type)||b.id.localeCompare(a.id));
@@ -46,7 +46,7 @@ export function createBookmarkRoutes(resolve:MediaResolver){
    if(!await prisma.opportunity.findFirst({where:{id,status:'PUBLISHED',company}}))throw new NotFoundError('OPPORTUNITY_NOT_FOUND');
    await prisma.opportunitySave.createMany({data:{userId,opportunityId:id},skipDuplicates:true});
   }else{
-   if(!await prisma.companyChallenge.findFirst({where:{id,status:{in:['PUBLISHED','CLOSED','COMPLETED']},company}}))throw new NotFoundError('NOT_FOUND');
+   if(!await prisma.companyChallenge.findFirst({where:{id,status:{in:['UPCOMING','LIVE','SUBMISSIONS_CLOSED','JUDGING','RESULTS_ANNOUNCED','COMPLETED']},company}}))throw new NotFoundError('NOT_FOUND');
    await prisma.challengeSave.createMany({data:{userId,challengeId:id},skipDuplicates:true});
   }
   res.json(ok({saved:true}));

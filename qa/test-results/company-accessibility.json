@@ -1,0 +1,70 @@
+[
+  {
+    "route": "dashboard",
+    "violations": []
+  },
+  {
+    "route": "talent",
+    "violations": []
+  },
+  {
+    "route": "saved-talent",
+    "violations": []
+  },
+  {
+    "route": "builders/d3000000-0000-4000-8000-000000010000",
+    "violations": []
+  },
+  {
+    "route": "builders/d3000000-0000-4000-8000-000000010001/proofs/d3000000-0000-4000-8000-000000060001",
+    "violations": []
+  },
+  {
+    "route": "opportunities",
+    "violations": []
+  },
+  {
+    "route": "opportunities/new",
+    "violations": []
+  },
+  {
+    "route": "opportunities/d3000000-0000-4000-8000-000000140000",
+    "violations": []
+  },
+  {
+    "route": "applications",
+    "violations": []
+  },
+  {
+    "route": "challenges",
+    "violations": []
+  },
+  {
+    "route": "challenges/new",
+    "violations": []
+  },
+  {
+    "route": "challenges/d3000000-0000-4000-8000-000000190000",
+    "violations": []
+  },
+  {
+    "route": "messages",
+    "violations": []
+  },
+  {
+    "route": "profile",
+    "violations": []
+  },
+  {
+    "route": "offices",
+    "violations": []
+  },
+  {
+    "route": "team",
+    "violations": []
+  },
+  {
+    "route": "settings",
+    "violations": []
+  }
+]

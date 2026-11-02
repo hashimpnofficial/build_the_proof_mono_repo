@@ -22,6 +22,7 @@ export interface User {
   experience?: Experience[]; socialLinks?: SocialLink[];
   role?: UserRole; uid?: string; resumeUrl?: string;
   onboardingStep?: number; onboardingCompletedAt?: string | null;
+  allowMessages?: boolean;
 }
 
 export interface Proof {
@@ -136,12 +137,14 @@ export interface ProofFileDto {
   objectId: string | null;
   url: string | null;
   label: string | null;
+  description?: string | null;
+  presentation?: string | null;
   sortOrder: number;
 }
 
 export interface ProofBlock {
   id: string;
-  type: "heading" | "text" | "image";
+  type: "heading" | "text" | "image" | "video";
   value?: string;
   url?: string;
   objectId?: string;
@@ -167,6 +170,8 @@ export interface ProofDto {
   outcome: string | null;
   timelineStart: string | null;
   timelineEnd: string | null;
+  sourceChallengeId?: string | null;
+  sourceChallengeTag?: string | null;
   tools: string[];
   contentBlocks?: ProofBlock[];
   createdAt: string;
@@ -180,12 +185,9 @@ export interface ProofDto {
 
 export type ApplicationStageValue =
   | "APPLIED"
-  | "PROOF_REVIEW"
-  | "QUALIFIED"
+  | "UNDER_REVIEW"
   | "SHORTLISTED"
-  | "ASSESSMENT"
   | "INTERVIEW"
-  | "OFFER"
   | "HIRED"
   | "REJECTED";
 
@@ -239,3 +241,68 @@ export interface PublicOpportunityDto {
   headcount?: number;
   viewer?: { hasApplied: boolean; applicationId: string; applicationStage: string } | null;
 }
+
+export interface ChallengeDto {
+  id: string;
+  companyId: string;
+  title: string;
+  status: "DRAFT" | "UPCOMING" | "LIVE" | "SUBMISSIONS_CLOSED" | "JUDGING" | "RESULTS_ANNOUNCED" | "COMPLETED" | "ARCHIVED";
+  visibility: "PUBLIC" | "PRIVATE";
+  format: "STANDARD" | "SPRINT";
+  linkedOpportunityId?: string | null;
+  startsAt: string | null;
+  deadline: string | null;
+  resultsDueAt?: string | null;
+  resultsDelayed?: boolean;
+  publishedAt?: string | null;
+  submissionsClosedAt?: string | null;
+  resultsPublishedAt?: string | null;
+  completedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  company: {
+    id?: string;
+    displayName: string;
+    slug?: string;
+    logoUrl?: string | null;
+  };
+  brief: {
+    objective: string;
+    requirements: string;
+    deliverables: string;
+    criteria: string[];
+    skills: string[];
+    rewards: { rank: number; label: string; amount?: number; currency: string }[];
+  };
+  resources?: { objectId: string; url: string | null; name?: string; sizeBytes?: number }[];
+  submissionCount?: number;
+  participantCount?: number;
+  interestCount?: number;
+  joined?: boolean;
+  interested?: boolean;
+  submission?: ChallengeSubmissionDto | null;
+  _count?: { submissions?: number; participants?: number; interests?: number };
+  viewer?: {
+    isJoined?: boolean;
+    hasSubmitted?: boolean;
+    submissionId?: string;
+  };
+  winners?: {
+    rank: number;
+    builderName: string;
+    proofTitle: string;
+    note?: string;
+  }[];
+}
+
+export interface ChallengeSubmissionDto {
+  id: string;
+  proofId: string;
+  note: string;
+  snapshot: Record<string, unknown>;
+  winnerRank: number | null;
+  reviewNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

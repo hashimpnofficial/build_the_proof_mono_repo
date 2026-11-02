@@ -90,7 +90,6 @@ enum StorageStatus {
   FAILED
 }
 
-
 enum CompanySizeBand {
   SIZE_1_10
   SIZE_11_50
@@ -180,35 +179,47 @@ model User {
   // GET /auth/me reports so a frontend can route dashboard vs. wizard.
   heardAboutSource      HeardAboutSource?
   heardAboutOther       String?
-  onboardingStep        Int          @default(0)
+  onboardingStep        Int               @default(0)
   onboardingCompletedAt DateTime?
 
-  credential            AuthCredential?
-  oauthAccounts         OAuthAccount[]
-  refreshTokens         RefreshToken[]
-  authSessions          AuthSession[]
-  passwordResetTokens   PasswordResetToken[]
-  companyMemberships    CompanyMember[]
-  storageObjects        StorageObject[]
-  auditLogs             AuditLog[]
-  sentInvites           CompanyInvite[]         @relation("InviteSender")
-  managedOpportunities  Opportunity[]           @relation("HiringManager")
-  applications          Application[]
-  proofs                Proof[]
-  ApplicationStageEvent ApplicationStageEvent[]
-  proofStatusEvents     ProofStatusEvent[]
-  builderProfile        BuilderProfile?
-  savedProofs           ProofSave[]
-  savedOpportunities    OpportunitySave[]
-  savedChallenges       ChallengeSave[]
-  InterviewSchedule     InterviewSchedule[]
-  savedTalent           SavedTalent[]
-  challengeSubmissions  ChallengeSubmission[]
-  conversations         Conversation[]
-  messages              ConversationMessage[]
-  conversationReads     ConversationRead[]
-  notifications         WorkspaceNotification[]
-  notificationPreferences Json @default("{}")
+  credential                 AuthCredential?
+  oauthAccounts              OAuthAccount[]
+  refreshTokens              RefreshToken[]
+  authSessions               AuthSession[]
+  passwordResetTokens        PasswordResetToken[]
+  companyMemberships         CompanyMember[]
+  storageObjects             StorageObject[]
+  auditLogs                  AuditLog[]
+  sentInvites                CompanyInvite[]         @relation("InviteSender")
+  managedOpportunities       Opportunity[]           @relation("HiringManager")
+  applications               Application[]
+  proofs                     Proof[]
+  ApplicationStageEvent      ApplicationStageEvent[]
+  proofStatusEvents          ProofStatusEvent[]
+  builderProfile             BuilderProfile?
+  savedProofs                ProofSave[]
+  savedOpportunities         OpportunitySave[]
+  savedChallenges            ChallengeSave[]
+  InterviewSchedule          InterviewSchedule[]
+  savedTalent                SavedTalent[]
+  challengeSubmissions       ChallengeSubmission[]
+  challengeParticipants      ChallengeParticipant[]
+  challengeInterests         ChallengeInterest[]
+  challengeInvitesReceived   ChallengeInvite[]       @relation("ChallengeInviteBuilder")
+  challengeInvitesSent       ChallengeInvite[]       @relation("ChallengeInviteSender")
+  badges                     BuilderBadge[]
+  opportunityInvitesReceived OpportunityInvite[]     @relation("OpportunityInviteBuilder")
+  opportunityInvitesSent     OpportunityInvite[]     @relation("OpportunityInviteSender")
+  companyFollows             CompanyFollow[]
+  conversations              Conversation[]
+  conversationStars          ConversationStar[]
+  messages                   ConversationMessage[]
+  conversationReads          ConversationRead[]
+  notifications              WorkspaceNotification[]
+  notificationPreferences    Json                    @default("{}")
+  twoFactorEnabled           Boolean                 @default(false)
+  twoFactorSecret            String?
+  twoFactorRecoveryCodes     String[]                @default([])
 
   @@index([role, status])
   @@map("users")
@@ -233,26 +244,28 @@ model Company {
   brandColor       String?
   careerHeadline   String?
   careerAbout      String?
-  isCareerPageLive Boolean @default(false)
-  coverObjectId String?
+  isCareerPageLive Boolean  @default(false)
+  coverObjectId    String?
   galleryObjectIds String[] @default([])
-  socialLinks Json @default("[]")
+  socialLinks      Json     @default("[]")
 
   /// Bare columns only â€” the submit/approve/reject workflow lands in 105.
-  isSuspended        Boolean            @default(false)
-  suspendedAt        DateTime?
-  suspensionReason   String?
+  isSuspended      Boolean   @default(false)
+  suspendedAt      DateTime?
+  suspensionReason String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  members               CompanyMember[]
-  offices               CompanyOffice[]
-  invites               CompanyInvite[]
-  opportunities         Opportunity[]
-  savedTalent SavedTalent[]
-  challenges CompanyChallenge[]
-  conversations Conversation[]
+  members            CompanyMember[]
+  offices            CompanyOffice[]
+  invites            CompanyInvite[]
+  opportunities      Opportunity[]
+  savedTalent        SavedTalent[]
+  challenges         CompanyChallenge[]
+  opportunityInvites OpportunityInvite[]
+  followers          CompanyFollow[]
+  conversations      Conversation[]
 
   @@index([isSuspended])
   @@map("companies")
@@ -361,32 +374,33 @@ model OAuthAccount {
 }
 
 model AuthSession {
-  id String @id @default(uuid())
-  userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  expiresAt DateTime
-  revokedAt DateTime?
+  id            String         @id @default(uuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime       @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
   refreshTokens RefreshToken[]
+
   @@index([userId, revokedAt])
   @@index([expiresAt])
   @@map("auth_sessions")
 }
 
 model RefreshToken {
-  id         String    @id @default(uuid())
+  id         String       @id @default(uuid())
   userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// SHA-256 of the token. The plaintext is never stored.
-  tokenHash  String    @unique
-  sessionId String?
-  session AuthSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tokenHash  String       @unique
+  sessionId  String?
+  session    AuthSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   /// Set when this token is rotated. A request presenting a revoked token
   /// signals theft and nukes the whole family.
   revokedAt  DateTime?
   replacedBy String?
   expiresAt  DateTime
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime     @default(now())
   userAgent  String?
   ipAddress  String?
 
@@ -487,7 +501,7 @@ model StorageObject {
   createdAt    DateTime       @default(now())
   readyAt      DateTime?
 
-  proofFiles           ProofFile[]
+  proofFiles ProofFile[]
 
   @@index([status, createdAt])
   @@index([uploadedById, purpose])
@@ -556,6 +570,7 @@ model Opportunity {
   saves        OpportunitySave[]
   skills       OpportunitySkill[]
   applications Application[]
+  invites      OpportunityInvite[]
 
   @@unique([companyId, slug])
   @@index([companyId, status, createdAt(sort: Desc), id(sort: Desc)])
@@ -579,12 +594,9 @@ model OpportunitySkill {
 
 enum ApplicationStage {
   APPLIED
-  PROOF_REVIEW
-  QUALIFIED
+  UNDER_REVIEW
   SHORTLISTED
-  ASSESSMENT
   INTERVIEW
-  OFFER
   HIRED
   REJECTED
 }
@@ -632,26 +644,26 @@ enum ProofStatus {
 }
 
 model Proof {
-  id              String        @id @default(uuid())
+  id              String          @id @default(uuid())
   ownerId         String
-  owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  slug            String        @unique
+  owner           User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  slug            String          @unique
   title           String
   summary         String
   description     String
-  status          ProofStatus   @default(DRAFT)
+  status          ProofStatus     @default(DRAFT)
   skillCategoryId String?
-  skillCategory   SkillCategory? @relation(fields: [skillCategoryId], references: [id], onDelete: Restrict)
+  skillCategory   SkillCategory?  @relation(fields: [skillCategoryId], references: [id], onDelete: Restrict)
   roleTitle       String?
   challenge       String?
   contribution    String?
   outcome         String?
   timelineStart   DateTime?
   timelineEnd     DateTime?
-  proofType       String @default("PROJECT")
+  proofType       String          @default("PROJECT")
   clientType      String?
   clientName      String?
-  showClientName  Boolean @default(false)
+  showClientName  Boolean         @default(false)
   durationText    String?
   approach        String?
   solution        String?
@@ -661,7 +673,10 @@ model Proof {
   tools           String[]
   contentBlocks   Json?
 
-  submitCount Int     @default(0)
+  sourceChallengeId  String?
+  sourceChallengeTag String?
+
+  submitCount Int @default(0)
 
   templateId String?
   template   ProofTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
@@ -669,7 +684,7 @@ model Proof {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   submittedAt DateTime?
-  publishedAt  DateTime?
+  publishedAt DateTime?
   featuredAt  DateTime?
   archivedAt  DateTime?
 
@@ -703,13 +718,13 @@ model ApplicationProof {
   proofId       String
   proof         Proof       @relation(fields: [proofId], references: [id], onDelete: Restrict)
 
-  snapshotTitle      String
-  snapshotSummary    String
-  snapshotSlug       String
+  snapshotTitle       String
+  snapshotSummary     String
+  snapshotSlug        String
   snapshotPublishedAt DateTime?
-  snapshot          Json @default("{}")
-  evidenceObjectIds String[] @default([])
-  consentedAt       DateTime?
+  snapshot            Json      @default("{}")
+  evidenceObjectIds   String[]  @default([])
+  consentedAt         DateTime?
 
   @@id([applicationId, proofId])
   @@map("application_proofs")
@@ -745,10 +760,10 @@ model ProofFile {
   object   StorageObject? @relation(fields: [objectId], references: [id], onDelete: SetNull)
   url      String?
 
-  label     String?
-  description String?
-  presentation String @default("LINK")
-  sortOrder Int     @default(0)
+  label        String?
+  description  String?
+  presentation String  @default("LINK")
+  sortOrder    Int     @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -776,7 +791,6 @@ model ProofStatusEvent {
   @@index([proofId, createdAt(sort: Desc)])
   @@map("proof_status_events")
 }
-
 
 model ProofMetric {
   proofId String @id
@@ -816,7 +830,6 @@ model ProofSave {
   @@map("proof_saves")
 }
 
-
 model BuilderProfile {
   id             String            @id @default(uuid())
   userId         String            @unique
@@ -829,6 +842,7 @@ model BuilderProfile {
   avatarObjectId String?
   showEmail      Boolean           @default(false)
   showPhone      Boolean           @default(false)
+  allowMessages  Boolean           @default(true)
   visibility     ProfileVisibility @default(PUBLIC)
   resumeObjectId String?
 
@@ -947,74 +961,189 @@ model InterviewSchedule {
   @@map("interview_schedules")
 }
 
-
 enum ChallengeStatus {
   DRAFT
-  PUBLISHED
-  CLOSED
+  UPCOMING
+  LIVE
+  SUBMISSIONS_CLOSED
+  JUDGING
+  RESULTS_ANNOUNCED
   COMPLETED
   ARCHIVED
 }
 
+enum ChallengeParticipantStatus {
+  JOINED
+  WITHDRAWN
+}
+
+enum ChallengeInviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  REVOKED
+}
+
+enum BuilderBadgeType {
+  CHALLENGE_WINNER
+  CHALLENGE_FINALIST
+  CHALLENGE_PARTICIPANT
+}
+
+enum OpportunityInviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  REVOKED
+}
+
+enum ConversationStarSource {
+  BUILDER
+  COMPANY
+}
+
 model SavedTalent {
-  id String @id @default(uuid())
-  companyId String
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  builderId String
-  builder User @relation(fields: [builderId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  id                String   @id @default(uuid())
+  companyId         String
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  builderId         String
+  builder           User     @relation(fields: [builderId], references: [id], onDelete: Cascade)
+  sourceTag         String?
+  sourceChallengeId String?
+  createdAt         DateTime @default(now())
+
   @@unique([companyId, builderId])
   @@index([companyId, createdAt])
   @@map("saved_talent")
 }
 
 model CompanyChallenge {
-  id String @id @default(uuid())
-  companyId String
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  title String
-  brief Json
-  resourceObjectIds String[] @default([])
-  status ChallengeStatus @default(DRAFT)
-  startsAt DateTime?
-  deadline DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  saves ChallengeSave[]
-  submissions ChallengeSubmission[]
+  id                  String                 @id @default(uuid())
+  companyId           String
+  company             Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title               String
+  brief               Json
+  resourceObjectIds   String[]               @default([])
+  status              ChallengeStatus        @default(DRAFT)
+  visibility          String                 @default("PUBLIC")
+  format              String                 @default("STANDARD")
+  linkedOpportunityId String?
+  startsAt            DateTime?
+  deadline            DateTime?
+  resultsDueAt        DateTime?
+  publishedAt         DateTime?
+  submissionsClosedAt DateTime?
+  resultsPublishedAt  DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  saves               ChallengeSave[]
+  submissions         ChallengeSubmission[]
+  participants        ChallengeParticipant[]
+  interests           ChallengeInterest[]
+  invites             ChallengeInvite[]
+  badges              BuilderBadge[]
+
   @@index([companyId, createdAt])
+  @@index([status, deadline])
+  @@index([status, resultsDueAt])
   @@map("company_challenges")
 }
 
-model ChallengeSubmission {
-  id String @id @default(uuid())
+model ChallengeParticipant {
+  id          String                     @id @default(uuid())
   challengeId String
-  challenge CompanyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
-  builderId String
-  builder User @relation(fields: [builderId], references: [id], onDelete: Cascade)
-  proofId String
-  snapshot Json
-  evidenceObjectIds String[] @default([])
-  note String @default("")
-  reviewNote String @default("")
-  winnerRank Int?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  challenge   CompanyChallenge           @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  builderId   String
+  builder     User                       @relation(fields: [builderId], references: [id], onDelete: Cascade)
+  status      ChallengeParticipantStatus @default(JOINED)
+  joinedAt    DateTime                   @default(now())
+  withdrawnAt DateTime?
+
+  @@unique([challengeId, builderId])
+  @@index([builderId, joinedAt])
+  @@map("challenge_participants")
+}
+
+model ChallengeInterest {
+  id          String           @id @default(uuid())
+  challengeId String
+  challenge   CompanyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  builderId   String
+  builder     User             @relation(fields: [builderId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
+  @@unique([challengeId, builderId])
+  @@index([challengeId, createdAt])
+  @@map("challenge_interests")
+}
+
+model ChallengeInvite {
+  id          String                @id @default(uuid())
+  challengeId String
+  challenge   CompanyChallenge      @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  builderId   String
+  builder     User                  @relation("ChallengeInviteBuilder", fields: [builderId], references: [id], onDelete: Cascade)
+  invitedById String
+  invitedBy   User                  @relation("ChallengeInviteSender", fields: [invitedById], references: [id], onDelete: Restrict)
+  status      ChallengeInviteStatus @default(PENDING)
+  message     String?
+  createdAt   DateTime              @default(now())
+  respondedAt DateTime?
+
+  @@unique([challengeId, builderId])
+  @@index([builderId, status, createdAt])
+  @@map("challenge_invites")
+}
+
+model BuilderBadge {
+  id          String            @id @default(uuid())
+  builderId   String
+  builder     User              @relation(fields: [builderId], references: [id], onDelete: Cascade)
+  challengeId String?
+  challenge   CompanyChallenge? @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  type        BuilderBadgeType
+  label       String
+  awardedAt   DateTime          @default(now())
+
+  @@unique([builderId, challengeId, type])
+  @@index([builderId, awardedAt])
+  @@map("builder_badges")
+}
+
+model ChallengeSubmission {
+  id                String           @id @default(uuid())
+  challengeId       String
+  challenge         CompanyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  builderId         String
+  builder           User             @relation(fields: [builderId], references: [id], onDelete: Cascade)
+  proofId           String
+  snapshot          Json
+  evidenceObjectIds String[]         @default([])
+  note              String           @default("")
+  reviewNote        String           @default("")
+  winnerRank        Int?
+  status            String           @default("SUBMITTED")
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
   @@unique([challengeId, builderId])
   @@unique([challengeId, winnerRank])
   @@map("challenge_submissions")
 }
 
 model Conversation {
-  id String @id @default(uuid())
+  id        String                @id @default(uuid())
   companyId String
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company   Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
   builderId String
-  builder User @relation(fields: [builderId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  messages ConversationMessage[]
-  reads ConversationRead[]
+  builder   User                  @relation(fields: [builderId], references: [id], onDelete: Cascade)
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+  messages  ConversationMessage[]
+  reads     ConversationRead[]
+  stars     ConversationStar[]
+
   @@unique([companyId, builderId])
   @@index([companyId, updatedAt])
   @@index([builderId, updatedAt])
@@ -1022,14 +1151,15 @@ model Conversation {
 }
 
 model ConversationMessage {
-  id String @id @default(uuid())
-  conversationId String
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  senderId String
-  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  id              String       @id @default(uuid())
+  conversationId  String
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId        String
+  sender          User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   clientMessageId String
-  text String
-  createdAt DateTime @default(now())
+  text            String
+  createdAt       DateTime     @default(now())
+
   @@unique([conversationId, senderId, clientMessageId])
   @@index([conversationId, createdAt, id])
   @@map("conversation_messages")
@@ -1037,71 +1167,127 @@ model ConversationMessage {
 
 model ConversationRead {
   conversationId String
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  readAt DateTime
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt         DateTime
+
   @@id([conversationId, userId])
   @@map("conversation_reads")
 }
 
 model WorkspaceNotification {
-  id String @id @default(uuid())
-  userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   companyId String?
-  kind String
-  title String
-  href String
-  readAt DateTime?
-  createdAt DateTime @default(now())
+  kind      String
+  title     String
+  href      String
+  dedupeKey String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, dedupeKey])
   @@index([userId, createdAt])
   @@map("workspace_notifications")
 }
 
 model OpportunitySave {
-  userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   opportunityId String
-  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
   @@id([userId, opportunityId])
   @@index([userId, createdAt(sort: Desc), opportunityId(sort: Desc)])
   @@map("opportunity_saves")
 }
+
 model ChallengeSave {
-  userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   challengeId String
-  challenge CompanyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  challenge   CompanyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
   @@id([userId, challengeId])
   @@index([userId, createdAt(sort: Desc), challengeId(sort: Desc)])
   @@map("challenge_saves")
 }
 
-model ContactSubmission {
-  id String @id @default(uuid())
-  name String
-  email String
-  subject String
-  message String
+model OpportunityInvite {
+  id            String                  @id @default(uuid())
+  opportunityId String
+  opportunity   Opportunity             @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  companyId     String
+  company       Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  builderId     String
+  builder       User                    @relation("OpportunityInviteBuilder", fields: [builderId], references: [id], onDelete: Cascade)
+  invitedById   String
+  invitedBy     User                    @relation("OpportunityInviteSender", fields: [invitedById], references: [id], onDelete: Restrict)
+  status        OpportunityInviteStatus @default(PENDING)
+  message       String?
+  createdAt     DateTime                @default(now())
+  respondedAt   DateTime?
+
+  @@unique([opportunityId, builderId])
+  @@index([builderId, status, createdAt])
+  @@index([companyId, createdAt])
+  @@map("opportunity_invites")
+}
+
+model CompanyFollow {
+  id        String   @id @default(uuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
+  @@unique([companyId, userId])
+  @@index([userId, createdAt])
+  @@map("company_follows")
+}
+
+model ConversationStar {
+  conversationId String
+  conversation   Conversation           @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source         ConversationStarSource
+  createdAt      DateTime               @default(now())
+
+  @@id([conversationId, userId])
+  @@index([userId, source, createdAt])
+  @@map("conversation_stars")
+}
+
+model ContactSubmission {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+
   @@map("contact_submissions")
 }
 
 model EmailOutbox {
-  id String @id @default(uuid())
-  recipient String
-  subject String
-  body String
-  attempts Int @default(0)
-  availableAt DateTime @default(now())
-  sentAt DateTime?
-  lastError String?
+  id          String    @id @default(uuid())
+  recipient   String
+  subject     String
+  body        String
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now())
+  sentAt      DateTime?
+  lastError   String?
   lockedUntil DateTime?
-  lockedBy String?
-  createdAt DateTime @default(now())
+  lockedBy    String?
+  createdAt   DateTime  @default(now())
+
   @@index([sentAt, availableAt])
   @@map("email_outbox")
 }

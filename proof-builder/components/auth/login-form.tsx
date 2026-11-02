@@ -5,6 +5,7 @@ import { GoogleSignIn } from "./google-signin";
 import { LogIn, Eye, EyeOff, FileCheck2, ArrowRight, AlertCircle, Loader2 } from "lucide-react";
 import { apiClient, setAccessToken } from "@/lib/api/client";
 import { publicAppHref, roleAppHref } from "@/lib/role-apps";
+import { resolveLoginNext } from "@/lib/login-next";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -24,8 +25,7 @@ export function LoginForm() {
       });
       setAccessToken(res.data.accessToken);
       // Force a reload so useAuthProfile re-runs and picks up the token
-      const next = new URLSearchParams(window.location.search).get("next");
-      window.location.href = next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/user/dashboard";
+      window.location.href = resolveLoginNext("/user/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed. Please verify your credentials.");
     } finally {

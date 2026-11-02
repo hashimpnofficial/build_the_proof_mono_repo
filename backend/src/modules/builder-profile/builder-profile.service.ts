@@ -27,6 +27,14 @@ function validateUsername(username: string) {
   }
 }
 
+async function validatePrimarySkillCategory(categoryId?: string) {
+  if (!categoryId) return;
+  const category = await prisma.skillCategory.findUnique({ where: { id: categoryId } });
+  if (!category || !category.isActive) {
+    throw new ValidationError('INVALID_SKILL_CATEGORY');
+  }
+}
+
 async function validateProfileMedia(actor: Actor, data: {avatarObjectId?:string|undefined;resumeObjectId?:string|undefined}) {
  for(const [field,purpose] of [['avatarObjectId','AVATAR'],['resumeObjectId','RESUME']] as const) {
    const objectId=data[field]; if(!objectId)continue;
@@ -37,6 +45,7 @@ async function validateProfileMedia(actor: Actor, data: {avatarObjectId?:string|
 
 export async function createProfile(actor: Actor, data: CreateProfileBody) {
   await validateProfileMedia(actor,data);
+  await validatePrimarySkillCategory(data.primarySkillCategoryId);
   validateUsername(data.username);
 
   const existingByUserId = await repo.findByUserId(actor.userId);
@@ -58,8 +67,10 @@ export async function createProfile(actor: Actor, data: CreateProfileBody) {
     phone: data.phone ?? null,
     avatarObjectId: data.avatarObjectId ?? null,
     resumeObjectId: data.resumeObjectId ?? null,
+    primarySkillCategoryId: data.primarySkillCategoryId ?? null,
     ...(data.showEmail !== undefined ? { showEmail: data.showEmail } : {}),
     ...(data.showPhone !== undefined ? { showPhone: data.showPhone } : {}),
+    ...(data.allowMessages !== undefined ? { allowMessages: data.allowMessages } : {}),
     ...(data.visibility !== undefined ? { visibility: data.visibility } : {}),
   });
 
@@ -74,6 +85,7 @@ export async function getProfile(actor: Actor) {
 
 export async function updateProfile(actor: Actor, data: UpdateProfileBody) {
   await validateProfileMedia(actor,data);
+  await validatePrimarySkillCategory(data.primarySkillCategoryId);
   const profile = await repo.findByUserId(actor.userId);
   if (!profile) throw new NotFoundError('PROFILE_NOT_FOUND');
 
@@ -97,7 +109,9 @@ export async function updateProfile(actor: Actor, data: UpdateProfileBody) {
     ...(data.resumeObjectId !== undefined ? { resumeObjectId: data.resumeObjectId } : {}),
     ...(data.showEmail !== undefined ? { showEmail: data.showEmail } : {}),
     ...(data.showPhone !== undefined ? { showPhone: data.showPhone } : {}),
+    ...(data.allowMessages !== undefined ? { allowMessages: data.allowMessages } : {}),
     ...(data.visibility !== undefined ? { visibility: data.visibility } : {}),
+    ...(data.primarySkillCategoryId !== undefined ? { primarySkillCategoryId: data.primarySkillCategoryId } : {}),
   });
   return repo.findByUserId(actor.userId);
 }

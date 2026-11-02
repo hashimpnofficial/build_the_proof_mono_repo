@@ -46,6 +46,7 @@ describe('Builder Application Mirror (Ticket 123)', () => {
         id: 'builder-1', email: 'b@b.com', emailVerified: true, displayName: 'Builder',
         role: 'BUILDER', status: 'ACTIVE', createdAt: new Date(), updatedAt: new Date(), lastLoginAt: null,
         heardAboutSource: null, heardAboutOther: null, notificationPreferences: {}, onboardingStep: 0, onboardingCompletedAt: null,
+        twoFactorEnabled: false, twoFactorSecret: null, twoFactorRecoveryCodes: [],
         // Mocking the profile to prevent errors in mapper
         builderProfile: { username: 'b1', headline: 'Eng', avatarUrl: null }
       },
