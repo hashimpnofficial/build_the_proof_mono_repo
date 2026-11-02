@@ -378,6 +378,11 @@ export async function getStageCounts(companyId: string, opportunityId?: string) 
   return res.data as StageCounts;
 }
 
+export async function getStageCountsByRole(companyId: string) {
+  const res = await apiClient(`/companies/${companyId}/applications/stage-counts-by-role`);
+  return res.data as Record<string, StageCounts>;
+}
+
 export async function updateApplicationStage(applicationId: string, toStage: string, expectedUpdatedAt: string, note?: string) {
   const res = await apiClient(`/applications/${applicationId}/stage`, { method: 'POST', body: JSON.stringify({ toStage, expectedUpdatedAt, note }) });
   return res.data as CompanyApplicationDto;

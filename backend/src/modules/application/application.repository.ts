@@ -179,6 +179,21 @@ export async function getStageCounts(companyId: string, opportunityId?: string, 
   return result;
 }
 
+/** Per-role stage counts for a whole company in one grouped query (withdrawn applications excluded). */
+export async function getStageCountsByOpportunity(companyId: string, tx: Tx = prisma) {
+  const rows = await tx.application.groupBy({
+    by: ['opportunityId', 'stage'],
+    where: { opportunity: { companyId }, withdrawnAt: null },
+    _count: { stage: true },
+  });
+  const byRole: Record<string, Record<ApplicationStage, number>> = {};
+  for (const row of rows) {
+    byRole[row.opportunityId] ??= { APPLIED: 0, UNDER_REVIEW: 0, SHORTLISTED: 0, INTERVIEW: 0, HIRED: 0, REJECTED: 0 };
+    byRole[row.opportunityId]![row.stage] = row._count.stage;
+  }
+  return byRole;
+}
+
 export async function listCompanyApplications(companyId: string, filters: {
   opportunityId?: string;
   stage?: string | string[];

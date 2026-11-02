@@ -25,7 +25,7 @@ const skillsField = z
 export const createOpportunityBody = z
   .object({
     title: z.string().trim().min(5).max(160), // VR-89
-    description: markdownText(20_000).optional(), // VR-93 (≥100 enforced only at publish, ticket 111)
+    description: markdownText(2_000).optional(), // PRD v2 §8.3: 2,000 characters (≥100 enforced only at publish)
     responsibilities: longText(10_000).optional(), // VR-94
     requirements: longText(10_000).optional(), // VR-94
     type: z.nativeEnum(OpportunityType), // VR-90

@@ -58,6 +58,11 @@ export async function getStageCounts(req: Request, res: Response) {
   res.json({ data: counts });
 }
 
+export async function getStageCountsByRole(req: Request, res: Response) {
+  const { companyId } = req.params as { companyId: string };
+  res.json({ data: await service.getStageCountsByRole(req.auth!, companyId) });
+}
+
 export async function attachProofs(req: Request, res: Response) {
   const { id } = req.params as { id: string };
   await service.attachProofs(req.auth!, id, req.body.proofIds, req.body.shareConsent);

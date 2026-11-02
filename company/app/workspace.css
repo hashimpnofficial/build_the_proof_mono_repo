@@ -108,3 +108,9 @@ fieldset:disabled { opacity:.78; }
 
 .company-workspace .stack { grid-template-columns: minmax(0, 1fr); }
 .company-workspace .stack > * { min-width: 0; }
+
+/* Applications: per-role stage counts (C9) */
+.role-stage-counts { list-style: none; margin: 4px 0 8px; padding: 10px 0 0; border-top: 1px solid #eef2f7; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.role-stage-counts li { display: grid; gap: 2px; min-width: 0; }
+.role-stage-counts strong { font-size: 18px; color: #14213c; }
+.role-stage-counts span { font-size: 11px; color: #64748b; overflow-wrap: anywhere; }

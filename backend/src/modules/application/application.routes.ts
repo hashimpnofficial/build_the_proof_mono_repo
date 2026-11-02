@@ -40,6 +40,12 @@ applicationRoutes.get('/companies/:companyId/applications/stage-counts',
   validate({ params: s.companyIdParam, query: s.stageCountsQuery }),
   ctrl.getStageCounts);
 
+applicationRoutes.get('/companies/:companyId/applications/stage-counts-by-role',
+  requireAuth,
+  requireCompanyRole('VIEWER'),
+  validate({ params: s.companyIdParam }),
+  ctrl.getStageCountsByRole);
+
 applicationRoutes.get('/applications',
   requireAuth,
   validate({ query: s.builderApplicationsQuery }),

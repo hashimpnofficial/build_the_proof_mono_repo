@@ -243,6 +243,10 @@ export async function getStageCounts(actor: Actor, companyId: string, opportunit
   return repo.getStageCounts(companyId, opportunityId);
 }
 
+export async function getStageCountsByRole(actor: Actor, companyId: string) {
+  return repo.getStageCountsByOpportunity(companyId);
+}
+
 export async function attachProofs(actor: Actor, id: string, proofIds: string[], shareConsent = false) {
   if (!shareConsent) throw new ValidationError('PROOF_NOT_ATTACHABLE', { reason: 'Consent is required to share a proof snapshot' });
   return prisma.$transaction(async tx => {
