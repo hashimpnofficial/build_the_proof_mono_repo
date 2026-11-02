@@ -2,7 +2,7 @@
 "use client";
 import Link from 'next/link';
 import { useEffect, useState, useRef } from 'react';
-import { Bookmark, ArrowRight, FileText, Plus, Briefcase, Zap, Bell, Search, MoreVertical } from 'lucide-react';
+import { Bookmark, ArrowRight, FileText, Plus, Briefcase, Zap, Bell, Search, MoreVertical, Building2, UserRound } from 'lucide-react';
 import { apiClient } from '@/lib/api/client';
 import { publicAppHref } from '@/lib/role-apps';
 import { formatEnumLabel } from '@/lib/utils';
@@ -44,7 +44,9 @@ function ProofCard({proof,onChanged}:{proof:ProofDto;onChanged?:()=>void}){retur
 export function LiveDashboard({data,profile}:{data:AppData;profile:User}){
  const [stats,setStats]=useState<{statusCounts:Record<string,number>;applications:number}|null>(null),[error,setError]=useState('');
  const [strength,setStrength]=useState<{score:number;unmet:string[]}|null>(null);
+ const [liveNow,setLiveNow]=useState<{id:string;title:string;deadline:string|null;company:{displayName:string}}[]>([]);
  useEffect(()=>{
+   apiClient('/public/challenges?limit=24').then(r=>setLiveNow((r.data as {id:string;title:string;status:string;deadline:string|null;company:{displayName:string}}[]).filter(c=>c.status==='LIVE').slice(0,3))).catch(()=>setLiveNow([]));
    apiClient('/proofs/analytics/summary').then(r=>setStats(r.data)).catch(e=>setError(e.message));
    getProfileStrength().then(s=>setStrength(s)).catch(()=>{});
  },[]);
@@ -85,10 +87,10 @@ export function LiveDashboard({data,profile}:{data:AppData;profile:User}){
      )}
    </div>}
    <div className="live-metrics">{[['Total proofs',total],['Published work',published],['Applications',stats?.applications],['Drafts',stats?.statusCounts.DRAFT]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value??'—'}</strong></div>)}</div>
-   <div className="live-actions">{[{label:'Take a challenge',href:'/user/challenges',Icon:Zap,tag:'Live now'},{label:'Create proof',href:'/user/proofs/new',Icon:Plus,tag:''},{label:'Opportunities',href:'/user/opportunities',Icon:Briefcase,tag:''}].map(({label,href,Icon,tag})=><Link key={label} href={href} className={tag?'lead-card':''}>{tag?<span className="badge badge-success" style={{fontSize:11,marginBottom:4}}>{tag}</span>:null}<Icon size={24}/><strong>{label}</strong><ArrowRight size={18}/></Link>)}</div>
+   {liveNow.length>0&&<section className="live-now-strip" aria-label="Challenges live now"><span className="badge badge-success">Live now</span><div className="live-now-items">{liveNow.map(c=><Link key={c.id} href={'/user/challenges/'+c.id}><strong>{c.title}</strong><small>{c.company.displayName}{c.deadline?' · closes '+new Date(c.deadline).toLocaleDateString():''}</small></Link>)}</div><Link className="text-link" href="/user/challenges">All challenges →</Link></section>}
+   <div className="live-actions">{[{label:'Take a challenge',href:'/user/challenges',Icon:Zap,tag:'Live now'},{label:'Create proof',href:'/user/proofs/new',Icon:Plus,tag:''},{label:'Opportunities',href:'/user/opportunities',Icon:Briefcase,tag:''},{label:'Find companies',href:publicAppHref('/company-directory'),Icon:Building2,tag:''},{label:'Profile creation',href:'/user/settings',Icon:UserRound,tag:''}].map(({label,href,Icon,tag})=><Link key={label} href={href} className={tag?'lead-card':''}>{tag?<span className="badge badge-success" style={{fontSize:11,marginBottom:4}}>{tag}</span>:null}<Icon size={24}/><strong>{label}</strong><ArrowRight size={18}/></Link>)}</div>
    <div className="live-section-head"><h2>Your recent work</h2><Link href="/user/proofs">View all projects →</Link></div>
-   <div className="live-grid">{data.proofs.slice(0,6).map(p=><ProofCard proof={p} key={p.id}/>)}</div>
-   {!data.proofs.length&&<State loading={false} error="" empty onRetry={()=>{}}/>}
+   <div className="live-grid">{data.proofs.slice(0,5).map(p=><ProofCard proof={p} key={p.id}/>)}<Link className="live-card live-create-tile" href="/user/proofs/new"><Plus size={30}/><strong>Create proof</strong><span>{data.proofs.length?'Document your next piece of work':'Start with your first proof — it takes a few minutes'}</span></Link></div>
  </div>;
 }
 export function LiveProofs(){const [q,setQ]=useState(''),[status,setStatus]=useState(''),[sort,setSort]=useState('updatedAt:desc'),search=useDebounced(q);const params=new URLSearchParams({limit:'12'});if(search.trim().length>=2)params.set('q',search.trim());if(status)params.set('status',status);{const [by,order]=sort.split(':');params.set('sort',by!);params.set('order',order!);}const result=useCollection<ProofDto>('/proofs?'+params);

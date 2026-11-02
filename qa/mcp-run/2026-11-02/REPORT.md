@@ -45,5 +45,12 @@ Result: **no API 4xx/5xx on any of the 29 screens swept.** Screenshots are in th
 - Correction: the "demo" text on builder Challenges comes from seeded challenge content, and "demo links"/"team members" in code are legitimate wording, not out-of-scope features.
 - Method note: an early overflow reading for the builder pages was taken on the "Wrong workspace" screen (company cookie) and was discarded. The numbers above were re-measured with the builder signed in.
 
+## Phase 2 items built and verified in the browser
+| ID | Result |
+|---|---|
+| B2 My Proofs | Sort (latest/oldest updated, newest/oldest created), per-card menu (Continue draft / Edit, visibility Public-Unlisted-Private persisted and restored, Delete with confirmation, not confirmed in the test), `?edit=1` deep link opens the editor. No API errors |
+| B1 Dashboard | 5 quick-action cards (Take a challenge leads and spans two columns, Create proof, Opportunities, Find companies, Profile creation), Live-now strip with real LIVE challenges, Create proof tile in Recent work. Empty state (builder30) shows only the tile. No overflow at 390px |
+| Company directory | New `GET /public/companies` (name search, industry filter, cursor paging, live and unsuspended only) with an integration test; new page `/company-directory` on the public app (search, industry, empty state, error retry, links to company page). Fits at 390px |
+
 ## Not yet covered (needs data or journeys)
 Cross-role journeys J1-J7, B5/B6 lifecycle states, C6/C7 flows, uploads, destructive actions (delete/withdraw), signup flow.

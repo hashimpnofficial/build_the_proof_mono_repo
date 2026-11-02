@@ -145,4 +145,23 @@ describe('complete proof publication',()=>{
   await expect(service.updateProof(builder,draft.id,{description:''})).rejects.toMatchObject({code:'PROOF_INCOMPLETE'});
   expect((await db.prisma.proof.findUniqueOrThrow({where:{id:draft.id}})).description).toBe(input.description);
  });
+ it('lists only live, unsuspended companies in the public directory with filters and paging',async()=>{
+  await db.prisma.company.update({where:{id:companyId},data:{isCareerPageLive:true,industry:'TECHNOLOGY',careerHeadline:'Build with us'}});
+  const live=await request(app(builder)).get('/public/companies');expect(live.status).toBe(200);
+  expect(live.body.data.map((c:{slug:string})=>c.slug)).toEqual(['workspace-company']);
+  const jobs=await db.prisma.opportunity.count({where:{companyId,status:'PUBLISHED'}}),challenges=await db.prisma.companyChallenge.count({where:{companyId,visibility:'PUBLIC',status:{in:['UPCOMING','LIVE','SUBMISSIONS_CLOSED','JUDGING','RESULTS_ANNOUNCED','COMPLETED']}}});
+  expect(live.body.data[0]).toMatchObject({displayName:'Workspace Company',industry:'TECHNOLOGY',summary:'Build with us',openJobs:jobs,openChallenges:challenges,followers:0});
+  expect((await request(app(builder)).get('/public/companies?q=WORKSPACE')).body.data).toHaveLength(1);
+  expect((await request(app(builder)).get('/public/companies?q=nothing-matches')).body.data).toHaveLength(0);
+  expect((await request(app(builder)).get('/public/companies?industry=FINANCE')).body.data).toHaveLength(0);
+  expect((await request(app(builder)).get('/public/companies?industry=TECHNOLOGY')).body.data).toHaveLength(1);
+  expect((await request(app(builder)).get('/public/companies?industry=NOT_AN_INDUSTRY')).status).toBe(422);
+  await db.prisma.company.update({where:{id:otherCompanyId},data:{isCareerPageLive:true}});
+  const first=await request(app(builder)).get('/public/companies?limit=1');
+  expect(first.body.data.map((c:{slug:string})=>c.slug)).toEqual(['another-company']);expect(first.body.meta.hasMore).toBe(true);
+  const second=await request(app(builder)).get('/public/companies?limit=1&cursor='+first.body.meta.nextCursor);
+  expect(second.body.data.map((c:{slug:string})=>c.slug)).toEqual(['workspace-company']);expect(second.body.meta.hasMore).toBe(false);
+  await db.prisma.company.update({where:{id:otherCompanyId},data:{isSuspended:true}});
+  expect((await request(app(builder)).get('/public/companies')).body.data.map((c:{slug:string})=>c.slug)).toEqual(['workspace-company']);
+ });
 });

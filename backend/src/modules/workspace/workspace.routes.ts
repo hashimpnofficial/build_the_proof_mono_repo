@@ -3,7 +3,7 @@ import { createPortfolioRoutes } from './portfolio.routes.js';
 import { challengeMediaBody, validateChallengeMedia, withChallengeMedia } from './challenge-media.js';
 import { Router, type Request, type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
-import { Prisma, type ChallengeStatus, type BuilderBadgeType } from '@prisma/client';
+import { Prisma, Industry, type ChallengeStatus, type BuilderBadgeType } from '@prisma/client';
 import { prisma } from '@/lib/prisma.js';
 import { ok, okList } from '@/lib/response.js';
 import { requireAuth, requireCompanyRole, requirePlatformRole } from '@/middleware/authorize.js';
@@ -282,6 +282,32 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       }
       return updated;
     })));
+  });
+  router.get('/public/companies', async (req,res) => {
+    const filters = z.object({ q: z.string().trim().max(100).optional(), industry: z.nativeEnum(Industry).optional() }).parse(req.query);
+    const rows = await prisma.company.findMany({
+      where: {
+        isSuspended: false,
+        isCareerPageLive: true,
+        ...(filters.industry ? { industry: filters.industry } : {}),
+        ...(filters.q ? { displayName: { contains: filters.q, mode: 'insensitive' as const } } : {}),
+      },
+      select: {
+        id: true, slug: true, displayName: true, industry: true, sizeBand: true, careerHeadline: true, description: true, logoObjectId: true,
+        _count: { select: { followers: true, opportunities: { where: { status: 'PUBLISHED' } }, challenges: { where: { visibility: 'PUBLIC', status: { in: CHALLENGE_VISIBLE_STATUSES } } } } },
+      },
+      orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
+      ...pageOptions(req),
+    });
+    const items = await Promise.all(rows.map(async ({ logoObjectId, description, _count, ...company }) => ({
+      ...company,
+      summary: company.careerHeadline || (description ? description.slice(0, 160) : null),
+      logoUrl: logoObjectId ? await files.resolveUrl(logoObjectId) : null,
+      followers: _count.followers,
+      openJobs: _count.opportunities,
+      openChallenges: _count.challenges,
+    })));
+    res.json(page(items, pagination(req).limit));
   });
   router.get('/public/companies/:slug', async (req,res) => {
     const company = await prisma.company.findFirst({where:{slug:z.string().max(160).parse(req.params.slug),isSuspended:false,isCareerPageLive:true},select:{id:true,slug:true,displayName:true,description:true,website:true,industry:true,sizeBand:true,careerHeadline:true,careerAbout:true,logoObjectId:true,coverObjectId:true,galleryObjectIds:true,socialLinks:true,_count:{select:{followers:true}}}});

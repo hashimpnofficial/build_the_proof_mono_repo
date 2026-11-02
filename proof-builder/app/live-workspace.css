@@ -117,3 +117,14 @@
 .proof-menu-confirm { display: grid; gap: 6px; padding: 6px 4px; }
 .proof-menu-confirm p, .proof-menu-error { margin: 0; font-size: 13px; color: #475569; }
 .proof-menu-error { color: #b91c1c; }
+
+/* Dashboard: five quick actions, live strip, create tile (B1) */
+.live-actions { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 901px) { .live-actions > a.lead-card { grid-column: span 2; } }
+@media (max-width: 900px) { .live-actions { grid-template-columns: 1fr; } }
+.live-now-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 14px; }
+.live-now-items { display: flex; flex-wrap: wrap; gap: 10px; flex: 1; min-width: 0; }
+.live-now-items > a { display: grid; gap: 2px; padding: 8px 14px; background: #fff; border: 1px solid #dcfce7; border-radius: 10px; text-decoration: none; color: #14213c; min-width: 0; }
+.live-now-items small { color: #64748b; }
+.live-create-tile { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 220px; text-align: center; border: 2px dashed #bfd3f2; background: #f8fbff; color: #1d4ed8; text-decoration: none; padding: 24px; }
+.live-create-tile span { color: #64748b; font-size: 14px; }
