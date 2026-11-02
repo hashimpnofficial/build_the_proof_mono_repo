@@ -165,3 +165,65 @@ describe('complete proof publication',()=>{
   expect((await request(app(builder)).get('/public/companies')).body.data.map((c:{slug:string})=>c.slug)).toEqual(['workspace-company']);
  });
 });
+
+describe('notification fan-out',()=>{
+ const notices=(userId:string,kind:string)=>db.prisma.workspaceNotification.findMany({where:{userId,kind},orderBy:{createdAt:'asc'}});
+ const newApplication=async(slug:string,title:string)=>{
+  const opportunity=await db.prisma.opportunity.create({data:{companyId,slug,title,type:'FULL_TIME',workMode:'REMOTE',experienceLevel:'MID',headcount:1,status:'PUBLISHED'}});
+  return db.prisma.application.create({data:{opportunityId:opportunity.id,builderId}});
+ };
+ it('tells the builder when an application moves stage or is rejected, once per move, with an email',async()=>{
+  const service=await import('@/modules/application/application.service.js');
+  const application=await newApplication('fanout-role','Fanout Engineer');
+  const before=(await notices(builderId,'applications')).length;
+
+  await service.updateStage(recruiter,application.id,'SHORTLISTED');
+  await service.updateStage(recruiter,application.id,'INTERVIEW');
+  let list=(await notices(builderId,'applications')).slice(before);
+  expect(list.map(n=>n.title)).toEqual(['Fanout Engineer at Workspace Company: Shortlisted','Fanout Engineer at Workspace Company: Interview']);
+  expect(list.every(n=>n.href==='/user/applications/'+application.id&&n.companyId===companyId&&n.readAt===null)).toBe(true);
+
+  const current=await db.prisma.application.findUniqueOrThrow({where:{id:application.id}});
+  await service.rejectApplication(recruiter,application.id,{reason:'The role was filled by another candidate.',candidateMessage:'Thank you for your time.',expectedUpdatedAt:current.updatedAt.toISOString()});
+  list=(await notices(builderId,'applications')).slice(before);
+  expect(list.at(-1)?.title).toBe('Fanout Engineer at Workspace Company: Not selected');
+  const mail=await db.prisma.emailOutbox.findFirst({where:{recipient:'builder@workspace.test',subject:'Your application update: Not selected'}});
+  expect(mail?.body).toContain('Thank you for your time.');
+  expect(mail?.body).not.toContain('filled by another candidate');
+ });
+ it('does not notify when a stage move is refused or the builder turned application alerts off',async()=>{
+  const service=await import('@/modules/application/application.service.js');
+  const application=await newApplication('fanout-role-two','Quiet Engineer');
+  const before=(await notices(builderId,'applications')).length;
+  await expect(service.updateStage(recruiter,application.id,'HIRED')).rejects.toBeDefined();
+  expect((await notices(builderId,'applications')).length).toBe(before);
+
+  await db.prisma.user.update({where:{id:builderId},data:{notificationPreferences:{applications:false}}});
+  await service.updateStage(recruiter,application.id,'UNDER_REVIEW');
+  expect((await notices(builderId,'applications')).length).toBe(before);
+  await db.prisma.user.update({where:{id:builderId},data:{notificationPreferences:{}}});
+ });
+ it('tells the company when a builder joins or submits, and the builder when shortlisted, each only once',async()=>{
+  const brief={title:'Fan-out challenge brief',deadline:new Date(Date.now()+86400000).toISOString(),brief:{objective:'Design a usable dashboard for a small business.',skills:['React'],deliverables:'Working application and explanation.',criteria:['Usability']}};
+  const created=await request(app(recruiter)).post('/companies/'+companyId+'/challenges').send(brief);expect(created.status).toBe(201);const id=created.body.data.id;
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'publish'})).status).toBe(200);
+  const recruiterBefore=(await notices(recruiterId,'challenges')).length,builderBefore=(await notices(builderId,'challenges')).length;
+
+  expect((await request(app(builder)).post('/challenges/'+id+'/join')).status).toBe(200);
+  expect((await request(app(builder)).post('/challenges/'+id+'/join')).status).toBe(200);
+  const submit=()=>request(app(builder)).put('/challenges/'+id+'/submission').send({proofId,shareConsent:true,note:'My solution.'});
+  const submitted=await submit();expect(submitted.status).toBe(200);
+  expect((await submit()).status).toBe(200);
+
+  const forCompany=(await notices(recruiterId,'challenges')).slice(recruiterBefore);
+  expect(forCompany.map(n=>n.title)).toEqual(['Builder joined Fan-out challenge brief','Builder submitted to Fan-out challenge brief']);
+  expect(forCompany.every(n=>n.href==='/company/challenges/'+id)).toBe(true);
+
+  const shortlist=()=>request(app(recruiter)).patch('/challenges/'+id+'/submissions/'+submitted.body.data.id).send({status:'SHORTLISTED'});
+  expect((await shortlist()).status).toBe(200);expect((await shortlist()).status).toBe(200);
+  const forBuilder=(await notices(builderId,'challenges')).slice(builderBefore);
+  expect(forBuilder.map(n=>n.title)).toEqual(['You were shortlisted for Fan-out challenge brief']);
+  expect(forBuilder[0]?.href).toBe('/user/challenges/'+id);
+  expect(await db.prisma.emailOutbox.count({where:{recipient:'builder@workspace.test',subject:'You were shortlisted for Fan-out challenge brief'}})).toBe(1);
+ });
+});

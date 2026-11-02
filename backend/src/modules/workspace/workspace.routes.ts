@@ -29,6 +29,14 @@ function page<T extends { id: string }>(rows: T[], limit: number) {
 }
 const eligibleBuilder = { status: 'ACTIVE', role: 'BUILDER', builderProfile: { visibility: { in: ['PUBLIC', 'COMPANY_ONLY'] } } } satisfies Prisma.UserWhereInput;
 const eligibleProof = { visibility:'PUBLIC', status: { in: ['PUBLISHED', 'FEATURED'] }, archivedAt: null } satisfies Prisma.ProofWhereInput;
+/** Recruiters, admins and owners of a company, who receive challenge activity alerts. */
+async function challengeStaff(tx: Prisma.TransactionClient, companyId: string): Promise<string[]> {
+  const members = await tx.companyMember.findMany({ where: { companyId, status: 'ACTIVE', role: { in: ['RECRUITER', 'ADMIN', 'OWNER'] } }, select: { userId: true } });
+  return members.map(m => m.userId);
+}
+async function displayNameOf(tx: Prisma.TransactionClient, userId: string): Promise<string> {
+  return (await tx.user.findUnique({ where: { id: userId }, select: { displayName: true } }))?.displayName ?? 'A builder';
+}
 const resultsDueFor = (deadline: Date | null | undefined) => deadline ? new Date(deadline.getTime() + 7 * 86400000) : null;
 const publicChallengeWhere = { visibility: 'PUBLIC', status: { in: CHALLENGE_VISIBLE_STATUSES }, company: { isSuspended: false } } satisfies Prisma.CompanyChallengeWhereInput;
 const challengeEditableStatuses: ChallengeStatus[] = ['DRAFT', 'UPCOMING', 'LIVE'];
@@ -376,6 +384,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       const data = {proofId:proof.proofId,snapshot:proof.snapshot,evidenceObjectIds:proof.evidenceObjectIds,note:input.note};
       const submission = await tx.challengeSubmission.upsert({where:{challengeId_builderId:{challengeId,builderId}},create:{...data,challengeId,builderId},update:data});
       await tx.challengeParticipant.upsert({ where: { challengeId_builderId: { challengeId, builderId } }, create: { challengeId, builderId }, update: { status: 'JOINED', withdrawnAt: null } });
+      await notify(tx, await challengeStaff(tx, item.companyId), 'challenges', `${await displayNameOf(tx, builderId)} submitted to ${item.title}`, '/company/challenges/' + item.id, item.companyId, { dedupeKey: `challenge-submit:${challengeId}:${builderId}` });
       return submission;
     });
     const shared={id:result.id,proofId:result.proofId,note:result.note,snapshot:result.snapshot,winnerRank:result.winnerRank,status:result.status,createdAt:result.createdAt,updatedAt:result.updatedAt};
@@ -393,7 +402,16 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     const submission = await prisma.challengeSubmission.findFirst({where:{id:id(req,'submissionId'),challengeId:item.id}});
     if (!submission) throw new NotFoundError('NOT_FOUND');
     if (input.status === 'WINNER') throw new ValidationError('VALIDATION_FAILED',{message:'Use the winners endpoint to assign ranks.'});
-    res.json(ok(await prisma.challengeSubmission.update({where:{id:submission.id},data:{...(input.reviewNote !== undefined ? { reviewNote: input.reviewNote } : {}), ...(input.status !== undefined ? { status: input.status } : {})}})));
+    res.json(ok(await prisma.$transaction(async tx => {
+      const updated = await tx.challengeSubmission.update({where:{id:submission.id},data:{...(input.reviewNote !== undefined ? { reviewNote: input.reviewNote } : {}), ...(input.status !== undefined ? { status: input.status } : {})}});
+      if (input.status === 'SHORTLISTED' && submission.status !== 'SHORTLISTED') {
+        await notify(tx, [submission.builderId], 'challenges', `You were shortlisted for ${item.title}`, '/user/challenges/' + item.id, item.companyId, {
+          dedupeKey: `challenge-shortlist:${submission.id}`,
+          email: { subject: `You were shortlisted for ${item.title}`, body: `${item.company.displayName} shortlisted your submission for "${item.title}". Open the challenge to see where things stand.` },
+        });
+      }
+      return updated;
+    })));
   });
   router.put('/challenges/:challengeId/winners', requireAuth, async (req,res) => {
     const item = await challenge(req,true);
@@ -420,6 +438,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
         update: { status: 'JOINED', withdrawnAt: null },
       });
       await tx.challengeInvite.updateMany({ where: { challengeId: item.id, builderId: req.auth!.userId, status: 'PENDING' }, data: { status: 'ACCEPTED', respondedAt: new Date() } });
+      await notify(tx, await challengeStaff(tx, item.companyId), 'challenges', `${await displayNameOf(tx, req.auth!.userId)} joined ${item.title}`, '/company/challenges/' + item.id, item.companyId, { dedupeKey: `challenge-join:${item.id}:${req.auth!.userId}` });
       return row;
     });
     res.json(ok(participant));

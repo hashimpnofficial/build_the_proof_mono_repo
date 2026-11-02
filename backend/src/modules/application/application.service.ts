@@ -123,6 +123,29 @@ export async function getApplicantProfile(actor: Actor, applicationId: string) {
   };
 }
 
+const STAGE_LABELS: Record<ApplicationStage, string> = {
+  APPLIED: 'Applied',
+  UNDER_REVIEW: 'Under review',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview',
+  HIRED: 'Hired',
+  REJECTED: 'Not selected',
+};
+
+type StageNotifyApp = { id: string; builderId: string; opportunity: { title: string; companyId: string; company: { displayName: string } } };
+
+/** Tells the builder their application moved; runs in the same transaction as the stage change. */
+async function notifyBuilderOfStage(tx: Parameters<typeof notify>[0], app: StageNotifyApp, toStage: ApplicationStage, changedAt: Date | null, extra?: string | null) {
+  const label = STAGE_LABELS[toStage];
+  const where = `${app.opportunity.title} at ${app.opportunity.company.displayName}`;
+  await notify(tx, [app.builderId], 'applications', `${where}: ${label}`, '/user/applications/' + app.id, app.opportunity.companyId, {
+    dedupeKey: `stage:${app.id}:${toStage}:${changedAt?.getTime() ?? Date.now()}`,
+    email: { subject: `Your application update: ${label}`, body: `Your application for ${where} is now "${label}".${extra ? `
+
+Message from the company: ${extra}` : ''}` },
+  });
+}
+
 export async function updateStage(actor: Actor, id: string, toStage: ApplicationStage, note?: string, expectedUpdatedAt?: Date) {
   const app = await repo.findById(id);
   if (!app) throw new NotFoundError('APPLICATION_NOT_FOUND');
@@ -146,7 +169,11 @@ export async function updateStage(actor: Actor, id: string, toStage: Application
   }
 
   try {
-    return await repo.updateStage(id, app.stage, toStage, actor.userId, note, expectedUpdatedAt);
+    return await prisma.$transaction(async tx => {
+      const updated = await repo.updateStage(id, app.stage, toStage, actor.userId, note, expectedUpdatedAt, tx);
+      if (app.stage !== toStage) await notifyBuilderOfStage(tx, app, toStage, updated.stageChangedAt);
+      return updated;
+    });
   } catch (e: unknown) {
     // P2025 here means the optimistic-lock WHERE clause matched no row —
     // another request already advanced the stage.
@@ -166,9 +193,13 @@ export async function rejectApplication(actor: Actor, id: string, data: RejectAp
   }
 
   try {
-    return await repo.rejectApplication(
-      id, app.stage, data.reason, data.candidateMessage, actor.userId, new Date(data.expectedUpdatedAt)
-    );
+    return await prisma.$transaction(async tx => {
+      const updated = await repo.rejectApplication(
+        id, app.stage, data.reason, data.candidateMessage, actor.userId, new Date(data.expectedUpdatedAt), tx,
+      );
+      await notifyBuilderOfStage(tx, app, 'REJECTED', updated.stageChangedAt, data.candidateMessage);
+      return updated;
+    });
   } catch (e: unknown) {
     if (typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2025') {
       throw new ConflictError('CONCURRENT_MODIFICATION');
