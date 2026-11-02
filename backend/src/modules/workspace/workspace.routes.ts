@@ -665,6 +665,11 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     const [rows,unread]=await Promise.all([prisma.workspaceNotification.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],...pageOptions(req)}),prisma.workspaceNotification.count({where:{...where,readAt:null}})]);
     res.json({...page(rows,pagination(req).limit),unread});
   });
+  router.post('/notifications/read-all', requireAuth, async (req,res) => {
+    const companies = req.auth!.memberships.map(m => m.companyId);
+    const result = await prisma.workspaceNotification.updateMany({ where: { userId: req.auth!.userId, readAt: null, OR: [{ companyId: null }, { companyId: { in: companies } }] }, data: { readAt: new Date() } });
+    res.json(ok({ updated: result.count }));
+  });
   router.post('/notifications/:notificationId/read', requireAuth, async (req,res) => { await prisma.workspaceNotification.updateMany({where:{id:id(req,'notificationId'),userId:req.auth!.userId},data:{readAt:new Date()}});res.json(ok({read:true})); });
   router.get('/notification-preferences', requireAuth, async (req,res) => { const user=await prisma.user.findUniqueOrThrow({where:{id:req.auth!.userId},select:{notificationPreferences:true}});res.json(ok(notificationPreferences.parse(user.notificationPreferences))); });
   router.patch('/notification-preferences', requireAuth, validate({body:notificationPreferences}), async (req,res) => {const input=notificationPreferences.parse(req.body);await prisma.user.update({where:{id:req.auth!.userId},data:{notificationPreferences:input}});res.json(ok(input));});
