@@ -23,6 +23,8 @@ export function findUserWithOnboardingStateById(id: string, tx: Tx = prisma) {
         where: { status: 'ACTIVE' },
         select: { companyId: true, role: true, company: { select: { displayName: true } } },
       },
+      credential: { select: { passwordHash: true } },
+      oauthAccounts: { select: { provider: true } },
     },
   });
 }

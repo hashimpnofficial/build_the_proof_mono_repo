@@ -33,11 +33,15 @@ export interface MeDto {
   onboardingCompletedAt: Date | null;
   builderProfile: { id: string; username: string } | null;
   companyMemberships: Array<{ companyId: string; companyName: string; role: CompanyRole }>;
+  /** Which ways this account can sign in; never exposes the hash itself. */
+  signInMethods: { password: boolean; google: boolean };
 }
 
 export interface MeInput extends User {
   builderProfile: { id: string; username: string } | null;
   companyMemberships: Array<{ companyId: string; role: CompanyRole; company: { displayName: string } }>;
+  credential?: { passwordHash: string | null } | null;
+  oauthAccounts?: Array<{ provider: string }>;
 }
 
 export function toMeDto(user: MeInput): MeDto {
@@ -58,6 +62,10 @@ export function toMeDto(user: MeInput): MeDto {
       companyName: m.company.displayName,
       role: m.role,
     })),
+    signInMethods: {
+      password: user.credential?.passwordHash != null,
+      google: (user.oauthAccounts ?? []).some((account) => account.provider === 'GOOGLE'),
+    },
   };
 }
 

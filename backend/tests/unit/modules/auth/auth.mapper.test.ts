@@ -48,8 +48,17 @@ describe('toMeDto', () => {
         'onboardingStep',
         'builderProfile',
         'companyMemberships',
+        'signInMethods',
       ].sort(),
     );
+  });
+
+  it('reports sign-in methods without exposing the password hash', () => {
+    expect(toMeDto(aMeInput()).signInMethods).toEqual({ password: false, google: false });
+    const dto = toMeDto(aMeInput({ credential: { passwordHash: 'argon-hash' }, oauthAccounts: [{ provider: 'GOOGLE' }] }));
+    expect(dto.signInMethods).toEqual({ password: true, google: true });
+    expect(JSON.stringify(dto)).not.toContain('argon-hash');
+    expect(toMeDto(aMeInput({ credential: { passwordHash: null }, oauthAccounts: [{ provider: 'GOOGLE' }] })).signInMethods).toEqual({ password: false, google: true });
   });
 
   it('builderProfile is null and companyMemberships is [] when neither exists yet', () => {

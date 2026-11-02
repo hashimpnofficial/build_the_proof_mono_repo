@@ -267,7 +267,7 @@ describe('logoutAll', () => {
 
 describe('me', () => {
   it('AC-10: returns the user in one query, consistently across repeated calls', async () => {
-    const user = { ...aUser(), builderProfile: null, companyMemberships: [] };
+    const user = { ...aUser(), builderProfile: null, companyMemberships: [], credential: null, oauthAccounts: [] };
     vi.mocked(repo.findUserWithOnboardingStateById).mockResolvedValue(user);
 
     const first = await service.me(user.id);

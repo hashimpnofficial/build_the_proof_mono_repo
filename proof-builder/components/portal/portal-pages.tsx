@@ -6,12 +6,10 @@ import { LiveChallenges } from "./live-challenges";
 import { BuilderOnboarding } from "./onboarding-page";
 import { ProofMediaEditor } from "./proof-media-editor";
 import { MediaGallery } from "@/components/media-gallery";
-import { uploadAvatar, removeAvatar, getProfileStrength } from "@/lib/data";
 import Link from "next/link";
 import { useEffect, useState, Fragment } from "react";
 import {
   Send,
-  UploadCloud,
   ArrowLeft,
   CheckCircle2,
 } from "lucide-react";
@@ -19,7 +17,6 @@ import {
   EmptyState,
   LoadingSkeleton,
   PageHeader,
-  ProgressBar,
   StatusBadge,
 } from "@/components/common";
 import {
@@ -33,15 +30,12 @@ import {
   restoreProof,
   submitProofForReview,
   updateProof,
-  updateUserProfile,
-  uploadResume,
   useAppData,
   useAuthProfile,
   } from "@/lib/data";
 import type {
   ProofDto,
   PublicOpportunityDto,
-  User,
 } from "@/types";
 import {
   DataProfileProps,
@@ -57,6 +51,7 @@ import { publicAppHref } from "@/lib/role-apps";
 import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { formatEnumLabel } from "@/lib/utils";
 import { ProofEditor } from "./proof-editor";
+import { SettingsWorkspace } from "./settings-workspace";
 import { BlockEditor, type Block } from "./block-editor";
 
 export function PortalPage({ segments }: { segments: string[] }) {
@@ -113,7 +108,7 @@ export function PortalPage({ segments }: { segments: string[] }) {
   if (page === "applications" && segments[1]) return <LiveApplication id={segments[1]} />;
   if (page === "applications") return <LiveApplications />;
   if (page === "bookmarks") return <LiveBookmarks />;
-  if (page === "settings") return <SettingsPage profile={profile} />;
+  if (page === "settings") return <SettingsWorkspace profile={profile} />;
   return <Unknown />;
 }
 
@@ -627,86 +622,5 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
       </div>
     </>
   );
-}
-
-function SettingsPage({ profile }: { profile: User }) {
-  const [avatar,setAvatar]=useState(profile.avatarUrl??null);
-  const [strength,setStrength]=useState<{score:number;unmet:string[]}|null>(null);
-  useEffect(()=>{void getProfileStrength().then(setStrength).catch(()=>setStrength(null));},[avatar]);
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [allowMessages, setAllowMessages] = useState<boolean>(profile.allowMessages !== false);
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage("");
-    const form = new FormData(event.currentTarget);
-    try {
-      await updateUserProfile({
-        username: String(form.get("username")) || undefined,
-        headline: String(form.get("headline")) || undefined,
-        bio: String(form.get("bio")) || undefined,
-        location: String(form.get("location")) || undefined,
-        phone: String(form.get("phone")) || undefined,
-        allowMessages,
-      });
-      setMessage("Profile saved.");
-      setStrength(await getProfileStrength());
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save your profile.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleResume(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    try {
-      await uploadResume(file);
-      setMessage("Resume uploaded.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Resume upload failed.");
-    }
-  }
-
-  return <>
-    <PageHeader eyebrow="Profile" title="Your profile and settings" description="This is your public builder profile."/>
-    <div className="detail-grid">
-      <form className="card card-pad form-grid" onSubmit={handleSubmit}>
-        <div className="field field-full"><div className="person"><span className="avatar avatar-lg">{avatar?<img src={avatar} alt="Your avatar"/>:profile.initials}</span><div><strong>{profile.name}</strong><div className="tiny">@{profile.username}</div></div></div></div>
-        <div className="field field-full"><label>Profile image</label><input type="file" aria-label="Upload builder avatar" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;setBusy(true);setMessage("");void uploadAvatar(file).then(r=>{setAvatar(r.data.url);setMessage("Avatar updated.");}).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}/><small>PNG, JPEG or WebP · Maximum 2MB</small>{avatar&&<button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>{setBusy(true);void removeAvatar().then(()=>setAvatar(null)).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}>Remove avatar</button>}</div>
-        <Field name="username" label="Username" value={profile.username}/>
-        <Field name="location" label="Location" value={profile.location} required={false}/>
-        <Field name="phone" label="Phone number" value={profile.phone} required={false}/>
-        <div className="field field-full"><label htmlFor="profile-headline">Headline</label><input id="profile-headline" name="headline" className="input" defaultValue={profile.headline}/></div>
-        <div className="field field-full"><label htmlFor="profile-bio">About</label><textarea id="profile-bio" name="bio" className="textarea" defaultValue={profile.bio}/></div>
-        <div className="field field-full" style={{ padding: "16px 0", borderTop: "1px solid var(--border, #2a2a2a)", borderBottom: "1px solid var(--border, #2a2a2a)", margin: "8px 0" }}>
-          <label style={{ display: "flex", gap: 12, alignItems: "flex-start", cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={allowMessages}
-              onChange={e => setAllowMessages(e.target.checked)}
-              style={{ marginTop: 4 }}
-            />
-            <div>
-              <strong>Allow recruiters to message you</strong>
-              <p className="subtle" style={{ margin: "4px 0 0", fontSize: 13 }}>
-                When enabled, company recruiters can start conversations with you about relevant roles and challenges.
-              </p>
-            </div>
-          </label>
-        </div>
-        <div className="field field-full">
-          <label>Resume</label>
-          <label className="btn btn-secondary" style={{ cursor: "pointer" }}><UploadCloud size={16}/> Upload resume<input type="file" accept=".pdf,.doc,.docx" hidden onChange={handleResume}/></label>
-        </div>
-        {message && <p role="status" className="badge field-full">{message}</p>}
-        <div className="field field-full"><button className="btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button></div>
-      </form>
-      <aside><Panel title="Profile readiness">{strength?<><ProgressBar value={strength.score} label="Profile complete"/>{strength.unmet.length>0&&<ul>{strength.unmet.map(item=><li key={item}>{({avatar:"Upload a profile image",headline:"Add a headline",bio_length:"Expand your introduction",skills_min_3:"Add at least three skills",experience_min_1:"Add work experience",education_min_1:"Add your education",social_links_min_1:"Add a social link",resume:"Upload your resume",verified_proofs_min_1:"Publish a verified proof"} as Record<string,string>)[item]??item.replaceAll("_"," ")}</li>)}</ul>}</>:<p className="subtle">Profile readiness unavailable.</p>}</Panel></aside>
-    </div>
-  </>;
 }
 
