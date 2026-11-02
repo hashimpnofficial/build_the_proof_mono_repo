@@ -3,6 +3,9 @@
 
 -- Canonical application pipeline. Existing values collapse into the five
 -- company-facing stages plus the two outcomes.
+-- The partial index predicate is typed against the old enum, so it must be dropped
+-- before the column type changes and rebuilt afterwards.
+DROP INDEX IF EXISTS "applications_active_idx";
 ALTER TABLE "applications" ALTER COLUMN "stage" DROP DEFAULT;
 ALTER TYPE "ApplicationStage" RENAME TO "ApplicationStage_old";
 CREATE TYPE "ApplicationStage" AS ENUM ('APPLIED', 'UNDER_REVIEW', 'SHORTLISTED', 'INTERVIEW', 'HIRED', 'REJECTED');
@@ -35,6 +38,7 @@ ALTER TABLE "application_stage_events" ALTER COLUMN "toStage" TYPE "ApplicationS
 )::"ApplicationStage";
 ALTER TABLE "applications" ALTER COLUMN "stage" SET DEFAULT 'APPLIED';
 DROP TYPE "ApplicationStage_old";
+CREATE INDEX "applications_active_idx" ON "applications" ("opportunityId", "stage") WHERE "stage" NOT IN ('HIRED', 'REJECTED') AND "withdrawnAt" IS NULL;
 
 -- Explicit challenge lifecycle with a persisted results-announcement state.
 ALTER TABLE "company_challenges" ALTER COLUMN "status" DROP DEFAULT;

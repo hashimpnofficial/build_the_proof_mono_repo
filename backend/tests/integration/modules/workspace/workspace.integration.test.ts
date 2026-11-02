@@ -52,6 +52,7 @@ describe('workspace on PostgreSQL after migration',()=>{
   expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'close'})).status).toBe(200);
   expect((await request(app(builder)).put('/challenges/'+id+'/submission').send({proofId,shareConsent:true})).status).toBe(409);
   expect((await request(app(recruiter)).put('/challenges/'+id+'/winners').send({winners:[{submissionId:submission.body.data.id,rank:1}]})).status).toBe(200);
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'announce'})).status).toBe(200);
   expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'complete'})).status).toBe(200);
   expect((await db.prisma.challengeSubmission.findUniqueOrThrow({where:{id:submission.body.data.id}})).winnerRank).toBe(1);
  });
