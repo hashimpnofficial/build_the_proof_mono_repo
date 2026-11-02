@@ -412,8 +412,50 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
   });
 }
 
-export async function updateDisplayName(userId: string, displayName: string): Promise<User> {
-  return prisma.user.update({ where: { id: userId }, data: { displayName } });
+export async function updateAccountDetails(userId: string, input: { displayName?: string; phone?: string | null }): Promise<User> {
+  const phone = input.phone === undefined ? undefined : input.phone === null || input.phone.trim() === '' ? null : input.phone.trim();
+  return prisma.user.update({
+    where: { id: userId },
+    data: { ...(input.displayName !== undefined ? { displayName: input.displayName } : {}), ...(phone !== undefined ? { phone } : {}) },
+  });
+}
+
+const EMAIL_CHANGE_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** Emails a confirmation link to the NEW address. The address only changes once the link is used. */
+export async function requestEmailChange(
+  userId: string,
+  input: { newEmail: string; currentPassword: string },
+  emailSender: EmailSender,
+): Promise<void> {
+  const user = await repo.findUserWithCredentialById(userId);
+  if (!user || user.status !== 'ACTIVE') throw new ForbiddenError('ACCOUNT_SUSPENDED');
+  const hash = user.credential?.passwordHash ?? null;
+  if (hash === null) throw new ForbiddenError('EMAIL_CHANGE_UNAVAILABLE');
+  if (!(await verifyPassword(hash, input.currentPassword))) throw new UnauthenticatedError('INVALID_CREDENTIALS');
+  if (input.newEmail === user.email) return;
+  if (await repo.findUserByEmail(input.newEmail)) throw new ConflictError('EMAIL_ALREADY_REGISTERED');
+
+  const rawToken = generateRefreshToken();
+  const expiresAt = new Date(Date.now() + EMAIL_CHANGE_TOKEN_TTL_MS);
+  await prisma.$transaction(async (tx) => {
+    // Only the newest request is valid.
+    await tx.emailChangeToken.deleteMany({ where: { userId, consumedAt: null } });
+    await tx.emailChangeToken.create({ data: { userId, newEmail: input.newEmail, tokenHash: hashRefreshToken(rawToken), expiresAt } });
+    await emailSender.sendEmailChange({ to: input.newEmail, token: rawToken, expiresAt, audience: user.role === 'COMPANY_USER' ? 'company' : 'builder' }, tx);
+  });
+}
+
+export async function confirmEmailChange(token: string): Promise<void> {
+  const tokenHash = hashRefreshToken(token);
+  await prisma.$transaction(async (tx) => {
+    const row = await tx.emailChangeToken.findUnique({ where: { tokenHash } });
+    if (!row) throw new NotFoundError('NOT_FOUND');
+    if (row.consumedAt || row.expiresAt.getTime() < Date.now()) throw new GoneError('EMAIL_CHANGE_EXPIRED');
+    if (await repo.findUserByEmail(row.newEmail, tx)) throw new ConflictError('EMAIL_ALREADY_REGISTERED');
+    await tx.user.update({ where: { id: row.userId }, data: { email: row.newEmail, emailVerified: true } });
+    await tx.emailChangeToken.update({ where: { id: row.id }, data: { consumedAt: new Date() } });
+  });
 }
 
 export interface AccountActionInput {

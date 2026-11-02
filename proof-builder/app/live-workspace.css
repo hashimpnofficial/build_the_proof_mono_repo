@@ -196,3 +196,5 @@
 .app-tracker li.rejected .dot { background: #b91c1c; box-shadow: 0 0 0 1px #b91c1c; }
 .app-tracker.withdrawn { opacity: .5; }
 @media (max-width: 700px) { .app-card { grid-template-columns: minmax(0, 1fr); } .app-tracker li strong { font-size: 11px; } }
+.live-workspace { width: 100%; min-width: 0; }
+.live-workspace > * { min-width: 0; max-width: 100%; }

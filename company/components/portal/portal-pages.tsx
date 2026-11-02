@@ -13,6 +13,7 @@ import { CompanyProfileEditor } from "./profile-page";
 import { SettingsWorkspace } from "./settings-page";
 import { ChallengeEditor, ChallengeManagement, ChallengeList } from "./challenges-page";
 import { MessagesWorkspace } from "./messages-page";
+import { NotificationsPage } from "./notifications-page";
 import { OfficesPage, OpportunitiesPage, OpportunityDetailPage } from "./legacy-pages";
 import { Empty, Feedback, Skeleton } from "./ui";
 import { CompanyOnboarding } from "./onboarding-page";
@@ -37,6 +38,7 @@ export function PortalPage({segments}:{segments:string[]}){
   else if(page==="opportunities")content=<OpportunitiesPage {...props}/>;
   else if(page==="applications")content=<ApplicationsWorkspace/>;
   else if(page==="challenges"&&capabilities.challenges)content=segments[1]==="new"?<ChallengeEditor/>:segments[1]?<ChallengeManagement id={segments[1]}/>:<ChallengeList/>;
+  else if(page==="notifications")content=<NotificationsPage/>;
   else if(page==="messages"&&capabilities.messages)content=<MessagesWorkspace/>;
   else content=<Empty title="Page not available" description="Choose a section from your company workspace." action={<Link className="btn" href="/company/dashboard">Back to Dashboard</Link>}/>;
   return <>{sectionErrors.length>0&&<Feedback error message={sectionErrors.join(" ")}/>}<div key={data.company.id}>{content}</div></>;

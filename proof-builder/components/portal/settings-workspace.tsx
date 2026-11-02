@@ -8,6 +8,7 @@ import { getProfileStrength, removeAvatar, uploadAvatar, uploadResume } from "@/
 import { PageHeader, ProgressBar } from "@/components/common";
 import type { User } from "@/types";
 import { TwoFactorCard } from "./two-factor-card";
+import { EmailChangeCard } from "./email-change-card";
 
 type SectionId = "account" | "profile" | "notifications" | "privacy" | "preferences" | "connected" | "help";
 const SECTIONS: { id: SectionId; label: string }[] = [
@@ -166,7 +167,7 @@ function AccountSection({ me, raw, profile, onChanged }: { me: Me; raw: RawProfi
           <button className="btn" type="submit" disabled={name.busy || displayName.trim() === me.displayName}>{name.busy ? "Saving…" : "Save name"}</button>
           <Status message={name.message} error={name.error} />
         </form>
-        <div className="field settings-readonly"><span>Email</span><strong>{me.email}</strong><small>Changing your email needs identity verification, which is not available yet. <Link href={publicAppHref("/contact")}>Contact support</Link> if you need it changed.</small></div>
+        <EmailChangeCard email={me.email} hasPassword={me.signInMethods.password} />
         <form className="settings-form" onSubmit={e => { e.preventDefault(); void phone.run(async () => { await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ phone: phoneValue.trim() }) }); onChanged(); }, "Phone number saved."); }}>
           <label className="field"><span>Phone number</span><input className="input" type="tel" value={phoneValue} maxLength={20} onChange={e => setPhoneValue(e.target.value)} /></label>
           <button className="btn" type="submit" disabled={phone.busy || phoneValue.trim() === (raw.phone ?? "")}>{phone.busy ? "Saving…" : "Save phone"}</button>

@@ -214,7 +214,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     const companyView = hasCompanyRole(req.auth!,item.companyId,'VIEWER');
     const [submission, participant, interest] = companyView ? [null,null,null] : await Promise.all([
       prisma.challengeSubmission.findUnique({ where: { challengeId_builderId: { challengeId: item.id, builderId: req.auth!.userId } }, select: { id:true, proofId:true, note:true, winnerRank:true, status:true, createdAt:true, updatedAt:true } }),
-      prisma.challengeParticipant.findUnique({ where: { challengeId_builderId: { challengeId: item.id, builderId: req.auth!.userId } }, select: { status:true, joinedAt:true } }),
+      prisma.challengeParticipant.findUnique({ where: { challengeId_builderId: { challengeId: item.id, builderId: req.auth!.userId } }, select: { status:true, joinedAt:true, draft:true } }),
       prisma.challengeInterest.findUnique({ where: { challengeId_builderId: { challengeId: item.id, builderId: req.auth!.userId } }, select: { createdAt:true } }),
     ]);
     const winners = item.resultsPublishedAt || ['RESULTS_ANNOUNCED','COMPLETED'].includes(item.status)
@@ -224,7 +224,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
           orderBy: { winnerRank: 'asc' },
         })
       : [];
-    res.json(ok({ ...(await withChallengeMedia(item, files)), resultsDelayed: challengeResultsDelayed(item), joined: participant?.status === 'JOINED', interested: Boolean(interest), submission, winners: winners.map(s => ({ rank: s.winnerRank!, builderName: s.builder.displayName, proofTitle: ((s.snapshot as Record<string, unknown>).title as string | undefined) ?? 'Submitted proof', note: s.reviewNote ?? '' })), resources: await Promise.all(item.resourceObjectIds.map(async objectId => ({ objectId, url: await files.resolveUrl(objectId) }))) }));
+    res.json(ok({ ...(await withChallengeMedia(item, files)), resultsDelayed: challengeResultsDelayed(item), joined: participant?.status === 'JOINED', interested: Boolean(interest), submission, draft: participant?.draft ?? null, winners: winners.map(s => ({ rank: s.winnerRank!, builderName: s.builder.displayName, proofTitle: ((s.snapshot as Record<string, unknown>).title as string | undefined) ?? 'Submitted proof', note: s.reviewNote ?? '' })) }));
   });
   router.patch('/challenges/:challengeId', requireAuth, validate({ body: challengePatchBody }), async (req,res) => {
     const item = await challenge(req,true), input = challengePatchBody.parse(req.body);
@@ -420,6 +420,17 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     }
     res.json(ok({...(await withChallengeMedia(item, files)),resultsDelayed:challengeResultsDelayed(item),winners}));
   });
+  router.put('/challenges/:challengeId/draft', requireAuth, requirePlatformRole('BUILDER'), async (req,res) => {
+    const input = z.object({ proofId: z.string().uuid().nullable().default(null), note: z.string().max(2000).default(''), checked: z.array(z.number().int().min(0).max(99)).max(100).default([]) }).strict().parse(req.body);
+    const challengeId = id(req,'challengeId'), builderId = req.auth!.userId;
+    const item = await prisma.companyChallenge.findUnique({ where: { id: challengeId }, select: { status: true, deadline: true } });
+    if (!item || item.status !== 'LIVE' || !item.deadline || item.deadline <= new Date()) throw new ConflictError('CONCURRENT_MODIFICATION', { message: 'This challenge is not accepting submissions.' });
+    const participant = await prisma.challengeParticipant.findUnique({ where: { challengeId_builderId: { challengeId, builderId } }, select: { status: true } });
+    if (!participant || participant.status !== 'JOINED') throw new ConflictError('CONCURRENT_MODIFICATION', { message: 'Join the challenge before saving a draft.' });
+    const draft = { ...input, savedAt: new Date().toISOString() };
+    await prisma.challengeParticipant.update({ where: { challengeId_builderId: { challengeId, builderId } }, data: { draft } });
+    res.json(ok(draft));
+  });
   router.put('/challenges/:challengeId/submission', requireAuth, requirePlatformRole('BUILDER'), async (req,res) => {
     const input = z.object({proofId:z.string().uuid(),note:z.string().max(2000).default(''),shareConsent:z.literal(true)}).parse(req.body);
     const result = await prisma.$transaction(async tx => {
@@ -438,7 +449,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       const proof = await getAttachableProof(input.proofId,builderId,tx);
       const data = {proofId:proof.proofId,snapshot:proof.snapshot,evidenceObjectIds:proof.evidenceObjectIds,note:input.note};
       const submission = await tx.challengeSubmission.upsert({where:{challengeId_builderId:{challengeId,builderId}},create:{...data,challengeId,builderId},update:data});
-      await tx.challengeParticipant.upsert({ where: { challengeId_builderId: { challengeId, builderId } }, create: { challengeId, builderId }, update: { status: 'JOINED', withdrawnAt: null } });
+      await tx.challengeParticipant.upsert({ where: { challengeId_builderId: { challengeId, builderId } }, create: { challengeId, builderId }, update: { status: 'JOINED', withdrawnAt: null, draft: Prisma.DbNull } });
       await notify(tx, await challengeStaff(tx, item.companyId), 'challenges', `${await displayNameOf(tx, builderId)} submitted to ${item.title}`, '/company/challenges/' + item.id, item.companyId, { dedupeKey: `challenge-submit:${challengeId}:${builderId}` });
       return submission;
     });

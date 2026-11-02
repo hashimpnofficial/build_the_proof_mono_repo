@@ -96,7 +96,7 @@
 /* Challenge Cards Grid (B4) */
 .challenges-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 24px;
 }
 
@@ -372,7 +372,7 @@
 /* Winners & Results Cards */
 .winners-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 20px;
 }
 
@@ -517,3 +517,7 @@
 .challenge-spotlight { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 14px; text-decoration: none; color: #14213c; }
 .challenge-spotlight strong { font-size: 17px; }
 .challenge-spotlight .text-link { margin-left: auto; }
+.live-challenges, .live-challenges > * { min-width: 0; max-width: 100%; }
+.challenge-card { min-width: 0; overflow-wrap: anywhere; }
+.challenge-nav-tabs { overflow-x: auto; max-width: 100%; }
+.challenge-nav-tab, .challenge-tab-btn { white-space: nowrap; flex-shrink: 0; }

@@ -15,6 +15,8 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   INVALID_CURSOR: 'The pagination cursor is invalid or expired.',
   UNAUTHENTICATED: 'Authentication is required.',
   PASSWORD_RESET_EXPIRED: 'This password reset link has expired or already been used. Request a new link.',
+  EMAIL_CHANGE_EXPIRED: 'This email confirmation link has expired or already been used. Request the change again.',
+  EMAIL_CHANGE_UNAVAILABLE: 'Your email is managed by your Google sign-in, so it cannot be changed here.',
   TOKEN_EXPIRED: 'Your session has expired. Please log in again.',
   FORBIDDEN: 'You do not have permission to perform this action.',
   NOT_FOUND: 'The requested resource was not found.',

@@ -139,6 +139,12 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
               setSelectedProofId(subRes.data.proofId);
               setSubmissionNote(subRes.data.note || "");
               setShareConsent(true);
+            } else if (res.data.draft) {
+              const draft = res.data.draft as { proofId: string | null; note: string; checked: number[] };
+              setSelectedProofId(draft.proofId ?? "");
+              setSubmissionNote(draft.note ?? "");
+              setCheckedDeliverables(Object.fromEntries((draft.checked ?? []).map(i => [i, true])));
+              setSuccess("Your saved draft was restored.");
             }
           }
         } else {
@@ -171,6 +177,21 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
       next = res.meta?.nextCursor ?? null;
     } while (next);
     return proofs.filter(p => !p.archivedAt && p.status !== "ARCHIVED");
+  }
+
+  // Save the unsent form so the builder can come back to it (never visible to the company).
+  async function saveDraft() {
+    if (!challengeId) return;
+    setBusy(true); setError(""); setSuccess("");
+    try {
+      await apiClient(`/challenges/${challengeId}/draft`, {
+        method: "PUT",
+        body: JSON.stringify({ proofId: selectedProofId || null, note: submissionNote, checked: Object.entries(checkedDeliverables).filter(([, v]) => v).map(([k]) => Number(k)) }),
+      });
+      setSuccess("Draft saved. Only you can see it.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not save your draft.");
+    } finally { setBusy(false); }
   }
 
   // Handle B6 submission
@@ -501,6 +522,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                     {busy ? "Saving submission…" : submission ? "Update submission" : "Submit to challenge"}
                   </button>
                   {!allDelivered && <small className="subtle" role="status">Tick every item in the deliverables checklist to submit.</small>}
+                  {!submission && <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void saveDraft()}>Save draft</button>}
                   <button
                     type="button"
                     className="btn btn-secondary"

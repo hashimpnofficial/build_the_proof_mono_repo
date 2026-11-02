@@ -91,9 +91,19 @@ export function createAuthController(deps: AuthControllerDeps) {
     },
 
     async updateMe(req: Request, res: Response): Promise<void> {
-      await service.updateDisplayName(req.auth!.userId, req.body.displayName);
+      await service.updateAccountDetails(req.auth!.userId, req.body);
       const user = await service.me(req.auth!.userId);
       res.status(200).json(ok(toMeDto(user)));
+    },
+
+    async requestEmailChange(req: Request, res: Response): Promise<void> {
+      await service.requestEmailChange(req.auth!.userId, req.body, deps.emailSender);
+      res.status(202).json(ok({ sent: true }));
+    },
+
+    async confirmEmailChange(req: Request, res: Response): Promise<void> {
+      await service.confirmEmailChange(req.body.token);
+      res.status(200).json(ok({ confirmed: true }));
     },
 
     async deactivateAccount(req: Request, res: Response): Promise<void> {

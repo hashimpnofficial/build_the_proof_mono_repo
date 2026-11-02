@@ -355,7 +355,7 @@ describe('changePassword', () => {
 });
 
 describe('requestPasswordReset', () => {
-  const fakeEmailSender = { sendPasswordReset: vi.fn().mockResolvedValue(undefined) };
+  const fakeEmailSender = { sendPasswordReset: vi.fn().mockResolvedValue(undefined), sendEmailChange: vi.fn().mockResolvedValue(undefined) };
 
   beforeEach(() => {
     fakeEmailSender.sendPasswordReset.mockClear();

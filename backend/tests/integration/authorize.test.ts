@@ -53,7 +53,7 @@ beforeAll(async () => {
       accessTokenTtlSeconds: parseDurationSeconds(env.ACCESS_TOKEN_TTL),
       refreshTokenTtlSeconds: parseDurationSeconds(env.REFRESH_TOKEN_TTL),
     },
-    emailSender: { async sendPasswordReset() {} },
+    emailSender: { async sendPasswordReset() {}, async sendEmailChange() {} },
   });
 
   const noLimit = { windowMs: 60_000, limit: 100_000 };

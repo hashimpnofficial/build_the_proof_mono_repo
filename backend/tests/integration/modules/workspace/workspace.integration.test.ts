@@ -203,6 +203,19 @@ describe('notification fan-out',()=>{
   expect((await notices(builderId,'applications')).length).toBe(before);
   await db.prisma.user.update({where:{id:builderId},data:{notificationPreferences:{}}});
  });
+ it('keeps an unsent submission as a private draft that is restored, then cleared on submit',async()=>{
+  const brief={title:'Draft challenge brief',deadline:new Date(Date.now()+86400000).toISOString(),brief:{objective:'Design a usable dashboard for a small business.',skills:['React'],deliverables:'Working application and explanation.',criteria:['Usability']}};
+  const id=(await request(app(recruiter)).post('/companies/'+companyId+'/challenges').send(brief)).body.data.id as string;
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'publish'})).status).toBe(200);
+  const draft=()=>request(app(builder)).put('/challenges/'+id+'/draft').send({proofId,note:'Half-written note.',checked:[0]});
+  expect((await draft()).status).toBe(409);
+  expect((await request(app(builder)).post('/challenges/'+id+'/join')).status).toBe(200);
+  expect((await draft()).status).toBe(200);
+  expect((await request(app(builder)).get('/challenges/'+id)).body.data.draft).toMatchObject({proofId,note:'Half-written note.',checked:[0]});
+  expect((await request(app(recruiter)).get('/challenges/'+id)).body.data.draft ?? null).toBeNull();
+  expect((await request(app(builder)).put('/challenges/'+id+'/submission').send({proofId,shareConsent:true,note:'Final.'})).status).toBe(200);
+  expect((await request(app(builder)).get('/challenges/'+id)).body.data.draft).toBeNull();
+ });
  it('tells the company when a builder joins or submits, and the builder when shortlisted, each only once',async()=>{
   const brief={title:'Fan-out challenge brief',deadline:new Date(Date.now()+86400000).toISOString(),brief:{objective:'Design a usable dashboard for a small business.',skills:['React'],deliverables:'Working application and explanation.',criteria:['Usability']}};
   const created=await request(app(recruiter)).post('/companies/'+companyId+'/challenges').send(brief);expect(created.status).toBe(201);const id=created.body.data.id;

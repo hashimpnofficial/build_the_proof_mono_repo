@@ -3,7 +3,7 @@ export async function renderAssets(page,outputRoot){
  if(!outputRoot)throw Error('Pass an absolute output directory for the demo assets.');
  const output=outputRoot.replace(/[\\/]$/, '')+'/';
  const names=['Aisha Patel','Daniel Okafor','Mina Lee','Rohan Shah','Sofia Alvarez','Noah Chen','Priya Menon','Arjun Mehta','Nisha Iyer','Meera Nair','Kabir Shah','Omar Farooq','Anika Rao','Leila Hassan','Vikram Sethi','Sara Mendes','Dev Malhotra','Ishaan Gupta','Zara Ali','Leo Park','Sana Qureshi','Maya Roy','Lucas Silva','Tara Singh','Ravi Nair','Eva Novak','Neha Kapoor','Adam Yusuf','Isha Das','Samira Khan'];
- const titles=['Commerce analytics workspace','Accessible checkout redesign','Renewable energy financial model','Local brand growth campaign','Retail inventory forecasting','Mobile habit tracker','Independent publisher identity','Customer research synthesis','Subscription unit economics','Community discovery platform','Campaign performance report','Product launch roadmap'];
+ const titles=['Commerce analytics workspace','Accessible checkout redesign','Renewable energy financial model','Local brand growth campaign','Retail inventory forecasting','Mobile habit tracker','Publisher audience growth plan','Customer research synthesis','Subscription unit economics','Community discovery platform','Campaign performance report','Product launch campaign'];
  const colors=['#1769e0','#dc7350','#16876f','#a56a26','#6c5ac7','#22495b','#c95572','#3a865e','#5066ad','#b97840','#309098','#755493'];
  async function shot(name,html,width,height){await page.setViewportSize({width,height});await page.setContent(html,{waitUntil:'load'});await page.screenshot({path:output+name+'.png'});}
  for(let i=0;i<60;i++){

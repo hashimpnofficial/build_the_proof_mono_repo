@@ -89,9 +89,14 @@ export const updateOnboardingBody = z
 
 export const updateMeBody = z
   .object({
-    displayName: z.string().trim().min(2).max(80),
+    displayName: z.string().trim().min(2).max(80).optional(),
+    phone: z.string().trim().max(32).regex(/^[0-9+()\-.\s]*$/, 'Use digits, spaces and + ( ) - only').nullable().optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => v.displayName !== undefined || v.phone !== undefined, { message: 'Nothing to update' });
+
+export const requestEmailChangeBody = z.object({ newEmail: email, currentPassword: z.string().min(1) }).strict();
+export const confirmEmailChangeBody = z.object({ token: z.string().min(16).max(200) }).strict();
 
 // Accounts with a password must confirm it; Google-only accounts confirm with the typed word alone.
 export const deactivateAccountBody = z

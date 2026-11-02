@@ -194,6 +194,9 @@ model User {
   lastLoginAt   DateTime?
   /// Last time the user was active in messaging; drives the online dot for the other party.
   lastSeenAt    DateTime?
+  /// Contact phone, used by company accounts (builders keep theirs on the profile).
+  phone         String?      @db.VarChar(32)
+  emailChangeTokens EmailChangeToken[]
   reportsFiled    Report[] @relation("ReportsFiled")
   reportsResolved Report[] @relation("ReportsResolved")
 
@@ -431,6 +434,21 @@ model RefreshToken {
   @@index([sessionId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+model EmailChangeToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  newEmail   String
+  /// SHA-256 of the token. The plaintext is only ever emailed to the new address.
+  tokenHash  String    @unique
+  consumedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@map("email_change_tokens")
 }
 
 model PasswordResetToken {
@@ -1094,6 +1112,8 @@ model ChallengeParticipant {
   status      ChallengeParticipantStatus @default(JOINED)
   joinedAt    DateTime                   @default(now())
   withdrawnAt DateTime?
+  /// Unsent submission form state. Only the builder reads it; cleared on submit.
+  draft       Json?
 
   @@unique([challengeId, builderId])
   @@index([builderId, joinedAt])

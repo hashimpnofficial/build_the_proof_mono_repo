@@ -13,7 +13,13 @@ export async function enqueueEmail(recipient: string, subject: string, body: str
 
 export function createOutboxSenders(env: Env): { emailSender: EmailSender; inviteEmailSender: InviteEmailSender } {
   return {
-    emailSender: { async sendPasswordReset({ to, resetToken, expiresAt }, tx) {
+    emailSender: {
+      async sendEmailChange({ to, token, expiresAt, audience }, tx) {
+        const url = new URL('/confirm-email', audience === 'company' ? env.COMPANY_APP_URL : env.BUILDER_APP_URL);
+        url.searchParams.set('token', token);
+        await enqueueEmail(to, 'Confirm your new Build The Proof email', `Confirm this email address: ${url}\nThis link expires at ${expiresAt.toISOString()}. If you did not request this, ignore this email.`, tx);
+      },
+      async sendPasswordReset({ to, resetToken, expiresAt }, tx) {
       const url = new URL('/reset-password', env.BUILDER_APP_URL);
       url.searchParams.set('token', resetToken);
       await enqueueEmail(to, 'Reset your Build Proof password', `Reset your password: ${url}\nThis link expires at ${expiresAt.toISOString()}. If you did not request this, ignore this email.`, tx);

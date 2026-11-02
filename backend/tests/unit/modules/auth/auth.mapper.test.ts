@@ -50,6 +50,7 @@ describe('toMeDto', () => {
         'companyMemberships',
         'signInMethods',
         'twoFactorEnabled',
+        'phone',
       ].sort(),
     );
   });

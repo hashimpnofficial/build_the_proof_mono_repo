@@ -46,6 +46,7 @@ const silentLogger = createLogger({}, new Writable({ write(_c, _e, cb) { cb(); }
 
 const stubEmailSender: EmailSender = {
   sendPasswordReset: vi.fn(),
+  sendEmailChange: vi.fn(),
 };
 
 function buildApp() {

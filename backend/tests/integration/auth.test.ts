@@ -24,6 +24,7 @@ interface RecordedEmail {
   expiresAt: Date;
 }
 const emailCalls: RecordedEmail[] = [];
+const emailChangeCalls: Array<{ to: string; token: string }> = [];
 
 // Generous — real limits are covered by the dedicated 429 tests below, which build
 // their own isolated app. Sharing one app across dozens of functional-test requests
@@ -75,6 +76,9 @@ beforeAll(async () => {
       async sendPasswordReset(email) {
         emailCalls.push(email);
       },
+      async sendEmailChange(email) {
+        emailChangeCalls.push(email);
+      },
     },
   });
 
@@ -122,6 +126,7 @@ beforeEach(async () => {
     'TRUNCATE TABLE "password_reset_tokens", "refresh_tokens", "auth_credentials", "users" RESTART IDENTITY CASCADE;',
   );
   emailCalls.length = 0;
+  emailChangeCalls.length = 0;
 });
 
 function uniqueEmail(label: string): string {
@@ -459,6 +464,41 @@ describe('account management', () => {
     const res = await request(app).patch('/api/v1/auth/me').set(authHeader(accessToken)).send({ displayName: '  Renamed Person  ' });
     expect(res.status).toBe(200);
     expect(JSON.stringify(res.body.data)).toContain('Renamed Person');
+  });
+
+  it('stores a phone number, and clears it with null', async () => {
+    const { accessToken } = await signIn();
+    const patch = (body: object) => request(app).patch('/api/v1/auth/me').set(authHeader(accessToken)).send(body);
+    const set = await patch({ phone: '+91 98765 43210' });
+    expect(set.status).toBe(200);
+    expect(set.body.data.phone).toBe('+91 98765 43210');
+    expect((await patch({ phone: 'call me maybe' })).status).toBe(422);
+    expect((await patch({})).status).toBe(422);
+    expect((await patch({ phone: null })).body.data.phone).toBeNull();
+  });
+
+  it('changes the email only after the link sent to the new address is used, and only once', async () => {
+    const { email, accessToken } = await signIn();
+    const request_ = (body: object) => request(app).post('/api/v1/auth/request-email-change').set(authHeader(accessToken)).send(body);
+    const newEmail = uniqueEmail('moved');
+    expect((await request_({ newEmail, currentPassword: 'definitely-wrong-password' })).status).toBe(401);
+    expect((await request_({ newEmail: email, currentPassword: VALID_PASSWORD })).status).toBe(202);
+    expect(emailChangeCalls).toHaveLength(0);
+    const taken = await registerUser();
+    expect((await request_({ newEmail: taken.email, currentPassword: VALID_PASSWORD })).status).toBe(409);
+
+    expect((await request_({ newEmail, currentPassword: VALID_PASSWORD })).status).toBe(202);
+    expect(emailChangeCalls).toHaveLength(1);
+    expect(emailChangeCalls[0]!.to).toBe(newEmail);
+    const before = await request(app).get('/api/v1/auth/me').set(authHeader(accessToken));
+    expect(before.body.data.email).toBe(email);
+
+    const token = emailChangeCalls[0]!.token;
+    expect((await request(app).post('/api/v1/auth/confirm-email-change').send({ token })).status).toBe(200);
+    const after = await request(app).get('/api/v1/auth/me').set(authHeader(accessToken));
+    expect(after.body.data.email).toBe(newEmail);
+    expect((await request(app).post('/api/v1/auth/confirm-email-change').send({ token })).status).toBe(410);
+    expect((await request(app).post('/api/v1/auth/login').send({ email: newEmail, password: VALID_PASSWORD })).status).toBe(200);
   });
 
   it('deactivation needs the typed word and the password, ends sessions, and signing in again reactivates', async () => {

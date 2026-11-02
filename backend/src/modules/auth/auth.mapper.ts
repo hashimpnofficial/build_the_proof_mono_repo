@@ -36,6 +36,7 @@ export interface MeDto {
   /** Which ways this account can sign in; never exposes the hash itself. */
   signInMethods: { password: boolean; google: boolean };
   twoFactorEnabled: boolean;
+  phone: string | null;
 }
 
 export interface MeInput extends User {
@@ -64,6 +65,7 @@ export function toMeDto(user: MeInput): MeDto {
       role: m.role,
     })),
     twoFactorEnabled: user.twoFactorEnabled,
+    phone: user.phone ?? null,
     signInMethods: {
       password: user.credential?.passwordHash != null,
       google: (user.oauthAccounts ?? []).some((account) => account.provider === 'GOOGLE'),

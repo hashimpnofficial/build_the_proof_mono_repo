@@ -65,6 +65,8 @@ export function createAuthRoutes(controller: AuthController, rateLimiters: AuthR
   router.post('/2fa/setup', requireAuthenticated, twoFactorLimit, validate({ body: s.twoFactorSetupBody }), controller.startTwoFactor);
   router.post('/2fa/enable', requireAuthenticated, twoFactorLimit, validate({ body: s.twoFactorEnableBody }), controller.enableTwoFactor);
   router.post('/2fa/disable', requireAuthenticated, twoFactorLimit, validate({ body: s.twoFactorDisableBody }), controller.disableTwoFactor);
+  router.post('/request-email-change', requireAuthenticated, createRateLimiter({ windowMs: 60000, limit: 5 }), validate({ body: s.requestEmailChangeBody }), controller.requestEmailChange);
+  router.post('/confirm-email-change', createRateLimiter({ windowMs: 60000, limit: 20 }), validate({ body: s.confirmEmailChangeBody }), controller.confirmEmailChange);
   router.patch('/me', requireAuthenticated, validate({ body: s.updateMeBody }), controller.updateMe);
   router.post('/deactivate', requireAuthenticated, createRateLimiter({ windowMs: 60000, limit: 5 }), validate({ body: s.deactivateAccountBody }), controller.deactivateAccount);
   router.delete('/me', requireAuthenticated, createRateLimiter({ windowMs: 60000, limit: 5 }), validate({ body: s.deleteAccountBody }), controller.deleteAccount);
