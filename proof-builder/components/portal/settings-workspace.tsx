@@ -7,6 +7,7 @@ import { publicAppHref } from "@/lib/role-apps";
 import { getProfileStrength, removeAvatar, uploadAvatar, uploadResume } from "@/lib/data";
 import { PageHeader, ProgressBar } from "@/components/common";
 import type { User } from "@/types";
+import { TwoFactorCard } from "./two-factor-card";
 
 type SectionId = "account" | "profile" | "notifications" | "privacy" | "preferences" | "connected" | "help";
 const SECTIONS: { id: SectionId; label: string }[] = [
@@ -20,7 +21,7 @@ const SECTIONS: { id: SectionId; label: string }[] = [
 ];
 
 type Visibility = "PUBLIC" | "COMPANY_ONLY" | "PRIVATE";
-type Me = { id: string; email: string; displayName: string; signInMethods: { password: boolean; google: boolean } };
+type Me = { id: string; email: string; displayName: string; signInMethods: { password: boolean; google: boolean }; twoFactorEnabled?: boolean };
 type RawProfile = {
   username: string; headline: string | null; bio: string | null; location: string | null; phone: string | null;
   visibility: Visibility; showEmail: boolean; showPhone: boolean; allowMessages: boolean; primarySkillCategoryId: string | null;
@@ -185,6 +186,8 @@ function AccountSection({ me, raw, profile, onChanged }: { me: Me; raw: RawProfi
           </form>
         ) : <p className="subtle">You sign in with Google, so there is no password to change here.</p>}
       </Card>
+
+      <TwoFactorCard enabled={Boolean(me.twoFactorEnabled)} hasPassword={me.signInMethods.password} onChanged={onChanged} />
 
       <DangerZone hasPassword={me.signInMethods.password} />
     </>

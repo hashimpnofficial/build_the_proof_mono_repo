@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { GoogleSignIn } from "./google-signin";
 import { LogIn, Eye, EyeOff, FileCheck2, ArrowRight, AlertCircle, Loader2 } from "lucide-react";
-import { apiClient, setAccessToken } from "@/lib/api/client";
+import { ApiError, apiClient, setAccessToken } from "@/lib/api/client";
 import { publicAppHref, roleAppHref } from "@/lib/role-apps";
 import { resolveLoginNext } from "@/lib/login-next";
 
@@ -13,6 +13,8 @@ export function LoginForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -21,13 +23,16 @@ export function LoginForm() {
     try {
       const res = await apiClient("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, ...(needsCode && otp.trim() ? { otp: otp.trim() } : {}) }),
       });
       setAccessToken(res.data.accessToken);
       // Force a reload so useAuthProfile re-runs and picks up the token
       window.location.href = resolveLoginNext("/user/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign-in failed. Please verify your credentials.");
+      const code = err instanceof ApiError ? (err.body as { error?: { code?: string } } | undefined)?.error?.code : undefined;
+      if (code === "TWO_FACTOR_REQUIRED") { setNeedsCode(true); setError(""); }
+      else if (code === "TWO_FACTOR_INVALID") setError("That verification code is not correct. Try again, or use a recovery code.");
+      else setError(err instanceof Error ? err.message : "Sign-in failed. Please verify your credentials.");
     } finally {
       setBusy(false);
     }
@@ -230,6 +235,27 @@ export function LoginForm() {
               </button>
             </div>
           </div>
+
+          {needsCode && (
+            <div>
+              <label htmlFor="otp" style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#334155", marginBottom: 6 }}>
+                Verification code
+              </label>
+              <input
+                id="otp"
+                data-testid="login-otp"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                required
+                placeholder="6-digit code or a recovery code"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                style={{ width: "100%", height: 46, padding: "0 16px", borderRadius: 10, border: "1px solid #cbd5e1", background: "#ffffff", fontSize: 14, color: "#0f172a", outline: "none", boxSizing: "border-box", letterSpacing: "0.08em" }}
+              />
+              <p style={{ fontSize: 12, color: "#64748b", margin: "6px 0 0" }}>Open your authenticator app and enter the current code, or use one of your saved recovery codes.</p>
+            </div>
+          )}
 
           {/* Submit Action */}
           <button
