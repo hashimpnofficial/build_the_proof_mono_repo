@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 import { publicApiClient } from "@/lib/api/client";
+import { MediaGallery } from "@/components/media-gallery";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -213,7 +214,7 @@ export function HomePage() {
                   }}
                 >
                   What will you <br />
-                  <span style={{ color: "#0066FF" }}>build</span> today?
+                  <span style={{ color: "var(--primary-hover)" }}>build</span> today?
                 </h1>
 
                 <p
@@ -322,7 +323,7 @@ export function HomePage() {
                         >
                           Launch a SaaS Landing Page
                         </h3>
-                        <p style={{ fontSize: 12, color: "#94a3b8", margin: "0 0 14px", lineHeight: 1.5 }}>
+                        <p style={{ fontSize: 12, color: "#b8c7da", margin: "0 0 14px", lineHeight: 1.5 }}>
                           A complete no-code SaaS landing page with marketing system.
                         </p>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -616,7 +617,7 @@ export function HomePage() {
                 style={{
                   fontSize: 12,
                   fontWeight: 800,
-                  color: "#0066FF",
+                  color: "var(--primary-hover)",
                   letterSpacing: "0.12em",
                   textTransform: "uppercase",
                   marginBottom: 8,
@@ -645,7 +646,7 @@ export function HomePage() {
               style={{
                 fontSize: 14,
                 fontWeight: 700,
-                color: "#0066FF",
+                color: "var(--primary-hover)",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
@@ -766,7 +767,7 @@ export function HomePage() {
 
               {/* Search input */}
               <div style={{ position: "relative", marginBottom: 12 }}>
-                <Search size={15} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }} />
+                <Search size={15} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--muted)" }} />
                 <input
                   type="text"
                   placeholder="Search skills, roles, or keywords..."
@@ -778,7 +779,7 @@ export function HomePage() {
               </div>
 
               {/* Filter Pills */}
-              <div className="talent-filter-row">
+              <div className="talent-filter-row" tabIndex={0} role="region" aria-label="Talent categories">
                 {["Role", "Skills", "Experience", "Proof Type", "Published"].map((filter) => (
                   <span key={filter} className="talent-filter-pill">
                     {filter} <ChevronDown size={13} />
@@ -799,7 +800,7 @@ export function HomePage() {
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 800, color: "#111827" }}>{c.name}</div>
                         <div style={{ fontSize: 12, color: "#6b7280" }}>{c.role}</div>
-                        <div style={{ fontSize: 11, color: "#9ca3af", marginTop: 2 }}>{c.proofs}</div>
+                        <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>{c.proofs}</div>
                       </div>
                     </div>
 
@@ -848,7 +849,7 @@ export function HomePage() {
                 style={{
                   fontSize: 12,
                   fontWeight: 800,
-                  color: "#94a3b8",
+                  color: "var(--muted)",
                   letterSpacing: "0.12em",
                   textTransform: "uppercase",
                   marginBottom: 8,
@@ -966,7 +967,7 @@ export function HowItWorksPage() {
               >
                 We believe
                 <br />
-                <span style={{ color: "#0066FF" }}>skills</span> create
+                <span style={{ color: "var(--primary-hover)" }}>skills</span> create
                 <br />
                 real opportunities.
               </h1>
@@ -1206,7 +1207,7 @@ export function HowItWorksPage() {
                   height: 48,
                   borderRadius: "50%",
                   background: "#e0f2fe",
-                  color: "#0066FF",
+                  color: "var(--primary-hover)",
                   display: "grid",
                   placeItems: "center",
                   marginBottom: 18,
@@ -1338,7 +1339,7 @@ export function HowItWorksPage() {
               <div
                 style={{
                   background: "#ecfdf5",
-                  color: "#10b981",
+                  color: "var(--success)",
                   width: 44,
                   height: 44,
                   borderRadius: 12,
@@ -1362,7 +1363,7 @@ export function HowItWorksPage() {
               <div
                 style={{
                   background: "#fef3c7",
-                  color: "#d97706",
+                  color: "var(--warning)",
                   width: 44,
                   height: 44,
                   borderRadius: 12,
@@ -1550,7 +1551,7 @@ function ProofsPageContent() {
               padding: "6px 14px",
               borderRadius: 9999,
               background: "#ebf4fe",
-              color: "#0066FF",
+              color: "var(--primary-hover)",
               fontSize: 12,
               fontWeight: 800,
               letterSpacing: "0.08em",
@@ -1573,7 +1574,7 @@ function ProofsPageContent() {
             }}
           >
             Explore proof of what builders can{" "}
-            <span style={{ color: "#0066FF" }}>actually do</span>.
+            <span style={{ color: "var(--primary-hover)" }}>actually do</span>.
           </h1>
 
           <p
@@ -1603,7 +1604,7 @@ function ProofsPageContent() {
                 left: 18,
                 top: "50%",
                 transform: "translateY(-50%)",
-                color: "#94a3b8",
+                color: "var(--muted)",
               }}
             />
             <input
@@ -1635,7 +1636,7 @@ function ProofsPageContent() {
                   transform: "translateY(-50%)",
                   background: "transparent",
                   border: "none",
-                  color: "#94a3b8",
+                  color: "var(--muted)",
                   cursor: "pointer",
                   fontSize: 13,
                   fontWeight: 600,
@@ -1684,7 +1685,7 @@ function ProofsPageContent() {
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: "#0066FF",
+                  color: "var(--primary-hover)",
                   fontSize: 13,
                   fontWeight: 700,
                   cursor: "pointer",
@@ -1722,7 +1723,7 @@ function ProofsPageContent() {
                   display: "grid",
                   placeItems: "center",
                   margin: "0 auto 16px",
-                  color: "#94a3b8",
+                  color: "var(--muted)",
                 }}
               >
                 <Search size={24} />
@@ -1830,7 +1831,7 @@ export function ProofDetailPage({ slug }: { slug: string }) {
     ) : (
       null
     )}
-  <div className="tag-row">{proof.skills.map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div><div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(location.href)}><Copy size={15}/> Copy link</button><Link className="btn btn-secondary btn-sm" href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)}><Bookmark size={15}/> Save proof</Link></div></Panel><Panel title="Files and links"><div className="stack">{proof.files.map((file) => <FileRow key={file.id} name={file.label || (file.kind === "LINK" ? "Link" : "File")} meta={file.description||file.kind} href={file.url??undefined}/>)}</div><EmptyWhen items={proof.files} title="No files attached"/></Panel></article><aside className="stack"><div className="card card-pad"><div className="person"><span className="avatar avatar-lg">{proof.owner.avatarUrl?<img src={proof.owner.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:(proof.owner.username || "?").slice(0, 2).toUpperCase()}</span><div><strong>{proof.owner.username || "Anonymous builder"}</strong><div className="tiny">Proof Builder</div></div></div><Link className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }} href={`/builders/${proof.owner.username || ""}`}>View profile</Link></div><div className="card card-pad"><VerificationBadge value={proof.status}/><h3 style={{ marginTop: 14 }}>Publication</h3><p className="subtle" style={{ fontSize: 13 }}>This work was published by its owner. The project includes their story and supporting evidence.</p></div><div className="card card-pad"><div className="metric-top"><span>Public activity</span><Eye size={16}/></div><div className="list"><InfoRow icon={Eye} label={`${proof.metrics.views.toLocaleString()} views`}/><InfoRow icon={Heart} label={`${proof.metrics.bookmarks} bookmarks`}/></div></div></aside></div></section></main>;
+  <div className="tag-row">{proof.skills.map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div><div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(location.href)}><Copy size={15}/> Copy link</button><Link className="btn btn-secondary btn-sm" href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)}><Bookmark size={15}/> Save proof</Link></div></Panel><Panel title="Files and links"><MediaGallery files={proof.files.map(f=>({...f,url:f.url??null}))}/><EmptyWhen items={proof.files} title="No files attached"/></Panel></article><aside className="stack"><div className="card card-pad"><div className="person"><span className="avatar avatar-lg">{proof.owner.avatarUrl?<img src={proof.owner.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:(proof.owner.username || "?").slice(0, 2).toUpperCase()}</span><div><strong>{proof.owner.username || "Anonymous builder"}</strong><div className="tiny">Proof Builder</div></div></div><Link className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }} href={`/builders/${proof.owner.username || ""}`}>View profile</Link></div><div className="card card-pad"><VerificationBadge value={proof.status}/><h3 style={{ marginTop: 14 }}>Publication</h3><p className="subtle" style={{ fontSize: 13 }}>This work was published by its owner. The project includes their story and supporting evidence.</p></div><div className="card card-pad"><div className="metric-top"><span>Public activity</span><Eye size={16}/></div><div className="list"><InfoRow icon={Eye} label={`${proof.metrics.views.toLocaleString()} views`}/><InfoRow icon={Heart} label={`${proof.metrics.bookmarks} bookmarks`}/></div></div></aside></div></section></main>;
 }
 
 export function BuilderPage({ username }: { username: string }) {
@@ -1867,7 +1868,7 @@ function RealProofCard({ proof }: { proof: PublicProofDto }) {
       {proof.thumbnailUrl&&<img src={proof.thumbnailUrl} alt={proof.title} style={{width:"100%",borderRadius:12,marginBottom:18}} loading="lazy"/>}
       <div className="program-card-top" style={{ marginBottom: 12 }}>
         <div>
-          <div className="eyebrow" style={{ color: "#0066FF", fontWeight: 700 }}>{proof.skills[0]?.name ?? "Proof"}</div>
+          <div className="eyebrow" style={{ color: "var(--primary-hover)", fontWeight: 700 }}>{proof.skills[0]?.name ?? "Proof"}</div>
           <h2 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "4px 0 0" }}>{proof.title}</h2>
         </div>
         <VerificationBadge value={proof.status} />
@@ -1879,7 +1880,7 @@ function RealProofCard({ proof }: { proof: PublicProofDto }) {
         ))}
       </div>
       <div className="proof-meta" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTop: "1px solid #f1f5f9" }}>
-        <span className="tiny" style={{ color: "#94a3b8", display: "inline-flex", alignItems: "center", gap: 4 }}>
+        <span className="tiny" style={{ color: "var(--muted)", display: "inline-flex", alignItems: "center", gap: 4 }}>
           <Eye size={13} /> {proof.metrics.views.toLocaleString()} views
         </span>
         <Link className="btn btn-secondary btn-sm" href={`/proofs/${proof.slug}`} style={{ fontSize: 12, fontWeight: 600 }}>
@@ -1927,7 +1928,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                   }}
                 >
                   Hire people who can <br />
-                  <span style={{ color: "#0066FF" }}>prove</span> what they can do.
+                  <span style={{ color: "var(--primary-hover)" }}>prove</span> what they can do.
                 </h1>
 
                 <p
@@ -2049,11 +2050,11 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
                         <div style={{ fontSize: 10, color: "#64748b" }}>Rating</div>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                        <span style={{ color: "#10b981", fontSize: 14, fontWeight: 900 }}>✓</span>
+                        <span style={{ color: "var(--success)", fontSize: 14, fontWeight: 900 }}>✓</span>
                         <span style={{ fontSize: 11, fontWeight: 700, color: "#0f172a" }}>Published</span>
                       </div>
                       <Link
-                        href="/proofs"
+                        aria-label="Explore published proofs" href="/proofs"
                         style={{
                           width: 28,
                           height: 28,
@@ -2271,7 +2272,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
               }}
             >
               Better Talent. <br />
-              <span style={{ color: "#0066FF" }}>Stronger</span> Teams.
+              <span style={{ color: "var(--primary-hover)" }}>Stronger</span> Teams.
             </h2>
 
             <p style={{ fontSize: 17, color: "#4b5563", lineHeight: 1.6, maxWidth: 440, margin: "0 0 28px" }}>
@@ -2309,7 +2310,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 
             {/* Card 3: Test Before You Hire */}
             <div className="company-why-card">
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#ecfdf5", color: "#10b981", display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#ecfdf5", color: "var(--success)", display: "grid", placeItems: "center", flexShrink: 0 }}>
                 <Target size={22} strokeWidth={2.4} />
               </div>
               <div>
@@ -2320,7 +2321,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 
             {/* Card 4: Discover Emerging Talent */}
             <div className="company-why-card">
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fef3c7", color: "#d97706", display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fef3c7", color: "var(--warning)", display: "grid", placeItems: "center", flexShrink: 0 }}>
                 <Users size={22} />
               </div>
               <div>
@@ -2356,7 +2357,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", color: "#94a3b8", flexShrink: 0, padding: "0 6px" }}>
+          <div style={{ display: "flex", alignItems: "center", color: "var(--muted)", flexShrink: 0, padding: "0 6px" }}>
             <ArrowRight size={18} />
           </div>
 
@@ -2372,33 +2373,33 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", color: "#94a3b8", flexShrink: 0, padding: "0 6px" }}>
+          <div style={{ display: "flex", alignItems: "center", color: "var(--muted)", flexShrink: 0, padding: "0 6px" }}>
             <ArrowRight size={18} />
           </div>
 
           {/* 03 */}
           <div style={{ flex: 1, display: "flex", alignItems: "flex-start", gap: 14 }}>
-            <div style={{ width: 46, height: 46, borderRadius: 14, background: "#ecfdf5", color: "#10b981", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <div style={{ width: 46, height: 46, borderRadius: 14, background: "#ecfdf5", color: "var(--success)", display: "grid", placeItems: "center", flexShrink: 0 }}>
               <ShieldCheck size={22} />
             </div>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#10b981", marginBottom: 3 }}>03</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "var(--success)", marginBottom: 3 }}>03</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 4px" }}>Evaluate & Shortlist</div>
               <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.45 }}>See real work, skills and outcomes.</div>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", color: "#94a3b8", flexShrink: 0, padding: "0 6px" }}>
+          <div style={{ display: "flex", alignItems: "center", color: "var(--muted)", flexShrink: 0, padding: "0 6px" }}>
             <ArrowRight size={18} />
           </div>
 
           {/* 04 */}
           <div style={{ flex: 1, display: "flex", alignItems: "flex-start", gap: 14 }}>
-            <div style={{ width: 46, height: 46, borderRadius: 14, background: "#fef3c7", color: "#d97706", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <div style={{ width: 46, height: 46, borderRadius: 14, background: "#fef3c7", color: "var(--warning)", display: "grid", placeItems: "center", flexShrink: 0 }}>
               <Send size={22} />
             </div>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#d97706", marginBottom: 3 }}>04</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "var(--warning)", marginBottom: 3 }}>04</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: "0 0 4px" }}>Hire & Collaborate</div>
               <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.45 }}>Turn top talent into long-term team members.</div>
             </div>
@@ -2412,7 +2413,7 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
           <h2 style={{ fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 900, color: "#111827", margin: 0, letterSpacing: "-0.02em" }}>
             Companies are building with published talent.
           </h2>
-          <a href={roleAppHref("company", "/dashboard")} style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <a href={roleAppHref("company", "/dashboard")} style={{ fontSize: 14, fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
             View All Stories <ArrowRight size={14} />
           </a>
         </div>
@@ -2708,7 +2709,7 @@ export function ContactPage() {
               }}
             >
               Let&apos;s Build <br />
-              What&apos;s <span style={{ color: "#0066FF" }}>Next.</span>
+              What&apos;s <span style={{ color: "var(--primary-hover)" }}>Next.</span>
             </h1>
 
             <p
@@ -2834,7 +2835,7 @@ export function ContactPage() {
                 </p>
                 <a
                   href="mailto:hello@buildtheproof.in"
-                  style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+                  style={{ fontSize: 14, fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none" }}
                 >
                   hello@buildtheproof.in
                 </a>
@@ -2861,7 +2862,7 @@ export function ContactPage() {
                   height: 48,
                   borderRadius: 14,
                   background: "#ecfdf5",
-                  color: "#10b981",
+                  color: "var(--success)",
                   display: "grid",
                   placeItems: "center",
                   flexShrink: 0,
@@ -2876,7 +2877,7 @@ export function ContactPage() {
                 </p>
                 <a
                   href="tel:+919876543210"
-                  style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+                  style={{ fontSize: 14, fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none" }}
                 >
                   +91 98765 43210
                 </a>
@@ -2920,7 +2921,7 @@ export function ContactPage() {
                   href="https://wa.me/919876543210"
                   target="_blank"
                   rel="noreferrer"
-                  style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+                  style={{ fontSize: 14, fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none" }}
                 >
                   +91 98765 43210
                 </a>
@@ -2962,7 +2963,7 @@ export function ContactPage() {
                 </p>
                 <a
                   href="mailto:partners@buildtheproof.in"
-                  style={{ fontSize: 14, fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+                  style={{ fontSize: 14, fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none" }}
                 >
                   partners@buildtheproof.in
                 </a>
@@ -3146,7 +3147,7 @@ export function ContactPage() {
                         border: "1px solid #e2e8f0",
                         fontSize: 14,
                         outline: "none",
-                        color: subject ? "#0f172a" : "#94a3b8",
+                        color: subject ? "var(--ink)" : "var(--muted)",
                         background: "#f8fafc",
                         appearance: "none",
                         cursor: "pointer",
@@ -3220,7 +3221,7 @@ export function ContactPage() {
                       e.target.style.background = "#f8fafc";
                     }}
                   />
-                  <div style={{ textAlign: "right", fontSize: 12, color: "#94a3b8", marginTop: 4 }}>
+                  <div style={{ textAlign: "right", fontSize: 12, color: "var(--muted)", marginTop: 4 }}>
                     {message.length}/500
                   </div>
                 </div>
@@ -3329,7 +3330,7 @@ export function ContactPage() {
               }}
             >
               Let&apos;s create more <br />
-              opportunities <span style={{ color: "#0066FF" }}>together.</span>
+              opportunities <span style={{ color: "#60a5fa" }}>together.</span>
             </h2>
 
             <p style={{ fontSize: 16, color: "#cbd5e1", lineHeight: 1.55, margin: "0 0 28px", maxWidth: 440 }}>
@@ -3459,7 +3460,7 @@ export function LoginPage() {
               gap: 6,
               padding: "5px 14px",
               background: "#e8f0fe",
-              color: "#0066FF",
+              color: "var(--primary-hover)",
               borderRadius: 9999,
               fontSize: 12,
               fontWeight: 700,
@@ -3547,7 +3548,7 @@ export function LoginPage() {
                   style={{
                     fontSize: 11,
                     fontWeight: 700,
-                    color: "#0066FF",
+                    color: "var(--primary-hover)",
                     background: "#edf5ff",
                     padding: "4px 10px",
                     borderRadius: 9999,
@@ -3585,7 +3586,7 @@ export function LoginPage() {
               <div
                 style={{
                   fontSize: 12,
-                  color: "#94a3b8",
+                  color: "var(--muted)",
                   fontFamily: "monospace",
                   marginBottom: 14,
                   display: "flex",
@@ -3702,7 +3703,7 @@ export function LoginPage() {
               <div
                 style={{
                   fontSize: 12,
-                  color: "#94a3b8",
+                  color: "var(--muted)",
                   fontFamily: "monospace",
                   marginBottom: 14,
                   display: "flex",
@@ -3754,7 +3755,7 @@ export function LoginPage() {
             New to Build The Proof?{" "}
             <Link
               href="/signup"
-              style={{ fontWeight: 700, color: "#0066FF", textDecoration: "none" }}
+              style={{ fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none" }}
             >
               Create an account
             </Link>
@@ -3780,12 +3781,6 @@ export function LoginPage() {
 
 function ProfileList({ title, items }: { title: string; items: { title: string; meta: string; detail?: string }[] }) { if (!items.length) return null; return <div className="card card-pad"><h3>{title}</h3><div className="stack" style={{ marginTop: 16 }}>{items.map((item) => <div className="list-row" key={`${item.title}-${item.meta}`}><div><strong>{item.title}</strong><div className="tiny">{item.meta}</div>{item.detail && <p className="subtle" style={{ fontSize: 13, margin: "6px 0 0" }}>{item.detail}</p>}</div></div>)}</div></div>; }
 function InfoRow({ icon: Icon, label }: { icon: typeof FileText; label: string }) { return <div className="list-row"><span className="person"><Icon size={16}/><span>{label}</span></span></div>; }
-function FileRow({ name, meta, href }: { name: string; meta: string; href?: string }) {
-  const content = <><span className="icon-box"><FileText size={18}/></span><div style={{ flex: 1 }}><strong>{name}</strong><div className="tiny">{meta}</div></div><Eye size={16}/></>;
-  if (href) return <a className="file-card" href={href} target="_blank" rel="noreferrer">{content}</a>;
-  return <div className="file-card">{content}</div>;
-}
-
 function StatsStrip({ items }: { items: [string, string | number][] }) { return <div className="trust-strip">{items.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>; }
 function EmptyWhen<T>({ items, title }: { items: T[]; title: string }) { return items.length ? null : <div className="card empty"><div><Search size={32}/><h3>{title}</h3></div></div>; }
 function NotFoundCard({ title = "We could not find that record" }: { title?: string }) { return <main id="main-content" className="container page-section"><div className="card empty"><div><Search size={38}/><h1>{title}</h1><p className="subtle">Try another route or return to the directory.</p><Link className="btn" href="/">Return home</Link></div></div></main>; }

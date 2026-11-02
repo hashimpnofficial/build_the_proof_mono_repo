@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./media.css";
 
 :root {
   /* Google Light Theme Tokens */
@@ -34,7 +35,7 @@
   /* Semantic status colors */
   --success: #137333;
   --success-bg: #e6f4ea;
-  --warning: #b06000;
+  --warning: #7a4300;
   --warning-bg: #fef7e0;
   --danger: #d93025;
   --danger-bg: #fce8e6;
@@ -158,7 +159,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .badge { display: inline-flex; align-items: center; gap: 6px; max-width: max-content; padding: 5px 9px; border-radius: 999px; background: var(--surface); color: var(--text-secondary); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .badge-mentor { background: #f3e8fd; color: var(--violet); }
 .badge-success, .badge-published, .badge-valid, .badge-paid-out, .badge-paid { background: #e6f4ea; color: var(--teal); }
-.badge-warning, .badge-pending-approval, .badge-payout-pending, .badge-pending, .badge-due-soon { background: #fef7e0; color: #b06000; }
+.badge-warning, .badge-pending-approval, .badge-payout-pending, .badge-pending, .badge-due-soon { background: var(--warning-bg); color: var(--warning); }
 .badge-danger, .badge-rejected, .badge-revoked, .badge-overdue, .badge-changes-requested { background: #fce8e6; color: var(--red); }
 .badge-info, .badge-under-review { background: #e8f0fe; color: var(--primary); }
 .tag-row { display: flex; flex-wrap: wrap; gap: 7px; }

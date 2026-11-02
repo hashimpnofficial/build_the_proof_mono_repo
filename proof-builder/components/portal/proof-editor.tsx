@@ -15,24 +15,20 @@ import {
   ArrowLeft,
   Save,
   Send,
-  UploadCloud,
-  ExternalLink,
-  Trash2,
   Trophy
 } from "lucide-react";
 import {
   createProof,
   updateProof,
   getProof,
-  uploadProofFile,
   addEvidenceLink,
-  removeEvidence,
   submitProofForReview,
   type AppData,
   type ProofFormInput
 } from "@/lib/data";
 import type { ProofDto } from "@/types";
 import { BlockEditor, type Block } from "./block-editor";
+import { ProofMediaEditor } from "./proof-media-editor";
 import { PageHeader } from "@/components/common";
 
 type EditorStep = 1 | 2 | 3 | 4 | 5;
@@ -203,39 +199,6 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
     }
   }
 
-  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 100 * 1024 * 1024) {
-      setError("File exceeds the maximum 100MB size limit. Please upload a smaller file or link to a repository / cloud drive.");
-      e.target.value = "";
-      return;
-    }
-
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      const current = await saveDraft();
-      await uploadProofFile(current.id, file, {
-        label: evidenceLabel || file.name,
-        description: evidenceDescription,
-        presentation,
-      });
-      const reloaded = await getProof(current.id);
-      setProof(reloaded);
-      setMessage("Evidence file uploaded successfully.");
-      setEvidenceLabel("");
-      setEvidenceDescription("");
-    } catch (err: unknown) {
-      setError(errorMessage(err, "File upload failed."));
-    } finally {
-      setBusy(false);
-      e.target.value = "";
-    }
-  }
-
   async function handleAddLink() {
     if (!linkUrl.trim()) return;
 
@@ -256,21 +219,6 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
       setEvidenceDescription("");
     } catch (err: unknown) {
       setError(errorMessage(err, "Could not add evidence link."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleRemoveEvidence(fileId: string) {
-    if (!proof) return;
-    setBusy(true);
-    try {
-      await removeEvidence(proof.id, fileId);
-      const reloaded = await getProof(proof.id);
-      setProof(reloaded);
-      setMessage("Evidence item removed.");
-    } catch (err: unknown) {
-      setError(errorMessage(err, "Failed to remove evidence."));
     } finally {
       setBusy(false);
     }
@@ -605,7 +553,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
 
             {/* Upload File Section */}
             <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
-              <h3 style={{ fontSize: 15, margin: "0 0 12px" }}>Upload Evidence File</h3>
+              <h3 style={{ fontSize: 15, margin: "0 0 12px" }}>Evidence details and file upload</h3>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
                 <input
                   className="input"
@@ -636,18 +584,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
               />
 
               <div style={{ marginTop: 14 }}>
-                <label className="btn btn-secondary" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  <UploadCloud size={16} /> Choose File to Upload
-                  <input
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,.docx,.pptx,.xlsx"
-                    hidden
-                    onChange={handleUpload}
-                  />
-                </label>
-                <span className="subtle" style={{ marginLeft: 12, fontSize: 12 }}>
-                  Max 100MB per file · PDF, Images, Zip, PPTX, XLSX
-                </span>
+                <ProofMediaEditor proof={proof} ensureProof={saveDraft} onChange={setProof} onBusy={setBusy} />
               </div>
             </div>
 
@@ -675,52 +612,6 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
                 Google Drive: paste a share link above. Embedded video links are also supported.
               </p>
             </div>
-
-            {/* Attached Evidence List */}
-            {proof?.files && proof.files.length > 0 && (
-              <div>
-                <h3 style={{ fontSize: 15, margin: "16px 0 8px" }}>Attached Evidence Items ({proof.files.length})</h3>
-                <div style={{ display: "grid", gap: 10 }}>
-                  {proof.files.map(f => (
-                    <div
-                      key={f.id}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        padding: "12px 16px",
-                        border: "1px solid #e2e8f0",
-                        borderRadius: 8,
-                        background: "#fff",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <Paperclip size={16} color="#64748b" />
-                        <div>
-                          <strong>{f.label || f.kind}</strong>
-                          <span className="subtle" style={{ fontSize: 12, marginLeft: 8 }}>({f.presentation || f.kind})</span>
-                        </div>
-                      </div>
-                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                        {f.url && (
-                          <a href={f.url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
-                            Open <ExternalLink size={13} />
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          style={{ color: "#dc2626" }}
-                          onClick={() => handleRemoveEvidence(f.id)}
-                        >
-                          <Trash2 size={13} /> Remove
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {/* Content Blocks (BlockEditor) */}
             <div style={{ marginTop: 14 }}>

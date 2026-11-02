@@ -132,6 +132,9 @@ export interface ProofTemplateDto {
 }
 
 export interface ProofFileDto {
+  mimeType?: string | null;
+  filename?: string | null;
+  sizeBytes?: number | null;
   id: string;
   kind: "FILE" | "LINK";
   objectId: string | null;
@@ -274,7 +277,8 @@ export interface ChallengeDto {
     skills: string[];
     rewards: { rank: number; label: string; amount?: number; currency: string }[];
   };
-  resources?: { objectId: string; url: string | null; name?: string; sizeBytes?: number }[];
+  coverUrl?: string | null;
+  resources?: { objectId: string; url: string | null; name?: string; filename?: string | null; mimeType?: string | null; sizeBytes?: number | null }[];
   submissionCount?: number;
   participantCount?: number;
   interestCount?: number;

@@ -61,6 +61,7 @@ import { createProofAnalyticsController } from '@/modules/proof/proof-analytics.
 import { createProofAnalyticsRoutes } from '@/modules/proof/proof-analytics.routes.js';
 import { createProofPublicController } from '@/modules/proof/proof-public.controller.js';
 import { createProofPublicRoutes } from '@/modules/proof/proof-public.routes.js';
+import { createBuilderAvatarRoutes } from '@/modules/builder-profile/builder-avatar.routes.js';
 import { createBuilderProfileController } from '@/modules/builder-profile/builder-profile.controller.js';
 import { createBuilderProfileRoutes } from '@/modules/builder-profile/builder-profile.routes.js';
 import { createBuilderPortfolioController } from '@/modules/builder-profile/builder-portfolio.controller.js';
@@ -135,10 +136,10 @@ if (env.STORAGE_DRIVER === 's3') {
 } else {
   // env.ts refuses STORAGE_DRIVER=local when NODE_ENV=production.
   const localRoutes = Router();
-  localRoutes.use('/__local-storage', createLocalStorageRoutes({ rootDir: '.storage', secret: env.JWT_ACCESS_SECRET }));
+  localRoutes.use('/__local-storage', createLocalStorageRoutes({ rootDir: env.LOCAL_STORAGE_DIR, secret: env.JWT_ACCESS_SECRET }));
   rootRoutes = localRoutes;
   storage = createLocalDriver({
-    rootDir: '.storage',
+    rootDir: env.LOCAL_STORAGE_DIR,
     baseUrl: `http://localhost:${env.PORT}`,
     secret: env.JWT_ACCESS_SECRET,
   });
@@ -156,7 +157,7 @@ async function isVisible({ object, actor }: { object: StorageObject; actor: Acto
     if (proofFile) return true;
   }
   if (object.purpose === 'AVATAR') {
-    const profile = await prisma.builderProfile.findFirst({ where: { avatarObjectId: object.id, visibility: 'PUBLIC', user: { status: 'ACTIVE' } } });
+    const profile = await prisma.builderProfile.findFirst({ where: { avatarObjectId: object.id, visibility: { in: actor?.memberships?.length ? ['PUBLIC', 'COMPANY_ONLY'] : ['PUBLIC'] }, user: { status: 'ACTIVE' } } });
     if (profile) return true;
   }
   if (object.purpose === 'COMPANY_LOGO') {
@@ -244,6 +245,7 @@ apiRoutes.use('/proofs', createProofAnalyticsRoutes(proofAnalyticsController));
 apiRoutes.use('/proofs', createProofRoutes(proofController, proofPublicController));
 apiRoutes.use('/proofs', createProofCurationRoutes(proofCurationController));
 apiRoutes.use('/builder-profile/resume', createBuilderResumeRoutes(builderResumeController));
+apiRoutes.use('/builder-profile/avatar', createBuilderAvatarRoutes(fileService));
 apiRoutes.use('/builder-profile', createBuilderProfileRoutes(builderProfileController));
 apiRoutes.use(createBuilderPortfolioRoutes(builderPortfolioController));
 apiRoutes.use(applicationRoutes);

@@ -1,0 +1,30 @@
+name: Browser and media QA
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: for app in backend public proof-builder company qa; do npm ci --prefix "$app"; done
+      - run: cd qa && npx playwright install --with-deps chromium
+      - run: node qa/init.mjs && node qa/runtime.mjs prepare
+      - run: for app in public proof-builder company; do node scripts/demo-app.mjs "$app" build; done
+      - run: node qa/runtime.mjs start && node qa/apps.mjs start && node qa/ready.mjs
+      - run: npm run test:e2e --prefix qa
+      - run: node qa/runtime.mjs check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-qa
+          path: |
+            qa/playwright-report
+            qa/test-results
+          retention-days: 7

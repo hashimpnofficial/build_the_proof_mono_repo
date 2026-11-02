@@ -3,6 +3,8 @@ import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
 import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { useWorkspace } from "@/lib/workspace";
+import { BuilderProfilePage } from "./builder-profile-page";
+import { BuilderProofPage } from "./builder-proof-page";
 import { DashboardPage } from "./dashboard-page";
 import { TalentDirectory } from "./talent-page";
 import { JobEditor } from "./job-page";
@@ -26,6 +28,7 @@ export function PortalPage({segments}:{segments:string[]}){
   let content:React.ReactNode;
   if(page==="dashboard")content=<DashboardPage/>;
   else if(page==="talent"||page==="saved-talent")content=capabilities.talent?<TalentDirectory key={page+data.company.id} saved={page==="saved-talent"}/>:<Empty title="Talent directory is being enabled" description="The candidate directory is temporarily unavailable. Please try again later."/>;
+  else if(page==="builders"&&segments[1])content=segments[2]==="proofs"&&segments[3]?<BuilderProofPage builderId={segments[1]} proofId={segments[3]}/>:<BuilderProfilePage builderId={segments[1]}/>;
   else if(page==="profile")content=<CompanyProfileEditor/>;
   else if(page==="settings")content=<SettingsWorkspace/>;
   else if(page==="offices")content=<OfficesPage {...props}/>;

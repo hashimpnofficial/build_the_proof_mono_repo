@@ -15,13 +15,13 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [logoutError,setLogoutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
-  const { profile } = useAuthProfile();
+  const { profile, loading, error } = useAuthProfile();
   const initials = profile?.initials || "?";
   const name = profile?.name || "Your account";
 
-  if (!profile) {
-    return <main className="fullscreen-login">{children}</main>;
-  }
+  if(loading)return <main id="main-content" className="fullscreen-login" aria-busy="true"><p role="status">Restoring your session…</p></main>;
+  if(error)return <main id="main-content"><p role="alert">{error}</p><button className="btn" onClick={()=>window.location.reload()}>Try again</button></main>;
+  if (!profile) return <div className="fullscreen-login">{children}</div>;
 
   return (
     <div className="portal" style={{ "--portal-accent": config.accent } as React.CSSProperties}>

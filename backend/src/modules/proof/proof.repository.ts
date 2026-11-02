@@ -10,7 +10,7 @@ const includeRelations = {
   },
   files: {
     orderBy: { sortOrder: 'asc' as const },
-    include: { object: { select: { id:true, key:true, status: true, sizeBytes:true } } },
+    include: { object: { select: { id:true, key:true, status: true, sizeBytes:true, mimeType:true, originalName:true } } },
   }
 };
 
@@ -273,7 +273,7 @@ export async function reorderEvidence(
       data: { sortOrder: index }
     })
   );
-  return prisma.$transaction(updates);
+  return tx === prisma ? prisma.$transaction(updates) : Promise.all(updates);
 }
 
 // Auto-publish: submitting a complete proof makes it immediately public — there

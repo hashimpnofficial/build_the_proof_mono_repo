@@ -1024,6 +1024,7 @@ model CompanyChallenge {
   title               String
   brief               Json
   resourceObjectIds   String[]               @default([])
+  coverObjectId       String?
   status              ChallengeStatus        @default(DRAFT)
   visibility          String                 @default("PUBLIC")
   format              String                 @default("STANDARD")

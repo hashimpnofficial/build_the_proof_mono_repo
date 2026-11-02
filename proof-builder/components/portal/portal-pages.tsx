@@ -1,10 +1,14 @@
+/* eslint-disable @next/next/no-img-element -- Private signed profile images. */
 "use client";
 import { useCollection, LiveDashboard,LiveProofs,LiveOpportunities,LiveApplications,LiveApplication,LiveBookmarks,LiveNotifications } from "./live-pages";
 import { ConversationWorkspace } from "./conversation-workspace";
 import { LiveChallenges } from "./live-challenges";
 import { BuilderOnboarding } from "./onboarding-page";
+import { ProofMediaEditor } from "./proof-media-editor";
+import { MediaGallery } from "@/components/media-gallery";
+import { uploadAvatar, removeAvatar, getProfileStrength } from "@/lib/data";
 import Link from "next/link";
-import { useEffect, useRef, useState, Fragment } from "react";
+import { useEffect, useState, Fragment } from "react";
 import {
   Send,
   UploadCloud,
@@ -26,12 +30,10 @@ import {
   emptyAppData,
   getProof,
   getPublicOpportunity,
-  removeEvidence,
   restoreProof,
   submitProofForReview,
   updateProof,
   updateUserProfile,
-  uploadProofFile,
   uploadResume,
   useAppData,
   useAuthProfile,
@@ -45,7 +47,6 @@ import {
   DataProfileProps,
   EmptyInline,
   Field,
-  FileRow,
   Panel,
   Textarea,
   TimelineItem,
@@ -77,13 +78,7 @@ export function PortalPage({ segments }: { segments: string[] }) {
     return <BuilderOnboarding profile={authProfile.profile} data={appData.data} onComplete={() => window.location.assign("/user/dashboard")} />;
   }
   const profile = authProfile.profile;
-  if (appData.loading)
-    return (
-      <EmptyState
-        title="Loading your workspace"
-        description="Fetching the latest data."
-      />
-    );
+  if (appData.loading) return <div aria-busy="true"><LoadingSkeleton/></div>;
   if (appData.error)
     return (
       <EmptyState
@@ -136,7 +131,6 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   const [contentBlocks, setContentBlocks] = useState<Block[]>(
     proof?.contentBlocks || []
   );
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { getProof(id).then(p => {setProof(p);setContentBlocks(p.contentBlocks ?? []);}).catch(e => setMessage(e.message)); }, [id]);
   if (!proof) return <p role={message ? "alert" : "status"}>{message || "Loading proof?"}</p>;
@@ -194,22 +188,6 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
     }
   }
 
-  async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file || !proof) return;
-    setBusy(true);
-    setMessage("");
-    try {
-      await uploadProofFile(proof.id, file);
-      setProof(await getProof(proof.id));
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Upload failed.");
-    } finally {
-      setBusy(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  }
-
   async function handleAddLink() {
     if (!pendingLink.trim() || !proof) return;
     setBusy(true);
@@ -221,21 +199,6 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Could not add that link."
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleRemoveEvidence(fileId: string) {
-    if (!proof) return;
-    setBusy(true);
-    try {
-      await removeEvidence(proof.id, fileId);
-      setProof(await getProof(proof.id));
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Could not remove that item."
       );
     } finally {
       setBusy(false);
@@ -416,33 +379,15 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
             )}
           </Panel>
           <Panel title="Evidence">
-            {proof.files.map((file) => (
-              <FileRow
-                key={file.id}
-                name={file.label || (file.kind === "LINK" ? file.url! : "Uploaded file")}
-                meta={file.kind}
-                href={file.url ?? undefined}
-              />
-            ))}
+            <MediaGallery files={proof.files}/>
             <EmptyInline items={proof.files} text="No evidence attached yet." />
             {editable && (
               <div className="field-full" style={{ marginTop: 14 }}>
-                <label
-                  className="btn btn-secondary"
-                  style={{ cursor: "pointer" }}
-                >
-                  <UploadCloud size={16} /> Upload file
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    hidden
-                    onChange={handleFile}
-                  />
-                </label>
+                <ProofMediaEditor proof={proof} ensureProof={async()=>proof} onChange={setProof} onBusy={setBusy}/>
                 <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
                   <input
                     className="input"
-                    placeholder="https://example.com/case-study"
+                    aria-label="Evidence link" placeholder="https://example.com/case-study"
                     value={pendingLink}
                     onChange={(event) => setPendingLink(event.target.value)}
                   />
@@ -455,22 +400,6 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
                     Add link
                   </button>
                 </div>
-                {proof.files.length > 0 && (
-                  <div className="list" style={{ marginTop: 10 }}>
-                    {proof.files.map((f) => (
-                      <div key={f.id} className="list-row">
-                        <span className="tiny">{f.label || f.url || "File"}</span>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleRemoveEvidence(f.id)}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             )}
           </Panel>
@@ -700,6 +629,9 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
 }
 
 function SettingsPage({ profile }: { profile: User }) {
+  const [avatar,setAvatar]=useState(profile.avatarUrl??null);
+  const [strength,setStrength]=useState<{score:number;unmet:string[]}|null>(null);
+  useEffect(()=>{void getProfileStrength().then(setStrength).catch(()=>setStrength(null));},[avatar]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [allowMessages, setAllowMessages] = useState<boolean>(profile.allowMessages !== false);
@@ -719,6 +651,7 @@ function SettingsPage({ profile }: { profile: User }) {
         allowMessages,
       });
       setMessage("Profile saved.");
+      setStrength(await getProfileStrength());
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not save your profile.");
     } finally {
@@ -741,7 +674,8 @@ function SettingsPage({ profile }: { profile: User }) {
     <PageHeader eyebrow="Profile" title="Your profile and settings" description="This is your public builder profile."/>
     <div className="detail-grid">
       <form className="card card-pad form-grid" onSubmit={handleSubmit}>
-        <div className="field field-full"><div className="person"><span className="avatar avatar-lg">{profile.initials}</span><div><strong>{profile.name}</strong><div className="tiny">@{profile.username}</div></div></div></div>
+        <div className="field field-full"><div className="person"><span className="avatar avatar-lg">{avatar?<img src={avatar} alt="Your avatar"/>:profile.initials}</span><div><strong>{profile.name}</strong><div className="tiny">@{profile.username}</div></div></div></div>
+        <div className="field field-full"><label>Profile image</label><input type="file" aria-label="Upload builder avatar" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;setBusy(true);setMessage("");void uploadAvatar(file).then(r=>{setAvatar(r.data.url);setMessage("Avatar updated.");}).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}/><small>PNG, JPEG or WebP · Maximum 2MB</small>{avatar&&<button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>{setBusy(true);void removeAvatar().then(()=>setAvatar(null)).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}>Remove avatar</button>}</div>
         <Field name="username" label="Username" value={profile.username}/>
         <Field name="location" label="Location" value={profile.location} required={false}/>
         <Field name="phone" label="Phone number" value={profile.phone} required={false}/>
@@ -770,7 +704,7 @@ function SettingsPage({ profile }: { profile: User }) {
         {message && <p role="status" className="badge field-full">{message}</p>}
         <div className="field field-full"><button className="btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button></div>
       </form>
-      <aside><Panel title="Profile readiness"><ProgressBar value={profile.headline && profile.bio ? 80 : 40} label="Profile complete"/></Panel></aside>
+      <aside><Panel title="Profile readiness">{strength?<><ProgressBar value={strength.score} label="Profile complete"/>{strength.unmet.length>0&&<ul>{strength.unmet.map(item=><li key={item}>{({avatar:"Upload a profile image",headline:"Add a headline",bio_length:"Expand your introduction",skills_min_3:"Add at least three skills",experience_min_1:"Add work experience",education_min_1:"Add your education",social_links_min_1:"Add a social link",resume:"Upload your resume",verified_proofs_min_1:"Publish a verified proof"} as Record<string,string>)[item]??item.replaceAll("_"," ")}</li>)}</ul>}</>:<p className="subtle">Profile readiness unavailable.</p>}</Panel></aside>
     </div>
   </>;
 }

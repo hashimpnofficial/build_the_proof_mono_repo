@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./media.css";
 
 :root {
   /* Google Light Theme Tokens */
@@ -15,9 +16,9 @@
   --border-subtle: #e5e7eb;
 
   /* Semantic status colors */
-  --success: #16a34a;
+  --success: #137333;
   --success-bg: #e6f4ea;
-  --warning: #f59e0b;
+  --warning: #7a4300;
   --warning-bg: #fef7e0;
   --danger: #d93025;
   --danger-bg: #fce8e6;
@@ -1628,7 +1629,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 .proof-card-creator-role {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--muted);
 }
 
 .proof-card-tags {
@@ -1655,7 +1656,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--muted);
 }
 
 .proof-card-stats {

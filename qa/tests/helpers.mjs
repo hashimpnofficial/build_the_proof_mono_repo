@@ -1,0 +1,11 @@
+import { readFileSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect } from '@playwright/test';
+export const root=resolve(import.meta.dirname,'../..');
+export const password=readFileSync(resolve(root,'backend/.env.demo'),'utf8').match(/^SEED_PASSWORD=(.*)$/m)[1].trim();
+export const uid=(group,n)=>`d3000000-0000-4000-8000-${String(group*10000+n).padStart(12,'0')}`;
+export const screenshots=resolve(root,'qa/test-results/screenshots');mkdirSync(screenshots,{recursive:true});
+export async function login(page,port,email){await page.goto('about:blank');await page.context().clearCookies();await page.goto('http://localhost:'+port+'/login');await page.waitForLoadState('networkidle');await page.getByTestId('login-email').fill(email);await page.getByTestId('login-password').fill(password);await page.getByTestId('login-submit').click();await expect(page).toHaveURL(/dashboard/);await page.waitForLoadState('networkidle');await expect(page.locator('aside').first()).toBeAttached();}
+export async function ready(page){await page.locator('main').first().waitFor();await expect(page.locator('body')).not.toContainText('Could not load your workspace');await expect(page.locator('[aria-busy=true]')).toHaveCount(0,{timeout:30000});await page.evaluate(()=>document.fonts.ready);}
+export async function inspect(page,label,width=1440){await page.setViewportSize({width,height:width<640?844:1000});await ready(page);await page.locator('img').evaluateAll(images=>images.forEach(img=>img.loading='eager'));await expect.poll(()=>page.locator('img').evaluateAll(images=>images.filter(img=>!img.complete||!img.naturalWidth).map(img=>img.alt)),{timeout:20000}).toEqual([]);await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);await page.screenshot({path:resolve(screenshots,`${label}-${width}.png`),fullPage:true});}
+export const assets=[resolve(root,'backend/prisma/demo/assets/evidence-0.png'),resolve(root,'backend/prisma/demo/assets/evidence-1.png')];

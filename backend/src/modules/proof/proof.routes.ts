@@ -69,6 +69,12 @@ export function createProofRoutes(ctrl: ProofController, publicCtrl?: ProofPubli
     validate({ params: s.proofIdParam }),
     ctrl.submitProof);
 
+  routes.patch('/:id/files/:fileId',
+    requireAuth,
+    validate({ params: s.proofIdParam.merge(es.fileIdParam), body: es.completeUploadBody }),
+    ctrl.updateEvidence);
+
+
   if (publicCtrl) {
     routes.post('/:id/save',
       requireAuth,

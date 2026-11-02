@@ -30,6 +30,7 @@ const envSchema = z
     GOOGLE_CALLBACK_URL: z.string().default('http://localhost:4000/api/v1/auth/google/callback'),
 
     STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),
+    LOCAL_STORAGE_DIR: z.string().min(1).default('.storage'),
     S3_ENDPOINT: z.string().optional(),
     S3_REGION: z.string().optional(),
     S3_BUCKET: z.string().optional(),

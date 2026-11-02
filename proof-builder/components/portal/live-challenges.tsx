@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- Private signed challenge images. */
 "use client";
 
 import Link from "next/link";
@@ -8,7 +9,6 @@ import {
   Clock,
   Search,
   CheckCircle2,
-  ExternalLink,
   ChevronRight,
   ArrowLeft,
   Bookmark,
@@ -18,6 +18,7 @@ import {
 import { apiClient } from "@/lib/api/client";
 import { useBookmarks } from "./live-pages";
 import { PageHeader } from "@/components/common";
+import { MediaGallery } from "@/components/media-gallery";
 import type { ChallengeDto, ChallengeSubmissionDto } from "@/types";
 
 interface AttachableProof {
@@ -502,6 +503,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
           <>
             {/* Hero Section with Live Countdown */}
             <div className="challenge-detail-hero">
+              {selectedChallenge.coverUrl && <img className="challenge-card-cover" src={selectedChallenge.coverUrl} alt={selectedChallenge.title + " cover"} />}
               <div className="challenge-detail-main">
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   <span className={`challenge-format-tag ${selectedChallenge.format === "SPRINT" ? "challenge-format-sprint" : ""}`}>
@@ -685,21 +687,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                 <h2>Challenge Resources & Datasets</h2>
                 <p className="subtle">Files and reference material provided by {selectedChallenge.company.displayName}:</p>
                 <div style={{ display: "grid", gap: 12 }}>
-                  {selectedChallenge.resources?.map((res, i) => (
-                    <div key={res.objectId} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", border: "1px solid #e2e8f0", borderRadius: 10 }}>
-                      <div>
-                        <strong>Resource {i + 1}</strong>
-                        <p className="subtle" style={{ fontSize: 12, margin: 0 }}>Reference dataset / brief documentation</p>
-                      </div>
-                      {res.url ? (
-                        <a href={res.url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                          Download / Open <ExternalLink size={14} />
-                        </a>
-                      ) : (
-                        <span className="subtle" style={{ fontSize: 13 }}>Available upon enrollment</span>
-                      )}
-                    </div>
-                  ))}
+                  <MediaGallery files={selectedChallenge.resources ?? []} />
                   {!selectedChallenge.resources?.length && (
                     <p className="subtle">No additional external resources specified. All details are contained in the brief.</p>
                   )}

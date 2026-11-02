@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, useRef } from "react";
+import { uploadMedia } from "./media-upload";
 import { apiClient } from "./api/client";
 
 export interface PageResult<T>{data:T[];meta:{nextCursor:string|null;hasMore:boolean;totalCount?:number}}
@@ -19,8 +20,8 @@ export interface ChallengeDto {
   linkedOpportunityId?: string | null;
   startsAt:string|null;deadline:string|null;resultsDueAt?:string|null;resultsDelayed?:boolean;
   publishedAt?:string|null;submissionsClosedAt?:string|null;resultsPublishedAt?:string|null;completedAt?:string|null;
-  createdAt:string;updatedAt:string;resourceObjectIds:string[];
-  resources?:{objectId:string;url:string|null}[];company?:{displayName:string;slug:string};_count?:{submissions:number;participants?:number;interests?:number};
+  createdAt:string;updatedAt:string;resourceObjectIds:string[];coverObjectId?:string|null;coverUrl?:string|null;
+  resources?:{objectId:string;url:string|null;filename:string;mimeType:string|null;sizeBytes:number|null}[];company?:{displayName:string;slug:string};_count?:{submissions:number;participants?:number;interests?:number};
 }
 export interface SubmissionDto {
   id:string;builderId:string;builder:{id:string;displayName:string};proofId:string;note:string;reviewNote:string|null;winnerRank:number|null;status:string;
@@ -32,7 +33,7 @@ export interface ConversationDto {
   company:{displayName:string};messages:MessageDto[];
 }
 export interface MessageDto {id:string;conversationId:string;senderId:string;text:string;clientMessageId:string;createdAt:string}
-export interface CompanyMedia{coverUrl:string|null;gallery:{objectId:string;url:string|null}[];socialLinks:{label:string;url:string}[]}
+export interface CompanyMedia{coverObjectId?:string|null;coverUrl:string|null;gallery:{objectId:string;url:string|null}[];socialLinks:{label:string;url:string}[]}
 
 export function useResource<T>(url:string|null){
   const [data,setData]=useState<T|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(Boolean(url)),[version,setVersion]=useState(0);
@@ -48,32 +49,23 @@ export function useResource<T>(url:string|null){
   },[url,version]);
   return{data,error,loading,reload,setData};
 }
-export async function uploadWorkspaceFile(path:string,file:File,extra:Record<string,string>={}){
-  const r=await apiClient(path+"/upload-url",{method:"POST",body:JSON.stringify({filename:file.name,mimeType:file.type,sizeBytes:file.size,...extra})});
-  const upload=r.data;
-  let response:Response;
-  if(upload.uploadMethod==="POST"){
-    const form=new FormData();Object.entries(upload.formData??{}).forEach(([key,value])=>form.append(key,String(value)));form.append("file",file);
-    response=await fetch(upload.uploadUrl,{method:"POST",body:form});
-  }else response=await fetch(upload.uploadUrl,{method:"PUT",headers:upload.requiredHeaders??{"Content-Type":file.type},body:file});
-  if(!response.ok)throw new Error("Upload failed. Please try again.");
-  return apiClient(path+"/"+upload.objectId+"/complete",{method:"POST",body:JSON.stringify(extra)});
-}
+export async function uploadWorkspaceFile(path:string,file:File,extra:Record<string,string>={}) { return uploadMedia(path,file,extra); }
 export function csvCell(value:string){
   const safe=/^[=+@\-\t\r]/.test(value.trimStart())?("'"+value):value;
   return '"'+safe.replaceAll('"','""')+'"';
 }
 
-export function usePagedCollection<T extends {id:string}>(url:string) {
+export function usePagedCollection<T extends {id:string}>(url:string,enabled=true) {
   const [items,setItems]=useState<T[]>([]),[cursor,setCursor]=useState<string|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
   const active=useRef<AbortController|null>(null);
   useEffect(()=>{
+    if(!enabled){setItems([]);setLoading(false);return;}
     const controller=new AbortController();active.current=controller;
     setItems([]);setCursor(null);setError('');setLoading(true);setBusy(false);
     apiClient(url,{signal:controller.signal}).then((r:PageResult<T>)=>{if(!controller.signal.aborted){setItems(r.data);setCursor(r.meta?.nextCursor??null);}})
       .catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return()=>controller.abort();
-  },[url]);
+  },[url,enabled]);
   async function more(){
     const controller=active.current;if(!cursor||busy||!controller)return;
     setBusy(true);setError('');

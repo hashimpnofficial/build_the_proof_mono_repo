@@ -1,0 +1,44 @@
+# Build The Proof browser QA
+
+The suite uses real API calls and actual image bytes against a dedicated local Postgres database and storage directory. The one injected 503 tests upload retry; ordinary route and workflow checks use the running backend.
+
+## Prepare
+
+Install dependencies in `backend`, `public`, `proof-builder`, `company`, and `qa` using `npm ci --prefix <app>`. Docker must be running. Install Chromium with `npx playwright install chromium` from `qa`.
+
+From the repository root:
+
+```sh
+node qa/init.mjs
+node qa/runtime.mjs prepare
+node qa/runtime.mjs start
+node scripts/demo-app.mjs public build
+node scripts/demo-app.mjs proof-builder build
+node scripts/demo-app.mjs company build
+node qa/apps.mjs start
+node qa/ready.mjs
+npm run test:e2e --prefix qa
+node qa/runtime.mjs check
+```
+
+Use ports 4000, 5001, 5002 and 5005 only when free; stop an existing preview before starting another. `node qa/apps.mjs dev` runs development previews. `node qa/apps.mjs start public` restarts only a selected frontend after its build.
+
+`qa/init.mjs` creates ignored fixture credentials only when `backend/.env.demo` is absent. No credentials are committed. The runtime forces local storage and the database at `127.0.0.1:5454/build_proof_demo` in the `buildproof-qa-20261007` Docker container. The original local demo database on 5453 remains separate. Uploaded QA bytes live under `.cache/qa-runtime/storage`; process IDs and logs are in that directory. Repeated browser runs deliberately retain their fictional records and uploads. API smoke checks distinguish seed records from additional QA-created proofs.
+
+## Coverage and evidence
+
+- Public, builder and company routes at 1440×1000, 900×1000 and 390×844; additional 360px overflow checks.
+- Real image loading, document overflow, uncaught exceptions and HTTP 5xx checks.
+- WCAG 2 A/AA axe scans on the route sweep, enforced as failures.
+- Multiple proof images, interrupted completion retry, captions, chosen cover, keyboard lightbox navigation and focus restoration.
+- Multiple challenge references, cover persistence across editor steps, publication, consented submission and company snapshot review.
+- Builder avatar, company logo and multiple company gallery images.
+- Application-to-portfolio links, private recruiter notes, viewer permissions, unavailable profiles and two-way messaging.
+- Reference-based profile/case-study layouts at 1536, 900, 390 and 360px; direct URLs, clipboard sharing, snapshot navigation, company-only links and keyboard galleries.
+- Builder and company registration, survey and onboarding, plus empty accounts and recovery/invite screens.
+
+Reports: `qa/playwright-report/index.html`, `qa/test-results/results.json`, per-app accessibility JSON and screenshots under `qa/test-results/screenshots`. These are ignored artifacts. The GitHub Actions browser job uploads the reports for seven days.
+
+The QA launcher runs the actual Next standalone server packages. On this Windows checkout, dependencies are directory junctions; the launcher creates a local standalone junction when Next's traced dependency symlink cannot be copied without Windows symlink privileges. Linux CI uses Next's normal traced dependencies.
+
+For backend checks use `npm test --prefix backend` (disposable test databases), then the targeted `portfolio-media.test.ts` regressions after media changes. Both portal packages also have `npm test` session-client tests. See `docs/qa-design-media-report.md` for the findings and verification record.

@@ -43,7 +43,7 @@ export async function run(options:DemoOptions={}){
   await checkpoint();
  }
  async function asset(group:number,n:number,filename:string,purpose:StoragePurpose,entityId:string,ownerId:string){
-  const id=uid(group,n),source=path.join(root,'assets',filename),bytes=await readFile(source),checksum=createHash('sha256').update(bytes).digest('hex'),mimeType='image/png',key=buildStorageKey(purpose,entityId,id,mimeType),dest=path.resolve('.storage',key);
+  const id=uid(group,n),source=path.join(root,'assets',filename),bytes=await readFile(source),checksum=createHash('sha256').update(bytes).digest('hex'),mimeType='image/png',key=buildStorageKey(purpose,entityId,id,mimeType),dest=path.resolve(process.env.LOCAL_STORAGE_DIR??'.storage',key);
   await mkdir(path.dirname(dest),{recursive:true});try{await access(dest);}catch{await writeFile(dest,bytes);await writeFile(dest+'.meta.json',JSON.stringify({contentType:mimeType}));}
   await ensure('storageObject',{id},{id,key,bucket:'local',purpose,status:'READY',originalName:filename,mimeType,sizeBytes:bytes.length,checksum,uploadedById:ownerId,readyAt:date(-30)});
   if(!state.objects.some(o=>o.id===id))state.objects.push({id,key,asset:filename,checksum});await checkpoint();return id;

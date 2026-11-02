@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Bookmark, Briefcase, Calendar, MessageSquare, Plus, Save, Send, Trophy, UploadCloud, Zap } from "@/lib/icons";
+import { ArrowRight, Bookmark, Briefcase, Calendar, MessageSquare, Plus, Save, Send, Trophy, Zap } from "@/lib/icons";
 import { useWorkspace, canRecruit } from "@/lib/workspace";
 import { apiClient } from "@/lib/api/client";
-import { uploadWorkspaceFile, useResource, type ChallengeBrief, type ChallengeDto, type PageResult, type SubmissionDto, type TalentCandidate } from "@/lib/workspace-api";
+import { useResource, type ChallengeBrief, type ChallengeDto, type PageResult, type SubmissionDto, type TalentCandidate } from "@/lib/workspace-api";
 import { StatusBadge } from "@/components/common";
+import { MediaGallery } from "@/components/media-gallery";
+import { ChallengeMediaEditor } from "./challenge-media-editor";
 import { Drawer, Empty, Feedback, InputField, PageBanner, Panel, Skeleton, Stepper } from "./ui";
 
 const emptyBrief: ChallengeBrief = {
@@ -49,7 +51,8 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [resources, setResources] = useState(initial?.resourceObjectIds ?? []);
+  const [coverUrl, setCoverUrl] = useState<string | null>(initial?.coverUrl ?? null);
+  const [savedChallenge, setSavedChallenge] = useState(initial);
   const [customCriterion, setCustomCriterion] = useState("");
 
   const update = (key: keyof ChallengeBrief) => (value: string) => setBrief(old => ({ ...old, [key]: value }));
@@ -57,6 +60,7 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
   if (!canRecruit(company)) return <Empty title="Recruiter access required" description="Ask an Admin for permission to manage company challenges." />;
 
   function go(next: number) {
+    if (busy) return;
     if (next > step && !form.current?.reportValidity()) return;
     setStep(next);
   }
@@ -77,6 +81,7 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
       body: JSON.stringify(payload)
     });
     setId(response.data.id);
+    setSavedChallenge(response.data);
     return response.data as ChallengeDto;
   }
 
@@ -96,21 +101,6 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
       } else onSaved?.(result);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save your challenge.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function addResource(file: File) {
-    setBusy(true);
-    setError("");
-    try {
-      const result = await persist();
-      const r = await uploadWorkspaceFile("/challenges/" + result.id + "/resources", file);
-      setResources(old => [...old, r.data.objectId]);
-      setMessage("Reference file uploaded.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not upload resource.");
     } finally {
       setBusy(false);
     }
@@ -195,24 +185,7 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
                   <InputField label="Objective" value={brief.objective} onChange={update("objective")} multiline maxLength={4000} hint="At least 20 characters are needed to publish." />
                   <InputField label="Requirements" value={brief.requirements} onChange={update("requirements")} multiline maxLength={10000} />
                   <InputField label="Deliverables" value={brief.deliverables} onChange={update("deliverables")} multiline maxLength={4000} hint="List each required file, link, or artifact on a new line." />
-                  <label className="upload-zone">
-                    <UploadCloud size={26} />
-                    <strong>Upload reference resources</strong>
-                    <span>PDF, images, or DOCX · Up to 10 files · 10MB each</span>
-                    <input
-                      type="file"
-                      aria-label="Upload challenge reference"
-                      hidden
-                      disabled={busy || title.trim().length < 5 || resources.length >= 10}
-                      accept=".pdf,.png,.jpg,.jpeg,.webp,.docx"
-                      onChange={e => {
-                        const file = e.target.files?.[0];
-                        if (file) void addResource(file);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                  <small>{resources.length} reference files uploaded. Save a title before uploading.</small>
+                  <ChallengeMediaEditor initial={savedChallenge} ensureChallenge={persist} onCover={setCoverUrl} onBusy={setBusy} />
                 </div>
               </Panel>
               <Panel title="Evaluation criteria">
@@ -323,7 +296,7 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
             <strong>Live preview</strong>
             <span className="badge">Participant view</span>
           </div>
-          <ChallengePreview title={title} brief={brief} deadline={deadline} companyName={company.displayName} />
+          <ChallengePreview title={title} brief={brief} deadline={deadline} companyName={company.displayName} coverUrl={coverUrl} />
           <div className="editor-tips">
             <strong>Tips for a great challenge</strong>
             <p>Keep the task practical, define clear deliverables, and tell participants how you will judge their work.</p>
@@ -334,10 +307,10 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
   );
 }
 
-export function ChallengePreview({ title, brief, deadline, companyName }: { title: string; brief: ChallengeBrief; deadline: string | null; companyName: string }) {
+export function ChallengePreview({ title, brief, deadline, companyName, coverUrl }: { title: string; brief: ChallengeBrief; deadline: string | null; companyName: string; coverUrl?: string | null }) {
   return (
     <article className="card challenge-preview">
-      <div className="challenge-preview-art"><Zap size={60} weight="fill" /></div>
+      <div className="challenge-preview-art">{coverUrl ? <img src={coverUrl} alt={title + " cover"} /> : <Zap size={60} weight="fill" />}</div>
       <div className="card-pad">
         <span className="skill-tag">{brief.type}</span>
         <h2>{title || "Your challenge title"}</h2>
@@ -439,6 +412,7 @@ export function ChallengeList() {
             const stage = getChallengeStage(c);
             return (
               <Link className="position-card" href={"/company/challenges/" + c.id} key={c.id}>
+                {c.coverUrl && <img className="challenge-card-cover" src={c.coverUrl} alt="" />}
                 <div className="position-head">
                   <span className="icon-box"><Zap size={23} /></span>
                   <div>
@@ -830,7 +804,8 @@ export function ChallengeManagement({ id }: { id: string }) {
         </Panel>
 
         <aside>
-          <ChallengePreview title={challenge.title} brief={challenge.brief} deadline={challenge.deadline} companyName={data.company!.displayName} />
+          <ChallengePreview title={challenge.title} brief={challenge.brief} deadline={challenge.deadline} companyName={data.company!.displayName} coverUrl={challenge.coverUrl} />
+          <MediaGallery files={challenge.resources ?? []} />
         </aside>
       </div>
 
@@ -840,6 +815,7 @@ export function ChallengeManagement({ id }: { id: string }) {
           <div className="form-stack">
             <h2>{selected.snapshot.title}</h2>
             <p className="subtle">Submitted by <strong>{selected.builder.displayName}</strong></p>
+            <Link className="text-link" href={"/company/builders/" + selected.builder.id + "?challengeId=" + id + "&submissionId=" + selected.id}>View builder portfolio →</Link>
             <p className="preview-prose">{selected.snapshot.description}</p>
             {selected.note && (
               <div>
@@ -849,9 +825,7 @@ export function ChallengeManagement({ id }: { id: string }) {
             )}
             <div>
               <strong>Submitted Deliverables:</strong>
-              {selected.snapshot.files.map(f => (
-                <SubmissionFile key={f.id} file={f} />
-              ))}
+              <MediaGallery files={selected.snapshot.files} />
             </div>
 
             {/* Quick Hire Actions inside Drawer (T12) */}
@@ -1022,31 +996,3 @@ export function ChallengeManagement({ id }: { id: string }) {
   );
 }
 
-function SubmissionFile({ file }: { file: SubmissionDto["snapshot"]["files"][number] }) {
-  const [error, setError] = useState("");
-  const [url, setUrl] = useState(file.objectId ? null : file.url);
-  return (
-    <div style={{ margin: "4px 0" }}>
-      {url ? (
-        <a className="btn btn-secondary btn-sm" href={url} target="_blank" rel="noreferrer">
-          {file.label ?? "Open evidence file"} ↗
-        </a>
-      ) : (
-        <button
-          className="btn btn-secondary btn-sm"
-          onClick={async () => {
-            try {
-              const result = await apiClient("/files/" + file.objectId + "/url");
-              setUrl(result.data.url);
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "File is unavailable.");
-            }
-          }}
-        >
-          Get evidence link
-        </button>
-      )}
-      <Feedback error message={error} />
-    </div>
-  );
-}

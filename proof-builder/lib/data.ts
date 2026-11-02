@@ -1,4 +1,5 @@
 "use client";
+import { uploadMedia } from "./media-upload";
 import { usePathname } from 'next/navigation';
 
 import { useEffect, useMemo, useState } from "react";
@@ -274,39 +275,13 @@ export async function getAnalyticsSummary() {
 
 // --- Evidence ---
 
-export async function uploadProofFile(proofId: string, file: File, metadata?:{label?:string;description?:string;presentation?:string}) {
-  const { data: { uploadUrl, objectId, uploadMethod, formData } } = await apiClient(`/proofs/${proofId}/files/upload-url`, {
-    method: 'POST',
-    body: JSON.stringify({
-      filename: file.name,
-      mimeType: file.type || 'application/octet-stream',
-      sizeBytes: file.size
-    })
-  });
-
-  if (uploadMethod === 'POST') {
-    const body = new FormData();
-    if (formData) {
-      for (const [k, v] of Object.entries(formData)) {
-        body.append(k, v as string);
-      }
-    }
-    body.append('file', file);
-    const uploaded = await fetch(uploadUrl, { method: 'POST', body });
-    if (!uploaded.ok) throw new Error('Upload failed. Please try again.');
-  } else {
-    const uploaded = await fetch(uploadUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': file.type || 'application/octet-stream' },
-      body: file
-    });
-    if (!uploaded.ok) throw new Error('Upload failed. Please try again.');
-  }
-
-  const completed = await apiClient(`/proofs/${proofId}/files/${objectId}/complete`, { method: 'POST',body:JSON.stringify(metadata??{}) });
-
-  return { name: file.name, type: file.type || "File", size: file.size, objectId, url: completed.data.url as string | null, expiresAt: completed.data.expiresAt as string, evidence: completed.data };
+export async function uploadProofFile(proofId:string,file:File,metadata?:{label?:string;description?:string;presentation?:string}) {
+  const completed=await uploadMedia(`/proofs/${proofId}/files`,file,metadata);
+  return {name:file.name,type:file.type,size:file.size,objectId:completed.data.objectId,url:completed.data.url as string|null,expiresAt:completed.data.expiresAt as string,evidence:completed.data};
 }
+export async function uploadAvatar(file:File){return uploadMedia('/builder-profile/avatar',file);}
+export async function removeAvatar(){return apiClient('/builder-profile/avatar',{method:'DELETE'});}
+export async function updateEvidence(proofId:string,fileId:string,label:string){return apiClient(`/proofs/${proofId}/files/${fileId}`,{method:'PATCH',body:JSON.stringify({label})});}
 
 export async function addEvidenceLink(proofId: string, url: string, label?: string, metadata?:{description?:string;presentation?:string}) {
   const res = await apiClient(`/proofs/${proofId}/links`, { method: 'POST', body: JSON.stringify({ url, label,...metadata }) });
