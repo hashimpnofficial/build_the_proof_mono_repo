@@ -8,8 +8,9 @@ export function StatusBadge({ value }: { value: string }) {
   return <span className={badgeClass(value)}>{value}</span>;
 }
 
-export function VerificationBadge({ value }: { value: string }) {
-  if (!value || ["Verified", "AI Verified", "Mentor Verified"].includes(value)) return null;
+/** Shows a proof's status or a challenge result such as Winner. Build The Proof does not verify identity or work. */
+export function ProofBadge({ value }: { value: string }) {
+  if (!value) return null;
   const Icon = ["Winner", "WINNER"].includes(value) ? Award : CheckCircle2;
   return <span className={badgeClass(value)}><Icon size={12}/>{value}</span>;
 }
@@ -25,7 +26,7 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
 export function ProofCard({ proof, privateHref }: { proof: Proof; privateHref?: string }) {
   const href = privateHref || `/proofs/${proof.slug}`;
   return <Link href={href} className="card card-hover" aria-label={`View ${proof.title}`}>
-    <div className={`proof-cover cover-${proof.cover}`}><VerificationBadge value={proof.badge}/></div>
+    <div className={`proof-cover cover-${proof.cover}`}><ProofBadge value={proof.badge}/></div>
     <div className="card-pad">
       <div className="eyebrow">{proof.category}</div><h3 style={{fontSize:20,marginTop:11}}>{proof.title}</h3>
       <p className="subtle" style={{fontSize:14,margin:"0 0 15px"}}>{proof.description.slice(0,112)}…</p>

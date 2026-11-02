@@ -239,7 +239,7 @@ export function SignupWizard() {
         <button className="card card-pad card-hover" style={{ textAlign: "left" }} onClick={() => { setRole("BUILDER"); setStep("account"); }}>
           <span className="icon-box"><FileCheck2 size={19}/></span>
           <h3 style={{ fontSize: 20, marginTop: 16 }}>Proof Builder</h3>
-          <p className="subtle" style={{ marginBottom: 0 }}>Publish real work and build a verifiable portfolio.</p>
+          <p className="subtle" style={{ marginBottom: 0 }}>Publish real work and build a portfolio companies can trust.</p>
         </button>
         <button className="card card-pad card-hover" style={{ textAlign: "left" }} onClick={() => { setRole("COMPANY_USER"); setStep("account"); }}>
           <span className="icon-box"><BriefcaseBusiness size={19}/></span>

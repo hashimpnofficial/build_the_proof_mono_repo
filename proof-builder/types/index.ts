@@ -2,7 +2,7 @@ export type CategorySlug = "marketing" | "programming" | "finance";
 export type UserRole = "user" | "mentor" | "partner" | "company";
 export type ProofStatus = "Draft" | "Pending Verification" | "Under Review" | "Changes Requested" | "Verified" | "Published" | "Rejected";
 export type ProgramStatus = "Draft" | "Pending Approval" | "Approved" | "Published" | "Rejected" | "Archived";
-export type VerificationBadge = string;
+export type ProofBadgeLabel = string;
 export type RevenueStatus = "Paid" | "Pending" | "Refunded" | "Payout Pending" | "Paid Out";
 export type DeliveryMode = "Online" | "Offline" | "Hybrid";
 export type ProviderType = "Build The Proof" | "Partner Institution" | "Mentor";
@@ -31,7 +31,7 @@ export interface Proof {
   sourceFlow: "showcase" | "training"; programId?: string; program?: string;
   enrollmentId?: string; batchId?: string;
   provider?: string; deliveryMode?: DeliveryMode; status: ProofStatus;
-  badge: VerificationBadge; score?: number; publishedAt?: string; submittedAt: string;
+  badge: ProofBadgeLabel; score?: number; publishedAt?: string; submittedAt: string;
   views: number; likes: number; comments: number; attempts?: number; escalated?: boolean;
   cover: string; files: { name: string; type: string; size: string; url: string }[];
   role?: string; timeline?: string; tools?: string[]; contribution?: string;
@@ -73,7 +73,7 @@ export interface LearningProgress {
 
 export interface Certificate {
   id: string; holder: string; holderId: string; proofId: string; proof: string;
-  badge: VerificationBadge; status: "Valid" | "Revoked"; issuedAt: string;
+  badge: ProofBadgeLabel; status: "Valid" | "Revoked"; issuedAt: string;
   issuer: string; revokedReason?: string;
 }
 

@@ -35,7 +35,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import { LoadingSkeleton, VerificationBadge } from "@/components/common";
+import { LoadingSkeleton, ProofBadge } from "@/components/common";
 import { getPublicBuilderProfile, getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
 import { roleAppHref } from "@/lib/role-apps";
 import type { ProofContentBlock, PublicBuilderProfileDto, PublicProofDto } from "@/types";
@@ -1768,7 +1768,7 @@ function ProofsPageContent() {
                 Ready to prove what you can build?
               </h3>
               <p style={{ fontSize: 14, color: "#cbd5e1", margin: 0, maxWidth: 540 }}>
-                Join thousands of builders turning their skills into verifiable proof. Get discovered by companies that hire based on what you do.
+                Join thousands of builders turning their skills into proof of real work. Get discovered by companies that hire based on what you do.
               </p>
             </div>
             <Link href="/login" className="btn-blue-pill" style={{ whiteSpace: "nowrap", padding: "12px 28px", fontSize: 14 }}>
@@ -1811,7 +1811,7 @@ export function ProofDetailPage({ slug }: { slug: string }) {
   if (loading) return <main id="main-content" className="container page-section"><LoadingSkeleton/></main>;
   if(error)return <main id="main-content" className="container page-section"><p role="alert">{error}</p><button className="btn" onClick={()=>setRetry(v=>v+1)}>Try again</button></main>;
   if (!proof) return <NotFoundCard/>;
-  return <main id="main-content"><section className="page-section compact"><div className="container detail-grid"><article><div className="eyebrow">{proof.skills[0]?.name ?? "Proof"}</div><h1 className="page-title">{proof.title}</h1><p className="lede">{proof.summary}</p><div className="actions"><VerificationBadge value={proof.status}/>{proof.publishedAt && <span className="tiny">Published {new Date(proof.publishedAt).toLocaleDateString()}</span>}</div>{proof.thumbnailUrl&&<img src={proof.thumbnailUrl} alt={proof.title} style={{width:"100%",borderRadius:16,marginBlock:24}}/>}<Panel title="About this work"><p className="subtle" style={{whiteSpace:"pre-wrap"}}>{proof.description}</p>{(["roleTitle","clientName","durationText","challenge","approach","contribution","solution","outcome","keyOutcomes","methods"] as const).map(key=>proof[key]&&<section key={key}><h3>{({roleTitle:"Your role",clientName:"Client",durationText:"Duration",challenge:"Challenge",approach:"Approach",contribution:"Contribution",solution:"Solution",outcome:"Results",keyOutcomes:"Key outcomes",methods:"Methods"})[key]}</h3><p className="subtle" style={{whiteSpace:"pre-wrap"}}>{proof[key]}</p></section>)}
+  return <main id="main-content"><section className="page-section compact"><div className="container detail-grid"><article><div className="eyebrow">{proof.skills[0]?.name ?? "Proof"}</div><h1 className="page-title">{proof.title}</h1><p className="lede">{proof.summary}</p><div className="actions"><ProofBadge value={proof.status}/>{proof.publishedAt && <span className="tiny">Published {new Date(proof.publishedAt).toLocaleDateString()}</span>}</div>{proof.thumbnailUrl&&<img src={proof.thumbnailUrl} alt={proof.title} style={{width:"100%",borderRadius:16,marginBlock:24}}/>}<Panel title="About this work"><p className="subtle" style={{whiteSpace:"pre-wrap"}}>{proof.description}</p>{(["roleTitle","clientName","durationText","challenge","approach","contribution","solution","outcome","keyOutcomes","methods"] as const).map(key=>proof[key]&&<section key={key}><h3>{({roleTitle:"Your role",clientName:"Client",durationText:"Duration",challenge:"Challenge",approach:"Approach",contribution:"Contribution",solution:"Solution",outcome:"Results",keyOutcomes:"Key outcomes",methods:"Methods"})[key]}</h3><p className="subtle" style={{whiteSpace:"pre-wrap"}}>{proof[key]}</p></section>)}
     {proof.contentBlocks && proof.contentBlocks.length > 0 ? (
       <div className="proof-blocks stack" style={{ marginBottom: 24 }}>
         {proof.contentBlocks.map((block: ProofContentBlock) => (
@@ -1831,7 +1831,7 @@ export function ProofDetailPage({ slug }: { slug: string }) {
     ) : (
       null
     )}
-  <div className="tag-row">{proof.skills.map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div><div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(location.href)}><Copy size={15}/> Copy link</button><Link className="btn btn-secondary btn-sm" href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)}><Bookmark size={15}/> Save proof</Link></div></Panel><Panel title="Files and links"><MediaGallery files={proof.files.map(f=>({...f,url:f.url??null}))}/><EmptyWhen items={proof.files} title="No files attached"/></Panel></article><aside className="stack"><div className="card card-pad"><div className="person"><span className="avatar avatar-lg">{proof.owner.avatarUrl?<img src={proof.owner.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:(proof.owner.username || "?").slice(0, 2).toUpperCase()}</span><div><strong>{proof.owner.username || "Anonymous builder"}</strong><div className="tiny">Proof Builder</div></div></div><Link className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }} href={`/builders/${proof.owner.username || ""}`}>View profile</Link></div><div className="card card-pad"><VerificationBadge value={proof.status}/><h3 style={{ marginTop: 14 }}>Publication</h3><p className="subtle" style={{ fontSize: 13 }}>This work was published by its owner. The project includes their story and supporting evidence.</p></div><div className="card card-pad"><div className="metric-top"><span>Public activity</span><Eye size={16}/></div><div className="list"><InfoRow icon={Eye} label={`${proof.metrics.views.toLocaleString()} views`}/><InfoRow icon={Heart} label={`${proof.metrics.bookmarks} bookmarks`}/></div></div></aside></div></section></main>;
+  <div className="tag-row">{proof.skills.map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div><div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(location.href)}><Copy size={15}/> Copy link</button><Link className="btn btn-secondary btn-sm" href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)}><Bookmark size={15}/> Save proof</Link></div></Panel><Panel title="Files and links"><MediaGallery files={proof.files.map(f=>({...f,url:f.url??null}))}/><EmptyWhen items={proof.files} title="No files attached"/></Panel></article><aside className="stack"><div className="card card-pad"><div className="person"><span className="avatar avatar-lg">{proof.owner.avatarUrl?<img src={proof.owner.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:(proof.owner.username || "?").slice(0, 2).toUpperCase()}</span><div><strong>{proof.owner.username || "Anonymous builder"}</strong><div className="tiny">Proof Builder</div></div></div><Link className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }} href={`/builders/${proof.owner.username || ""}`}>View profile</Link></div><div className="card card-pad"><ProofBadge value={proof.status}/><h3 style={{ marginTop: 14 }}>Publication</h3><p className="subtle" style={{ fontSize: 13 }}>This work was published by its owner. The project includes their story and supporting evidence.</p></div><div className="card card-pad"><div className="metric-top"><span>Public activity</span><Eye size={16}/></div><div className="list"><InfoRow icon={Eye} label={`${proof.metrics.views.toLocaleString()} views`}/><InfoRow icon={Heart} label={`${proof.metrics.bookmarks} bookmarks`}/></div></div></aside></div></section></main>;
 }
 
 export function BuilderPage({ username }: { username: string }) {
@@ -1871,7 +1871,7 @@ function RealProofCard({ proof }: { proof: PublicProofDto }) {
           <div className="eyebrow" style={{ color: "var(--primary-hover)", fontWeight: 700 }}>{proof.skills[0]?.name ?? "Proof"}</div>
           <h2 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "4px 0 0" }}>{proof.title}</h2>
         </div>
-        <VerificationBadge value={proof.status} />
+        <ProofBadge value={proof.status} />
       </div>
       <p className="subtle" style={{ fontSize: 14, lineHeight: 1.5, color: "#64748b", margin: "0 0 16px" }}>{proof.summary}</p>
       <div className="tag-row" style={{ marginBottom: 16 }}>
@@ -3578,7 +3578,7 @@ export function LoginPage() {
                   margin: "0 0 20px",
                 }}
               >
-                Manage your proofs, verify GitHub projects, submit challenge deliverables, and build your published reputation.
+                Manage your proofs, link your GitHub projects, submit challenge deliverables, and build your published reputation.
               </p>
             </div>
 
