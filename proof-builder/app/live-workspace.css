@@ -99,3 +99,21 @@
 
 /* Let page content shrink inside the flex layout instead of widening the page. */
 .page-stack { width: 100%; min-width: 0; max-width: 100%; }
+
+/* My Proofs card actions menu (B2) */
+.proof-card-flags { display: inline-flex; align-items: center; gap: 8px; }
+.proof-menu { position: relative; }
+.proof-menu > summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; color: #334155; }
+.proof-menu > summary::-webkit-details-marker { display: none; }
+.proof-menu[open] > summary { background: #eff6ff; border-color: #bfdbfe; }
+.proof-menu-panel { position: absolute; right: 0; top: 38px; z-index: 20; min-width: 230px; display: grid; gap: 6px; padding: 10px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14); }
+.proof-menu-panel a, .proof-menu-panel button { text-align: left; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px; border: 0; background: transparent; color: #0f172a; cursor: pointer; text-decoration: none; }
+.proof-menu-panel a:hover, .proof-menu-panel button:hover:not(:disabled) { background: #f1f5f9; }
+.proof-menu-panel button:disabled { color: #94a3b8; cursor: default; }
+.proof-menu-group { display: grid; gap: 2px; border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; padding: 6px 0; }
+.proof-menu-group > span { font-size: 12px; font-weight: 700; color: #64748b; padding: 0 10px; }
+.proof-menu-group button[aria-pressed="true"] { background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+.proof-menu-panel .danger { color: #b91c1c; }
+.proof-menu-confirm { display: grid; gap: 6px; padding: 6px 4px; }
+.proof-menu-confirm p, .proof-menu-error { margin: 0; font-size: 13px; color: #475569; }
+.proof-menu-error { color: #b91c1c; }

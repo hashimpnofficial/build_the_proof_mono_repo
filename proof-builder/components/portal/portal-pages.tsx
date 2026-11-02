@@ -133,6 +133,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   );
 
   useEffect(() => { getProof(id).then(p => {setProof(p);setContentBlocks(p.contentBlocks ?? []);}).catch(e => setMessage(e.message)); }, [id]);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("edit") === "1") setEditing(true); }, [id]);
   if (!proof) return <p role={message ? "alert" : "status"}>{message || "Loading proof?"}</p>;
   if (editing) return <ProofEditor data={data} initial={proof}/>;
   const editable = ["DRAFT","PUBLISHED","FEATURED"].includes(proof.status);
