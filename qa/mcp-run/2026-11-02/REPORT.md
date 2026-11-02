@@ -1,0 +1,42 @@
+# Baseline visual QA - 2026-11-02 (Playwright MCP, merged monorepo, dev servers)
+
+Accounts: builder1@demo.test (Aisha Patel), orbit-commerce-owner@demo.test. Viewports 1440x900 and 390x844.
+Result: **no API 4xx/5xx on any of the 29 screens swept.** Screenshots are in this folder (B_*, C_*, PUB_*).
+
+## Checks that pass
+| ID | Result |
+|---|---|
+| P0-3 login / wrong-workspace guard | OK: builder session on :5005 shows "Wrong workspace" with a switch action |
+| B1 dashboard | Loads (greeting, hero, profile strength, 4 metrics, recent proofs) |
+| B8, B9, B10, B11, B12 | Load with real data |
+| C1, C2, C3 (4 steps), C4 (4 steps), C9, C10, C11, C12, C13 | Load with real data |
+| C4 linked-job dropdown | **Phase 1 fix verified**: lists Frontend engineer, Growth marketer, Financial analyst, Product designer |
+| PUB home/proofs/builder/company/about/contact/login | OK; company page has Follow + Jobs(4)/Challenges(9) tabs |
+| Company sidebar | Dashboard, Find Talent, Opportunities, Post a Job, Create Challenge, Applications, Saved Talent, Company Profile, Messages, Settings |
+
+## Gaps confirmed against the PRD / workflow PDF
+| ID | Observed |
+|---|---|
+| B1 | 3 of 5 quick actions (no Find Companies, no Profile Creation); "Live now" is a badge |
+| B2 | Only a status filter: no sort, no card menu |
+| B3 | 5-step wizard present. **Horizontal overflow at 390px** |
+| B4 | Tabs: All / Live Now / Upcoming / Results / Saved-Joined (PRD: All/Live/Upcoming/Completed/Joined). **Overflow at 390px.** Word "demo" visible on page |
+| B7 | Only a work-mode filter; no category tabs, sort or other filters |
+| B9 | Tabs Job Applications / My Challenges; no summary counts or search |
+| B10 | No tabs (All / Proof builders / Companies / Saved / Others) |
+| B11 | Tabs Saved proofs / Opportunities / Challenges; no "All", no sort |
+| B12 | One form; no 7 sections, no deactivate/delete |
+| C2 | Filters: category, skill, experience only; sort Newest / Most viewed only |
+| C5 | Tabs All / Draft / Upcoming / Live / Judging / Results (PRD: Completed). **Overflow at 390px** |
+| C12 | Tabs All / Applicants / Saved (no Others) |
+| C13 | Company info / Account and security / Notifications / Career visibility; no Social Links, no 2FA. Team/Billing correctly absent |
+| PUB /companies | Copy contains the phrase "team member" (check wording) |
+
+## New findings (not in the code audit)
+1. Mobile horizontal overflow at 390px on /user/proofs/new, /user/challenges and /company/challenges.
+2. "demo" appears in builder Challenges page copy.
+3. Missing favicon (404) on all three apps.
+4. Correction: the company sidebar already has Create Challenge, Saved Talent and Messages. Only the challenge *list* has no sidebar entry of its own.
+
+## Not yet covered (needs data or journeys)
+Cross-role journeys J1-J7, B5/B6 lifecycle states, C6/C7 flows, uploads, destructive actions (delete/withdraw), signup flow.
