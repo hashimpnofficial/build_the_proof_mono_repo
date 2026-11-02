@@ -23,7 +23,7 @@ export function PortalPage({segments}:{segments:string[]}){
   if(!auth.profile)return <LoginForm/>;
   if(auth.profile.role!=="company")return <WrongWorkspace role={auth.profile.role??"unknown"} expected="company"/>;
   if(error)return <Empty title="Could not load your workspace" description={error} action={<button className="btn" onClick={workspace.refresh}>Try again</button>}/>;
-  if(!data.company || page==="onboarding")return <CompanyOnboarding onComplete={() => window.location.assign("/company/dashboard")}/>;
+  if(!data.company || page==="onboarding")return <CompanyOnboarding onComplete={(_companyId, path) => window.location.assign(path ?? "/company/dashboard")}/>;
   const props={data,profile:auth.profile};
   let content:React.ReactNode;
   if(page==="dashboard")content=<DashboardPage/>;

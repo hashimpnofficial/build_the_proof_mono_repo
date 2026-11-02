@@ -8,7 +8,7 @@ import { formatEnumLabel } from "@/lib/utils";
 import { InputField, Panel, Feedback } from "./ui";
 
 interface CompanyOnboardingProps {
-  onComplete?: (companyId: string) => void;
+  onComplete?: (companyId: string, path?: string) => void;
 }
 
 const INDUSTRIES = [
@@ -95,7 +95,7 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
 
   function handleNavigate(path: string) {
     if (onComplete && createdCompanyId) {
-      onComplete(createdCompanyId);
+      onComplete(createdCompanyId, path);
     } else {
       router.push(path);
       router.refresh();
@@ -140,7 +140,7 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
         <form onSubmit={handleCreateOrg}>
           <Panel
             title="Create your company workspace"
-            description="Set up your company profile to start hiring builders based on verified proof of work."
+            description="Set up your company profile to start hiring builders based on real proof of work."
           >
             <div className="form-stack">
               <div className="form-grid">
@@ -160,7 +160,7 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
                   placeholder="e.g. Acme Technologies Inc."
                   required
                   maxLength={200}
-                  hint="Used for formal contracts and verification records."
+                  hint="Used for formal contracts and company records."
                 />
               </div>
 

@@ -2,11 +2,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Bell, ChevronDown, HelpCircle, Menu, Search } from "lucide-react";
 import { publicAppHref } from "@/lib/role-apps";
 import { portalConfig } from "@/lib/navigation";
-import { logout } from "@/lib/api/client";
+import { apiClient, logout } from "@/lib/api/client";
 import { useAuthProfile } from "@/lib/data";
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
@@ -16,6 +16,22 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const [logoutError,setLogoutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const { profile, loading, error } = useAuthProfile();
+  const [unread, setUnread] = useState(0);
+  const signedIn = Boolean(profile);
+  useEffect(() => {
+    if (!signedIn) return;
+    let cancelled = false;
+    async function poll() {
+      if (document.hidden) return;
+      try {
+        const r = await apiClient("/notifications?limit=1");
+        if (!cancelled) setUnread(Number(r.unread) || 0);
+      } catch { /* keep the last known count */ }
+    }
+    void poll();
+    const timer = window.setInterval(poll, 30000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [signedIn, pathname]);
   const initials = profile?.initials || "?";
   const name = profile?.name || "Your account";
 
@@ -142,11 +158,11 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           <div className="topbar-right">
             <Link
               className="topbar-notification-btn"
-              aria-label="Notifications"
+              aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
               href="/user/notifications"
             >
               <Bell size={20} strokeWidth={1.8} />
-              <span className="notification-dot" />
+              {unread > 0 && <span className="notification-dot" />}
             </Link>
             <details className="builder-account-menu"><summary className="topbar-user-menu" aria-label="Account menu">
               <span className="avatar avatar-md avatar-accent">{profile.avatarUrl?<img src={profile.avatarUrl} alt=""/>:initials}</span>
