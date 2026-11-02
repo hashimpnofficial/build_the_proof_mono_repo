@@ -80,7 +80,7 @@ export function participationStatus(
     if (submission.status === 'WINNER' || submission.winnerRank !== null) return 'WINNER';
     return submission.status === 'SHORTLISTED' ? 'SHORTLISTED' : 'NOT_SELECTED';
   }
-  if (submission.status === 'DISQUALIFIED') return 'UNDER_REVIEW';
+  if (submission.status === 'DISQUALIFIED' || submission.status === 'NOT_SELECTED') return 'UNDER_REVIEW';
   if (submission.status === 'SHORTLISTED') return 'SHORTLISTED';
   if (submission.status === 'WINNER') return 'UNDER_REVIEW';
   return challengeStatus === 'SUBMISSIONS_CLOSED' || challengeStatus === 'JUDGING' ? 'UNDER_REVIEW' : 'SUBMITTED';

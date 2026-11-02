@@ -14,7 +14,7 @@ import type { Actor } from '@/types/actor.js';
 import type { createFileService } from '@/modules/file/file.service.js';
 import { assertCompanyAccess, canReadConversation, challengeResultsDelayed, challengeTransition, CHALLENGE_VISIBLE_STATUSES, isChallengePublic, participationStatus } from './workspace.policy.js';
 import { talentPage } from './talent.repository.js';
-import { notify } from './workspace.notifications.js';
+import { notify, notifyChallengeOpened } from './workspace.notifications.js';
 import { challengeBody, challengePatchBody, messageBody, notificationPreferences, pageQuery } from './workspace.schema.js';
 
 type FileService = ReturnType<typeof createFileService>;
@@ -270,6 +270,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
         ...(action === 'announce' ? { resultsPublishedAt: now } : {}),
         ...(action === 'complete' ? { completedAt: now } : {}),
       }});
+      if (updated.status === 'LIVE' && current.status !== 'LIVE') await notifyChallengeOpened(tx, updated);
       if (action === 'announce') {
         const [participants, submissions] = await Promise.all([
           tx.challengeParticipant.findMany({ where: { challengeId: item.id, status: 'JOINED' }, select: { builderId: true } }),
@@ -288,6 +289,25 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
           email: { subject: `Results are live for ${item.title}`, body: `The results for ${item.title} have been published. View them at ${process.env.BUILDER_APP_URL ?? ''}/user/challenges/${item.id}` },
         });
       }
+      return updated;
+    })));
+  });
+  router.post('/challenges/:challengeId/extend', requireAuth, async (req,res) => {
+    const item = await challenge(req,true);
+    const input = z.object({ deadline: z.string().datetime() }).strict().parse(req.body);
+    const next = new Date(input.deadline);
+    if (!['UPCOMING','LIVE'].includes(item.status)) throw new ConflictError('CONCURRENT_MODIFICATION',{message:'Only upcoming or live challenges can be extended.'});
+    if (!item.deadline || next <= item.deadline) throw new ValidationError('VALIDATION_FAILED',{message:'The new deadline must be later than the current one.'});
+    res.json(ok(await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM company_challenges WHERE id = ${item.id} FOR UPDATE`;
+      const current = await tx.companyChallenge.findUniqueOrThrow({ where: { id: item.id } });
+      if (!['UPCOMING','LIVE'].includes(current.status) || !current.deadline || next <= current.deadline) throw new ConflictError('CONCURRENT_MODIFICATION');
+      const updated = await tx.companyChallenge.update({ where: { id: item.id }, data: { deadline: next, resultsDueAt: resultsDueFor(next) }, include: { _count: { select: { submissions: true, participants: true, interests: true } } } });
+      const [participants, submissions] = await Promise.all([
+        tx.challengeParticipant.findMany({ where: { challengeId: item.id, status: 'JOINED' }, select: { builderId: true } }),
+        tx.challengeSubmission.findMany({ where: { challengeId: item.id }, select: { builderId: true } }),
+      ]);
+      await notify(tx, [...new Set([...participants.map(p => p.builderId), ...submissions.map(s => s.builderId)])], 'challenges', `Deadline extended for ${item.title}`, '/user/challenges/' + item.id, item.companyId, { dedupeKey: `challenge-extended:${item.id}:${next.getTime()}` });
       return updated;
     })));
   });
@@ -398,7 +418,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   });
   router.patch('/challenges/:challengeId/submissions/:submissionId', requireAuth, async (req,res) => {
     const item = await challenge(req,true);
-    const input = z.object({reviewNote:z.string().max(4000).optional(),status:z.enum(['SUBMITTED','SHORTLISTED','WINNER','DISQUALIFIED']).optional()}).refine(v => v.reviewNote !== undefined || v.status !== undefined).parse(req.body);
+    const input = z.object({reviewNote:z.string().max(4000).optional(),status:z.enum(['SUBMITTED','SHORTLISTED','NOT_SELECTED','WINNER','DISQUALIFIED']).optional()}).refine(v => v.reviewNote !== undefined || v.status !== undefined).parse(req.body);
     const submission = await prisma.challengeSubmission.findFirst({where:{id:id(req,'submissionId'),challengeId:item.id}});
     if (!submission) throw new NotFoundError('NOT_FOUND');
     if (input.status === 'WINNER') throw new ValidationError('VALIDATION_FAILED',{message:'Use the winners endpoint to assign ranks.'});
@@ -423,7 +443,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       if (!['SUBMISSIONS_CLOSED','JUDGING'].includes(current.status)) throw new ConflictError('CONCURRENT_MODIFICATION');
       const submissions = await tx.challengeSubmission.findMany({where:{challengeId:item.id,id:{in:input.winners.map(w=>w.submissionId)}}});
       if (submissions.length !== input.winners.length) throw new NotFoundError('NOT_FOUND');
-      await tx.challengeSubmission.updateMany({where:{challengeId:item.id},data:{winnerRank:null,status:'SUBMITTED'}});
+      await tx.challengeSubmission.updateMany({where:{challengeId:item.id,OR:[{status:'WINNER'},{winnerRank:{not:null}}]},data:{winnerRank:null,status:'SUBMITTED'}});
       for (const winner of input.winners) await tx.challengeSubmission.update({where:{id:winner.submissionId},data:{winnerRank:winner.rank,status:'WINNER'}});
     }); res.json(ok({saved:true}));
   });

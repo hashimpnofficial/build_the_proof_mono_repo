@@ -227,3 +227,86 @@ describe('notification fan-out',()=>{
   expect(await db.prisma.emailOutbox.count({where:{recipient:'builder@workspace.test',subject:'You were shortlisted for Fan-out challenge brief'}})).toBe(1);
  });
 });
+
+describe('challenge scheduling and review',()=>{
+ const notices=(userId:string,kind='challenges')=>db.prisma.workspaceNotification.findMany({where:{userId,kind},orderBy:{createdAt:'asc'}});
+ const hours=(n:number)=>new Date(Date.now()+n*3600000);
+ const brief={objective:'Design a usable dashboard for a small business.',skills:['React'],deliverables:'Working application and explanation.',criteria:['Usability']};
+ const create=async(title:string,deadline:Date,startsAt?:Date)=>{
+  const res=await request(app(recruiter)).post('/companies/'+companyId+'/challenges').send({title,deadline:deadline.toISOString(),...(startsAt?{startsAt:startsAt.toISOString()}:{}),brief});
+  expect(res.status).toBe(201);
+  expect((await request(app(recruiter)).post('/challenges/'+res.body.data.id+'/lifecycle').send({action:'publish'})).status).toBe(200);
+  return res.body.data.id as string;
+ };
+ it('tells Notify Me builders when a scheduled challenge opens, once, with one email',async()=>{
+  const scheduler=await import('@/modules/workspace/challenge.scheduler.js');
+  const id=await create('Scheduled opening challenge',hours(72),hours(2));
+  expect((await db.prisma.companyChallenge.findUniqueOrThrow({where:{id}})).status).toBe('UPCOMING');
+  expect((await request(app(builder)).put('/challenges/'+id+'/interest')).status).toBe(200);
+  await scheduler.reconcileChallenges();
+  expect((await db.prisma.companyChallenge.findUniqueOrThrow({where:{id}})).status).toBe('UPCOMING');
+
+  await db.prisma.companyChallenge.update({where:{id},data:{startsAt:hours(-1)}});
+  expect((await scheduler.reconcileChallenges()).started).toBeGreaterThanOrEqual(1);
+  expect((await db.prisma.companyChallenge.findUniqueOrThrow({where:{id}})).status).toBe('LIVE');
+  await scheduler.reconcileChallenges();
+  const opened=(await notices(builderId)).filter(n=>n.title==='Scheduled opening challenge is now open');
+  expect(opened).toHaveLength(1);
+  expect(opened[0]?.href).toBe('/user/challenges/'+id);
+  expect(await db.prisma.emailOutbox.count({where:{recipient:'builder@workspace.test',subject:'Scheduled opening challenge is now open'}})).toBe(1);
+ });
+ it('sends the 24 hour reminder once, only to joined builders who have not submitted, and again after an extension',async()=>{
+  const scheduler=await import('@/modules/workspace/challenge.scheduler.js');
+  const closing=await create('Closing soon challenge',hours(10));
+  const later=await create('Closing later challenge',hours(72));
+  const done=await create('Already submitted challenge',hours(10));
+  for(const id of [closing,later,done])expect((await request(app(builder)).post('/challenges/'+id+'/join')).status).toBe(200);
+  expect((await request(app(builder)).put('/challenges/'+done+'/submission').send({proofId,shareConsent:true,note:'Done early.'})).status).toBe(200);
+
+  await scheduler.remindDeadlines();await scheduler.remindDeadlines();
+  const reminders=(await notices(builderId)).filter(n=>n.title.startsWith('24 hours left'));
+  expect(reminders.map(n=>n.title)).toEqual(['24 hours left to submit to Closing soon challenge']);
+  expect(await db.prisma.emailOutbox.count({where:{recipient:'builder@workspace.test',subject:'24 hours left: Closing soon challenge'}})).toBe(1);
+
+  const far=hours(9*24).toISOString();
+  expect((await request(app(recruiter)).post('/challenges/'+closing+'/extend').send({deadline:hours(5).toISOString()})).status).toBe(422);
+  const extended=await request(app(recruiter)).post('/challenges/'+closing+'/extend').send({deadline:far});
+  expect(extended.status).toBe(200);expect(new Date(extended.body.data.deadline).toISOString()).toBe(far);
+  expect((await notices(builderId)).some(n=>n.title==='Deadline extended for Closing soon challenge')).toBe(true);
+  await scheduler.remindDeadlines();
+  expect((await notices(builderId)).filter(n=>n.title.startsWith('24 hours left to submit to Closing soon'))).toHaveLength(1);
+
+  await db.prisma.companyChallenge.update({where:{id:closing},data:{deadline:hours(6)}});
+  await scheduler.remindDeadlines();
+  expect((await notices(builderId)).filter(n=>n.title.startsWith('24 hours left to submit to Closing soon'))).toHaveLength(2);
+
+  await db.prisma.companyChallenge.update({where:{id:closing},data:{status:'SUBMISSIONS_CLOSED'}});
+  expect((await request(app(recruiter)).post('/challenges/'+closing+'/extend').send({deadline:far})).status).toBe(409);
+ });
+ it('keeps shortlists when winners are saved, and hides Not Selected from the builder until results are published',async()=>{
+  const id=await create('Review rules challenge',hours(48));
+  const second=randomUUID();
+  await db.prisma.user.create({data:{id:second,email:'second@workspace.test',displayName:'Second Builder',role:'BUILDER'}});
+  expect((await request(app(builder)).put('/challenges/'+id+'/submission').send({proofId,shareConsent:true,note:'First.'})).status).toBe(200);
+  const mine=await db.prisma.challengeSubmission.findFirstOrThrow({where:{challengeId:id,builderId}});
+  const other=await db.prisma.challengeSubmission.create({data:{challengeId:id,builderId:second,proofId,snapshot:{title:'Second proof'},evidenceObjectIds:[],note:'Second.'}});
+  const review=(sid:string,status:string)=>request(app(recruiter)).patch('/challenges/'+id+'/submissions/'+sid).send({status});
+
+  expect((await review(other.id,'SHORTLISTED')).status).toBe(200);
+  expect((await review(mine.id,'NOT_SELECTED')).status).toBe(200);
+  const mineBefore=await request(app(builder)).get('/me/challenges');
+  expect(mineBefore.body.data.find((c:{challengeId:string})=>c.challengeId===id).participation).toBe('UNDER_REVIEW');
+
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'close'})).status).toBe(200);
+  expect((await request(app(recruiter)).put('/challenges/'+id+'/winners').send({winners:[{submissionId:mine.id,rank:1}]})).status).toBe(200);
+  expect((await db.prisma.challengeSubmission.findUniqueOrThrow({where:{id:other.id}})).status).toBe('SHORTLISTED');
+  expect(await db.prisma.challengeSubmission.findUniqueOrThrow({where:{id:mine.id}})).toMatchObject({status:'WINNER',winnerRank:1});
+  const duringJudging=await request(app(builder)).get('/me/challenges');
+  expect(duringJudging.body.data.find((c:{challengeId:string})=>c.challengeId===id)).toMatchObject({participation:'UNDER_REVIEW',winnerRank:null});
+
+  expect((await request(app(recruiter)).put('/challenges/'+id+'/winners').send({winners:[{submissionId:other.id,rank:1}]})).status).toBe(200);
+  expect(await db.prisma.challengeSubmission.findUniqueOrThrow({where:{id:mine.id}})).toMatchObject({status:'SUBMITTED',winnerRank:null});
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'announce'})).status).toBe(200);
+  expect((await request(app(builder)).get('/me/challenges')).body.data.find((c:{challengeId:string})=>c.challengeId===id).participation).toBe('NOT_SELECTED');
+ });
+});

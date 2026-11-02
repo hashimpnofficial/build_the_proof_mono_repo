@@ -24,6 +24,7 @@ describe('participationStatus', () => {
   it('never reveals a winner or a rejection before results are published', () => {
     expect(participationStatus('JUDGING', sub('WINNER', 1))).toBe('UNDER_REVIEW');
     expect(participationStatus('SUBMISSIONS_CLOSED', sub('DISQUALIFIED'))).toBe('UNDER_REVIEW');
+    expect(participationStatus('JUDGING', sub('NOT_SELECTED'))).toBe('UNDER_REVIEW');
   });
 
   it('resolves to Winner, Shortlisted (finalist) or Not Selected after results are published', () => {

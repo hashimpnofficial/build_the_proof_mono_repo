@@ -1,7 +1,7 @@
 import cron from 'node-cron';
 import type { Logger } from 'pino';
 import { prisma } from '@/lib/prisma.js';
-import { notify } from './workspace.notifications.js';
+import { notify, notifyChallengeOpened } from './workspace.notifications.js';
 
 export const CHALLENGE_SCHEDULER_CRON = '* * * * *';
 
@@ -9,7 +9,7 @@ export async function reconcileChallenges(now = new Date()) {
   const [started, closed] = await prisma.$transaction(async tx => {
     const dueToStart = await tx.companyChallenge.findMany({
       where: { status: 'UPCOMING', startsAt: { lte: now }, deadline: { gt: now } },
-      select: { id: true, startsAt: true },
+      select: { id: true, title: true, companyId: true },
     });
     const dueToClose = await tx.companyChallenge.findMany({
       where: {
@@ -25,6 +25,7 @@ export async function reconcileChallenges(now = new Date()) {
         where: { id: { in: dueToStart.map(c => c.id) }, status: 'UPCOMING' },
         data: { status: 'LIVE' },
       });
+      for (const challenge of dueToStart) await notifyChallengeOpened(tx, challenge);
     }
     if (dueToClose.length) {
       await tx.companyChallenge.updateMany({
@@ -35,6 +36,32 @@ export async function reconcileChallenges(now = new Date()) {
     return [dueToStart.length, dueToClose.length];
   });
   return { started, closed };
+}
+
+/** One reminder per joined builder who has not submitted, when a live challenge is within 24 hours of its deadline. */
+export async function remindDeadlines(now = new Date()) {
+  const horizon = new Date(now.getTime() + 24 * 3600 * 1000);
+  const closing = await prisma.companyChallenge.findMany({
+    where: { status: 'LIVE', deadline: { gt: now, lte: horizon } },
+    select: { id: true, title: true, companyId: true, deadline: true },
+  });
+  let reminded = 0;
+  for (const challenge of closing) {
+    const [participants, submissions] = await Promise.all([
+      prisma.challengeParticipant.findMany({ where: { challengeId: challenge.id, status: 'JOINED' }, select: { builderId: true } }),
+      prisma.challengeSubmission.findMany({ where: { challengeId: challenge.id }, select: { builderId: true } }),
+    ]);
+    const submitted = new Set(submissions.map(row => row.builderId));
+    const waiting = participants.map(row => row.builderId).filter(id => !submitted.has(id));
+    if (!waiting.length) continue;
+    // The deadline is part of the key, so an extended deadline can remind again.
+    await prisma.$transaction(tx => notify(tx, waiting, 'challenges', `24 hours left to submit to ${challenge.title}`, '/user/challenges/' + challenge.id, challenge.companyId, {
+      dedupeKey: `challenge-deadline-24h:${challenge.id}:${challenge.deadline!.getTime()}`,
+      email: { subject: `24 hours left: ${challenge.title}`, body: `You joined "${challenge.title}" but have not submitted yet. It closes at ${challenge.deadline!.toISOString()}. Submit at ${process.env.BUILDER_APP_URL ?? ''}/user/challenges/${challenge.id}` },
+    }));
+    reminded += waiting.length;
+  }
+  return reminded;
 }
 
 export async function remindDelayedResults(now = new Date()) {
@@ -72,7 +99,8 @@ export function startChallengeScheduler(logger: Logger) {
     try {
       const transitions = await reconcileChallenges();
       const reminders = await remindDelayedResults();
-      if (transitions.started || transitions.closed || reminders) logger.info({ ...transitions, reminders }, 'challenge scheduler updated challenges');
+      const deadlineReminders = await remindDeadlines();
+      if (transitions.started || transitions.closed || reminders || deadlineReminders) logger.info({ ...transitions, reminders, deadlineReminders }, 'challenge scheduler updated challenges');
     } catch (err) {
       logger.error({ err }, 'challenge scheduler failed');
     } finally {
