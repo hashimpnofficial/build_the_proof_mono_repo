@@ -19,6 +19,7 @@ import { apiClient } from "@/lib/api/client";
 import { useBookmarks } from "./live-pages";
 import { PageHeader } from "@/components/common";
 import { MediaGallery } from "@/components/media-gallery";
+import { ReportButton } from "@/components/report-button";
 import type { ChallengeDto, ChallengeSubmissionDto } from "@/types";
 
 interface AttachableProof {
@@ -554,6 +555,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                     </button>
                   )}
                   {isJoined && <span className="badge badge-info">Joined</span>}
+                  <ReportButton targetType="CHALLENGE" targetId={selectedChallenge.id} label="Report this challenge" />
                   {(() => {
                     const standing = mine.find(row => row.challengeId === selectedChallenge.id);
                     if (!standing || standing.participation === "JOINED") return null;

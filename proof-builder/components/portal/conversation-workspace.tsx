@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MessageSquare, Paperclip, Search, Send, Star, X } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { uploadMedia } from "@/lib/media-upload";
+import { ReportButton } from "@/components/report-button";
 import { publicAppHref } from "@/lib/role-apps";
 
 type Attachment = { id: string; objectId: string; filename: string; mimeType: string; sizeBytes: number; url: string | null };
@@ -174,6 +175,7 @@ export function ConversationWorkspace({ companyId, userId, builderId }: { compan
                 <article key={m.id} className={"chat-message" + (m.senderId === userId ? " mine" : "")}>
                   {m.text && <p>{m.text}</p>}
                   {m.attachments?.length ? <ul className="chat-attachments">{m.attachments.map(a => <li key={a.id}>{a.url ? <a href={a.url} target="_blank" rel="noreferrer"><Paperclip size={14} /> {a.filename} <small>{kb(a.sizeBytes)}</small></a> : <span><Paperclip size={14} /> {a.filename} (unavailable)</span>}</li>)}</ul> : null}
+                  {m.senderId !== userId && <ReportButton targetType="MESSAGE" targetId={m.id} label="Report message" />}
                   <time dateTime={m.createdAt}>{new Date(m.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
                 </article>
               )) : <div className="chat-empty"><MessageSquare size={36} /><strong>Start the conversation</strong><p>{IS_COMPANY ? "Introduce your company and the opportunity." : "Say hello and ask about the role."}</p></div>}

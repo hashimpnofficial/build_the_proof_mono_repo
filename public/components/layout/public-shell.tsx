@@ -232,6 +232,10 @@ export function PublicFooter() {
           <div style={{ fontSize: 12, color: "#6b7280", textAlign: "right", lineHeight: 1.4 }}>
             <div>© 2026 Build The Proof</div>
             <div>All rights reserved.</div>
+            <div style={{ marginTop: 6, display: "flex", gap: 12, justifyContent: "flex-end" }}>
+              <Link href="/terms" style={{ color: "inherit", textDecoration: "underline" }}>Terms</Link>
+              <Link href="/privacy" style={{ color: "inherit", textDecoration: "underline" }}>Privacy</Link>
+            </div>
           </div>
         </div>
       </div>
