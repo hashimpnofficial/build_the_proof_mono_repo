@@ -62,15 +62,17 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
 
   router.get('/companies/:companyId/talent', requireAuth, requireCompanyRole('VIEWER'), async (req, res) => {
     const companyId = id(req, 'companyId');
-    const query = z.object({ q: z.string().max(100).default(''), skill: z.string().max(80).default(''), category: z.string().max(80).default(''), role: z.string().max(100).default(''), location: z.string().max(100).default(''), minYears: z.coerce.number().min(0).max(80).default(0), sort: z.enum(['publishedAt','views','savedAt']).default('publishedAt'), saved: z.enum(['true','false']).default('false'), limit: z.coerce.number().int().min(1).max(50).default(20), cursor: z.string().uuid().optional() }).parse(req.query);
+    const query = z.object({ q: z.string().max(100).default(''), skill: z.string().max(80).default(''), category: z.string().max(80).default(''), role: z.string().max(100).default(''), location: z.string().max(100).default(''), minYears: z.coerce.number().min(0).max(80).default(0), sort: z.enum(['relevance','publishedAt','views','savedAt']).default('relevance'), profileType: z.enum(['STUDENT','EXPERIENCED']).or(z.literal('')).default(''), education: z.string().max(100).default(''), availability: z.enum(['OPEN_TO_WORK','OPEN_TO_OFFERS','NOT_AVAILABLE']).or(z.literal('')).default(''), maxRate: z.coerce.number().int().min(0).max(1000000).default(0), saved: z.enum(['true','false']).default('false'), limit: z.coerce.number().int().min(1).max(50).default(20), cursor: z.string().uuid().optional() }).parse(req.query);
     const result = await talentPage(companyId,query);
     const selectedIds=result.rows.map(r=>r.id);
-    const selected=await prisma.user.findMany({where:{id:{in:result.rows.filter(r=>r.eligible).map(r=>r.id)},...eligibleBuilder,proofs:{some:eligibleProof}},select:{id:true,displayName:true,builderProfile:{include:{skills:{include:{skill:true}}}},savedTalent:{where:{companyId},select:{createdAt:true,sourceTag:true}},proofs:{where:eligibleProof,orderBy:[{publishedAt:'desc'},{id:'desc'}],take:3,select:{id:true,slug:true,title:true,publishedAt:true,files:{include:{object:true}},metric:{select:{views:true}}}}}});
+    const selected=await prisma.user.findMany({where:{id:{in:result.rows.filter(r=>r.eligible).map(r=>r.id)},...eligibleBuilder,proofs:{some:eligibleProof}},select:{id:true,displayName:true,builderProfile:{include:{skills:{include:{skill:true}}}},savedTalent:{where:{companyId},select:{createdAt:true,sourceTag:true}},proofs:{where:eligibleProof,orderBy:[{publishedAt:'desc'},{id:'desc'}],take:3,select:{id:true,slug:true,title:true,summary:true,outcome:true,publishedAt:true,files:{include:{object:true}},metric:{select:{views:true}}}}}});
     const items = await Promise.all(selected.map(async u => ({
       id: u.id, name: u.displayName, username: u.builderProfile!.username, headline: u.builderProfile!.headline, location: u.builderProfile!.location,
       avatarUrl: u.builderProfile!.avatarObjectId ? await files.resolveUrl(u.builderProfile!.avatarObjectId) : null,
       years: result.rows.find(r=>r.id===u.id)!.years, skills: u.builderProfile!.skills.map(s => ({ name: s.skill.name, slug: s.skill.slug })),
       saved: u.savedTalent.length > 0, savedTag: u.savedTalent[0]?.sourceTag ?? null,
+      availability: u.builderProfile!.availability, hourlyRate: u.builderProfile!.hourlyRate, profileType: u.builderProfile!.builderType,
+      topProof: u.proofs[0] ? { title: u.proofs[0].title, line: (u.proofs[0].outcome || u.proofs[0].summary).slice(0, 140) } : null,
       allowMessages: u.builderProfile?.allowMessages ?? true, proofCount: result.rows.find(r=>r.id===u.id)!.proofCount,
       proofs: await Promise.all(u.proofs.slice(0,3).map(async p => {
         const image = [...p.files].sort((a,b)=>a.sortOrder-b.sortOrder).find(f => f.object?.status==='READY' && f.object.mimeType.startsWith('image/'));

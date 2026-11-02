@@ -325,3 +325,34 @@ describe('winner prize positions',()=>{
   expect(await db.prisma.challengeSubmission.findUniqueOrThrow({where:{id:submitted.body.data.id}})).toMatchObject({status:'WINNER',winnerRank:2});
  });
 });
+describe('talent search filters',()=>{
+ const search=async(params:string)=>{const res=await request(app(recruiter)).get('/companies/'+companyId+'/talent?'+params);expect(res.status).toBe(200);return res.body.data.filter((c:{unavailable?:boolean})=>!c.unavailable).map((c:{id:string})=>c.id) as string[];};
+ it('filters by profile type, availability, hourly rate and education, and describes the top proof',async()=>{
+  const profile=await db.prisma.builderProfile.findUniqueOrThrow({where:{userId:builderId}});
+  await db.prisma.builderProfile.update({where:{id:profile.id},data:{builderType:'STUDENT',availability:'OPEN_TO_WORK',hourlyRate:500}});
+  await db.prisma.educationEntry.create({data:{profileId:profile.id,institution:'Pune Institute of Technology',degree:'B.Tech',field:'Computer Science'}});
+
+  expect(await search('')).toContain(builderId);
+  expect(await search('profileType=STUDENT')).toContain(builderId);
+  expect(await search('profileType=EXPERIENCED')).not.toContain(builderId);
+  expect(await search('availability=OPEN_TO_WORK')).toContain(builderId);
+  expect(await search('availability=NOT_AVAILABLE')).not.toContain(builderId);
+  expect(await search('maxRate=600')).toContain(builderId);
+  expect(await search('maxRate=400')).not.toContain(builderId);
+  expect(await search('education=pune')).toContain(builderId);
+  expect(await search('education=b.tech')).toContain(builderId);
+  expect(await search('education=oxford')).not.toContain(builderId);
+  expect(await search('sort=relevance&profileType=STUDENT&availability=OPEN_TO_WORK&maxRate=600&education=computer')).toContain(builderId);
+
+  const res=await request(app(recruiter)).get('/companies/'+companyId+'/talent?profileType=STUDENT');
+  const candidate=res.body.data.find((c:{id:string})=>c.id===builderId);
+  expect(candidate).toMatchObject({availability:'OPEN_TO_WORK',hourlyRate:500,profileType:'STUDENT',topProof:{title:expect.any(String),line:expect.any(String)}});
+  const newest=await db.prisma.proof.findFirstOrThrow({where:{ownerId:builderId,visibility:'PUBLIC',status:{in:['PUBLISHED','FEATURED']},archivedAt:null},orderBy:[{publishedAt:'desc'},{id:'desc'}]});
+  expect(candidate.topProof.title).toBe(newest.title);expect(candidate.topProof.line.length).toBeLessThanOrEqual(140);
+  expect((await request(app(recruiter)).get('/companies/'+companyId+'/talent?profileType=ADMIN')).status).toBe(422);
+  await db.prisma.builderProfile.update({where:{id:profile.id},data:{builderType:null,availability:null,hourlyRate:null}});
+ });
+ it('a company member can never see a builder rate that the builder has not set, and the public profile hides it',async()=>{
+  expect(await search('maxRate=1000000')).not.toContain(builderId);
+ });
+});

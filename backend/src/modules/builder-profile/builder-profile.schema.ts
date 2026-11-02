@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BuilderType, ProfileVisibility } from '@prisma/client';
+import { AvailabilityStatus, BuilderType, ProfileVisibility } from '@prisma/client';
 
 export const createProfileBody = z.object({
   username: z.string().min(3).max(30).regex(/^[a-zA-Z0-9_-]+$/, 'Username can only contain letters, numbers, underscores, and hyphens'),
@@ -11,6 +11,8 @@ export const createProfileBody = z.object({
   showEmail: z.boolean().optional(),
   showPhone: z.boolean().optional(),
   allowMessages: z.boolean().optional(),
+  availability: z.nativeEnum(AvailabilityStatus).nullable().optional(),
+  hourlyRate: z.number().int().min(0).max(1_000_000).nullable().optional(),
   visibility: z.nativeEnum(ProfileVisibility).optional(),
   resumeObjectId: z.string().uuid().optional(),
   primarySkillCategoryId: z.string().uuid().optional(),

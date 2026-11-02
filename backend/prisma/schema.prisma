@@ -42,6 +42,12 @@ enum AuthProviderName {
 // Branches the builder-profile onboarding wizard: STUDENT collects an
 // EducationEntry, EXPERIENCED collects an ExperienceEntry. Reuses those
 // existing child tables rather than duplicating college/job fields.
+enum AvailabilityStatus {
+  OPEN_TO_WORK
+  OPEN_TO_OFFERS
+  NOT_AVAILABLE
+}
+
 enum BuilderType {
   STUDENT
   EXPERIENCED
@@ -859,6 +865,10 @@ model BuilderProfile {
   /// Branches the onboarding wizard: STUDENT collects an EducationEntry,
   /// EXPERIENCED collects an ExperienceEntry. Null until onboarding runs.
   builderType BuilderType?
+  /// Self-declared; shown to companies in Find Talent.
+  availability AvailabilityStatus?
+  /// Expected rate in INR per hour (companies see it; the public profile does not).
+  hourlyRate Int?
 
   /// "What field are you working in" from the signup survey â€” reuses the
   /// existing skill-category taxonomy rather than a free-text field.

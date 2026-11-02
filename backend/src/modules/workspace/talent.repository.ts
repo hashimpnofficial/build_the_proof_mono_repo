@@ -4,14 +4,15 @@ import { ValidationError } from '@/lib/errors.js';
 
 export interface TalentQuery {
   q: string; skill: string; category: string; role: string; location: string;
-  minYears: number; sort: 'publishedAt' | 'views' | 'savedAt'; saved: 'true' | 'false';
+  minYears: number; sort: 'relevance' | 'publishedAt' | 'views' | 'savedAt'; saved: 'true' | 'false';
+  profileType?: '' | 'STUDENT' | 'EXPERIENCED'; education?: string; availability?: '' | 'OPEN_TO_WORK' | 'OPEN_TO_OFFERS' | 'NOT_AVAILABLE'; maxRate?: number;
   limit: number; cursor?: string | undefined;
 }
 type Candidate = { id: string; eligible: boolean; proofCount: number; years: number };
 
 export async function talentPage(companyId: string, q: TalentQuery) {
-  const hasFilters = Boolean(q.q || q.skill || q.category || q.role || q.location || q.minYears);
-  const ordering = q.sort === 'views' ? Prisma.sql`views DESC` : q.sort === 'savedAt' ? Prisma.sql`"savedAt" DESC NULLS LAST` : Prisma.sql`"publishedAt" DESC NULLS LAST`;
+  const hasFilters = Boolean(q.q || q.skill || q.category || q.role || q.location || q.minYears || q.profileType || q.education || q.availability || q.maxRate);
+  const ordering = q.sort === 'relevance' ? Prisma.sql`relevance DESC, "publishedAt" DESC NULLS LAST` : q.sort === 'views' ? Prisma.sql`views DESC` : q.sort === 'savedAt' ? Prisma.sql`"savedAt" DESC NULLS LAST` : Prisma.sql`"publishedAt" DESC NULLS LAST`;
   const eligible = Prisma.sql`u.status = 'ACTIVE' AND u.role = 'BUILDER' AND bp.visibility IN ('PUBLIC','COMPANY_ONLY') AND ps.count > 0`;
   const cte = Prisma.sql`
     WITH proof_stats AS (
@@ -31,7 +32,10 @@ export async function talentPage(companyId: string, q: TalentQuery) {
       FROM merged_experience CROSS JOIN LATERAL unnest(periods) AS period GROUP BY "profileId"
     ), candidates AS (
       SELECT u.id, COALESCE((${eligible}),false) AS eligible, COALESCE(ps.count,0)::int AS "proofCount",
-        COALESCE(y.value,0)::int AS years, ps.published AS "publishedAt", COALESCE(ps.views,0) AS views, st."createdAt" AS "savedAt"
+        COALESCE(y.value,0)::int AS years,
+        /* Most relevant: a search hit counts most, then breadth of published work, then experience (each capped). */
+        ((CASE WHEN COALESCE(ps."matchesSearch",false) THEN 10 ELSE 0 END) + LEAST(COALESCE(ps.count,0),10) + LEAST(COALESCE(y.value,0),10))::int AS relevance,
+        ps.published AS "publishedAt", COALESCE(ps.views,0) AS views, st."createdAt" AS "savedAt"
       FROM users u LEFT JOIN builder_profiles bp ON bp."userId" = u.id
       LEFT JOIN proof_stats ps ON ps."ownerId" = u.id LEFT JOIN years y ON y."profileId" = bp.id
       LEFT JOIN saved_talent st ON st."builderId" = u.id AND st."companyId" = ${companyId}
@@ -42,6 +46,10 @@ export async function talentPage(companyId: string, q: TalentQuery) {
         ${q.category ? Prisma.sql`AND EXISTS (SELECT 1 FROM proofs p JOIN skill_categories c ON c.id=p."skillCategoryId" WHERE p."ownerId"=u.id AND p.status IN ('PUBLISHED','FEATURED') AND p.visibility='PUBLIC' AND p."archivedAt" IS NULL AND c.slug=${q.category})` : Prisma.empty}
         ${q.role ? Prisma.sql`AND bp.headline ILIKE ${'%' + q.role + '%'}` : Prisma.empty}
         ${q.location ? Prisma.sql`AND bp.location ILIKE ${'%' + q.location + '%'}` : Prisma.empty}
+        ${q.profileType ? Prisma.sql`AND bp."builderType" = ${q.profileType}::"BuilderType"` : Prisma.empty}
+        ${q.availability ? Prisma.sql`AND bp.availability = ${q.availability}::"AvailabilityStatus"` : Prisma.empty}
+        ${q.maxRate ? Prisma.sql`AND bp."hourlyRate" IS NOT NULL AND bp."hourlyRate" <= ${q.maxRate}` : Prisma.empty}
+        ${q.education ? Prisma.sql`AND EXISTS (SELECT 1 FROM education_entries ee WHERE ee."profileId" = bp.id AND (ee.institution ILIKE ${'%' + q.education + '%'} OR ee.degree ILIKE ${'%' + q.education + '%'} OR ee.field ILIKE ${'%' + q.education + '%'}))` : Prisma.empty}
         AND COALESCE(y.value,0) >= ${q.minYears}
     ), ranked AS (
       SELECT *, ROW_NUMBER() OVER (ORDER BY eligible DESC, ${ordering}, id DESC) AS rownum FROM candidates
