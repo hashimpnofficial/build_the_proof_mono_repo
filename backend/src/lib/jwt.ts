@@ -25,7 +25,7 @@ export function verifyAccessToken(token: string, secret: string): VerifiedAccess
     const { sub, role, tv, sid, iat, exp } = decoded;
     if (
       typeof sub !== 'string' ||
-      typeof role !== 'string' || !['BUILDER','COMPANY_USER','MENTOR','PARTNER'].includes(role) ||
+      typeof role !== 'string' || !['BUILDER','COMPANY_USER','MENTOR','PARTNER','ADMIN'].includes(role) ||
       typeof tv !== 'number' ||
       (sid !== undefined && (typeof sid !== 'string' || !sid)) ||
       typeof iat !== 'number' ||

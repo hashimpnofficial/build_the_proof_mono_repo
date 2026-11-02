@@ -12,6 +12,8 @@ enum PlatformRole {
   MENTOR
   PARTNER
   COMPANY_USER
+  /// Internal Build The Proof team: moderation API only, no portal.
+  ADMIN
 }
 
 enum ProfileVisibility {
@@ -192,6 +194,8 @@ model User {
   lastLoginAt   DateTime?
   /// Last time the user was active in messaging; drives the online dot for the other party.
   lastSeenAt    DateTime?
+  reportsFiled    Report[] @relation("ReportsFiled")
+  reportsResolved Report[] @relation("ReportsResolved")
 
   // Signup survey â€” answered once, before the role-specific onboarding
   // wizard. onboardingCompletedAt is the single "is onboarding done" signal
@@ -1329,4 +1333,47 @@ model MessageAttachment {
 
   @@index([messageId])
   @@map("message_attachments")
+}
+
+enum ReportTarget {
+  PROOF
+  CHALLENGE
+  MESSAGE
+}
+
+enum ReportReason {
+  SPAM
+  COPIED_WORK
+  INAPPROPRIATE
+  MISLEADING
+  HARASSMENT
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model Report {
+  id           String       @id @default(uuid())
+  reporterId   String
+  reporter     User         @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType   ReportTarget
+  targetId     String
+  reason       ReportReason
+  details      String?
+  status       ReportStatus @default(OPEN)
+  resolution   String?
+  resolvedById String?
+  resolvedBy   User?        @relation("ReportsResolved", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  /// One report per person per item; reporting again returns the existing one.
+  @@unique([reporterId, targetType, targetId])
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("reports")
 }

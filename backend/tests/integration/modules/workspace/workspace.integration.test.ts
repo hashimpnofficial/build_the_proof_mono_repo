@@ -451,3 +451,53 @@ describe('messaging tabs, star, presence, attachments and rate limit',()=>{
   expect(await db.prisma.conversationMessage.count({where:{conversationId:conversationWithOther,senderId:otherId}})).toBe(20);
  });
 });
+describe('moderation reports',()=>{
+ const adminId=randomUUID(),admin:Actor={userId:adminId,platformRole:'ADMIN',memberships:[]};
+ const moderated=async(actor:Actor)=>{const moderation=await import('@/modules/moderation/moderation.routes.js');const server=express();server.use(express.json());server.use((req,_res,next)=>{req.auth=actor;next();});server.use(moderation.createModerationRoutes());const errors:ErrorRequestHandler=(e,_req,res,_next)=>{res.status(e.status??500).json({error:e.code??e.message});};server.use(errors);return server;};
+ const report=async(actor:Actor,body:object)=>request(await moderated(actor)).post('/reports').send(body);
+ it('lets people report what they can see, never their own content, once each',async()=>{
+  await db.prisma.user.create({data:{id:adminId,email:'admin@workspace.test',displayName:'Admin',role:'ADMIN'}});
+  const proof=await db.prisma.proof.findFirstOrThrow({where:{ownerId:builderId,status:'PUBLISHED',visibility:'PUBLIC',archivedAt:null}});
+  expect((await report(recruiter,{targetType:'PROOF',targetId:proof.id,reason:'COPIED_WORK',details:'Looks lifted from a known case study.'})).status).toBe(201);
+  const again=await report(recruiter,{targetType:'PROOF',targetId:proof.id,reason:'SPAM'});
+  expect(again.status).toBe(201);
+  expect(await db.prisma.report.count({where:{reporterId:recruiterId,targetId:proof.id}})).toBe(1);
+  expect((await report(builder,{targetType:'PROOF',targetId:proof.id,reason:'SPAM'})).status).toBe(422);
+  expect((await report(recruiter,{targetType:'PROOF',targetId:randomUUID(),reason:'SPAM'})).status).toBe(404);
+  expect((await report(recruiter,{targetType:'PROOF',targetId:proof.id,reason:'NOT_A_REASON'})).status).toBe(422);
+  const privateProof=await db.prisma.proof.create({data:{ownerId:builderId,slug:'private-report-target',title:'Private work',summary:'Hidden',description:'Hidden',skillCategoryId:proof.skillCategoryId,tools:[],status:'PUBLISHED',visibility:'PRIVATE',publishedAt:new Date()}});
+  expect((await report(recruiter,{targetType:'PROOF',targetId:privateProof.id,reason:'SPAM'})).status).toBe(404);
+ });
+ it('only conversation participants can report a message, and not their own',async()=>{
+  const conversation=await db.prisma.conversation.findFirstOrThrow({where:{companyId,builderId}});
+  const fromBuilder=await db.prisma.conversationMessage.create({data:{conversationId:conversation.id,senderId:builderId,clientMessageId:randomUUID(),text:'Please send money to this account.'}});
+  expect((await report(recruiter,{targetType:'MESSAGE',targetId:fromBuilder.id,reason:'SPAM'})).status).toBe(201);
+  expect((await report(builder,{targetType:'MESSAGE',targetId:fromBuilder.id,reason:'SPAM'})).status).toBe(422);
+  const outsider:Actor={userId:randomUUID(),platformRole:'BUILDER',memberships:[]};
+  expect((await report(outsider,{targetType:'MESSAGE',targetId:fromBuilder.id,reason:'SPAM'})).status).toBe(404);
+ });
+ it('keeps the admin tools for admins and removes content when a report is upheld',async()=>{
+  const list=async(actor:Actor,query='')=>request(await moderated(actor)).get('/admin/reports'+query);
+  expect((await list(recruiter)).status).toBe(403);
+  expect((await list(builder)).status).toBe(403);
+  const open=await list(admin);expect(open.status).toBe(200);
+  const proofReport=open.body.data.find((r:{targetType:string})=>r.targetType==='PROOF');
+  expect(proofReport).toMatchObject({status:'OPEN',reason:'COPIED_WORK',reporter:{email:'recruiter@workspace.test'},target:{title:expect.any(String)}});
+  const messageReport=open.body.data.find((r:{targetType:string})=>r.targetType==='MESSAGE');
+  expect(messageReport.target.text).toContain('send money');
+
+  const resolve=async(actor:Actor,id:string,body:object)=>request(await moderated(actor)).post('/admin/reports/'+id+'/resolve').send(body);
+  expect((await resolve(recruiter,proofReport.id,{action:'DISMISS'})).status).toBe(403);
+  expect((await resolve(admin,proofReport.id,{action:'REMOVE_CONTENT',note:'Confirmed copy.'})).status).toBe(200);
+  expect(await db.prisma.proof.findUniqueOrThrow({where:{id:proofReport.targetId}})).toMatchObject({status:'ARCHIVED'});
+  expect((await db.prisma.proof.findUniqueOrThrow({where:{id:proofReport.targetId}})).archivedAt).not.toBeNull();
+  expect(await db.prisma.report.findUniqueOrThrow({where:{id:proofReport.id}})).toMatchObject({status:'RESOLVED',resolution:'Confirmed copy.',resolvedById:adminId});
+  expect((await resolve(admin,proofReport.id,{action:'DISMISS'})).status).toBe(409);
+  expect(await db.prisma.auditLog.count({where:{action:'report.remove_content',entityId:proofReport.id,actorId:adminId}})).toBe(1);
+
+  expect((await resolve(admin,messageReport.id,{action:'DISMISS'})).status).toBe(200);
+  expect(await db.prisma.report.findUniqueOrThrow({where:{id:messageReport.id}})).toMatchObject({status:'DISMISSED'});
+  expect(await db.prisma.conversationMessage.count({where:{id:messageReport.targetId}})).toBe(1);
+  expect((await list(admin,'?status=OPEN')).body.data.every((r:{status:string})=>r.status==='OPEN')).toBe(true);
+ });
+});

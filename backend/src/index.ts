@@ -4,6 +4,7 @@ import { createLoginRateLimiter, createRefreshRateLimiter } from '@/middleware/r
 import { createBookmarkRoutes } from '@/modules/workspace/bookmarks.routes.js';
 import { Router } from 'express';
 import { createWorkspaceRoutes, workspaceFileVisible } from '@/modules/workspace/workspace.routes.js';
+import { createModerationRoutes } from '@/modules/moderation/moderation.routes.js';
 import { startChallengeScheduler } from '@/modules/workspace/challenge.scheduler.js';
 import { loadEnv } from '@/config/env.js';
 import { initSentry, captureError } from '@/lib/sentry.js';
@@ -230,6 +231,7 @@ const builderResumeController = createBuilderResumeController({ resumeService: b
 const apiRoutes = Router();
 apiRoutes.use(createContactRoutes(env.CONTACT_EMAIL));
 apiRoutes.use(createWorkspaceRoutes(fileService, env.WORKSPACE_ENABLED));
+apiRoutes.use(createModerationRoutes());
 apiRoutes.use(createBookmarkRoutes(fileService.resolveUrl));
 apiRoutes.use('/auth', createAuthRoutes(authController, {sessionOrigin: sessionOrigin(env.CORS_ORIGINS), ...(process.env.LOCAL_DEMO==='1' && env.NODE_ENV==='development' && ['localhost','127.0.0.1','[::1]'].includes(new URL(env.DATABASE_URL).hostname) && new URL(env.DATABASE_URL).pathname==='/build_proof_demo' ? {login:createLoginRateLimiter({limit:1000}),refresh:createRefreshRateLimiter({limit:3000})} : {})}));
 apiRoutes.use(
