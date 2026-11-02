@@ -38,7 +38,7 @@ export async function refreshAccessToken(): Promise<string | null> {
     for (let attempt = 0; attempt < 4; attempt++) {
       if (generation !== sessionGeneration) return null;
       const res = await fetch(`${API_URL}/auth/refresh`, {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'include', body: '{}',
+        method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'include', keepalive: true, body: '{}',
       });
       if (generation !== sessionGeneration) return null;
       if (res.status === 409) {
@@ -74,7 +74,7 @@ export async function logout(): Promise<void> {
   try { await tokenRefreshPromise; } catch { /* Logout still proceeds. */ }
   try {
     const response = await fetch(`${API_URL}/auth/logout`, {
-      method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'include', body: '{}',
+      method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'include', keepalive: true, body: '{}',
     });
     if (!response.ok) throw new ApiError(response.status, 'Sign out failed. Please retry.');
   } catch (error) {

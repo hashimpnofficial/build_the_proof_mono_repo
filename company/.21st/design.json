@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "project": {
+    "name": "@build-the-proof/company",
+    "productType": null,
+    "stack": [
+      "nextjs",
+      "react",
+      "tailwind-v4"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "app/globals.css"
+    ],
+    "components": [],
+    "assets": [],
+    "instructions": []
+  },
+  "design": {
+    "colorMode": "light-and-dark",
+    "colors": {
+      "--background": {
+        "value": "#ffffff",
+        "source": "app/globals.css"
+      },
+      "--text-secondary": {
+        "value": "#5f6368",
+        "source": "app/globals.css"
+      },
+      "--primary": {
+        "value": "#1a73e8",
+        "source": "app/globals.css"
+      },
+      "--primary-hover": {
+        "value": "#1557b0",
+        "source": "app/globals.css"
+      },
+      "--primary-light": {
+        "value": "#e8f0fe",
+        "source": "app/globals.css"
+      },
+      "--primary-border": {
+        "value": "#d2e3fc",
+        "source": "app/globals.css"
+      },
+      "--border": {
+        "value": "#dadce0",
+        "source": "app/globals.css"
+      },
+      "--border-subtle": {
+        "value": "#e5e7eb",
+        "source": "app/globals.css"
+      },
+      "--muted": {
+        "value": "var(--text-secondary)",
+        "source": "app/globals.css"
+      },
+      "--text-muted": {
+        "value": "var(--text-secondary)",
+        "source": "app/globals.css"
+      },
+      "--accent-1": {
+        "value": "var(--primary)",
+        "source": "app/globals.css"
+      }
+    },
+    "typography": {
+      "--text": {
+        "value": "#202124",
+        "source": "app/globals.css"
+      },
+      "--font-sans": {
+        "value": "var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        "source": "app/globals.css"
+      },
+      "--font-handwriting": {
+        "value": "var(--font-caveat), 'Caveat', cursive, sans-serif",
+        "source": "app/globals.css"
+      }
+    },
+    "spacing": {},
+    "radius": {
+      "--radius-sm": {
+        "value": "8px",
+        "source": "app/globals.css"
+      },
+      "--radius-md": {
+        "value": "12px",
+        "source": "app/globals.css"
+      },
+      "--radius-lg": {
+        "value": "16px",
+        "source": "app/globals.css"
+      },
+      "--radius-xl": {
+        "value": "20px",
+        "source": "app/globals.css"
+      },
+      "--radius-pill": {
+        "value": "9999px",
+        "source": "app/globals.css"
+      },
+      "--radius": {
+        "value": "var(--radius-md)",
+        "source": "app/globals.css"
+      }
+    },
+    "shadows": {
+      "--shadow-sm": {
+        "value": "0 1px 2px rgba(60, 64, 67, 0.08)",
+        "source": "app/globals.css"
+      },
+      "--shadow-md": {
+        "value": "0 4px 12px rgba(60, 64, 67, 0.09), 0 1px 3px rgba(60, 64, 67, 0.05)",
+        "source": "app/globals.css"
+      },
+      "--shadow-lg": {
+        "value": "0 12px 28px rgba(60, 64, 67, 0.12), 0 2px 6px rgba(60, 64, 67, 0.06)",
+        "source": "app/globals.css"
+      },
+      "--shadow-xl": {
+        "value": "0 20px 40px rgba(60, 64, 67, 0.16)",
+        "source": "app/globals.css"
+      },
+      "--shadow": {
+        "value": "var(--shadow-md)",
+        "source": "app/globals.css"
+      }
+    },
+    "motion": {},
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [],
+    "avoid": []
+  },
+  "decisions": [
+    "Preserve current blue/light brand and existing primitives. Company builder profiles use avatar/bio/statistics, Proofs/Featured/About tabs, three-column desktop and two-column mobile image grids. No followers or social-feed features."
+  ],
+  "evidence": [
+    {
+      "fact": "design.colorMode:light-and-dark",
+      "source": "app/globals.css"
+    },
+    {
+      "fact": "design.tokens",
+      "source": "app/globals.css"
+    },
+    {
+      "fact": "project.stack:nextjs",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:react",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:tailwind-v4",
+      "source": "package.json"
+    }
+  ],
+  "generatedAt": "2026-10-07T06:30:51.881Z"
+}

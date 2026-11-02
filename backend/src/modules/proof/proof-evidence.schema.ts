@@ -22,7 +22,7 @@ export const addLinkBody = z.object({
 }).strict();
 
 export const reorderBody = z.object({
-  fileIds: z.array(z.string().uuid()).min(1).max(20),
+  fileIds: z.array(z.string().uuid()).min(1).max(20).refine(ids => new Set(ids).size === ids.length, 'Duplicate evidence IDs are not allowed'),
 }).strict();
 
 export const fileIdParam = z.object({

@@ -10,8 +10,7 @@ const noCapabilities: Capabilities = { talent:false,savedTalent:false,challenges
 type Workspace = { auth: ReturnType<typeof useAuthProfile>; data:AppData; companies:CompanyDto[]; hasMoreCompanies:boolean; loadingCompanies:boolean; loadMoreCompanies:()=>Promise<void>; capabilities:Capabilities; loading:boolean; error:string|null; sectionErrors:string[]; selectCompany:(id:string)=>void; refresh:()=>void };
 const Context = createContext<Workspace|null>(null);
 async function firstPage<T>(path:string, signal:AbortSignal):Promise<T[]> {
-  const query=path.includes('?')?'&':'?';
-  return (await apiClient(path+(path.includes('limit=')?'':query+'limit=100'),{signal})).data as T[];
+  return (await apiClient(path,{signal})).data as T[];
 }
 export function WorkspaceProvider({children}:{children:React.ReactNode}) {
   const auth=useAuthProfile(), pathname=usePathname();
@@ -54,7 +53,7 @@ export function WorkspaceProvider({children}:{children:React.ReactNode}) {
         if(!selected){setData(emptyAppData);setCapabilities(noCapabilities);return;}
         const fresh:AppData={...emptyAppData,company:selected};
         const failures:string[]=[];
-        const requests:Array<[keyof Omit<AppData,"company">,string]>= [["skillCategories","/skill-categories"],["skills","/skills"]];
+        const requests:Array<[keyof Omit<AppData,"company">,string]>= [["skillCategories","/skill-categories?limit=100"],["skills","/skills?limit=100"]];
         const base="/companies/"+selected.id, section=pathname.split("/")[2];
         if(["profile","settings","offices","opportunities"].includes(section??""))requests.push(["offices",base+"/offices"]);
         if(["team","settings"].includes(section??""))requests.push(["members",base+"/members"],["invites",base+"/invites"]);

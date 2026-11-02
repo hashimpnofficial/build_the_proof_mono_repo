@@ -131,6 +131,7 @@ export interface ProofTemplateDto {
 }
 
 export interface ProofFileDto {
+  mimeType?:string|null; filename?:string|null; sizeBytes?:number|null; presentation?:string; description?:string|null;
   id: string;
   kind: "FILE" | "LINK";
   objectId: string | null;

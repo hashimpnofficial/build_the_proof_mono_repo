@@ -21,7 +21,7 @@ const PUBLIC_PROOF_INCLUDE = {
     }
   },
   skillCategory: true,
-  files: {orderBy:{sortOrder:'asc' as const}},
+  files: {include:{object:true},orderBy:{sortOrder:'asc' as const}},
   metric: true,
 } satisfies Prisma.ProofInclude;
 

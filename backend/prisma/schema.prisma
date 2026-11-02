@@ -975,6 +975,7 @@ model CompanyChallenge {
   title String
   brief Json
   resourceObjectIds String[] @default([])
+  coverObjectId String?
   status ChallengeStatus @default(DRAFT)
   startsAt DateTime?
   deadline DateTime?

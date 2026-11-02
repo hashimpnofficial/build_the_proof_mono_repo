@@ -1,4 +1,6 @@
 import { getAttachableProof } from '@/modules/proof/proof.service.js';
+import { createPortfolioRoutes } from './portfolio.routes.js';
+import { challengeMediaBody, validateChallengeMedia, withChallengeMedia } from './challenge-media.js';
 import { Router, type Request, type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
@@ -31,6 +33,7 @@ const eligibleProof = { visibility:'PUBLIC', status: { in: ['PUBLISHED', 'FEATUR
 
 export function createWorkspaceRoutes(files: FileService, enabled = true) {
   const router = Router();
+  router.use(createPortfolioRoutes(files));
   router.get('/companies/:companyId/capabilities', requireAuth, requireCompanyRole('VIEWER'), async (_req, res) => {
     const available = enabled;
     res.json(ok({ talent: available, savedTalent: available, challenges: available, messages: available, media: available, notifications: available }));
@@ -58,7 +61,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       years: result.rows.find(r=>r.id===u.id)!.years, skills: u.builderProfile!.skills.map(s => ({ name: s.skill.name, slug: s.skill.slug })),
       saved: u.savedTalent.length > 0, proofCount: result.rows.find(r=>r.id===u.id)!.proofCount,
       proofs: await Promise.all(u.proofs.slice(0,3).map(async p => {
-        const image = p.files.find(f => f.object?.mimeType.startsWith('image/'));
+        const image = [...p.files].sort((a,b)=>a.sortOrder-b.sortOrder).find(f => f.object?.status==='READY' && f.object.mimeType.startsWith('image/'));
         return { id: p.id, slug: p.slug, title: p.title, thumbnailUrl: image?.objectId ? await files.resolveUrlFromObject(image.object) : null };
       })),
     })));
@@ -87,12 +90,16 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
 
   router.get('/companies/:companyId/media', requireAuth, requireCompanyRole('VIEWER'), async (req,res) => {
     const company = await prisma.company.findUniqueOrThrow({ where: { id: id(req,'companyId') } });
-    res.json(ok({ coverUrl: company.coverObjectId ? await files.resolveUrl(company.coverObjectId) : null, gallery: await Promise.all(company.galleryObjectIds.map(async objectId => ({ objectId, url: await files.resolveUrl(objectId) }))), socialLinks: company.socialLinks }));
+    res.json(ok({ coverObjectId: company.coverObjectId, coverUrl: company.coverObjectId ? await files.resolveUrl(company.coverObjectId) : null, gallery: await Promise.all(company.galleryObjectIds.map(async objectId => ({ objectId, url: await files.resolveUrl(objectId) }))), socialLinks: company.socialLinks }));
   });
   router.patch('/companies/:companyId/media', requireAuth, requireCompanyRole('ADMIN'), async (req,res) => {
     const input = z.object({ socialLinks: z.array(z.object({ label: z.string().max(40), url: z.string().url().refine(v => v.startsWith('https://')) })).max(8).optional(), removeObjectId: z.string().uuid().optional() }).strict().parse(req.body);
-    const company = await prisma.company.findUniqueOrThrow({ where: { id: id(req,'companyId') } });
-    await prisma.company.update({ where: { id: company.id,updatedAt:company.updatedAt }, data: { ...(input.socialLinks ? { socialLinks: input.socialLinks } : {}), ...(input.removeObjectId ? { galleryObjectIds: company.galleryObjectIds.filter(i => i !== input.removeObjectId), ...(company.coverObjectId === input.removeObjectId ? { coverObjectId: null } : {}) } : {}) } });
+    const companyId=id(req,'companyId');
+    await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM companies WHERE id = ${companyId} FOR UPDATE`;
+      const company=await tx.company.findUniqueOrThrow({where:{id:companyId}});
+      await tx.company.update({ where: { id: company.id }, data: { ...(input.socialLinks ? { socialLinks: input.socialLinks } : {}), ...(input.removeObjectId ? { galleryObjectIds: company.galleryObjectIds.filter(i => i !== input.removeObjectId), ...(company.coverObjectId === input.removeObjectId ? { coverObjectId: null } : {}) } : {}) } });
+    });
     res.json(ok({ saved: true }));
   });
   router.post('/companies/:companyId/media/upload-url', requireAuth, requireCompanyRole('ADMIN'), async (req,res) => {
@@ -115,7 +122,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   });
 
   router.get('/companies/:companyId/challenges', requireAuth, requireCompanyRole('VIEWER'), async (req,res) => {
-    const rows = await prisma.companyChallenge.findMany({ where: { companyId: id(req,'companyId') }, orderBy: [{ createdAt:'desc' },{ id:'desc' }], ...pageOptions(req), include: { _count: { select: { submissions:true } } } }); res.json(page(rows,pagination(req).limit));
+    const rows = await prisma.companyChallenge.findMany({ where: { companyId: id(req,'companyId') }, orderBy: [{ createdAt:'desc' },{ id:'desc' }], ...pageOptions(req), include: { _count: { select: { submissions:true } } } }); res.json(page(await Promise.all(rows.map(row => withChallengeMedia(row, files))),pagination(req).limit));
   });
   router.post('/companies/:companyId/challenges', requireAuth, requireCompanyRole('RECRUITER'), validate({ params: companyParam, body: challengeBody }), async (req,res) => {
     const input = challengeBody.parse(req.body);
@@ -127,7 +134,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     assertCompanyAccess(req.auth!,item.companyId,write);
     return item;
   }
-  router.get('/challenges/:challengeId', requireAuth, async (req,res) => { const item = await challenge(req); res.json(ok({ ...item, resources: await Promise.all(item.resourceObjectIds.map(async objectId => ({ objectId, url: await files.resolveUrl(objectId) }))) })); });
+  router.get('/challenges/:challengeId', requireAuth, async (req,res) => { const item = await challenge(req); res.json(ok(await withChallengeMedia(item, files))); });
   router.patch('/challenges/:challengeId', requireAuth, validate({ body: challengeBody }), async (req,res) => {
     const item = await challenge(req,true), input = challengeBody.parse(req.body);
     if (item.status !== 'DRAFT' && (item.status !== 'PUBLISHED' || item._count.submissions > 0)) throw new ConflictError('CONCURRENT_MODIFICATION',{ message:'This brief is frozen after submissions begin.' });
@@ -152,10 +159,21 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM company_challenges WHERE id = ${item.id} FOR UPDATE`;
       const current = await tx.companyChallenge.findUniqueOrThrow({where:{id:item.id}});
-      if (current.status !== 'DRAFT' || current.resourceObjectIds.length >= 10) throw new ConflictError('CONCURRENT_MODIFICATION');
+      if (current.status !== 'DRAFT' || (!current.resourceObjectIds.includes(objectId) && current.resourceObjectIds.length >= 10)) throw new ConflictError('CONCURRENT_MODIFICATION');
       await tx.companyChallenge.update({where:{id:item.id},data:{resourceObjectIds:[...new Set([...current.resourceObjectIds,objectId])]}});
     });
-    res.json(ok({objectId}));
+    res.json(ok({objectId, url: await files.resolveUrl(objectId)}));
+  });
+  router.patch('/challenges/:challengeId/media', requireAuth, async (req, res) => {
+    const item = await challenge(req, true), input = challengeMediaBody.parse(req.body);
+    const updated = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM company_challenges WHERE id = ${item.id} FOR UPDATE`;
+      const current = await tx.companyChallenge.findUniqueOrThrow({ where: { id: item.id } });
+      if (current.status !== 'DRAFT') throw new ConflictError('CONCURRENT_MODIFICATION', { message: 'Challenge media can only be edited in a draft.' });
+      await validateChallengeMedia(item.id, current.resourceObjectIds, input);
+      return tx.companyChallenge.update({ where: { id: item.id }, data: input });
+    });
+    res.json(ok(await withChallengeMedia(updated, files)));
   });
   router.post('/challenges/:challengeId/lifecycle', requireAuth, async (req,res) => {
     const item = await challenge(req,true), action = z.enum(['publish','close','complete','archive']).parse(body(req).action);
@@ -185,12 +203,12 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   });
   router.get('/public/challenges', async (req,res) => {
     const rows = await prisma.companyChallenge.findMany({where:{status:{in:['PUBLISHED','CLOSED','COMPLETED']},company:{isSuspended:false}},include:{company:{select:{displayName:true,slug:true}}},orderBy:[{createdAt:'desc'},{id:'desc'}],...pageOptions(req)});
-    res.json(page(rows,pagination(req).limit));
+    res.json(page(await Promise.all(rows.map(row => withChallengeMedia(row, files))),pagination(req).limit));
   });
   router.get('/public/challenges/:challengeId', async (req,res) => {
     const item = await prisma.companyChallenge.findFirst({where:{id:id(req,'challengeId'),status:{in:['PUBLISHED','CLOSED','COMPLETED']},company:{isSuspended:false}},include:{company:{select:{displayName:true,slug:true}}}});
     if (!item) throw new NotFoundError('NOT_FOUND');
-    res.json(ok({...item,resources:await Promise.all(item.resourceObjectIds.map(async objectId=>({objectId,url:await files.resolveUrl(objectId)})))}));
+    res.json(ok(await withChallengeMedia(item, files)));
   });
   router.put('/challenges/:challengeId/submission', requireAuth, requirePlatformRole('BUILDER'), async (req,res) => {
     const input = z.object({proofId:z.string().uuid(),note:z.string().max(2000).default(''),shareConsent:z.literal(true)}).parse(req.body);

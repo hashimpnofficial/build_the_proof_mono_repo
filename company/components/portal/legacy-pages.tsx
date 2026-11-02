@@ -174,11 +174,11 @@ export function TeamPage({ data }: DataProfileProps) {
     <div className="detail-grid">
       <div className="stack">
         <Panel title="Members">
-          <div className="data-wrap"><table className="data-table">
+          <div className="data-wrap" tabIndex={0} role="region" aria-label="Company records"><table className="data-table">
             <thead><tr><th>Name</th><th>Role</th><th></th></tr></thead>
             <tbody>{members.map((m) => <tr key={m.id}>
               <td><strong>{m.user.displayName}</strong><div className="tiny">{m.user.email}</div></td>
-              <td><select className="select" value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)} disabled={!canAdmin(company)||m.role === "OWNER"}>{COMPANY_ROLES.map((r) => <option key={r} value={r}>{formatEnumLabel(r)}</option>)}</select></td>
+              <td><select aria-label={"Role for "+m.user.displayName} className="select" value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)} disabled={!canAdmin(company)||m.role === "OWNER"}>{COMPANY_ROLES.map((r) => <option key={r} value={r}>{formatEnumLabel(r)}</option>)}</select></td>
               <td>{canAdmin(company) && m.role !== "OWNER" && <button className="btn btn-secondary btn-sm" onClick={() => handleRemove(m.id)}>Remove</button>}</td>
             </tr>)}</tbody>
           </table></div>
@@ -189,7 +189,7 @@ export function TeamPage({ data }: DataProfileProps) {
           <fieldset disabled={!canAdmin(company)}>
           <form className="form-grid" onSubmit={handleInvite}>
             <Field name="email" label="Email" type="email"/>
-            <div className="field"><label>Role</label><select className="select" name="role" defaultValue="VIEWER">{COMPANY_ROLES.filter((r) => r !== "OWNER").map((r) => <option key={r} value={r}>{formatEnumLabel(r)}</option>)}</select></div>
+            <div className="field"><label>Role</label><select aria-label="Invitation role" className="select" name="role" defaultValue="VIEWER">{COMPANY_ROLES.filter((r) => r !== "OWNER").map((r) => <option key={r} value={r}>{formatEnumLabel(r)}</option>)}</select></div>
             <div className="field-full actions"><button className="btn" type="submit"><UserPlus size={16}/> Send invite</button></div>
           </form></fieldset>
         </Panel>
@@ -213,8 +213,8 @@ export function OpportunitiesPage({ data }: DataProfileProps) {
 
   return <>
     <PageHeader eyebrow="Hiring" title="Opportunities" description="Roles you're hiring for." actions={<Link className="btn" href="/company/opportunities/new" aria-disabled={!canRecruit(data.company!)}><Plus size={16}/> New opportunity</Link>}/>
-    <div className="filters"><select className="select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>{statuses.map((s) => <option key={s} value={s}>{s === "All" ? "All" : formatEnumLabel(s)}</option>)}</select></div>
-    <div className="data-wrap"><table className="data-table">
+    <div className="filters"><select aria-label="Opportunity status" className="select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>{statuses.map((s) => <option key={s} value={s}>{s === "All" ? "All" : formatEnumLabel(s)}</option>)}</select></div>
+    <div className="data-wrap" tabIndex={0} role="region" aria-label="Company records"><table className="data-table">
       <thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Applications</th><th></th></tr></thead>
       <tbody>{filtered.map((o) => <tr key={o.id}>
         <td><strong>{o.title}</strong></td>

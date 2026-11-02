@@ -80,6 +80,9 @@ export function createProofController(deps: { proofService: ProofService; resolv
     addLink,
     removeEvidence,
     reorderEvidence,
+    async updateEvidence(req: Request, res: Response) {
+      res.json({data:await proofService.updateEvidence(req.auth!,req.params.id as string,req.params.fileId as string,req.body)});
+    },
     submitProof,
   };
 }

@@ -49,6 +49,9 @@ export function toPublicProofDto(entity: PublicProofEntity) {
       description: f.description,
       presentation: f.presentation,
       sortOrder: f.sortOrder,
+      mimeType: f.object?.mimeType ?? null,
+      filename: f.object?.originalName ?? null,
+      sizeBytes: f.object?.sizeBytes ?? null,
     })),
     metrics: {
       views: entity.metric?.views ?? 0,

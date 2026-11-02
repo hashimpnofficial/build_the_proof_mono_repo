@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import "./workspace.css";
 import "./chat.css";
+import "./portfolio.css";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 
 const inter = localFont({src:"./fonts/geist-latin.woff2",variable:"--font-geist",display:"swap"});

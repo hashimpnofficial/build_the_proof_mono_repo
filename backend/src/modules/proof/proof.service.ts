@@ -27,7 +27,7 @@ export async function getAttachableProof(proofId: string, ownerId: string, tx: P
     proofType: proof.proofType, clientType: proof.clientType,
     clientName: proof.showClientName ? proof.clientName : null, durationText: proof.durationText,
     contentBlocks: proof.contentBlocks, skills: proof.skills.map(s => ({ id:s.skill.id, name:s.skill.name })),
-    files: files.map(f => ({ id:f.id,kind:f.kind,label:f.label,description:f.description,presentation:f.presentation,url:f.url,objectId:f.objectId })),
+    files: files.map(f => ({ id:f.id,kind:f.kind,label:f.label,description:f.description,presentation:f.presentation,sortOrder:f.sortOrder,mimeType:f.object?.mimeType??null,filename:f.object?.originalName??null,url:f.url,objectId:f.objectId })),
   } satisfies Prisma.InputJsonObject;
   return { proofId: proof.id, snapshotTitle: proof.title, snapshotSummary: proof.summary,
     snapshotSlug: proof.slug, snapshotPublishedAt: proof.publishedAt, snapshot,
@@ -288,17 +288,24 @@ export function createProofService(deps: { fileService: FileService }) {
   }
 
   async function reorderEvidence(actor: Actor, proofId: string, fileIds: string[]) {
-    const proof = await repo.findById(proofId);
-    if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
-    if (!policy.canEditProof(actor, proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
+    return prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR UPDATE`;
+      const proof = await repo.findById(proofId, tx);
+      if (!proof || proof.ownerId !== actor.userId) throw new NotFoundError('PROOF_NOT_FOUND');
+      if (!policy.canEditProof(actor, proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
+      if (proof.files.length !== fileIds.length || new Set(fileIds).size !== fileIds.length || fileIds.some(id => !proof.files.some(f => f.id === id))) throw new ValidationError('EVIDENCE_LIST_LENGTH_MISMATCH');
+      return repo.reorderEvidence(proofId, fileIds, tx);
+    });
+  }
 
-    // Validation to ensure full list provided
-    const count = await repo.countEvidence(proofId);
-    if (count !== fileIds.length) {
-      throw new ValidationError('EVIDENCE_LIST_LENGTH_MISMATCH');
-    }
-
-    return repo.reorderEvidence(proofId, fileIds);
+  async function updateEvidence(actor: Actor, proofId: string, fileId: string, metadata: {label?:string;description?:string;presentation?:string}) {
+    return prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR UPDATE`;
+      const proof=await repo.findById(proofId,tx);
+      if(!proof||proof.ownerId!==actor.userId||!proof.files.some(f=>f.id===fileId))throw new NotFoundError('EVIDENCE_NOT_FOUND');
+      if(!policy.canEditProof(actor,proof))throw new ConflictError('PROOF_NOT_EDITABLE');
+      return tx.proofFile.update({where:{id:fileId,proofId},data:metadata});
+    });
   }
 
   async function submitProof(actor: Actor, proofId: string) {
@@ -333,6 +340,7 @@ export function createProofService(deps: { fileService: FileService }) {
     addEvidenceLink,
     removeEvidence,
     reorderEvidence,
+    updateEvidence,
     submitProof,
   };
 }

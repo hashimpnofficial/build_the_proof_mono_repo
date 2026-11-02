@@ -55,7 +55,7 @@ function Shell({children}:{children:React.ReactNode}) {
       if("cap" in item&&!capabilities[item.cap])return null;
       if(item.path==="messages"&&company&&!canRecruit(company))return null;
       const href="/company/"+item.path;
-      const active=item.path==="opportunities"?pathname===href||(/^\/company\/opportunities\/(?!new)/.test(pathname)):item.path==="challenges/new"?pathname.startsWith("/company/challenges"):pathname===href||pathname.startsWith(href+"/");
+      const active=item.path==="talent"&&pathname.startsWith("/company/builders/")?true:item.path==="opportunities"?pathname===href||(/^\/company\/opportunities\/(?!new)/.test(pathname)):item.path==="challenges/new"?pathname.startsWith("/company/challenges"):pathname===href||pathname.startsWith(href+"/");
       return <Link key={item.path} href={href} className={"side-link"+(active?" active":"")} aria-current={active?"page":undefined} title={item.label} onClick={()=>setOpen(false)}><item.icon size={21} weight={active?"fill":"regular"}/><span>{item.label}</span></Link>;
     })}</nav>
     <div className="sidebar-bottom"><div className="sidebar-brand-panel"><strong>Hire.<br/>Build.<br/>Grow.</strong><small>Real skills.<br/>Real people.</small></div><button type="button" className="side-link account-button" onClick={signOut}><LogOut size={20}/><span>Sign out</span></button></div>
