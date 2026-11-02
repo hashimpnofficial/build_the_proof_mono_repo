@@ -61,3 +61,27 @@ export function challengeResultsDelayed(challenge: {
   const due = challenge.resultsDueAt ?? (challenge.deadline ? new Date(challenge.deadline.getTime() + 7 * 86400000) : null);
   return Boolean(due && due.getTime() < now.getTime() && challenge.status !== 'DRAFT' && challenge.status !== 'ARCHIVED');
 }
+
+export type ParticipationStatus = 'JOINED' | 'SUBMITTED' | 'UNDER_REVIEW' | 'SHORTLISTED' | 'WINNER' | 'NOT_SELECTED';
+
+/**
+ * What a builder is allowed to see about their own standing (PRD section 10:
+ * Joined, Submitted, Under Review, Shortlisted, Winner or Not Selected).
+ * Winner and Not Selected stay hidden until the company publishes results,
+ * because submissions are company-only until then.
+ */
+export function participationStatus(
+  challengeStatus: ChallengeStatus,
+  submission: { status: string; winnerRank: number | null } | null,
+): ParticipationStatus {
+  if (!submission) return 'JOINED';
+  const published = challengeStatus === 'RESULTS_ANNOUNCED' || challengeStatus === 'COMPLETED' || challengeStatus === 'ARCHIVED';
+  if (published) {
+    if (submission.status === 'WINNER' || submission.winnerRank !== null) return 'WINNER';
+    return submission.status === 'SHORTLISTED' ? 'SHORTLISTED' : 'NOT_SELECTED';
+  }
+  if (submission.status === 'DISQUALIFIED') return 'UNDER_REVIEW';
+  if (submission.status === 'SHORTLISTED') return 'SHORTLISTED';
+  if (submission.status === 'WINNER') return 'UNDER_REVIEW';
+  return challengeStatus === 'SUBMISSIONS_CLOSED' || challengeStatus === 'JUDGING' ? 'UNDER_REVIEW' : 'SUBMITTED';
+}

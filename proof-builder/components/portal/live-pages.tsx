@@ -149,46 +149,67 @@ export function LiveOpportunities(){
    <small className="opp-meta">{postedAgo(o.publishedAt)}{closing?` · ${closing.text}`:''}</small>
    <div className="opp-actions"><Link className="btn btn-secondary" href={'/user'+href}>View details</Link><Link className="btn" href={'/user'+href+'#apply'}>Apply now <ArrowRight size={16}/></Link></div></div></article>;})}</div><More collection={result}/></div>;
 }
+type MyChallenge={challengeId:string;title:string;company:{displayName:string;slug:string};challengeStatus:string;deadline:string|null;joinedAt:string;submittedAt:string|null;participation:'JOINED'|'SUBMITTED'|'UNDER_REVIEW'|'SHORTLISTED'|'WINNER'|'NOT_SELECTED';winnerRank:number|null};
+const TRACK_STEPS=['Applied','Under review','Shortlisted','Interview','Result'];
+function trackIndex(stage:string){return ({APPLIED:0,UNDER_REVIEW:1,SHORTLISTED:2,INTERVIEW:3,HIRED:4,REJECTED:4} as Record<string,number>)[stage]??0;}
+const shortDate=(iso:string)=>new Date(iso).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+function ApplicationTracker({a}:{a:BuilderApplicationDto}){
+ const at=trackIndex(a.stage),finished=a.stage==='HIRED'||a.stage==='REJECTED';
+ return <ol className={'app-tracker'+(a.withdrawnAt?' withdrawn':'')} aria-label="Application progress">{TRACK_STEPS.map((label,i)=>{
+  const state=i<at||(finished&&i===at)?'done':i===at?'current':'todo';
+  const text=i===4&&finished?(a.stage==='HIRED'?'Hired':'Not selected'):label;
+  const when=i===0?a.createdAt:i===at&&at>0?a.stageChangedAt:null;
+  return <li key={label} className={state+(i===4&&a.stage==='REJECTED'?' rejected':'')} aria-current={state==='current'?'step':undefined}><span className="dot"/><strong>{text}</strong>{when&&<small>{shortDate(when)}</small>}</li>;
+ })}</ol>;
+}
 export function LiveApplications(){
  const [tab,setTab]=useState<'jobs'|'challenges'>('jobs');
- const [stage,setStage]=useState('');
- const result=useCollection<BuilderApplicationDto>('/applications?limit=20&includeWithdrawn=true'+(stage?'&stage='+stage:''));
- const bookmarkedChallenges=useBookmarks('challenge');
+ const [stage,setStage]=useState(''),[q,setQ]=useState(''),[standing,setStanding]=useState('');
+ const result=useCollection<BuilderApplicationDto>('/applications?limit=100&includeWithdrawn=true');
+ const [mine,setMine]=useState<MyChallenge[]>([]),[mineLoading,setMineLoading]=useState(true),[mineError,setMineError]=useState('');
+ useEffect(()=>{let active=true;apiClient('/me/challenges').then(r=>{if(active)setMine(r.data);}).catch(e=>{if(active)setMineError(e instanceof Error?e.message:'Could not load your challenges.');}).finally(()=>{if(active)setMineLoading(false);});return()=>{active=false;};},[]);
+ const all=result.items,effective=(a:BuilderApplicationDto)=>a.withdrawnAt?'WITHDRAWN':a.stage;
+ const count=(fn:(a:BuilderApplicationDto)=>boolean)=>all.filter(fn).length;
+ const tiles:[string,number][]=[['Total',all.length],['Under review',count(a=>effective(a)==='UNDER_REVIEW')],['Shortlisted',count(a=>effective(a)==='SHORTLISTED')],['Interview',count(a=>effective(a)==='INTERVIEW')],['Hired',count(a=>effective(a)==='HIRED')],['Not selected',count(a=>effective(a)==='REJECTED')],['Withdrawn',count(a=>effective(a)==='WITHDRAWN')]];
+ const needle=q.trim().toLowerCase();
+ const shown=all.filter(a=>(!stage||effective(a)===stage)&&(!needle||(a.opportunity.title+' '+a.opportunity.company.displayName).toLowerCase().includes(needle)));
+ const shownChallenges=mine.filter(c=>!standing||c.participation===standing);
  return <div className="live-workspace">
    <Banner title="Track your next chapter." text="Follow your job applications, submitted work, and challenge participations."/>
-   <div style={{display:'flex',gap:10,marginBottom:16}}>
-     <button type="button" className={`btn btn-sm ${tab==='jobs'?'btn-primary':'btn-secondary'}`} onClick={()=>setTab('jobs')}>
-       Job Applications ({result.items.length})
-     </button>
-     <button type="button" className={`btn btn-sm ${tab==='challenges'?'btn-primary':'btn-secondary'}`} onClick={()=>setTab('challenges')}>
-       My Challenges ({bookmarkedChallenges.items.length})
-     </button>
+   <div className="opp-tabs" role="tablist" aria-label="Applications and challenges">
+     <button type="button" role="tab" aria-selected={tab==='jobs'} className={tab==='jobs'?'active':''} onClick={()=>setTab('jobs')}>Job applications ({all.length}{result.cursor?'+':''})</button>
+     <button type="button" role="tab" aria-selected={tab==='challenges'} className={tab==='challenges'?'active':''} onClick={()=>setTab('challenges')}>My challenges ({mine.length})</button>
    </div>
    {tab==='jobs'?(
      <>
-       <div className="live-toolbar"><select className="input" aria-label="Application stage" value={stage} onChange={e=>setStage(e.target.value)}><option value="">All stages</option>{['APPLIED','UNDER_REVIEW','SHORTLISTED','INTERVIEW','HIRED','REJECTED'].map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select></div>
-       <State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/>
-       <div className="live-list">{!result.loading&&result.items.map(a=><article className="live-card live-application" key={a.id}><div><span className="live-eyebrow">{a.opportunity.company.displayName}</span><h2>{a.opportunity.title}</h2><p>{a.proofs.length} submitted proofs · Applied {new Date(a.createdAt).toLocaleDateString()}</p></div><StatusBadge value={a.withdrawnAt?'WITHDRAWN':a.stage}/><Link className="btn btn-secondary" href={'/user/applications/'+a.id}>View application</Link></article>)}</div>
+       <div className="app-summary" aria-label="Application summary">{tiles.map(([label,value])=><div key={label}><span>{label}</span><strong>{result.loading?'—':value}</strong></div>)}</div>
+       <div className="live-toolbar"><label className="live-search"><Search size={18}/><input aria-label="Search applications" placeholder="Search by role or company…" value={q} onChange={e=>setQ(e.target.value)}/></label>
+         <select className="input" aria-label="Application stage" value={stage} onChange={e=>setStage(e.target.value)}><option value="">All stages</option>{['APPLIED','UNDER_REVIEW','SHORTLISTED','INTERVIEW','HIRED','REJECTED','WITHDRAWN'].map(s=><option value={s} key={s}>{s==='REJECTED'?'Not selected':formatEnumLabel(s)}</option>)}</select></div>
+       <State loading={result.loading} error={result.error} empty={!result.loading&&!result.error&&!all.length} onRetry={result.reload}/>
+       {!result.loading&&!result.error&&all.length>0&&!shown.length&&<div className="live-state"><h2>No applications match</h2><p>Try a different search or stage.</p></div>}
+       <div className="live-list">{!result.loading&&shown.map(a=><article className="live-card live-application app-card" key={a.id}><div><span className="live-eyebrow">{a.opportunity.company.displayName}</span><h2>{a.opportunity.title}</h2><p>{a.proofs.length} submitted proof{a.proofs.length===1?'':'s'} · Applied {new Date(a.createdAt).toLocaleDateString()}</p></div><StatusBadge value={a.withdrawnAt?'WITHDRAWN':a.stage}/><Link className="btn btn-secondary" href={'/user/applications/'+a.id}>View application</Link><ApplicationTracker a={a}/></article>)}</div>
        <More collection={result}/>
      </>
    ):(
      <>
-       <State loading={false} error={bookmarkedChallenges.error} empty={!bookmarkedChallenges.items.length} onRetry={()=>{}}/>
+       <div className="live-toolbar"><select className="input" aria-label="Challenge status" value={standing} onChange={e=>setStanding(e.target.value)}><option value="">All statuses</option>{['JOINED','SUBMITTED','UNDER_REVIEW','SHORTLISTED','WINNER','NOT_SELECTED'].map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select></div>
+       <State loading={mineLoading} error={mineError} empty={!mineLoading&&!mineError&&!mine.length} onRetry={()=>window.location.reload()}/>
        <div className="live-list">
-         {bookmarkedChallenges.items.map(c=>(
-           <article className="live-card live-application" key={c.id}>
+         {shownChallenges.map(c=>(
+           <article className="live-card live-application" key={c.challengeId}>
              <div>
-               <span className="live-eyebrow">{c.author||'Company Challenge'}</span>
+               <span className="live-eyebrow">{c.company.displayName}</span>
                <h2>{c.title}</h2>
-               <p>Joined on {new Date(c.savedAt).toLocaleDateString()}</p>
+               <p>Joined {new Date(c.joinedAt).toLocaleDateString()}{c.submittedAt?` · Submitted ${new Date(c.submittedAt).toLocaleDateString()}`:''}{c.deadline&&c.participation==='JOINED'?` · Deadline ${new Date(c.deadline).toLocaleDateString()}`:''}</p>
              </div>
-             <div style={{display:'flex',alignItems:'center',gap:12}}>
-               <span className="badge badge-info">Joined</span>
-               <Link className="btn btn-secondary" href={`/user/challenges/${c.id}`}>View challenge →</Link>
+             <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+               <span className={'badge '+(c.participation==='WINNER'?'badge-success':c.participation==='NOT_SELECTED'?'badge-danger':'badge-info')}>{c.participation==='WINNER'&&c.winnerRank?`Winner · #${c.winnerRank}`:formatEnumLabel(c.participation)}</span>
+               <Link className="btn btn-secondary" href={`/user/challenges/${c.challengeId}`}>View challenge →</Link>
              </div>
            </article>
          ))}
        </div>
+       {!mineLoading&&!mineError&&mine.length>0&&!shownChallenges.length&&<div className="live-state"><h2>No challenges with that status</h2></div>}
      </>
    )}
  </div>;

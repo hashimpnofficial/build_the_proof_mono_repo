@@ -177,3 +177,22 @@
 .opp-flags { display: flex; gap: 8px; align-items: center; }
 .opp-meta { color: #64748b; }
 .opp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+
+/* My Applications: summary tiles and stage tracker (B9) */
+.app-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+.app-summary > div { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid #e1e8f1; border-radius: 12px; background: #fff; }
+.app-summary span { font-size: 13px; color: #64748b; }
+.app-summary strong { font-size: 24px; color: #14213c; }
+.app-card { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+.app-tracker { grid-column: 1 / -1; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 4px 0 0; padding: 14px 0 0; border-top: 1px solid #f1f5f9; }
+.app-tracker li { display: grid; gap: 2px; justify-items: start; font-size: 12px; color: #94a3b8; position: relative; padding-top: 18px; }
+.app-tracker li::before { content: ""; position: absolute; top: 5px; left: 14px; right: -6px; height: 2px; background: #e2e8f0; }
+.app-tracker li:last-child::before { display: none; }
+.app-tracker .dot { position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; }
+.app-tracker li.done { color: #334155; }
+.app-tracker li.done .dot, .app-tracker li.done::before { background: #2563eb; }
+.app-tracker li.current { color: #1d4ed8; font-weight: 700; }
+.app-tracker li.current .dot { background: #fff; box-shadow: 0 0 0 2px #2563eb; }
+.app-tracker li.rejected .dot { background: #b91c1c; box-shadow: 0 0 0 1px #b91c1c; }
+.app-tracker.withdrawn { opacity: .5; }
+@media (max-width: 700px) { .app-card { grid-template-columns: minmax(0, 1fr); } .app-tracker li strong { font-size: 11px; } }

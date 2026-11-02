@@ -12,7 +12,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '@
 import { hasCompanyRole } from '@/lib/policy.js';
 import type { Actor } from '@/types/actor.js';
 import type { createFileService } from '@/modules/file/file.service.js';
-import { assertCompanyAccess, canReadConversation, challengeResultsDelayed, challengeTransition, CHALLENGE_VISIBLE_STATUSES, isChallengePublic } from './workspace.policy.js';
+import { assertCompanyAccess, canReadConversation, challengeResultsDelayed, challengeTransition, CHALLENGE_VISIBLE_STATUSES, isChallengePublic, participationStatus } from './workspace.policy.js';
 import { talentPage } from './talent.repository.js';
 import { notify } from './workspace.notifications.js';
 import { challengeBody, challengePatchBody, messageBody, notificationPreferences, pageQuery } from './workspace.schema.js';
@@ -428,6 +428,38 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     }); res.json(ok({saved:true}));
   });
 
+  router.get('/me/challenges', requireAuth, requirePlatformRole('BUILDER'), async (req,res) => {
+    const builderId = req.auth!.userId;
+    // A submission counts as participation even when no participant row exists (older submissions).
+    const [participants, submissions] = await Promise.all([
+      prisma.challengeParticipant.findMany({ where: { builderId, status: 'JOINED' }, select: { challengeId: true, joinedAt: true } }),
+      prisma.challengeSubmission.findMany({ where: { builderId }, select: { challengeId: true, status: true, winnerRank: true, createdAt: true } }),
+    ]);
+    const joinedAt = new Map(participants.map(row => [row.challengeId, row.joinedAt]));
+    const mine = new Map(submissions.map(row => [row.challengeId, row]));
+    const ids = [...new Set([...joinedAt.keys(), ...mine.keys()])];
+    const challenges = await prisma.companyChallenge.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, title: true, status: true, deadline: true, company: { select: { displayName: true, slug: true } } },
+    });
+    const rows = challenges.map(challenge => {
+      const submission = mine.get(challenge.id) ?? null;
+      const standing = participationStatus(challenge.status, submission);
+      const joined = joinedAt.get(challenge.id) ?? submission?.createdAt ?? new Date(0);
+      return {
+        challengeId: challenge.id,
+        title: challenge.title,
+        company: challenge.company,
+        challengeStatus: challenge.status,
+        deadline: challenge.deadline,
+        joinedAt: joined,
+        submittedAt: submission?.createdAt ?? null,
+        participation: standing,
+        winnerRank: standing === 'WINNER' ? submission?.winnerRank ?? null : null,
+      };
+    }).sort((x, y) => y.joinedAt.getTime() - x.joinedAt.getTime()).slice(0, 100);
+    res.json(okList(rows, { nextCursor: null, hasMore: false }));
+  });
   router.post('/challenges/:challengeId/join', requireAuth, requirePlatformRole('BUILDER'), async (req,res) => {
     const item = await challenge(req);
     if (!['UPCOMING','LIVE'].includes(item.status)) throw new ConflictError('CONCURRENT_MODIFICATION',{message:'This challenge is not open to new participants.'});
