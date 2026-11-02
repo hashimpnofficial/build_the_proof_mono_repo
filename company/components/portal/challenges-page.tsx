@@ -390,7 +390,7 @@ export function ChallengeList() {
       </PageBanner>
 
       {/* Lifecycle Stage Tabs (T08) */}
-      <div className="tab-row" style={{ display: "flex", gap: 8, borderBottom: "1px solid #e2e8f0", paddingBottom: 10 }}>
+      <div className="tab-row" style={{ display: "flex", gap: 8, borderBottom: "1px solid #e2e8f0", paddingBottom: 10, overflowX: "auto", minWidth: 0 }}>
         {(["ALL", "DRAFT", "UPCOMING", "LIVE", "JUDGING", "RESULTS"] as const).map(t => (
           <button
             key={t}

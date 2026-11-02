@@ -96,3 +96,6 @@
   .stepper-circle { width: 32px; height: 32px; font-size: 12px; }
   .application-stepper::before, .stepper-progress-line { top: 16px; left: 16px; right: 16px; }
 }
+
+/* Let page content shrink inside the flex layout instead of widening the page. */
+.page-stack { width: 100%; min-width: 0; max-width: 100%; }

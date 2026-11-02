@@ -258,7 +258,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
 
       {/* 5-Step Navigation Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e2e8f0", paddingBottom: 14, flexWrap: "wrap", gap: 12 }}>
-        <div style={{ display: "flex", gap: 8, overflowX: "auto" }}>
+        <div style={{ display: "flex", gap: 8, overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
           {stepTitles.map(step => {
             const Icon = step.Icon;
             const isActive = currentStep === step.num;

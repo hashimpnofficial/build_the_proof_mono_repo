@@ -1,6 +1,7 @@
 /* Challenges & Sprints Module Styles (B4, B5, B6) */
 .live-challenges {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
   max-width: 1280px;
   margin: 0 auto;
@@ -26,6 +27,8 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .challenge-tab-btn {

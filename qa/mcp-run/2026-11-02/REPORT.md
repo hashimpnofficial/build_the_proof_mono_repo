@@ -38,5 +38,12 @@ Result: **no API 4xx/5xx on any of the 29 screens swept.** Screenshots are in th
 3. Missing favicon (404) on all three apps.
 4. Correction: the company sidebar already has Create Challenge, Saved Talent and Messages. Only the challenge *list* has no sidebar entry of its own.
 
+## Fixes applied after the baseline (re-verified in the browser at 390px)
+- Company /company/challenges: sideways scroll removed (tab row now scrolls inside itself; `.page-stack` grid column is `minmax(0,1fr)`).
+- Builder /user/challenges and /user/proofs/new: sideways scroll removed (tab rows constrained; `.page-stack` is `width:100%; min-width:0`). Desktop width unchanged (1040px).
+- Favicon added to all three apps (`app/icon.svg`).
+- Correction: the "demo" text on builder Challenges comes from seeded challenge content, and "demo links"/"team members" in code are legitimate wording, not out-of-scope features.
+- Method note: an early overflow reading for the builder pages was taken on the "Wrong workspace" screen (company cookie) and was discarded. The numbers above were re-measured with the builder signed in.
+
 ## Not yet covered (needs data or journeys)
 Cross-role journeys J1-J7, B5/B6 lifecycle states, C6/C7 flows, uploads, destructive actions (delete/withdraw), signup flow.
