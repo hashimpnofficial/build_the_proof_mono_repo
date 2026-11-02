@@ -124,4 +124,4 @@ a.dashboard-metric { text-decoration: none; color: inherit; }
 a.dashboard-metric:hover { box-shadow: 0 8px 24px rgba(15, 23, 42, .08); }
 .metric-change { display: block; margin-top: 4px; font-size: 12px; color: #64748b; }
 .metric-change.up { color: #047857; }
-.metric-change.down { color: #b45309; }
+.metric-change.down { color: #92400e; }

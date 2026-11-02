@@ -42,5 +42,17 @@
   {
     "route": "/signup",
     "violations": []
+  },
+  {
+    "route": "/company-directory",
+    "violations": []
+  },
+  {
+    "route": "/terms",
+    "violations": []
+  },
+  {
+    "route": "/privacy",
+    "violations": []
   }
 ]

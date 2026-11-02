@@ -52,15 +52,15 @@
     "violations": []
   },
   {
+    "route": "notifications",
+    "violations": []
+  },
+  {
     "route": "profile",
     "violations": []
   },
   {
     "route": "offices",
-    "violations": []
-  },
-  {
-    "route": "team",
     "violations": []
   },
   {

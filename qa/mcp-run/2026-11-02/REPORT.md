@@ -85,3 +85,21 @@ Cross-role journeys J1-J7, B5/B6 lifecycle states, C6/C7 flows, uploads, destruc
 - Submission drafts and an embedded five-step proof form on the challenge submit screen.
 - Phone number for company accounts (the phone field exists only on builder profiles).
 - Email change (needs a verification flow).
+
+## Finishing pass and Phase 6 (2026-11-02, evening) - verified
+
+Run against the isolated QA stack (fresh database, current seed) with real Chromium:
+
+- Backend: full suite green (104 files; one stale DTO key-list test updated).
+- Playwright: 18 specs, all pass after fixes - route sweep for public/builder/company at 1440/900/390 plus 360px, axe WCAG A/AA, media uploads, challenge submit/review, workflows, signup, and the new `qa/tests/regression.spec.mjs` (legal pages, company directory, out-of-scope word sweep, 390/360px overflow, settings, Post a Job).
+
+Built in this pass: job category + education requirement (openings and deadline moved to the last step), company notifications page, company profile Edit/View toggle, company phone, email change with a confirmation link sent to the new address, private submission drafts, three-domain demo content (marketing, finance, programming), `/terms` and `/privacy` linked from the footer.
+
+Real defects found by the specs and fixed:
+
+- Challenge detail returned resources without filename or mime type (merge leftover), which broke the company cover picker.
+- 360px overflow on builder Opportunities, Challenges and challenge detail.
+- Axe: unlabeled filter selects, and low-contrast tracker labels, danger badges and metric-change text.
+- Stale specs updated for the five-step proof wizard, new settings labels, review flow and removed Team page.
+
+Still the owner's call: GitHub repo and push, DNS and VPS provisioning, SMTP provider, legal review of the terms and privacy drafts.

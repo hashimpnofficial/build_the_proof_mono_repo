@@ -858,6 +858,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
 
           <select
             className="challenge-select"
+            aria-label="Filter by domain"
             value={selectedDomain}
             onChange={e => setSelectedDomain(e.target.value)}
           >
@@ -869,6 +870,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
 
           <select
             className="challenge-select"
+            aria-label="Filter by format"
             value={selectedFormat}
             onChange={e => setSelectedFormat(e.target.value)}
           >
