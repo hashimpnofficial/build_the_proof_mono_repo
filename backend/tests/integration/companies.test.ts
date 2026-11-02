@@ -328,6 +328,16 @@ describe('PATCH /companies/:companyId', () => {
     expect(res.body.error.code).toBe('COMPANY_FORBIDDEN');
   });
 
+  it('accepts a 500 character description and rejects 501 (PRD v2 section 8.11)', async () => {
+    const owner = await registerAndLogin();
+    const created = await createCompanyAs(owner.accessToken);
+    const patch = (description: string) => request(app).patch(`/api/v1/companies/${created.body.data.id}`).set(authHeader(owner.accessToken)).send({ description });
+    expect((await patch('d'.repeat(500))).status).toBe(200);
+    const tooLong = await patch('d'.repeat(501));
+    expect(tooLong.status).toBe(422);
+    expect(tooLong.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
   it('200 for the OWNER: displayName change regenerates the slug', async () => {
     const owner = await registerAndLogin();
     const created = await createCompanyAs(owner.accessToken);

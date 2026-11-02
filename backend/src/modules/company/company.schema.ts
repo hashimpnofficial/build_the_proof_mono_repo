@@ -12,7 +12,7 @@ export const createCompanyBody = z
   .object({
     legalName: z.string().trim().min(2).max(200),
     displayName: z.string().trim().min(2).max(120),
-    description: z.string().trim().max(4000).optional(),
+    description: z.string().trim().max(500).optional(), // PRD v2 §8.11: 500 characters
     industry: z.nativeEnum(Industry).optional(),
     sizeBand: z.nativeEnum(CompanySizeBand).optional(),
     website: httpsUrl.optional(),
