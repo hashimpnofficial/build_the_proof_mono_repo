@@ -9,7 +9,7 @@ describe('toOpportunityDto', () => {
       [
         'id', 'slug', 'companyId', 'title', 'description', 'responsibilities', 'requirements',
         'type', 'workMode', 'experienceLevel', 'office', 'locationText', 'skills', 'compensation',
-        'headcount', 'applicationDeadline', 'hiringManager', 'status', 'createdAt', 'updatedAt',
+        'headcount', 'skillCategoryId', 'educationRequirement', 'applicationDeadline', 'hiringManager', 'status', 'createdAt', 'updatedAt',
         'publishedAt', 'closedAt', 'archivedAt', 'applicationCount',
       ].sort(),
     );
