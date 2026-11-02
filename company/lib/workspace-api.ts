@@ -8,6 +8,8 @@ export interface TalentCandidate {
   unavailable?:boolean;id:string;name:string;username:string;headline:string|null;location:string|null;avatarUrl:string|null;
   years:number;skills:{name:string;slug:string}[];saved:boolean;savedTag?:string|null;allowMessages?:boolean;proofCount:number;
   proofs:{id:string;slug:string;title:string;thumbnailUrl:string|null}[];
+  availability?:"OPEN_TO_WORK"|"OPEN_TO_OFFERS"|"NOT_AVAILABLE"|null;hourlyRate?:number|null;profileType?:"STUDENT"|"EXPERIENCED"|null;
+  topProof?:{title:string;line:string}|null;
 }
 export interface ChallengeBrief {
   type:string;category:string;skills:string[];objective:string;requirements:string;deliverables:string;

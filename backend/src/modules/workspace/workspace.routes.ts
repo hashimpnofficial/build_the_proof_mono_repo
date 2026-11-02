@@ -57,7 +57,25 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       prisma.opportunity.findMany({ where: { companyId }, orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, title: true, status: true, createdAt: true, _count: { select: { applications: true } } } }),
     ]);
     const stageCounts = Object.fromEntries(stages.map(s => [s.stage, s._count]));
-    res.json(ok({ applications: stages.reduce((sum, s) => sum + s._count, 0), shortlisted: stageCounts.SHORTLISTED ?? 0, interviews: stageCounts.INTERVIEW ?? 0, hired: stageCounts.HIRED ?? 0, opportunities, stageCounts, recent }));
+    // Month-over-month: applications received, and how many candidates were moved to each stage, this month vs last (UTC).
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const prevStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const moved = (from: Date, to?: Date) => prisma.applicationStageEvent.groupBy({ by: ['toStage'], where: { application: { opportunity: { companyId } }, toStage: { in: ['SHORTLISTED', 'INTERVIEW', 'HIRED'] }, createdAt: { gte: from, ...(to ? { lt: to } : {}) } }, _count: true });
+    const [receivedNow, receivedPrev, movedNow, movedPrev] = await Promise.all([
+      prisma.application.count({ where: { opportunity: { companyId }, createdAt: { gte: monthStart } } }),
+      prisma.application.count({ where: { opportunity: { companyId }, createdAt: { gte: prevStart, lt: monthStart } } }),
+      moved(monthStart),
+      moved(prevStart, monthStart),
+    ]);
+    const pick = (rows: { toStage: string; _count: number }[], stage: string) => rows.find(r => r.toStage === stage)?._count ?? 0;
+    const change = {
+      applications: { thisMonth: receivedNow, lastMonth: receivedPrev },
+      shortlisted: { thisMonth: pick(movedNow, 'SHORTLISTED'), lastMonth: pick(movedPrev, 'SHORTLISTED') },
+      interviews: { thisMonth: pick(movedNow, 'INTERVIEW'), lastMonth: pick(movedPrev, 'INTERVIEW') },
+      hired: { thisMonth: pick(movedNow, 'HIRED'), lastMonth: pick(movedPrev, 'HIRED') },
+    };
+    res.json(ok({ applications: stages.reduce((sum, s) => sum + s._count, 0), shortlisted: stageCounts.SHORTLISTED ?? 0, interviews: stageCounts.INTERVIEW ?? 0, hired: stageCounts.HIRED ?? 0, opportunities, stageCounts, recent, change }));
   });
 
   router.get('/companies/:companyId/talent', requireAuth, requireCompanyRole('VIEWER'), async (req, res) => {
@@ -88,6 +106,21 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     if(!user||!user.builderProfile)throw new NotFoundError('PROFILE_NOT_FOUND');
     const profile=user.builderProfile;
     res.json(ok({name:user.displayName,headline:profile.headline,bio:profile.bio,location:profile.location,allowMessages:profile.allowMessages,skills:profile.skills.map(s=>s.skill.name),experience:profile.experience,education:profile.education,proofs:await Promise.all(user.proofs.map(async p=>({id:p.id,title:p.title,summary:p.summary,description:p.description,files:await Promise.all(p.files.map(async f=>({id:f.id,label:f.label,url:f.objectId?await files.resolveUrl(f.objectId):f.url})))})))}));
+  });
+  router.get('/companies/:companyId/saved-talent/skill-counts', requireAuth, requireCompanyRole('VIEWER'), async (req, res) => {
+    const companyId = id(req, 'companyId');
+    const rows = await prisma.$queryRaw<{ slug: string; name: string; count: number }[]>`
+      SELECT s.slug, s.name, COUNT(*)::int AS count
+      FROM saved_talent st
+      JOIN users u ON u.id = st."builderId" AND u.status = 'ACTIVE'
+      JOIN builder_profiles bp ON bp."userId" = st."builderId" AND bp.visibility IN ('PUBLIC','COMPANY_ONLY')
+      JOIN builder_skills bs ON bs."profileId" = bp.id
+      JOIN skills s ON s.id = bs."skillId"
+      WHERE st."companyId" = ${companyId}
+      GROUP BY s.slug, s.name
+      ORDER BY count DESC, s.name
+      LIMIT 50`;
+    res.json(okList(rows, { nextCursor: null, hasMore: false }));
   });
   router.put('/companies/:companyId/saved-talent/:builderId', requireAuth, requireCompanyRole('RECRUITER'), async (req, res) => {
     const companyId = id(req,'companyId'), builderId = id(req,'builderId');

@@ -356,3 +356,31 @@ describe('talent search filters',()=>{
   expect(await search('maxRate=1000000')).not.toContain(builderId);
  });
 });
+describe('dashboard change and saved talent skill counts',()=>{
+ const summary=async()=>(await request(app(recruiter)).get('/companies/'+companyId+'/dashboard-summary')).body.data;
+ it('reports this month against last month for applications and stage moves',async()=>{
+  const before=await summary();
+  expect(before.change.applications.thisMonth).toBeGreaterThanOrEqual(1);
+  const now=new Date(),lastMonth=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-1,15));
+  const opportunity=await db.prisma.opportunity.create({data:{companyId,slug:'mom-role',title:'Month over month role',type:'FULL_TIME',workMode:'REMOTE',experienceLevel:'MID',headcount:1,status:'PUBLISHED'}});
+  await db.prisma.application.create({data:{opportunityId:opportunity.id,builderId,createdAt:lastMonth,stage:'SHORTLISTED',stageEvents:{create:[{fromStage:'APPLIED',toStage:'SHORTLISTED',createdAt:lastMonth}]}}});
+  const after=await summary();
+  expect(after.change.applications).toEqual({thisMonth:before.change.applications.thisMonth,lastMonth:before.change.applications.lastMonth+1});
+  expect(after.change.shortlisted).toEqual({thisMonth:before.change.shortlisted.thisMonth,lastMonth:before.change.shortlisted.lastMonth+1});
+  expect(after.change.interviews).toEqual(before.change.interviews);
+  expect(after.change.hired).toEqual(before.change.hired);
+ });
+ it('counts the skills of saved talent per company and keeps other companies out',async()=>{
+  const skillCategory=await db.prisma.skillCategory.findFirstOrThrow();
+  const skill=await db.prisma.skill.create({data:{slug:'count-me',name:'Count Me',categoryId:skillCategory.id}});
+  const profile=await db.prisma.builderProfile.findUniqueOrThrow({where:{userId:builderId}});
+  await db.prisma.builderSkill.create({data:{profileId:profile.id,skillId:skill.id}});
+  await request(app(recruiter)).put('/companies/'+companyId+'/saved-talent/'+builderId);
+  const res=await request(app(recruiter)).get('/companies/'+companyId+'/saved-talent/skill-counts');
+  expect(res.status).toBe(200);
+  expect(res.body.data).toContainEqual({slug:'count-me',name:'Count Me',count:1});
+  expect((await request(app(recruiter)).get('/companies/'+otherCompanyId+'/saved-talent/skill-counts')).status).toBe(403);
+  await request(app(recruiter)).delete('/companies/'+companyId+'/saved-talent/'+builderId);
+  expect((await request(app(recruiter)).get('/companies/'+companyId+'/saved-talent/skill-counts')).body.data.some((r:{slug:string})=>r.slug==='count-me')).toBe(false);
+ });
+});

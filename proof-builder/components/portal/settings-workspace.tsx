@@ -24,6 +24,7 @@ type Me = { id: string; email: string; displayName: string; signInMethods: { pas
 type RawProfile = {
   username: string; headline: string | null; bio: string | null; location: string | null; phone: string | null;
   visibility: Visibility; showEmail: boolean; showPhone: boolean; allowMessages: boolean; primarySkillCategoryId: string | null;
+  availability: "OPEN_TO_WORK" | "OPEN_TO_OFFERS" | "NOT_AVAILABLE" | null; hourlyRate: number | null;
 };
 type Prefs = { applications: boolean; messages: boolean; challenges: boolean; email: boolean };
 type Category = { id: string; slug: string; name: string };
@@ -233,18 +234,31 @@ function AccountExit({ kind, hasPassword, title, explain, action, done, danger }
 function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => void }) {
   const saver = useSaver();
   const resume = useSaver();
-  const [form, setForm] = useState({ username: raw.username, headline: raw.headline ?? "", bio: raw.bio ?? "", location: raw.location ?? "", visibility: raw.visibility, showEmail: raw.showEmail, showPhone: raw.showPhone, allowMessages: raw.allowMessages });
+  const [form, setForm] = useState({ username: raw.username, headline: raw.headline ?? "", bio: raw.bio ?? "", location: raw.location ?? "", visibility: raw.visibility, showEmail: raw.showEmail, showPhone: raw.showPhone, allowMessages: raw.allowMessages, availability: raw.availability ?? "", hourlyRate: raw.hourlyRate == null ? "" : String(raw.hourlyRate) });
   const [strength, setStrength] = useState<{ score: number; unmet: string[] } | null>(null);
   useEffect(() => { void getProfileStrength().then(setStrength).catch(() => setStrength(null)); }, [raw]);
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm(old => ({ ...old, [key]: value }));
   return (
     <>
       <Card title="Public profile">
-        <form className="settings-form" onSubmit={e => { e.preventDefault(); void saver.run(async () => { await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ username: form.username, headline: form.headline, bio: form.bio, location: form.location, visibility: form.visibility, showEmail: form.showEmail, showPhone: form.showPhone, allowMessages: form.allowMessages }) }); onChanged(); }, "Profile saved."); }}>
+        <form className="settings-form" onSubmit={e => { e.preventDefault(); void saver.run(async () => { await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ username: form.username, headline: form.headline, bio: form.bio, location: form.location, visibility: form.visibility, showEmail: form.showEmail, showPhone: form.showPhone, allowMessages: form.allowMessages, availability: form.availability || null, hourlyRate: form.hourlyRate.trim() === "" ? null : Number(form.hourlyRate) }) }); onChanged(); }, "Profile saved."); }}>
           <label className="field"><span>Username</span><input className="input" required minLength={3} maxLength={30} pattern="[a-zA-Z0-9_-]+" value={form.username} onChange={e => set("username", e.target.value)} /></label>
           <label className="field"><span>Headline</span><input className="input" maxLength={100} value={form.headline} onChange={e => set("headline", e.target.value)} /></label>
           <label className="field"><span>About you</span><textarea className="textarea" maxLength={1000} value={form.bio} onChange={e => set("bio", e.target.value)} /></label>
           <label className="field"><span>Location</span><input className="input" maxLength={100} value={form.location} onChange={e => set("location", e.target.value)} /></label>
+
+          <fieldset className="settings-fieldset">
+            <legend>Hiring details</legend>
+            <label className="field"><span>Availability</span>
+              <select className="input" value={form.availability} onChange={e => set("availability", e.target.value as typeof form.availability)}>
+                <option value="">Not specified</option>
+                <option value="OPEN_TO_WORK">Open to work</option>
+                <option value="OPEN_TO_OFFERS">Open to offers</option>
+                <option value="NOT_AVAILABLE">Not available</option>
+              </select>
+            </label>
+            <label className="field"><span>Expected hourly rate (₹)</span><input className="input" type="number" min="0" max="1000000" step="50" value={form.hourlyRate} onChange={e => set("hourlyRate", e.target.value)} /><small>Only signed-in companies see this in Find Talent. It is not shown on your public profile.</small></label>
+          </fieldset>
 
           <fieldset className="settings-fieldset">
             <legend>Who can see your profile</legend>
