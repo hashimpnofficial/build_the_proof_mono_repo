@@ -384,3 +384,70 @@ describe('dashboard change and saved talent skill counts',()=>{
   expect((await request(app(recruiter)).get('/companies/'+companyId+'/saved-talent/skill-counts')).body.data.some((r:{slug:string})=>r.slug==='count-me')).toBe(false);
  });
 });
+describe('messaging tabs, star, presence, attachments and rate limit',()=>{
+ const otherId=randomUUID(),other:Actor={userId:otherId,platformRole:'BUILDER',memberships:[]};
+ let conversationWithOther='',conversationWithBuilder='';
+ const list=async(source:string)=>(await request(app(recruiter)).get('/conversations?companyId='+companyId+'&source='+source)).body.data as {id:string;starred:boolean;online:boolean;messages:{text:string;attachments:unknown[]}[]}[];
+ const send=(actor:Actor,conversationId:string,body:object)=>request(app(actor)).post('/conversations/'+conversationId+'/messages').send({clientMessageId:randomUUID(),...body});
+ const object=async(data:{uploadedById:string;key:string;purpose?:'MESSAGE_ATTACHMENT'|'CHALLENGE_RESOURCE'})=>db.prisma.storageObject.create({data:{bucket:'test',purpose:data.purpose??'MESSAGE_ATTACHMENT',status:'READY',originalName:'brief.pdf',mimeType:'application/pdf',sizeBytes:1234,...data}});
+ it('opens conversations and separates applicants from others',async()=>{
+  await db.prisma.user.create({data:{id:otherId,email:'chat-other@workspace.test',displayName:'Chat Other',role:'BUILDER'}});
+  await db.prisma.builderProfile.create({data:{userId:otherId,username:'chat-other',visibility:'COMPANY_ONLY'}});
+  conversationWithBuilder=(await request(app(recruiter)).post('/companies/'+companyId+'/conversations').send({builderId})).body.data.id;
+  conversationWithOther=(await request(app(recruiter)).post('/companies/'+companyId+'/conversations').send({builderId:otherId})).body.data.id;
+  const applicants=(await list('applicants')).map(c=>c.id),others=(await list('others')).map(c=>c.id);
+  expect(applicants).toContain(conversationWithBuilder);expect(applicants).not.toContain(conversationWithOther);
+  expect(others).toContain(conversationWithOther);expect(others).not.toContain(conversationWithBuilder);
+  const builderSide=await request(app(builder)).get('/conversations?source=applicants');
+  expect(builderSide.body.data.map((c:{id:string})=>c.id)).toContain(conversationWithBuilder);
+ });
+ it('stars a conversation for one person only and lists it under Saved',async()=>{
+  expect((await list('saved')).map(c=>c.id)).not.toContain(conversationWithOther);
+  expect((await request(app(recruiter)).put('/conversations/'+conversationWithOther+'/star')).status).toBe(200);
+  expect((await request(app(recruiter)).put('/conversations/'+conversationWithOther+'/star')).status).toBe(200);
+  expect((await list('saved')).find(c=>c.id===conversationWithOther)?.starred).toBe(true);
+  expect((await request(app(other)).get('/conversations?source=saved')).body.data).toHaveLength(0);
+  expect((await request(app(builder)).put('/conversations/'+conversationWithOther+'/star')).status).toBe(404);
+  expect((await request(app(recruiter)).delete('/conversations/'+conversationWithOther+'/star')).status).toBe(200);
+  expect((await list('saved')).map(c=>c.id)).not.toContain(conversationWithOther);
+ });
+ it('shows the other side as online only while they have been recently active',async()=>{
+  await db.prisma.user.update({where:{id:otherId},data:{lastSeenAt:null}});
+  expect((await list('all')).find(c=>c.id===conversationWithOther)?.online).toBe(false);
+  await request(app(other)).get('/conversations');
+  expect((await list('all')).find(c=>c.id===conversationWithOther)?.online).toBe(true);
+  await db.prisma.user.update({where:{id:otherId},data:{lastSeenAt:new Date(Date.now()-10*60_000)}});
+  expect((await list('all')).find(c=>c.id===conversationWithOther)?.online).toBe(false);
+  await request(app(recruiter)).get('/conversations?companyId='+companyId);
+  expect((await request(app(other)).get('/conversations')).body.data.find((c:{id:string})=>c.id===conversationWithOther).online).toBe(true);
+ });
+ it('sends attachments only when they are the sender\'s own ready files for this conversation, and only the two sides can open them',async()=>{
+  const mine=await object({uploadedById:builderId,key:'conversations/'+conversationWithBuilder+'/attachments/mine-1'});
+  const notMine=await object({uploadedById:recruiterId,key:'conversations/'+conversationWithBuilder+'/attachments/not-mine'});
+  const wrongPlace=await object({uploadedById:builderId,key:'conversations/'+conversationWithOther+'/attachments/wrong'});
+  const wrongPurpose=await object({uploadedById:builderId,key:'challenges/x/resources/other',purpose:'CHALLENGE_RESOURCE'});
+  expect((await send(builder,conversationWithBuilder,{text:'   '})).status).toBe(422);
+  for(const bad of [notMine,wrongPlace,wrongPurpose])expect((await send(builder,conversationWithBuilder,{text:'x',attachmentObjectIds:[bad.id]})).status).toBe(422);
+  const sent=await send(builder,conversationWithBuilder,{text:'',attachmentObjectIds:[mine.id]});
+  expect(sent.status).toBe(201);
+  expect(sent.body.data.attachments).toEqual([expect.objectContaining({objectId:mine.id,filename:'brief.pdf',mimeType:'application/pdf',sizeBytes:1234})]);
+  expect((await send(builder,conversationWithBuilder,{text:'again',attachmentObjectIds:[mine.id]})).status).toBe(422);
+  const thread=await request(app(recruiter)).get('/conversations/'+conversationWithBuilder+'/messages');
+  expect(thread.body.data.find((m:{id:string})=>m.id===sent.body.data.id).attachments).toHaveLength(1);
+  expect((await list('all')).find(c=>c.id===conversationWithBuilder)?.messages[0]?.attachments).toHaveLength(1);
+
+  const access=await import('@/modules/workspace/workspace.routes.js');
+  expect(await access.workspaceFileVisible(mine.id,builder)).toBe(true);
+  expect(await access.workspaceFileVisible(mine.id,recruiter)).toBe(true);
+  expect(await access.workspaceFileVisible(mine.id,other)).toBe(false);
+  expect(await access.workspaceFileVisible(mine.id,null)).toBe(false);
+ });
+ it('limits a sender to 20 new messages a minute without blocking a retry of a stored message',async()=>{
+  const ids=Array.from({length:20},()=>randomUUID());
+  for(const clientMessageId of ids)expect((await send(other,conversationWithOther,{text:'hello',clientMessageId})).status).toBe(201);
+  expect((await send(other,conversationWithOther,{text:'one too many'})).status).toBe(429);
+  const retry=await send(other,conversationWithOther,{text:'hello',clientMessageId:ids[0]!});
+  expect(retry.status).toBe(201);
+  expect(await db.prisma.conversationMessage.count({where:{conversationId:conversationWithOther,senderId:otherId}})).toBe(20);
+ });
+});

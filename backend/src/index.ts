@@ -149,7 +149,7 @@ if (env.STORAGE_DRIVER === 's3') {
 // once the owning company is verified and not suspended, else owner-or-admin like
 // every other purpose) â€” every other purpose falls through to file.service.ts's default.
 async function isVisible({ object, actor }: { object: StorageObject; actor: Actor | null }): Promise<boolean> {
-  if (object.purpose === 'COMPANY_MEDIA' || object.purpose === 'CHALLENGE_RESOURCE' || object.purpose === 'PROOF_EVIDENCE') {
+  if (object.purpose === 'COMPANY_MEDIA' || object.purpose === 'CHALLENGE_RESOURCE' || object.purpose === 'PROOF_EVIDENCE' || object.purpose === 'MESSAGE_ATTACHMENT') {
     if (await workspaceFileVisible(object.id, actor)) return true;
   }
   if (object.purpose === 'PROOF_EVIDENCE' || object.purpose === 'PROOF_COVER') {
@@ -171,6 +171,7 @@ async function isVisible({ object, actor }: { object: StorageObject; actor: Acto
 async function isInUse(objectId: string): Promise<boolean> {
   if (await prisma.company.count({ where: { OR: [{ coverObjectId: objectId }, { galleryObjectIds: { has: objectId } }] } })) return true;
   if (await prisma.companyChallenge.count({ where: { resourceObjectIds: { has: objectId } } })) return true;
+  if (await prisma.messageAttachment.count({ where: { objectId } })) return true;
   if (await prisma.challengeSubmission.count({ where: { evidenceObjectIds: { has: objectId } } })) return true;
   if (await prisma.applicationProof.count({ where: { evidenceObjectIds: { has: objectId } } })) return true;
   if (await prisma.builderProfile.count({ where: { OR: [{avatarObjectId: objectId}, {resumeObjectId: objectId}] } })) return true;

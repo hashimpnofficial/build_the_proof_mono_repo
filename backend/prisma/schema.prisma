@@ -98,6 +98,7 @@ enum StoragePurpose {
   COMPANY_LOGO
   COMPANY_MEDIA
   CHALLENGE_RESOURCE
+  MESSAGE_ATTACHMENT
 }
 
 enum StorageStatus {
@@ -189,6 +190,8 @@ model User {
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   lastLoginAt   DateTime?
+  /// Last time the user was active in messaging; drives the online dot for the other party.
+  lastSeenAt    DateTime?
 
   // Signup survey â€” answered once, before the role-specific onboarding
   // wizard. onboardingCompletedAt is the single "is onboarding done" signal
@@ -1180,6 +1183,7 @@ model ConversationMessage {
   clientMessageId String
   text            String
   createdAt       DateTime     @default(now())
+  attachments     MessageAttachment[]
 
   @@unique([conversationId, senderId, clientMessageId])
   @@index([conversationId, createdAt, id])
@@ -1311,4 +1315,18 @@ model EmailOutbox {
 
   @@index([sentAt, availableAt])
   @@map("email_outbox")
+}
+
+model MessageAttachment {
+  id        String              @id @default(uuid())
+  messageId String
+  message   ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  objectId  String              @unique
+  filename  String
+  mimeType  String
+  sizeBytes Int
+  createdAt DateTime            @default(now())
+
+  @@index([messageId])
+  @@map("message_attachments")
 }

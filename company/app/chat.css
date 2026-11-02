@@ -3,3 +3,17 @@
 @media(max-width:1000px){.workspace-chat{grid-template-columns:260px minmax(0,1fr)}.chat-conversation p{max-width:150px}.chat-thread-heading{padding:16px}.chat-messages{padding:18px}}
 @media(max-width:767px){.workspace-chat{grid-template-columns:1fr;height:calc(100dvh - 210px);min-height:400px}.workspace-chat:not(.thread-open) .chat-thread{display:none}.workspace-chat.thread-open .chat-list{display:none}.chat-back{display:block}.chat-thread-heading{gap:10px}.chat-thread-heading a{font-size:10px}.chat-message{max-width:90%;font-size:13px}.chat-message time{font-size:9px}.chat-composer{padding:12px}.chat-messages{padding:16px}.chat-conversation p{max-width:230px}}
 @media(prefers-reduced-motion:reduce){.chat-messages{scroll-behavior:auto}}
+
+/* Messaging: presence, star, attachments (B10 / C12) */
+.chat-avatar { position: relative; }
+.presence-dot { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: #22c55e; border: 2px solid #fff; }
+.chat-conversation strong svg { margin-left: 6px; color: #d97706; vertical-align: -2px; }
+.chat-star { margin-left: auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; cursor: pointer; }
+.chat-star.on { color: #d97706; border-color: #fcd34d; background: #fffbeb; }
+.chat-attachments { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.chat-attachments a, .chat-attachments span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; text-decoration: underline; color: inherit; overflow-wrap: anywhere; }
+.chat-staged { list-style: none; margin: 0; padding: 8px 14px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chat-staged li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 999px; background: #f8fafc; font-size: 12px; }
+.chat-staged button { display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; color: #64748b; padding: 0; }
+.chat-attach { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #475569; cursor: pointer; flex: 0 0 auto; }
+.chat-attach:has(input:disabled) { opacity: .5; cursor: not-allowed; }

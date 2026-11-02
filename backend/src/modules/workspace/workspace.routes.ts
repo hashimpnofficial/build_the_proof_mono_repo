@@ -8,14 +8,14 @@ import { prisma } from '@/lib/prisma.js';
 import { ok, okList } from '@/lib/response.js';
 import { requireAuth, requireCompanyRole, requirePlatformRole } from '@/middleware/authorize.js';
 import { validate } from '@/middleware/validate.js';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors.js';
+import { ConflictError, ForbiddenError, NotFoundError, RateLimitError, ValidationError } from '@/lib/errors.js';
 import { hasCompanyRole } from '@/lib/policy.js';
 import type { Actor } from '@/types/actor.js';
 import type { createFileService } from '@/modules/file/file.service.js';
 import { assertCompanyAccess, canReadConversation, challengeResultsDelayed, challengeTransition, CHALLENGE_VISIBLE_STATUSES, isChallengePublic, participationStatus } from './workspace.policy.js';
 import { talentPage } from './talent.repository.js';
 import { notify, notifyChallengeOpened } from './workspace.notifications.js';
-import { challengeBody, challengePatchBody, messageBody, notificationPreferences, pageQuery } from './workspace.schema.js';
+import { attachmentUploadBody, challengeBody, challengePatchBody, messageBody, notificationPreferences, pageQuery } from './workspace.schema.js';
 
 type FileService = ReturnType<typeof createFileService>;
 const id = (req: Request, key: string) => z.string().uuid().parse(req.params[key]);
@@ -640,6 +640,14 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     res.json(page(rows,pagination(req).limit));
   });
 
+  const PRESENCE_WINDOW_MS = 2 * 60_000, MESSAGES_PER_MINUTE = 20;
+  /** Records that the user is active; throttled to one write a minute per user. */
+  async function touchPresence(userId: string) {
+    await prisma.user.updateMany({ where: { id: userId, OR: [{ lastSeenAt: null }, { lastSeenAt: { lt: new Date(Date.now() - 60_000) } }] }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
+  }
+  async function withAttachmentUrls<T extends { attachments: { objectId: string }[] }>(message: T) {
+    return { ...message, attachments: await Promise.all(message.attachments.map(async a => ({ ...a, url: await files.resolveUrl(a.objectId) }))) };
+  }
   async function conversation(req: Request) {
     const item = await prisma.conversation.findUnique({where:{id:id(req,'conversationId')}});
     if (!item || !canReadConversation(req.auth!,item)) throw new NotFoundError('NOT_FOUND');
@@ -659,26 +667,43 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     if (companyId) assertCompanyAccess(req.auth!,companyId,true);
     else if (req.auth!.platformRole !== 'BUILDER') throw new ForbiddenError('FORBIDDEN');
     const q = z.string().max(100).parse(req.query.q ?? '');
-    const source = z.enum(['all','applicants','saved']).parse(req.query.source ?? 'all');
+    const source = z.enum(['all','applicants','saved','others']).parse(req.query.source ?? 'all');
+    const me = req.auth!.userId;
+    void touchPresence(me);
+    // Applicants: people who applied to this company (or, for builders, companies they applied to).
+    // Saved: conversations the viewer starred. Others: everything that is not an applicant.
+    const applicantFilter = companyId
+      ? { builder: { applications: { some: { opportunity: { companyId }, withdrawnAt: null } } } }
+      : { company: { opportunities: { some: { applications: { some: { builderId: me, withdrawnAt: null } } } } } };
     const rows = await prisma.conversation.findMany({
-      where: { ...(companyId ? {companyId} : {builderId:req.auth!.userId}),
-        ...(companyId && source === 'saved' ? {builder:{savedTalent:{some:{companyId}}}} : {}),
-        ...(companyId && source === 'applicants' ? {builder:{applications:{some:{opportunity:{companyId},withdrawnAt:null}}}} : {}),
+      where: { ...(companyId ? {companyId} : {builderId:me}),
+        ...(source === 'saved' ? { stars: { some: { userId: me } } } : {}),
+        ...(source === 'applicants' ? applicantFilter : {}),
+        ...(source === 'others' ? { NOT: applicantFilter } : {}),
         ...(q ? { OR: [
           {builder:{displayName:{contains:q,mode:'insensitive'}}},
           {company:{displayName:{contains:q,mode:'insensitive'}}},
         ] } : {}),
       },
       include: {
-        builder:{select:{displayName:true,id:true,builderProfile:{select:{headline:true,username:true}}}},
-        company:{select:{displayName:true}},
-        messages:{take:1,orderBy:[{createdAt:'desc'},{id:'desc'}]},
-        reads:{where:{userId:req.auth!.userId}},
+        builder:{select:{displayName:true,id:true,lastSeenAt:true,builderProfile:{select:{headline:true,username:true}}}},
+        company:{select:{displayName:true,slug:true}},
+        messages:{take:1,orderBy:[{createdAt:'desc'},{id:'desc'}],include:{attachments:{select:{id:true}}}},
+        reads:{where:{userId:me}},
+        stars:{where:{userId:me},select:{userId:true}},
       },
       orderBy:[{updatedAt:'desc'},{id:'desc'}], ...pageOptions(req),
     });
-    const enriched = await Promise.all(rows.map(async row => ({
+    const recent = new Date(Date.now() - PRESENCE_WINDOW_MS);
+    const staffOnline = companyId ? new Set<string>() : new Set((await prisma.companyMember.findMany({
+      where: { companyId: { in: rows.map(r => r.companyId) }, status: 'ACTIVE', role: { in: ['RECRUITER','ADMIN','OWNER'] }, user: { lastSeenAt: { gt: recent } } },
+      select: { companyId: true },
+    })).map(m => m.companyId));
+    const enriched = await Promise.all(rows.map(async ({ stars, builder, ...row }) => ({
       ...row,
+      builder: { displayName: builder.displayName, id: builder.id, builderProfile: builder.builderProfile },
+      starred: stars.length > 0,
+      online: companyId ? Boolean(builder.lastSeenAt && builder.lastSeenAt > recent) : staffOnline.has(row.companyId),
       unread: await prisma.conversationMessage.count({
         where: { conversationId:row.id, senderId:{not:req.auth!.userId}, createdAt:{gt:row.reads[0]?.readAt ?? new Date(0)} },
       }),
@@ -687,23 +712,49 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   });
   router.get('/conversations/:conversationId/messages', requireAuth, async (req,res) => {
     const item=await conversation(req);
-    const rows=await prisma.conversationMessage.findMany({where:{conversationId:item.id},orderBy:[{createdAt:'desc'},{id:'desc'}],...pageOptions(req)});
-    res.json(page(rows,pagination(req).limit));
+    void touchPresence(req.auth!.userId);
+    const rows=await prisma.conversationMessage.findMany({where:{conversationId:item.id},include:{attachments:true},orderBy:[{createdAt:'desc'},{id:'desc'}],...pageOptions(req)});
+    res.json(page(await Promise.all(rows.map(withAttachmentUrls)),pagination(req).limit));
   });
   router.post('/conversations/:conversationId/messages', requireAuth, validate({body:messageBody}), async (req,res) => {
-    const item=await conversation(req), input=messageBody.parse(req.body), senderId=req.auth!.userId;
+    const item=await conversation(req), { attachmentObjectIds, ...input }=messageBody.parse(req.body), senderId=req.auth!.userId;
     const result=await prisma.$transaction(async tx=>{
       await tx.$queryRaw`SELECT id FROM conversations WHERE id = ${item.id} FOR UPDATE`;
-      const existing=await tx.conversationMessage.findUnique({where:{conversationId_senderId_clientMessageId:{conversationId:item.id,senderId,clientMessageId:input.clientMessageId}}});
+      const existing=await tx.conversationMessage.findUnique({where:{conversationId_senderId_clientMessageId:{conversationId:item.id,senderId,clientMessageId:input.clientMessageId}},include:{attachments:true}});
       if(existing)return existing;
+      // Per-sender limit across all conversations; a retry of an already stored message is exempt (handled above).
+      if(await tx.conversationMessage.count({where:{senderId,createdAt:{gt:new Date(Date.now()-60_000)}}})>=MESSAGES_PER_MINUTE)throw new RateLimitError('RATE_LIMITED');
+      const objects=attachmentObjectIds.length?await tx.storageObject.findMany({where:{id:{in:attachmentObjectIds},purpose:'MESSAGE_ATTACHMENT',status:'READY',uploadedById:senderId,key:{startsWith:`conversations/${item.id}/attachments/`}}}):[];
+      if(objects.length!==attachmentObjectIds.length||(objects.length&&await tx.messageAttachment.count({where:{objectId:{in:attachmentObjectIds}}})>0))throw new ValidationError('VALIDATION_FAILED',{message:'An attachment is missing, still uploading, or already used.'});
       const last=await tx.conversationMessage.findFirst({where:{conversationId:item.id},orderBy:{createdAt:'desc'},select:{createdAt:true}});
       const createdAt=new Date(Math.max(Date.now(),(last?.createdAt.getTime()??0)+1));
-      const message=await tx.conversationMessage.create({data:{...input,conversationId:item.id,senderId,createdAt}});
+      const message=await tx.conversationMessage.create({data:{...input,conversationId:item.id,senderId,createdAt,attachments:{create:objects.map(o=>({objectId:o.id,filename:o.originalName,mimeType:o.mimeType,sizeBytes:o.sizeBytes}))}},include:{attachments:true}});
       await tx.conversation.update({where:{id:item.id},data:{updatedAt:message.createdAt}});
       const users=senderId===item.builderId?(await tx.companyMember.findMany({where:{companyId:item.companyId,status:'ACTIVE',role:{in:['RECRUITER','ADMIN','OWNER']}},select:{userId:true}})).map(m=>m.userId):[item.builderId];
       await notify(tx,users,'messages','New hiring message',senderId===item.builderId?'/company/messages?conversation='+item.id:'/user/messages?conversation='+item.id,senderId===item.builderId?item.companyId:null);
       return message;
-    }); res.status(201).json(ok(result));
+    }); res.status(201).json(ok(await withAttachmentUrls(result)));
+  });
+  router.post('/conversations/:conversationId/attachments/upload-url', requireAuth, validate({body:attachmentUploadBody}), async (req,res) => {
+    const item=await conversation(req), input=attachmentUploadBody.parse(req.body);
+    res.json(ok(await files.createUpload({ ...input, purpose:'MESSAGE_ATTACHMENT', entityId:item.id, uploadedById:req.auth!.userId })));
+  });
+  router.post('/conversations/:conversationId/attachments/:objectId/complete', requireAuth, async (req,res) => {
+    const item=await conversation(req), objectId=id(req,'objectId');
+    const object=await prisma.storageObject.findUnique({where:{id:objectId}});
+    if(!object||object.purpose!=='MESSAGE_ATTACHMENT'||object.uploadedById!==req.auth!.userId||!object.key.startsWith(`conversations/${item.id}/attachments/`))throw new NotFoundError('NOT_FOUND');
+    await files.completeUpload(objectId,req.auth!);
+    res.json(ok({objectId,filename:object.originalName,mimeType:object.mimeType,sizeBytes:object.sizeBytes}));
+  });
+  router.put('/conversations/:conversationId/star', requireAuth, async (req,res) => {
+    const item=await conversation(req), userId=req.auth!.userId;
+    await prisma.conversationStar.upsert({where:{conversationId_userId:{conversationId:item.id,userId}},create:{conversationId:item.id,userId,source:req.auth!.platformRole==='BUILDER'?'BUILDER':'COMPANY'},update:{}});
+    res.json(ok({starred:true}));
+  });
+  router.delete('/conversations/:conversationId/star', requireAuth, async (req,res) => {
+    const item=await conversation(req);
+    await prisma.conversationStar.deleteMany({where:{conversationId:item.id,userId:req.auth!.userId}});
+    res.json(ok({starred:false}));
   });
   router.post('/conversations/:conversationId/read', requireAuth, async (req,res) => {
     const item=await conversation(req), messageId=z.string().uuid().parse(body(req).messageId);
@@ -741,6 +792,8 @@ export async function workspaceFileVisible(objectId: string, actor: Actor | null
   const challenge=await prisma.companyChallenge.findFirst({where:{resourceObjectIds:{has:objectId}},include:{company:true}});
   if(challenge && ((isChallengePublic(challenge.status)&&challenge.visibility==='PUBLIC'&&!challenge.company.isSuspended)||(actor&&hasCompanyRole(actor,challenge.companyId,'VIEWER'))))return true;
   if(actor){
+    const message=await prisma.messageAttachment.findUnique({where:{objectId},select:{message:{select:{conversation:{select:{builderId:true,companyId:true}}}}}});
+    if(message&&(message.message.conversation.builderId===actor.userId||hasCompanyRole(actor,message.message.conversation.companyId,'RECRUITER')))return true;
     const attachments=await prisma.applicationProof.findMany({where:{evidenceObjectIds:{has:objectId}},select:{application:{select:{builderId:true,opportunity:{select:{companyId:true}}}}}});
     if(attachments.some(a=>a.application.builderId===actor.userId||hasCompanyRole(actor,a.application.opportunity.companyId,'VIEWER')))return true;
     const submissions=await prisma.challengeSubmission.findMany({where:{evidenceObjectIds:{has:objectId}},select:{builderId:true,challenge:{select:{companyId:true}}}});

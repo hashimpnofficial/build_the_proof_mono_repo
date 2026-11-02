@@ -23,7 +23,12 @@ export const challengeBody = z.object({
   }).strict(),
 }).strict();
 export const challengePatchBody = challengeBody.partial();
-export const messageBody = z.object({ text: z.string().trim().min(1).max(5000), clientMessageId: z.string().uuid() }).strict();
+export const messageBody = z.object({
+  text: z.string().trim().max(5000).default(''),
+  clientMessageId: z.string().uuid(),
+  attachmentObjectIds: z.array(z.string().uuid()).max(5).default([]),
+}).strict().refine(value => value.text.length > 0 || value.attachmentObjectIds.length > 0, { message: 'Write a message or attach a file.', path: ['text'] });
+export const attachmentUploadBody = z.object({ filename: z.string().max(255), mimeType: z.string().max(120), sizeBytes: z.number().int().positive() }).strict();
 export const notificationPreferences = z.object({
   applications: z.boolean().default(true), messages: z.boolean().default(true), challenges: z.boolean().default(true),
   email: z.boolean().default(true),

@@ -11,6 +11,7 @@ export function aUser(overrides: Partial<User> = {}): User {
     createdAt: new Date('2026-08-06T10:30:00.000Z'),
     updatedAt: new Date('2026-08-06T10:30:00.000Z'),
     lastLoginAt: null,
+    lastSeenAt: null,
     heardAboutSource: null,
     heardAboutOther: null,
     notificationPreferences: {}, onboardingStep: 0,

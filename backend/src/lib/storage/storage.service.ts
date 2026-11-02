@@ -46,6 +46,7 @@ export interface StorageService {
 const KEY_PREFIX: Record<StoragePurpose, (entityId: string) => string> = {
   COMPANY_MEDIA: (entityId) => `companies/${entityId}/media`,
   CHALLENGE_RESOURCE: (entityId) => `challenges/${entityId}/resources`,
+  MESSAGE_ATTACHMENT: (entityId) => `conversations/${entityId}/attachments`,
   PROOF_EVIDENCE: (entityId) => `proofs/${entityId}/evidence`,
   PROOF_COVER: (entityId) => `proofs/${entityId}/cover`,
   AVATAR: (entityId) => `users/${entityId}/avatar`,
