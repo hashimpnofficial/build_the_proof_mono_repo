@@ -436,6 +436,8 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   router.put('/challenges/:challengeId/winners', requireAuth, async (req,res) => {
     const item = await challenge(req,true);
     const input = z.object({winners:z.array(z.object({submissionId:z.string().uuid(),rank:z.number().int().min(1).max(20)})).min(1).max(20)}).parse(req.body);
+    const prizeRanks = new Set(challengeBody.shape.brief.parse(item.brief).rewards.map(r => r.rank));
+    if (prizeRanks.size && input.winners.some(w => !prizeRanks.has(w.rank))) throw new ValidationError('VALIDATION_FAILED',{message:'Ranks must match the prize positions set for this challenge.'});
     if (new Set(input.winners.map(w=>w.rank)).size !== input.winners.length || new Set(input.winners.map(w=>w.submissionId)).size !== input.winners.length) throw new ValidationError('VALIDATION_FAILED');
     await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM company_challenges WHERE id = ${item.id} FOR UPDATE`;

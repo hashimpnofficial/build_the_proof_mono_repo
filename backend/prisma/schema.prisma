@@ -47,6 +47,14 @@ enum BuilderType {
   EXPERIENCED
 }
 
+enum ChallengeSubmissionStatus {
+  SUBMITTED
+  SHORTLISTED
+  NOT_SELECTED
+  WINNER
+  DISQUALIFIED
+}
+
 enum UserStatus {
   ACTIVE
   SUSPENDED
@@ -1115,20 +1123,20 @@ model BuilderBadge {
 }
 
 model ChallengeSubmission {
-  id                String           @id @default(uuid())
+  id                String                    @id @default(uuid())
   challengeId       String
-  challenge         CompanyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  challenge         CompanyChallenge          @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   builderId         String
-  builder           User             @relation(fields: [builderId], references: [id], onDelete: Cascade)
+  builder           User                      @relation(fields: [builderId], references: [id], onDelete: Cascade)
   proofId           String
   snapshot          Json
-  evidenceObjectIds String[]         @default([])
-  note              String           @default("")
-  reviewNote        String           @default("")
+  evidenceObjectIds String[]                  @default([])
+  note              String                    @default("")
+  reviewNote        String                    @default("")
   winnerRank        Int?
-  status            String           @default("SUBMITTED")
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
+  status            ChallengeSubmissionStatus @default(SUBMITTED)
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
 
   @@unique([challengeId, builderId])
   @@unique([challengeId, winnerRank])

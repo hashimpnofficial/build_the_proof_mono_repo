@@ -310,3 +310,18 @@ describe('challenge scheduling and review',()=>{
   expect((await request(app(builder)).get('/me/challenges')).body.data.find((c:{challengeId:string})=>c.challengeId===id).participation).toBe('NOT_SELECTED');
  });
 });
+
+describe('winner prize positions',()=>{
+ it('only accepts ranks that match the prizes set on the challenge',async()=>{
+  const brief={objective:'Design a usable dashboard for a small business.',skills:['React'],deliverables:'Working application and explanation.',criteria:['Usability'],rewards:[{rank:1,label:'First prize'},{rank:2,label:'Second prize'}]};
+  const created=await request(app(recruiter)).post('/companies/'+companyId+'/challenges').send({title:'Prize position challenge',deadline:new Date(Date.now()+172800000).toISOString(),brief});
+  expect(created.status).toBe(201);const id=created.body.data.id;
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'publish'})).status).toBe(200);
+  const submitted=await request(app(builder)).put('/challenges/'+id+'/submission').send({proofId,shareConsent:true,note:'Entry.'});expect(submitted.status).toBe(200);
+  expect((await request(app(recruiter)).post('/challenges/'+id+'/lifecycle').send({action:'close'})).status).toBe(200);
+  const winners=(rank:number)=>request(app(recruiter)).put('/challenges/'+id+'/winners').send({winners:[{submissionId:submitted.body.data.id,rank}]});
+  const rejected=await winners(3);expect(rejected.status).toBe(422);
+  expect((await winners(2)).status).toBe(200);
+  expect(await db.prisma.challengeSubmission.findUniqueOrThrow({where:{id:submitted.body.data.id}})).toMatchObject({status:'WINNER',winnerRank:2});
+ });
+});

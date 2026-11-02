@@ -176,6 +176,8 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedProofId || !shareConsent || !challengeId) return;
+    if (!allDelivered) { setError("Check off every deliverable before submitting."); return; }
+    if (selectedChallenge?.deadline && new Date(selectedChallenge.deadline).getTime() <= Date.now()) { setError("The deadline has passed, so this submission is locked."); return; }
 
     setBusy(true);
     setError("");
@@ -299,6 +301,8 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
       .map(line => line.replace(/^[-*•\d.]+\s*/, "").trim())
       .filter(line => line.length > 0);
   }, [selectedChallenge]);
+  // Every deliverable on the brief must be ticked before a submission is sent.
+  const allDelivered = deliverablesList.every((_, index) => Boolean(checkedDeliverables[index]));
 
   // Determine challenge status label and timing
   function getChallengeStatusInfo(c: ChallengeDto) {
@@ -343,6 +347,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
   if (challengeId && selectedChallenge) {
     const statusInfo = getChallengeStatusInfo(selectedChallenge);
     const isLive = statusInfo.isLive;
+    const pastDeadline = Boolean(selectedChallenge.deadline && new Date(selectedChallenge.deadline).getTime() <= Date.now());
     const isCompleted = ["RESULTS_ANNOUNCED", "COMPLETED"].includes(selectedChallenge.status);
     const isSaved = bookmarks.items.some(b => b.id === selectedChallenge.id);
     const isJoined = Boolean(selectedChallenge.joined);
@@ -489,11 +494,12 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                 <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
                   <button
                     className="btn btn-primary"
-                    disabled={busy || !selectedProofId || !shareConsent}
+                    disabled={busy || !selectedProofId || !shareConsent || !allDelivered}
                     type="submit"
                   >
                     {busy ? "Saving submission…" : submission ? "Update submission" : "Submit to challenge"}
                   </button>
+                  {!allDelivered && <small className="subtle" role="status">Tick every item in the deliverables checklist to submit.</small>}
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -525,7 +531,10 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                 </p>
 
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
-                  {isLive && (
+                  {isLive && pastDeadline && (
+                    <span className="badge badge-warning" style={{ padding: "8px 16px", fontSize: 13 }}>Deadline passed · submissions are locked</span>
+                  )}
+                  {isLive && !pastDeadline && (
                     <button
                       className="btn btn-primary"
                       onClick={() => setIsSubmitting(true)}

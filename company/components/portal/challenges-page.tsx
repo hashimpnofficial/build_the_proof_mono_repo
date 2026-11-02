@@ -848,17 +848,34 @@ export function ChallengeManagement({ id }: { id: string }) {
 
                       {/* Rank assignment input */}
                       {editable && ["SUBMISSIONS_CLOSED", "JUDGING"].includes(challenge.status) && (
-                        <input
-                          aria-label={"Winner rank for " + s.builder.displayName}
-                          className="input winner-rank"
-                          type="number"
-                          min={1}
-                          max={20}
-                          style={{ width: 75 }}
-                          placeholder="Rank"
-                          value={winnerRanks[s.id] ?? ""}
-                          onChange={e => setWinnerRanks(old => ({ ...old, [s.id]: e.target.value }))}
-                        />
+                        challenge.brief.rewards.length ? (
+                          <select
+                            aria-label={"Prize position for " + s.builder.displayName}
+                            className="input winner-rank"
+                            style={{ minWidth: 150 }}
+                            value={winnerRanks[s.id] ?? ""}
+                            onChange={e => setWinnerRanks(old => ({ ...old, [s.id]: e.target.value }))}
+                          >
+                            <option value="">No prize</option>
+                            {challenge.brief.rewards.map(r => (
+                              <option key={r.rank} value={String(r.rank)} disabled={Object.entries(winnerRanks).some(([other, rank]) => other !== s.id && rank === String(r.rank))}>
+                                {r.rank}. {r.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            aria-label={"Winner rank for " + s.builder.displayName}
+                            className="input winner-rank"
+                            type="number"
+                            min={1}
+                            max={20}
+                            style={{ width: 75 }}
+                            placeholder="Rank"
+                            value={winnerRanks[s.id] ?? ""}
+                            onChange={e => setWinnerRanks(old => ({ ...old, [s.id]: e.target.value }))}
+                          />
+                        )
                       )}
 
                       {/* Hire Action Menu Trigger (T12) */}
