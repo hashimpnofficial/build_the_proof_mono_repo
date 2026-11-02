@@ -533,6 +533,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
         </div>
 
         <aside>
+          <span id="apply" style={{ scrollMarginTop: 80 }} />
           <Panel title={alreadyApplied ? "Application Submitted" : "Submit Your Application"}>
             {alreadyApplied ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>

@@ -96,9 +96,58 @@ export function LiveDashboard({data,profile}:{data:AppData;profile:User}){
 export function LiveProofs(){const [q,setQ]=useState(''),[status,setStatus]=useState(''),[sort,setSort]=useState('updatedAt:desc'),search=useDebounced(q);const params=new URLSearchParams({limit:'12'});if(search.trim().length>=2)params.set('q',search.trim());if(status)params.set('status',status);{const [by,order]=sort.split(':');params.set('sort',by!);params.set('order',order!);}const result=useCollection<ProofDto>('/proofs?'+params);
  return <div className="live-workspace"><Banner title="Your work. Your proof." text="Keep your projects, evidence and publication history in one place." action={<Link className="btn" href="/user/proofs/new"><Plus size={18}/> Create proof</Link>}/><div className="live-toolbar"><label className="live-search"><Search size={18}/><input aria-label="Search your proofs" placeholder="Search your projects…" value={q} onChange={e=>setQ(e.target.value)}/></label><select aria-label="Proof status" className="input" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{['DRAFT','PUBLISHED','FEATURED','ARCHIVED'].map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select><select aria-label="Sort proofs" className="input" value={sort} onChange={e=>setSort(e.target.value)}><option value="updatedAt:desc">Latest updated</option><option value="updatedAt:asc">Oldest updated</option><option value="createdAt:desc">Newest created</option><option value="createdAt:asc">Oldest created</option></select></div><State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/>{!result.loading&&!result.error&&<div className="live-grid">{result.items.map(p=><ProofCard proof={p} key={p.id} onChanged={result.reload}/>)}</div>}<More collection={result}/></div>;
 }
-export function LiveOpportunities(){const [q,setQ]=useState(''),[actionError,setActionError]=useState(''),[workMode,setWorkMode]=useState(''),search=useDebounced(q),saved=useBookmarks('opportunity');const params=new URLSearchParams({limit:'12'});if(search.trim().length>=2)params.set('q',search.trim());if(workMode)params.set('workMode',workMode);const result=useCollection<PublicOpportunityDto>('/public/opportunities?'+params);
+const OPPORTUNITY_TABS: { id: string; label: string; types: string[] }[] = [
+ { id: 'all', label: 'All', types: [] },
+ { id: 'jobs', label: 'Jobs', types: ['FULL_TIME', 'PART_TIME', 'CONTRACT'] },
+ { id: 'internships', label: 'Internships', types: ['INTERNSHIP', 'APPRENTICESHIP', 'CAMPUS', 'GRADUATE'] },
+ { id: 'freelance', label: 'Freelance projects', types: ['FREELANCE'] },
+];
+const EXPERIENCE_LEVELS = ['INTERN', 'ENTRY', 'JUNIOR', 'MID', 'SENIOR', 'LEAD'];
+function daysBetween(from: Date, to: Date) { return Math.floor((to.getTime() - from.getTime()) / 86400000); }
+function postedAgo(iso: string) {
+ const days = Math.max(0, daysBetween(new Date(iso), new Date()));
+ return days === 0 ? 'Posted today' : days === 1 ? 'Posted yesterday' : days < 30 ? `Posted ${days} days ago` : `Posted ${Math.floor(days / 30)} mo ago`;
+}
+/** Closing within a week (and not already past) is flagged urgent. */
+function deadlineInfo(iso: string | null) {
+ if (!iso) return null;
+ const days = Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
+ if (days < 0) return null;
+ return { urgent: days <= 7, text: days === 0 ? 'Closes today' : days === 1 ? 'Closes tomorrow' : `Closes in ${days} days` };
+}
+export function LiveOpportunities(){
+ const [q,setQ]=useState(''),[tab,setTab]=useState('all'),[workMode,setWorkMode]=useState(''),[city,setCity]=useState(''),[skill,setSkill]=useState(''),[level,setLevel]=useState(''),[sort,setSort]=useState('publishedAt'),[actionError,setActionError]=useState(''),[skills,setSkills]=useState<{slug:string;name:string}[]>([]);
+ const search=useDebounced(q),place=useDebounced(city),saved=useBookmarks('opportunity');
+ useEffect(()=>{apiClient('/skills?limit=100').then(r=>setSkills(r.data)).catch(()=>setSkills([]));},[]);
+ const params=new URLSearchParams({limit:'12',sort});
+ if(search.trim().length>=2)params.set('q',search.trim());
+ if(place.trim())params.set('city',place.trim());
+ if(workMode)params.set('workMode',workMode);
+ if(skill)params.set('skillSlug',skill);
+ if(level)params.set('experienceLevel',level);
+ for(const type of OPPORTUNITY_TABS.find(t=>t.id===tab)!.types)params.append('type',type);
+ const result=useCollection<PublicOpportunityDto>('/public/opportunities?'+params);
+ const filtered=Boolean(search.trim().length>=2||place.trim()||workMode||skill||level||tab!=='all');
+ function reset(){setQ('');setCity('');setWorkMode('');setSkill('');setLevel('');setTab('all');setSort('publishedAt');}
  async function bookmark(item:PublicOpportunityDto){try{const r=await apiClient('/public/companies/'+item.company.slug+'/opportunities/'+item.slug);await saved.toggle(r.data.id,'/opportunities/'+item.company.slug+'/'+item.slug);}catch(e){setActionError(e instanceof Error?e.message:'Could not save role.');}}
- return <div className="live-workspace"><Banner title="Open doors. Real opportunities." text="Find teams that value your skills and the work behind them."/><div className="live-toolbar"><label className="live-search"><Search size={18}/><input aria-label="Search opportunities" placeholder="Role, company, or skill…" value={q} onChange={e=>setQ(e.target.value)}/></label><select aria-label="Work mode" className="input" value={workMode} onChange={e=>setWorkMode(e.target.value)}><option value="">Every work mode</option>{['REMOTE','HYBRID','ON_SITE'].map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select></div>{(saved.error||actionError)&&<p role="alert">{saved.error||actionError}</p>}<State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/><div className="live-grid">{!result.loading&&result.items.map(o=>{const href='/opportunities/'+o.company.slug+'/'+o.slug,isSaved=saved.items.some(s=>s.href===href);return <article className="live-card live-job" key={href}><div className="live-card-body"><div className="live-row"><div className="live-company">{o.company.logoUrl?<img src={o.company.logoUrl} alt=""/>:<Briefcase size={28}/>}<strong>{o.company.displayName}</strong></div><button className="live-icon" aria-label={(isSaved?'Unsave ':'Save ')+o.title} aria-pressed={isSaved} disabled={!!saved.busy} onClick={()=>bookmark(o)}><Bookmark size={21} fill={isSaved?'currentColor':'none'}/></button></div><h2>{o.title}</h2><p>{formatEnumLabel(o.type)} · {formatEnumLabel(o.workMode)} · {o.location?.city??'Flexible location'}</p><div className="tag-row">{o.skills.slice(0,4).map(s=><span className="tag" key={s.slug}>{s.name}</span>)}</div><p>{o.compensation?`${o.compensation.currency} ${o.compensation.min.toLocaleString()}–${o.compensation.max.toLocaleString()} / ${formatEnumLabel(o.compensation.period)}`:'Discuss compensation with the team'}</p><Link className="btn btn-secondary" href={'/user'+href}>View opportunity <ArrowRight size={16}/></Link></div></article>;})}</div><More collection={result}/></div>;
+ return <div className="live-workspace"><Banner title="Open doors. Real opportunities." text="Find teams that value your skills and the work behind them."/>
+  <div className="opp-tabs" role="tablist" aria-label="Opportunity categories">{OPPORTUNITY_TABS.map(t=><button key={t.id} type="button" role="tab" aria-selected={tab===t.id} className={tab===t.id?'active':''} onClick={()=>setTab(t.id)}>{t.label}</button>)}</div>
+  <p className="subtle opp-note">Hackathons and time-boxed contests live under <Link href="/user/challenges">Challenges</Link>.</p>
+  <div className="live-toolbar opp-filters"><label className="live-search"><Search size={18}/><input aria-label="Search opportunities" placeholder="Role, company, or skill…" value={q} onChange={e=>setQ(e.target.value)}/></label>
+   <input className="input" aria-label="Location" placeholder="City" value={city} onChange={e=>setCity(e.target.value)}/>
+   <select aria-label="Work mode" className="input" value={workMode} onChange={e=>setWorkMode(e.target.value)}><option value="">Every work mode</option>{['REMOTE','HYBRID','ON_SITE'].map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select>
+   <select aria-label="Skill" className="input" value={skill} onChange={e=>setSkill(e.target.value)}><option value="">Any skill</option>{skills.map(s=><option value={s.slug} key={s.slug}>{s.name}</option>)}</select>
+   <select aria-label="Experience level" className="input" value={level} onChange={e=>setLevel(e.target.value)}><option value="">Any level</option>{EXPERIENCE_LEVELS.map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select>
+   <select aria-label="Sort opportunities" className="input" value={sort} onChange={e=>setSort(e.target.value)}><option value="publishedAt">Latest</option><option value="applicationDeadline">Closing soon</option></select>
+   {filtered&&<button type="button" className="btn btn-secondary" onClick={reset}>Clear filters</button>}
+  </div>
+  {(saved.error||actionError)&&<p role="alert">{saved.error||actionError}</p>}
+  <State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload}/>
+  <div className="live-grid">{!result.loading&&result.items.map(o=>{const href='/opportunities/'+o.company.slug+'/'+o.slug,isSaved=saved.items.some(s=>s.href===href),closing=deadlineInfo(o.applicationDeadline);return <article className="live-card live-job" key={href}><div className="live-card-body"><div className="live-row"><div className="live-company">{o.company.logoUrl?<img src={o.company.logoUrl} alt=""/>:<Briefcase size={28}/>}<strong>{o.company.displayName}</strong></div><button className="live-icon" aria-label={(isSaved?'Unsave ':'Save ')+o.title} aria-pressed={isSaved} disabled={!!saved.busy} onClick={()=>bookmark(o)}><Bookmark size={21} fill={isSaved?'currentColor':'none'}/></button></div>
+   <div className="opp-flags"><span className="tag">{formatEnumLabel(o.type)}</span>{closing?.urgent&&<span className="badge badge-danger">Urgent</span>}</div>
+   <h2>{o.title}</h2><p>{formatEnumLabel(o.workMode)} · {o.location?.city??'Flexible location'} · {formatEnumLabel(o.experienceLevel)}</p><div className="tag-row">{o.skills.slice(0,4).map(s=><span className="tag" key={s.slug}>{s.name}</span>)}</div><p>{o.compensation?`${o.compensation.currency} ${o.compensation.min.toLocaleString()}–${o.compensation.max.toLocaleString()} / ${formatEnumLabel(o.compensation.period)}`:'Discuss compensation with the team'}</p>
+   <small className="opp-meta">{postedAgo(o.publishedAt)}{closing?` · ${closing.text}`:''}</small>
+   <div className="opp-actions"><Link className="btn btn-secondary" href={'/user'+href}>View details</Link><Link className="btn" href={'/user'+href+'#apply'}>Apply now <ArrowRight size={16}/></Link></div></div></article>;})}</div><More collection={result}/></div>;
 }
 export function LiveApplications(){
  const [tab,setTab]=useState<'jobs'|'challenges'>('jobs');
