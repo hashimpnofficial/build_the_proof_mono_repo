@@ -42,6 +42,7 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">(initial?.visibility ?? "PUBLIC");
   const [format, setFormat] = useState<"STANDARD" | "SPRINT">(initial?.format ?? "STANDARD");
   const [linkedOpportunityId, setLinkedOpportunityId] = useState(initial?.linkedOpportunityId ?? "");
+  const [hiringIntent, setHiringIntent] = useState(Boolean(initial?.linkedOpportunityId));
   const [brief, setBrief] = useState<ChallengeBrief>(initial?.brief ?? emptyBrief);
   const [startsAt, setStartsAt] = useState(initial?.startsAt?.slice(0, 10) ?? "");
   const [deadline, setDeadline] = useState(initial?.deadline?.slice(0, 10) ?? "");
@@ -146,13 +147,22 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
                     onChange={v => setFormat(v as "STANDARD" | "SPRINT")}
                     options={[["STANDARD", "Standard challenge"], ["SPRINT", "Time-boxed sprint"]]}
                   />
-                  <InputField
-                    label="Linked job (optional)"
-                    value={linkedOpportunityId}
-                    onChange={setLinkedOpportunityId}
-                    options={[["", "No linked job"], ...data.opportunities.filter(o => o.status === "PUBLISHED").map(o => [o.id, o.title] as [string, string])]}
-                    hint="Winners can be invited directly to this job."
-                  />
+                  <div className="field">
+                    <span className="field-label">Hiring intent</span>
+                    <label className="settings-check" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                      <input type="checkbox" checked={hiringIntent} onChange={e => { setHiringIntent(e.target.checked); if (!e.target.checked) setLinkedOpportunityId(""); }} />
+                      <span><strong>This challenge is for hiring</strong><br /><small className="subtle">Link a job so you can invite strong submitters to apply.</small></span>
+                    </label>
+                    {hiringIntent && (
+                      <InputField
+                        label="Linked job"
+                        value={linkedOpportunityId}
+                        onChange={setLinkedOpportunityId}
+                        options={[["", "Choose a published job"], ...data.opportunities.filter(o => o.status === "PUBLISHED").map(o => [o.id, o.title] as [string, string])]}
+                        hint={data.opportunities.some(o => o.status === "PUBLISHED") ? "Winners and finalists can be invited directly to this job." : "Publish a job first, then link it here."}
+                      />
+                    )}
+                  </div>
                 </div>
                 <div className="field">
                   <span className="field-label">Skills required</span>
@@ -236,6 +246,12 @@ export function ChallengeEditor({ initial, onSaved }: { initial?: ChallengeDto; 
                   <InputField label="Start date" type="date" value={startsAt} onChange={setStartsAt} />
                   <InputField label="Submission deadline" type="date" value={deadline} onChange={setDeadline} required />
                 </div>
+                {(() => {
+                  if (!deadline) return null;
+                  const from = startsAt ? new Date(startsAt + "T00:00:00") : new Date(new Date().toDateString());
+                  const days = Math.round((new Date(deadline + "T23:59:59").getTime() - from.getTime()) / 86400000);
+                  return <p className="subtle" role="status" style={{ margin: 0 }}>{days < 1 ? "The deadline must be after the start date." : `Duration: ${days} day${days === 1 ? "" : "s"}${startsAt ? "" : " from today"}.`}</p>;
+                })()}
                 <div className="form-grid">
                   <InputField label="Results due date" type="date" value={resultsDueAt} onChange={setResultsDueAt} hint="Defaults to 7 days after the submission deadline." />
                   <div className="field">
@@ -339,6 +355,23 @@ export function ChallengePreview({ title, brief, deadline, companyName, coverUrl
   );
 }
 
+const TAB_LABELS: Record<string, string> = { ALL: "All challenges", DRAFT: "Draft", UPCOMING: "Upcoming", LIVE: "Live", JUDGING: "Judging", RESULTS: "Completed" };
+
+/** Whole days until the deadline (rounded up); null when there is nothing to count down to. */
+function daysLeft(c: { status: string; deadline: string | null }): string | null {
+  if (!c.deadline || !["UPCOMING", "LIVE"].includes(c.status)) return null;
+  const days = Math.ceil((new Date(c.deadline).getTime() - Date.now()) / 86400000);
+  return days < 0 ? "Deadline passed" : days === 0 ? "Closes today" : days === 1 ? "1 day left" : `${days} days left`;
+}
+
+function submissionLabel(s: SubmissionDto): string {
+  if (s.winnerRank) return "Winner";
+  if (s.status === "SHORTLISTED") return "Shortlisted";
+  if (s.status === "NOT_SELECTED") return "Not selected";
+  if (s.status === "DISQUALIFIED") return "Disqualified";
+  return s.reviewNote ? "Reviewed" : "Unreviewed";
+}
+
 export function ChallengeList() {
   const { data } = useWorkspace();
   const [tab, setTab] = useState<"ALL" | "DRAFT" | "UPCOMING" | "LIVE" | "JUDGING" | "RESULTS">("ALL");
@@ -398,7 +431,7 @@ export function ChallengeList() {
             className={`btn btn-sm ${tab === t ? "btn-primary" : "btn-secondary"}`}
             onClick={() => setTab(t)}
           >
-            {t === "ALL" ? "All Challenges" : t.charAt(0) + t.slice(1).toLowerCase()} ({tabCounts[t]})
+            {TAB_LABELS[t]} ({tabCounts[t]})
           </button>
         ))}
       </div>
@@ -425,7 +458,7 @@ export function ChallengeList() {
                   {stage === "JUDGING" && <span className="badge badge-warning">Judging Phase</span>}
                 </div>
                 <p className="subtle">
-                  {c._count?.submissions ?? 0} submissions · {c.deadline ? `Deadline: ${new Date(c.deadline).toLocaleDateString()}` : "No deadline"}
+                  {c._count?.participants ?? 0} participants · {c._count?.submissions ?? 0} submissions · {daysLeft(c) ?? (c.deadline ? `Deadline: ${new Date(c.deadline).toLocaleDateString()}` : "No deadline")}
                 </p>
                 <span className="text-link">Manage challenge →</span>
               </Link>
@@ -458,6 +491,10 @@ export function ChallengeManagement({ id }: { id: string }) {
   const [reviewNote, setReviewNote] = useState("");
   const [winnerRanks, setWinnerRanks] = useState<Record<string, string>>({});
   const [confirmPublishResults, setConfirmPublishResults] = useState(false);
+  const [filter, setFilter] = useState<"ALL" | "UNREVIEWED" | "REVIEWED" | "SHORTLISTED" | "NOT_SELECTED">("ALL");
+  const [order, setOrder] = useState<"NEW" | "OLD">("NEW");
+  const [extendOpen, setExtendOpen] = useState(false);
+  const [extendTo, setExtendTo] = useState("");
 
   // Hire from challenge states (T12)
   const [hireTarget, setHireTarget] = useState<SubmissionDto | null>(null);
@@ -482,6 +519,9 @@ export function ChallengeManagement({ id }: { id: string }) {
 
   const entries = [...(submissions.data?.data ?? []), ...moreSubmissions];
   const challenge = result.data?.data;
+  const visibleEntries = entries
+    .filter(s => filter === "ALL" ? true : filter === "UNREVIEWED" ? submissionLabel(s) === "Unreviewed" : filter === "REVIEWED" ? submissionLabel(s) !== "Unreviewed" : s.status === filter)
+    .sort((a, b) => (order === "NEW" ? -1 : 1) * ((a.createdAt ?? "").localeCompare(b.createdAt ?? "")));
 
   useEffect(() => {
     if (!inviteOpen) return;
@@ -511,6 +551,36 @@ export function ChallengeManagement({ id }: { id: string }) {
       setMessage("Challenge updated.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update challenge.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reviewSubmission(s: SubmissionDto, status: "SHORTLISTED" | "NOT_SELECTED" | "SUBMITTED") {
+    setBusy(true);
+    setError("");
+    try {
+      await apiClient("/challenges/" + id + "/submissions/" + s.id, { method: "PATCH", body: JSON.stringify({ status }) });
+      submissions.reload();
+      setMessage(status === "SHORTLISTED" ? `${s.builder.displayName} shortlisted. They have been notified.` : status === "NOT_SELECTED" ? `${s.builder.displayName} marked as not selected.` : "Decision cleared.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update this submission.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function extendDeadline() {
+    setBusy(true);
+    setError("");
+    try {
+      await apiClient("/challenges/" + id + "/extend", { method: "POST", body: JSON.stringify({ deadline: new Date(extendTo).toISOString() }) });
+      result.reload();
+      setExtendOpen(false);
+      setExtendTo("");
+      setMessage("Deadline extended. Participants have been notified.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not extend the deadline.");
     } finally {
       setBusy(false);
     }
@@ -564,7 +634,7 @@ export function ChallengeManagement({ id }: { id: string }) {
     try {
       await apiClient("/companies/" + company.id + "/saved-talent/" + builderId, {
         method: "PUT",
-        body: JSON.stringify({ sourceTag: challenge?.title, sourceChallengeId: challenge?.id }),
+        body: JSON.stringify({ sourceTag: challenge ? "From: " + challenge.title : undefined, sourceChallengeId: challenge?.id }),
       });
       setMessage(`${builderName} saved to talent directory.`);
     } catch (e) {
@@ -629,6 +699,16 @@ export function ChallengeManagement({ id }: { id: string }) {
         <Link href="/company/challenges" className="btn btn-secondary btn-sm">All challenges</Link>
       </PageBanner>
 
+      {extendOpen && (
+        <div className="card card-pad" style={{ display: "flex", gap: 12, alignItems: "end", flexWrap: "wrap" }}>
+          <label className="field" style={{ margin: 0 }}><span>New submission deadline</span>
+            <input className="input" type="datetime-local" value={extendTo} min={challenge.deadline ? new Date(new Date(challenge.deadline).getTime() + 60000).toISOString().slice(0, 16) : undefined} onChange={e => setExtendTo(e.target.value)} />
+          </label>
+          <button type="button" className="btn" disabled={busy || !extendTo} onClick={extendDeadline}>Extend deadline</button>
+          <button type="button" className="btn btn-secondary" onClick={() => setExtendOpen(false)}>Cancel</button>
+          <small className="subtle" style={{ flexBasis: "100%" }}>Joined builders and anyone who already submitted are notified. The results due date moves with it.</small>
+        </div>
+      )}
       <Feedback error message={error || submissions.error} />
       <Feedback message={message} />
 
@@ -661,6 +741,12 @@ export function ChallengeManagement({ id }: { id: string }) {
           {editable && challenge.status === "UPCOMING" && (
             <button className="btn btn-primary" disabled={busy} onClick={() => lifecycle("start")}>
               Start Challenge
+            </button>
+          )}
+
+          {editable && ["UPCOMING", "LIVE"].includes(challenge.status) && (
+            <button className="btn btn-secondary" disabled={busy} onClick={() => setExtendOpen(open => !open)}>
+              Extend deadline
             </button>
           )}
 
@@ -728,19 +814,37 @@ export function ChallengeManagement({ id }: { id: string }) {
             <Skeleton />
           ) : entries.length ? (
             <>
+              <div className="applications-toolbar" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
+                <label>Show <select className="input" aria-label="Filter submissions" value={filter} onChange={e => setFilter(e.target.value as typeof filter)}>
+                  <option value="ALL">All</option><option value="UNREVIEWED">Unreviewed</option><option value="REVIEWED">Reviewed</option><option value="SHORTLISTED">Shortlisted</option><option value="NOT_SELECTED">Not selected</option>
+                </select></label>
+                <label>Sort <select className="input" aria-label="Sort submissions" value={order} onChange={e => setOrder(e.target.value as typeof order)}>
+                  <option value="NEW">Newest first</option><option value="OLD">Oldest first</option>
+                </select></label>
+                <span className="subtle">{visibleEntries.length} of {entries.length}</span>
+              </div>
+              {!visibleEntries.length && <p className="subtle">No submissions match this filter.</p>}
               <div className="submission-list">
-                {entries.map(s => (
+                {visibleEntries.map(s => (
                   <div className="submission-row" key={s.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px", borderBottom: "1px solid #f1f5f9" }}>
                     <div style={{ flex: 1 }}>
                       <strong>{s.builder.displayName}</strong>
                       <p className="tiny" style={{ margin: "2px 0 0" }}>{s.snapshot.title}</p>
+                      <span className="badge" style={{ marginTop: 4, display: "inline-block" }}>{submissionLabel(s)}</span>
                       {s.winnerRank && <span className="skill-tag" style={{ background: "#ecfdf5", color: "#059669", fontWeight: 700, marginTop: 4, display: "inline-block" }}>Winner · Rank {s.winnerRank}</span>}
                     </div>
 
-                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                       <button className="btn btn-secondary btn-sm" onClick={() => { setSelected(s); setReviewNote(s.reviewNote ?? ""); }}>
                         Review Work
                       </button>
+                      {editable && ["LIVE", "SUBMISSIONS_CLOSED", "JUDGING"].includes(challenge.status) && !s.winnerRank && (
+                        <>
+                          <button type="button" className="btn btn-secondary btn-sm" disabled={busy || s.status === "SHORTLISTED"} onClick={() => reviewSubmission(s, "SHORTLISTED")}>Shortlist</button>
+                          <button type="button" className="btn btn-secondary btn-sm" disabled={busy || s.status === "NOT_SELECTED"} onClick={() => reviewSubmission(s, "NOT_SELECTED")}>Reject</button>
+                          {["SHORTLISTED", "NOT_SELECTED"].includes(s.status) && <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => reviewSubmission(s, "SUBMITTED")}>Clear</button>}
+                        </>
+                      )}
 
                       {/* Rank assignment input */}
                       {editable && ["SUBMISSIONS_CLOSED", "JUDGING"].includes(challenge.status) && (
@@ -827,6 +931,12 @@ export function ChallengeManagement({ id }: { id: string }) {
               <strong>Submitted Deliverables:</strong>
               <MediaGallery files={selected.snapshot.files} />
             </div>
+            {challenge.brief.criteria.length > 0 && (
+              <div>
+                <strong>Evaluation criteria (guidance only, no scores):</strong>
+                <ul>{challenge.brief.criteria.map(c => <li key={c}>{c}</li>)}</ul>
+              </div>
+            )}
 
             {/* Quick Hire Actions inside Drawer (T12) */}
             <div style={{ background: "#f8fafc", padding: "16px", borderRadius: 10, margin: "14px 0" }}>

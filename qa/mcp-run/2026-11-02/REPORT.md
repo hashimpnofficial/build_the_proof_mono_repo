@@ -56,3 +56,13 @@ Result: **no API 4xx/5xx on any of the 29 screens swept.** Screenshots are in th
 
 ## Not yet covered (needs data or journeys)
 Cross-role journeys J1-J7, B5/B6 lifecycle states, C6/C7 flows, uploads, destructive actions (delete/withdraw), signup flow.
+
+## Phase 3 and 4 status (code-level verification; browser pass pending because Playwright was disconnected)
+| Area | What is built | How it was verified |
+|---|---|---|
+| Notifications | Builder told on stage change, rejection, shortlist; company told on challenge join and first submit; Notify Me alert when a challenge opens; 24h deadline reminder; deadline-extended notice; mark all read | Integration tests (workspace file, 16 tests) and live API calls; duplicate emails fixed in `notify()` |
+| Challenge review (C6) | Shortlist / Reject / Clear buttons, status badges, filter (all, unreviewed, reviewed, shortlisted, not selected), sort by date, evaluation criteria shown in the review drawer | typecheck, lint, production build. Not clicked through in a browser |
+| Challenge management (C5) | Tabs renamed (Completed), participants and days left on cards, Extend deadline, new Challenges sidebar link | same as above; extend endpoint covered by integration test |
+| Create challenge (C4) / hire (C8) | Duration auto-calculated, hiring-intent toggle with job link, saved talent tag "From: [challenge]" | same as above |
+| Builder challenges (B4/B5) | Notify Me uses the real interest API, participant counts, Notify Me on cards, Closing soon banner, Joined filter from real participation, own standing on detail | same as above; `/me/challenges` checked against seeded data |
+| B7, B9, C3, C9 | Opportunities filters and cards, My Applications summary and tracker, 2,000-character job description, per-role stage counts | API checks plus typecheck, lint, build |

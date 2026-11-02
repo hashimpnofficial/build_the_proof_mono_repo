@@ -6,6 +6,7 @@ import {
   PlusCircle,
   Search,
   Settings,
+  Trophy,
   Users,
   Zap,
 } from "lucide-react";
@@ -19,6 +20,7 @@ export const portalConfig = {
     ["Find Talent", "talent", Search],
     ["Post a Job", "opportunities/new", PlusCircle],
     ["Create Challenge", "challenges/new", Zap],
+    ["Challenges", "challenges", Trophy],
     ["Applications", "applications", Users],
     ["Saved Talent", "saved-talent", Bookmark],
     ["Company Profile", "profile", Building2],

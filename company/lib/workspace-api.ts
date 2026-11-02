@@ -24,7 +24,7 @@ export interface ChallengeDto {
   resources?:{objectId:string;url:string|null;filename:string;mimeType:string|null;sizeBytes:number|null}[];company?:{displayName:string;slug:string};_count?:{submissions:number;participants?:number;interests?:number};
 }
 export interface SubmissionDto {
-  id:string;builderId:string;builder:{id:string;displayName:string};proofId:string;note:string;reviewNote:string|null;winnerRank:number|null;status:string;
+  id:string;builderId:string;builder:{id:string;displayName:string};proofId:string;note:string;reviewNote:string|null;winnerRank:number|null;status:string;createdAt?:string;
   snapshot:{title:string;summary:string;description:string;files:{id:string;label:string|null;url:string|null;objectId:string|null}[]};
 }
 export interface ConversationDto {

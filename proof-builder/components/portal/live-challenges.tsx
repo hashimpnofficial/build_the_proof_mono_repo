@@ -89,6 +89,13 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mine, setMine] = useState<{ challengeId: string; participation: string; winnerRank: number | null }[]>([]);
+  const [notifyIds, setNotifyIds] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    apiClient("/me/challenges").then(r => { if (active) setMine(r.data); }).catch(() => { if (active) setMine([]); });
+    return () => { active = false; };
+  }, []);
 
   // B4 Filter states
   const [activeTab, setActiveTab] = useState<"ALL" | "LIVE" | "UPCOMING" | "RESULTS" | "JOINED">("ALL");
@@ -215,7 +222,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
     try {
       await apiClient(`/challenges/${challengeId}/interest`, { method: selectedChallenge.interested ? "DELETE" : "PUT" });
       setSelectedChallenge(prev => prev ? { ...prev, interested: !prev.interested } : prev);
-      setSuccess(selectedChallenge.interested ? "Interest removed." : "Interest shared with the hiring team.");
+      setSuccess(selectedChallenge.interested ? "Notifications turned off for this challenge." : "Done. We will notify you as soon as this challenge opens.");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not update your interest.");
     } finally {
@@ -253,7 +260,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
       const isLive = c.status === "LIVE";
       const isUpcoming = c.status === "UPCOMING";
       const hasResults = ["RESULTS_ANNOUNCED", "COMPLETED"].includes(c.status);
-      const isJoined = Boolean(c.joined) || bookmarks.items.some(b => b.id === c.id);
+      const isJoined = Boolean(c.joined) || mine.some(row => row.challengeId === c.id);
 
       // Tab match
       if (activeTab === "LIVE" && !isLive) return false;
@@ -282,7 +289,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
 
       return true;
     });
-  }, [challenges, activeTab, selectedFormat, selectedDomain, searchQuery, bookmarks.items]);
+  }, [challenges, activeTab, selectedFormat, selectedDomain, searchQuery, mine]);
 
   // Parse deliverables list for checklist
   const deliverablesList = useMemo(() => {
@@ -527,15 +534,9 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                     </button>
                   )}
                   {!isLive && !isCompleted && statusInfo.label === "Upcoming" && (
-                    <button
-                      className="btn btn-secondary"
-                      onClick={() => {
-                        bookmarks.toggle(selectedChallenge.id, `/challenges/${selectedChallenge.id}`);
-                        setSuccess("We'll remind you as soon as this challenge opens for submissions!");
-                      }}
-                    >
-                      <Bookmark size={18} fill={isSaved ? "currentColor" : "none"} />
-                      {isSaved ? "Saved / Notifications on" : "Notify Me When Open"}
+                    <button className="btn btn-secondary" disabled={busy} aria-pressed={isInterested} onClick={() => void toggleInterest()}>
+                      <Bookmark size={18} fill={isInterested ? "currentColor" : "none"} />
+                      {isInterested ? "Notifications on" : "Notify me when open"}
                     </button>
                   )}
                   {["UPCOMING", "LIVE"].includes(selectedChallenge.status) && !isJoined && (
@@ -544,11 +545,12 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                     </button>
                   )}
                   {isJoined && <span className="badge badge-info">Joined</span>}
-                  {selectedChallenge.status === "UPCOMING" && (
-                    <button className="btn btn-secondary" disabled={busy} onClick={() => void toggleInterest()}>
-                      {isInterested ? "Interest shared" : "I'm interested"}
-                    </button>
-                  )}
+                  {(() => {
+                    const standing = mine.find(row => row.challengeId === selectedChallenge.id);
+                    if (!standing || standing.participation === "JOINED") return null;
+                    const label = standing.participation === "WINNER" && standing.winnerRank ? `Winner · #${standing.winnerRank}` : standing.participation.split("_").map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(" ");
+                    return <span className={"badge " + (standing.participation === "WINNER" ? "badge-success" : "badge-info")}>Your status: {label}</span>;
+                  })()}
                   {!isLive && !isCompleted && statusInfo.label === "Judging" && (
                     <span className="badge badge-warning" style={{ padding: "8px 16px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}>
                       Submissions closed · {selectedChallenge.resultsDelayed ? "Results delayed" : "Judging in progress"}
@@ -844,6 +846,22 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
         </div>
       </div>
 
+      {activeTab === "ALL" && !searchQuery && selectedDomain === "ALL" && selectedFormat === "ALL" && (() => {
+        const soon = challenges
+          .filter(c => c.status === "LIVE" && c.deadline && new Date(c.deadline).getTime() > Date.now())
+          .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())[0];
+        if (!soon) return null;
+        const left = Math.ceil((new Date(soon.deadline!).getTime() - Date.now()) / 86400000);
+        return (
+          <Link href={`/user/challenges/${soon.id}`} className="challenge-spotlight">
+            <span className="badge badge-success">Closing soon</span>
+            <strong>{soon.title}</strong>
+            <span>{soon.company.displayName} · {left <= 1 ? "closes within a day" : `${left} days left`}</span>
+            <span className="text-link">View brief →</span>
+          </Link>
+        );
+      })()}
+
       {/* Challenges Grid */}
       <div className="challenges-grid">
         {filteredChallenges.map(c => {
@@ -900,7 +918,25 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                 <div className="challenge-timer-badge">
                   {statusInfo.isLive && <span className="challenge-timer-dot" />}
                   <Clock size={13} /> {statusInfo.timeText}
+                  <span className="tiny" style={{ marginLeft: 8 }}>{(c as { _count?: { participants?: number } })._count?.participants ?? c.participantCount ?? 0} joined</span>
                 </div>
+                {c.status === "UPCOMING" && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={notifyIds.includes(c.id)}
+                    onClick={async () => {
+                      try {
+                        await apiClient(`/challenges/${c.id}/interest`, { method: "PUT" });
+                        setNotifyIds(old => [...old, c.id]);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Could not turn on notifications.");
+                      }
+                    }}
+                  >
+                    {notifyIds.includes(c.id) ? "Notifications on" : "Notify me"}
+                  </button>
+                )}
 
                 <Link className="btn btn-secondary btn-sm" href={`/user/challenges/${c.id}`}>
                   View brief <ChevronRight size={14} />
