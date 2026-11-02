@@ -77,6 +77,24 @@ export function createAuthController(deps: AuthControllerDeps) {
       res.status(200).json(ok(toMeDto(user)));
     },
 
+    async updateMe(req: Request, res: Response): Promise<void> {
+      await service.updateDisplayName(req.auth!.userId, req.body.displayName);
+      const user = await service.me(req.auth!.userId);
+      res.status(200).json(ok(toMeDto(user)));
+    },
+
+    async deactivateAccount(req: Request, res: Response): Promise<void> {
+      await service.deactivateAccount(req.auth!.userId, { currentPassword: req.body.currentPassword });
+      res.clearCookie('refreshToken', clearCookieOptions);
+      res.status(204).end();
+    },
+
+    async deleteAccount(req: Request, res: Response): Promise<void> {
+      await service.deleteAccount(req.auth!.userId, { currentPassword: req.body.currentPassword });
+      res.clearCookie('refreshToken', clearCookieOptions);
+      res.status(204).end();
+    },
+
     async changePassword(req: Request, res: Response): Promise<void> {
       await service.changePassword(req.auth!.userId, req.body);
       res.status(204).end();

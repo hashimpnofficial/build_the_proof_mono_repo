@@ -51,6 +51,8 @@ enum UserStatus {
   ACTIVE
   SUSPENDED
   DELETED
+  /// Self-service pause; signing in again reactivates the account.
+  DEACTIVATED
 }
 
 enum CompanyRole {

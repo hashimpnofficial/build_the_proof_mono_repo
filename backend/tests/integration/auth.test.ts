@@ -442,6 +442,81 @@ describe('POST /auth/survey', () => {
   });
 });
 
+describe('account management', () => {
+  async function signIn(label = 'account') {
+    const { email } = await registerUser({ email: uniqueEmail(label) });
+    const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
+    return { email, accessToken: login.body.data.accessToken as string, userId: login.body.data.user.id as string };
+  }
+
+  it('PATCH /auth/me requires auth, validates the name and returns the updated profile', async () => {
+    expect((await request(app).patch('/api/v1/auth/me').send({ displayName: 'Nobody' })).status).toBe(401);
+    const { accessToken } = await signIn();
+    expect((await request(app).patch('/api/v1/auth/me').set(authHeader(accessToken)).send({ displayName: 'A' })).status).toBe(422);
+    expect((await request(app).patch('/api/v1/auth/me').set(authHeader(accessToken)).send({ displayName: 'Valid Name', role: 'ADMIN' })).status).toBe(422);
+    const res = await request(app).patch('/api/v1/auth/me').set(authHeader(accessToken)).send({ displayName: '  Renamed Person  ' });
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(res.body.data)).toContain('Renamed Person');
+  });
+
+  it('deactivation needs the typed word and the password, ends sessions, and signing in again reactivates', async () => {
+    const { email, accessToken, userId } = await signIn();
+    const send = (body: object) => request(app).post('/api/v1/auth/deactivate').set(authHeader(accessToken)).send(body);
+    expect((await send({ confirmation: 'DEACTIVATE' })).status).toBe(401);
+    expect((await send({ confirmation: 'DEACTIVATE', currentPassword: 'definitely-wrong-password' })).status).toBe(401);
+    expect((await send({ confirmation: 'DELETE', currentPassword: VALID_PASSWORD })).status).toBe(422);
+    expect((await send({ confirmation: 'DEACTIVATE', currentPassword: VALID_PASSWORD })).status).toBe(204);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).status).toBe('DEACTIVATED');
+    expect((await request(app).get('/api/v1/auth/me').set(authHeader(accessToken))).status).toBe(401);
+
+    const back = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
+    expect(back.status).toBe(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).status).toBe('ACTIVE');
+    expect((await request(app).get('/api/v1/auth/me').set(authHeader(back.body.data.accessToken))).status).toBe(200);
+  });
+
+  it('a suspended account cannot sign in and is not reactivated by trying', async () => {
+    const { email, userId } = await signIn();
+    await prisma.user.update({ where: { id: userId }, data: { status: 'SUSPENDED' } });
+    expect((await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD })).status).toBe(403);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).status).toBe('SUSPENDED');
+  });
+
+  it('deletion anonymises the account, removes every way in, and frees the email', async () => {
+    const { email, accessToken, userId } = await signIn();
+    const send = (body: object) => request(app).delete('/api/v1/auth/me').set(authHeader(accessToken)).send(body);
+    expect((await send({ confirmation: 'DEACTIVATE', currentPassword: VALID_PASSWORD })).status).toBe(422);
+    expect((await send({ confirmation: 'DELETE', currentPassword: 'definitely-wrong-password' })).status).toBe(401);
+    expect((await send({ confirmation: 'DELETE', currentPassword: VALID_PASSWORD })).status).toBe(204);
+
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { credential: true } });
+    expect(row).toMatchObject({ status: 'DELETED', displayName: 'Deleted user', credential: null });
+    expect(row.email).toBe(`deleted-${userId}@deleted.invalid`);
+    expect((await request(app).get('/api/v1/auth/me').set(authHeader(accessToken))).status).toBe(401);
+    expect((await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD })).status).toBe(401);
+    expect((await registerUser({ email })).res.status).toBe(201);
+  });
+
+  it('a company owner cannot delete the account until ownership has been transferred', async () => {
+    const owner = await signIn('owner');
+    const second = await signIn('second-owner');
+    const company = await prisma.company.create({ data: { slug: `delete-guard-${Date.now()}`, legalName: 'Guard Co', displayName: 'Guard Co' } });
+    await prisma.companyMember.create({ data: { companyId: company.id, userId: owner.userId, role: 'OWNER', status: 'ACTIVE' } });
+    const attempt = () => request(app).delete('/api/v1/auth/me').set(authHeader(owner.accessToken)).send({ confirmation: 'DELETE', currentPassword: VALID_PASSWORD });
+
+    const blocked = await attempt();
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.code).toBe('SOLE_COMPANY_OWNER');
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: owner.userId } })).status).toBe('ACTIVE');
+
+    // What transfer-ownership does: the previous owner becomes an admin and the new owner takes the single OWNER seat.
+    await prisma.companyMember.update({ where: { companyId_userId: { companyId: company.id, userId: owner.userId } }, data: { role: 'ADMIN' } });
+    await prisma.companyMember.create({ data: { companyId: company.id, userId: second.userId, role: 'OWNER', status: 'ACTIVE' } });
+    expect((await attempt()).status).toBe(204);
+    expect((await prisma.companyMember.findFirstOrThrow({ where: { companyId: company.id, userId: owner.userId } })).status).toBe('REMOVED');
+  });
+});
+
 describe('POST /auth/change-password', () => {
   it('401 UNAUTHENTICATED without a Bearer token', async () => {
     const res = await request(app)

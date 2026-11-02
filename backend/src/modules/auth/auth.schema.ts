@@ -85,3 +85,24 @@ export const updateOnboardingBody = z
     isComplete: z.boolean().optional(),
   })
   .strict();
+
+export const updateMeBody = z
+  .object({
+    displayName: z.string().trim().min(2).max(80),
+  })
+  .strict();
+
+// Accounts with a password must confirm it; Google-only accounts confirm with the typed word alone.
+export const deactivateAccountBody = z
+  .object({
+    confirmation: z.literal('DEACTIVATE'),
+    currentPassword: z.string().min(1).optional(),
+  })
+  .strict();
+
+export const deleteAccountBody = z
+  .object({
+    confirmation: z.literal('DELETE'),
+    currentPassword: z.string().min(1).optional(),
+  })
+  .strict();

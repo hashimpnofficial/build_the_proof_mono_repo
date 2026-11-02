@@ -98,6 +98,15 @@ export async function register(input: RegisterInput, config: TokenConfig, meta: 
   });
 }
 
+/** A deactivated account may sign in again; suspended and deleted accounts may not. */
+function canSignIn(status: User['status']): boolean {
+  return status === 'ACTIVE' || status === 'DEACTIVATED';
+}
+
+async function reactivateIfDeactivated(user: User, tx: Tx): Promise<User> {
+  return user.status === 'DEACTIVATED' ? tx.user.update({ where: { id: user.id }, data: { status: 'ACTIVE' } }) : user;
+}
+
 export interface LoginInput {
   email: string;
   password: string;
@@ -112,7 +121,7 @@ export async function login(input: LoginInput, config: TokenConfig, meta: Reques
     throw new UnauthenticatedError('INVALID_CREDENTIALS');
   }
 
-  if (userWithCredential.status !== 'ACTIVE') {
+  if (!canSignIn(userWithCredential.status)) {
     throw new ForbiddenError('ACCOUNT_SUSPENDED');
   }
 
@@ -124,12 +133,13 @@ export async function login(input: LoginInput, config: TokenConfig, meta: Reques
     if (!current?.credential || current.credential.passwordHash !== userWithCredential.credential!.passwordHash) {
       throw new UnauthenticatedError('INVALID_CREDENTIALS');
     }
-    if (current.status !== 'ACTIVE') throw new ForbiddenError('ACCOUNT_SUSPENDED');
-    await repo.updateLastLoginAt(current.id, tx);
+    if (!canSignIn(current.status)) throw new ForbiddenError('ACCOUNT_SUSPENDED');
+    const active = await reactivateIfDeactivated(current, tx);
+    await repo.updateLastLoginAt(active.id, tx);
     const { refreshTokenId: _refreshTokenId, ...tokens } = await issueTokenPair(
-      current, current.credential.tokenVersion, config, meta, tx,
+      active, current.credential.tokenVersion, config, meta, tx,
     );
-    return { user: current, ...tokens };
+    return { user: active, ...tokens };
   });
 }
 
@@ -184,9 +194,10 @@ export async function googleLogin(input: GoogleLoginInput, config: TokenConfig, 
     }
     if (!user) throw new UnauthenticatedError('INVALID_OAUTH_CODE');
     await tx.$queryRaw`SELECT id FROM auth_credentials WHERE "userId" = ${user.id} FOR UPDATE`;
-    if (user.status !== 'ACTIVE') {
+    if (!canSignIn(user.status)) {
       throw new ForbiddenError('ACCOUNT_SUSPENDED');
     }
+    user = await reactivateIfDeactivated(user, tx);
 
     await repo.updateLastLoginAt(user.id, tx);
     const tokenVersion = (await repo.findTokenVersion(user.id, tx)) ?? 0;
@@ -386,5 +397,63 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
     await sessions.revokeUserSessions(resetToken.userId, tx);
     await repo.revokeAllRefreshTokensForUser(resetToken.userId, tx);
     await repo.consumePasswordResetToken(resetToken.id, tx);
+  });
+}
+
+export async function updateDisplayName(userId: string, displayName: string): Promise<User> {
+  return prisma.user.update({ where: { id: userId }, data: { displayName } });
+}
+
+export interface AccountActionInput {
+  currentPassword?: string | undefined;
+}
+
+/** Confirms the caller may end their account: must be active, and password accounts must re-enter the password. */
+async function confirmAccountOwner(userId: string, input: AccountActionInput): Promise<void> {
+  const user = await repo.findUserWithCredentialById(userId);
+  if (!user || user.status !== 'ACTIVE') throw new ForbiddenError('ACCOUNT_SUSPENDED');
+  const hash = user.credential?.passwordHash ?? null;
+  if (hash !== null && (!input.currentPassword || !(await verifyPassword(hash, input.currentPassword)))) {
+    throw new UnauthenticatedError('INVALID_CREDENTIALS');
+  }
+}
+
+async function endAllSessions(userId: string, tx: Tx): Promise<void> {
+  await tx.authCredential.updateMany({ where: { userId }, data: { tokenVersion: { increment: 1 } } });
+  await sessions.revokeUserSessions(userId, tx);
+  await repo.revokeAllRefreshTokensForUser(userId, tx);
+}
+
+export async function deactivateAccount(userId: string, input: AccountActionInput): Promise<void> {
+  await confirmAccountOwner(userId, input);
+  await prisma.$transaction(async tx => {
+    await tx.user.update({ where: { id: userId }, data: { status: 'DEACTIVATED' } });
+    await endAllSessions(userId, tx);
+  });
+}
+
+/**
+ * Permanent deletion. The row is kept only as an anonymised tombstone so proofs, applications and
+ * messages that other people rely on keep their references; every personal field and every way to
+ * sign in is removed. Company owners must transfer ownership first.
+ */
+export async function deleteAccount(userId: string, input: AccountActionInput): Promise<void> {
+  await confirmAccountOwner(userId, input);
+  await prisma.$transaction(async tx => {
+    // A company has exactly one active owner, so any owner must transfer ownership first.
+    const owns = await tx.companyMember.count({ where: { userId, role: 'OWNER', status: 'ACTIVE' } });
+    if (owns > 0) {
+      throw new ConflictError('SOLE_COMPANY_OWNER', { message: 'Transfer ownership of your company before deleting your account.' });
+    }
+    await endAllSessions(userId, tx);
+    await tx.companyMember.updateMany({ where: { userId, status: 'ACTIVE' }, data: { status: 'REMOVED', removedAt: new Date() } });
+    await tx.oAuthAccount.deleteMany({ where: { userId } });
+    await tx.passwordResetToken.deleteMany({ where: { userId } });
+    await tx.authCredential.deleteMany({ where: { userId } });
+    await tx.builderProfile.updateMany({
+      where: { userId },
+      data: { visibility: 'PRIVATE', allowMessages: false, showEmail: false, showPhone: false, headline: null, bio: null, location: null, phone: null, avatarObjectId: null },
+    });
+    await tx.user.update({ where: { id: userId }, data: { status: 'DELETED', email: `deleted-${userId}@deleted.invalid`, displayName: 'Deleted user' } });
   });
 }

@@ -60,6 +60,9 @@ export function createAuthRoutes(controller: AuthController, rateLimiters: AuthR
   router.post('/logout-all', requireAuthenticated, controller.logoutAll);
 
   router.get('/me', requireAuthenticated, controller.me);
+  router.patch('/me', requireAuthenticated, validate({ body: s.updateMeBody }), controller.updateMe);
+  router.post('/deactivate', requireAuthenticated, createRateLimiter({ windowMs: 60000, limit: 5 }), validate({ body: s.deactivateAccountBody }), controller.deactivateAccount);
+  router.delete('/me', requireAuthenticated, createRateLimiter({ windowMs: 60000, limit: 5 }), validate({ body: s.deleteAccountBody }), controller.deleteAccount);
 
   router.post(
     '/change-password',
