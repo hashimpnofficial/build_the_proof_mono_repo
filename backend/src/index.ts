@@ -112,6 +112,7 @@ const authController = createAuthController({
     googleCallbackUrl:env.GOOGLE_CALLBACK_URL,
     googleAllowedOrigins:env.CORS_ORIGINS,
     jwtAccessSecret: env.JWT_ACCESS_SECRET,
+    ...(env.TWO_FACTOR_KEY ? { twoFactorKey: env.TWO_FACTOR_KEY } : {}),
     accessTokenTtlSeconds: parseDurationSeconds(env.ACCESS_TOKEN_TTL),
     refreshTokenTtlSeconds: parseDurationSeconds(env.REFRESH_TOKEN_TTL),
   },

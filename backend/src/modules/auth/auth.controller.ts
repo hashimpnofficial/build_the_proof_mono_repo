@@ -77,6 +77,19 @@ export function createAuthController(deps: AuthControllerDeps) {
       res.status(200).json(ok(toMeDto(user)));
     },
 
+    async startTwoFactor(req: Request, res: Response): Promise<void> {
+      res.status(200).json(ok(await service.startTwoFactorSetup(req.auth!.userId, req.body.currentPassword, deps.tokenConfig)));
+    },
+
+    async enableTwoFactor(req: Request, res: Response): Promise<void> {
+      res.status(200).json(ok(await service.enableTwoFactor(req.auth!.userId, req.body.code, deps.tokenConfig)));
+    },
+
+    async disableTwoFactor(req: Request, res: Response): Promise<void> {
+      await service.disableTwoFactor(req.auth!.userId, req.body, deps.tokenConfig);
+      res.status(204).end();
+    },
+
     async updateMe(req: Request, res: Response): Promise<void> {
       await service.updateDisplayName(req.auth!.userId, req.body.displayName);
       const user = await service.me(req.auth!.userId);

@@ -49,6 +49,7 @@ describe('toMeDto', () => {
         'builderProfile',
         'companyMemberships',
         'signInMethods',
+        'twoFactorEnabled',
       ].sort(),
     );
   });

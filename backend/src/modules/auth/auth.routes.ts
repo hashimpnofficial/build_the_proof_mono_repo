@@ -28,6 +28,7 @@ export interface AuthRateLimiters {
   passwordResetRequest?: RequestHandler;
   sessionOrigin?: RequestHandler;
   google?: RequestHandler;
+  twoFactor?: RequestHandler;
 }
 
 export function createAuthRoutes(controller: AuthController, rateLimiters: AuthRateLimiters = {}): Router {
@@ -60,6 +61,10 @@ export function createAuthRoutes(controller: AuthController, rateLimiters: AuthR
   router.post('/logout-all', requireAuthenticated, controller.logoutAll);
 
   router.get('/me', requireAuthenticated, controller.me);
+  const twoFactorLimit = rateLimiters.twoFactor ?? createRateLimiter({ windowMs: 60000, limit: 10 });
+  router.post('/2fa/setup', requireAuthenticated, twoFactorLimit, validate({ body: s.twoFactorSetupBody }), controller.startTwoFactor);
+  router.post('/2fa/enable', requireAuthenticated, twoFactorLimit, validate({ body: s.twoFactorEnableBody }), controller.enableTwoFactor);
+  router.post('/2fa/disable', requireAuthenticated, twoFactorLimit, validate({ body: s.twoFactorDisableBody }), controller.disableTwoFactor);
   router.patch('/me', requireAuthenticated, validate({ body: s.updateMeBody }), controller.updateMe);
   router.post('/deactivate', requireAuthenticated, createRateLimiter({ windowMs: 60000, limit: 5 }), validate({ body: s.deactivateAccountBody }), controller.deactivateAccount);
   router.delete('/me', requireAuthenticated, createRateLimiter({ windowMs: 60000, limit: 5 }), validate({ body: s.deleteAccountBody }), controller.deleteAccount);

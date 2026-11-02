@@ -8,6 +8,7 @@ import {
   ValidationError,
 } from '@/lib/errors.js';
 import { hashPassword, isCommonPassword, verifyPassword } from '@/lib/password.js';
+import { decryptSecret, encryptSecret, generateRecoveryCodes, generateSecret, hashRecoveryCode, otpauthUrl, verifyTotp } from '@/lib/totp.js';
 import { signAccessToken } from '@/lib/jwt.js';
 import { generateRefreshToken, hashRefreshToken } from '@/lib/refresh-token.js';
 import { prisma } from '@/lib/prisma.js';
@@ -32,6 +33,8 @@ export interface TokenConfig {
   googleClientSecret?: string;
   googleCallbackUrl?: string;
   googleAllowedOrigins?: string[];
+  /** Overrides the key that encrypts two-factor secrets (defaults to jwtAccessSecret). */
+  twoFactorKey?: string;
 }
 
 export interface RequestMeta {
@@ -110,6 +113,7 @@ async function reactivateIfDeactivated(user: User, tx: Tx): Promise<User> {
 export interface LoginInput {
   email: string;
   password: string;
+  otp?: string | undefined;
 }
 
 export async function login(input: LoginInput, config: TokenConfig, meta: RequestMeta = {}): Promise<AuthResult> {
@@ -123,6 +127,12 @@ export async function login(input: LoginInput, config: TokenConfig, meta: Reques
 
   if (!canSignIn(userWithCredential.status)) {
     throw new ForbiddenError('ACCOUNT_SUSPENDED');
+  }
+
+  // The code is only asked for after the password is right, so it cannot be used to probe for accounts.
+  if (userWithCredential.twoFactorEnabled) {
+    if (!input.otp) throw new UnauthenticatedError('TWO_FACTOR_REQUIRED');
+    if (!(await verifySecondFactor(userWithCredential, input.otp, config))) throw new UnauthenticatedError('TWO_FACTOR_INVALID');
   }
 
   return prisma.$transaction(async tx => {
@@ -197,6 +207,8 @@ export async function googleLogin(input: GoogleLoginInput, config: TokenConfig, 
     if (!canSignIn(user.status)) {
       throw new ForbiddenError('ACCOUNT_SUSPENDED');
     }
+    // Google sign-in must not be a way around the second factor; those users sign in with their password and code.
+    if (user.twoFactorEnabled) throw new UnauthenticatedError('TWO_FACTOR_REQUIRED');
     user = await reactivateIfDeactivated(user, tx);
 
     await repo.updateLastLoginAt(user.id, tx);
@@ -456,4 +468,55 @@ export async function deleteAccount(userId: string, input: AccountActionInput): 
     });
     await tx.user.update({ where: { id: userId }, data: { status: 'DELETED', email: `deleted-${userId}@deleted.invalid`, displayName: 'Deleted user' } });
   });
+}
+
+// ---------------------------------------------------------------- two-factor authentication
+
+const twoFactorKey = (config: TokenConfig) => config.twoFactorKey ?? config.jwtAccessSecret;
+
+/** Checks an authenticator code, or burns a one-time recovery code. */
+async function verifySecondFactor(user: Pick<User, 'id' | 'twoFactorSecret' | 'twoFactorRecoveryCodes'>, code: string, config: TokenConfig): Promise<boolean> {
+  if (user.twoFactorSecret && verifyTotp(decryptSecret(user.twoFactorSecret, twoFactorKey(config)), code)) return true;
+  const hash = hashRecoveryCode(code);
+  if (!user.twoFactorRecoveryCodes.includes(hash)) return false;
+  // Remove it only if it is still there, so two concurrent sign-ins cannot both use the same code.
+  const result = await prisma.$executeRaw`UPDATE users SET "twoFactorRecoveryCodes" = array_remove("twoFactorRecoveryCodes", ${hash}) WHERE id = ${user.id} AND ${hash} = ANY("twoFactorRecoveryCodes")`;
+  return result === 1;
+}
+
+async function requirePasswordFor(userId: string, currentPassword: string) {
+  const user = await repo.findUserWithCredentialById(userId);
+  if (!user || user.status !== 'ACTIVE') throw new ForbiddenError('ACCOUNT_SUSPENDED');
+  const hash = user.credential?.passwordHash ?? null;
+  if (hash === null) {
+    throw new ValidationError('VALIDATION_FAILED', { message: 'This account signs in with Google. Turn on two-step verification in your Google account instead.' });
+  }
+  if (!(await verifyPassword(hash, currentPassword))) throw new UnauthenticatedError('INVALID_CREDENTIALS');
+  return user;
+}
+
+export async function startTwoFactorSetup(userId: string, currentPassword: string, config: TokenConfig) {
+  const user = await requirePasswordFor(userId, currentPassword);
+  if (user.twoFactorEnabled) throw new ConflictError('CONCURRENT_MODIFICATION', { message: 'Two-step verification is already on.' });
+  const secret = generateSecret();
+  await prisma.user.update({ where: { id: userId }, data: { twoFactorSecret: encryptSecret(secret, twoFactorKey(config)) } });
+  return { secret, otpauthUrl: otpauthUrl(secret, user.email) };
+}
+
+export async function enableTwoFactor(userId: string, code: string, config: TokenConfig) {
+  const user = await repo.findUserWithCredentialById(userId);
+  if (!user || user.status !== 'ACTIVE') throw new ForbiddenError('ACCOUNT_SUSPENDED');
+  if (user.twoFactorEnabled) throw new ConflictError('CONCURRENT_MODIFICATION', { message: 'Two-step verification is already on.' });
+  if (!user.twoFactorSecret) throw new ValidationError('VALIDATION_FAILED', { message: 'Start setup first.' });
+  if (!verifyTotp(decryptSecret(user.twoFactorSecret, twoFactorKey(config)), code)) throw new UnauthenticatedError('TWO_FACTOR_INVALID');
+  const recoveryCodes = generateRecoveryCodes();
+  await prisma.user.update({ where: { id: userId }, data: { twoFactorEnabled: true, twoFactorRecoveryCodes: recoveryCodes.map(hashRecoveryCode) } });
+  return { recoveryCodes };
+}
+
+export async function disableTwoFactor(userId: string, input: { currentPassword: string; code: string }, config: TokenConfig) {
+  const user = await requirePasswordFor(userId, input.currentPassword);
+  if (!user.twoFactorEnabled) return;
+  if (!(await verifySecondFactor(user, input.code, config))) throw new UnauthenticatedError('TWO_FACTOR_INVALID');
+  await prisma.user.update({ where: { id: userId }, data: { twoFactorEnabled: false, twoFactorSecret: null, twoFactorRecoveryCodes: [] } });
 }

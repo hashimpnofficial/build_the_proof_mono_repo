@@ -27,6 +27,8 @@ const envSchema = z
 
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
+    /** Encrypts two-factor secrets. Falls back to JWT_ACCESS_SECRET; set it so rotating JWT secrets cannot lock enrolled users out. */
+    TWO_FACTOR_KEY: z.string().min(32, 'TWO_FACTOR_KEY must be at least 32 characters').optional(),
     GOOGLE_CALLBACK_URL: z.string().default('http://localhost:4000/api/v1/auth/google/callback'),
 
     STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),

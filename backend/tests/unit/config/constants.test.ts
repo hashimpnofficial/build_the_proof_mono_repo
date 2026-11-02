@@ -61,7 +61,7 @@ describe('STORAGE_LIMITS (file-storage.md §5)', () => {
 
   it('has an entry for every StoragePurpose, no more, no fewer', () => {
     expect(Object.keys(STORAGE_LIMITS).sort()).toEqual(
-      ['PROOF_EVIDENCE', 'PROOF_COVER', 'AVATAR', 'RESUME', 'COMPANY_LOGO', 'ARCHIVED_DOCUMENT', 'COMPANY_MEDIA', 'CHALLENGE_RESOURCE'].sort(),
+      ['PROOF_EVIDENCE', 'PROOF_COVER', 'AVATAR', 'RESUME', 'COMPANY_LOGO', 'ARCHIVED_DOCUMENT', 'COMPANY_MEDIA', 'CHALLENGE_RESOURCE', 'MESSAGE_ATTACHMENT'].sort(),
     );
   });
 });

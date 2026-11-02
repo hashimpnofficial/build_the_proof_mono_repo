@@ -14,6 +14,7 @@ export const loginBody = z
   .object({
     email,
     password: z.string().min(1),
+    otp: z.string().trim().min(1).max(32).optional(),
   })
   .strict();
 
@@ -106,3 +107,7 @@ export const deleteAccountBody = z
     currentPassword: z.string().min(1).optional(),
   })
   .strict();
+
+export const twoFactorSetupBody = z.object({ currentPassword: z.string().min(1) }).strict();
+export const twoFactorEnableBody = z.object({ code: z.string().trim().min(6).max(12) }).strict();
+export const twoFactorDisableBody = z.object({ currentPassword: z.string().min(1), code: z.string().trim().min(6).max(32) }).strict();

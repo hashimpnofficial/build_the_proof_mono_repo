@@ -35,6 +35,7 @@ export interface MeDto {
   companyMemberships: Array<{ companyId: string; companyName: string; role: CompanyRole }>;
   /** Which ways this account can sign in; never exposes the hash itself. */
   signInMethods: { password: boolean; google: boolean };
+  twoFactorEnabled: boolean;
 }
 
 export interface MeInput extends User {
@@ -62,6 +63,7 @@ export function toMeDto(user: MeInput): MeDto {
       companyName: m.company.displayName,
       role: m.role,
     })),
+    twoFactorEnabled: user.twoFactorEnabled,
     signInMethods: {
       password: user.credential?.passwordHash != null,
       google: (user.oauthAccounts ?? []).some((account) => account.provider === 'GOOGLE'),

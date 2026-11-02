@@ -6,6 +6,7 @@ import type { PrismaClient } from '@prisma/client';
 import {
   createLoginRateLimiter,
   createPasswordResetRequestRateLimiter,
+  createRateLimiter,
   createRefreshRateLimiter,
   createRegisterRateLimiter,
 } from '@/middleware/rate-limit.js';
@@ -83,6 +84,7 @@ beforeAll(async () => {
     createAuthRoutes(authController, {
       register: createRegisterRateLimiter(NO_PRACTICAL_LIMIT),
       login: createLoginRateLimiter(NO_PRACTICAL_LIMIT),
+      twoFactor: createRateLimiter(NO_PRACTICAL_LIMIT),
       refresh: createRefreshRateLimiter(NO_PRACTICAL_LIMIT),
       passwordResetRequest: createPasswordResetRequestRateLimiter(NO_PRACTICAL_LIMIT),
     }),
@@ -514,6 +516,82 @@ describe('account management', () => {
     await prisma.companyMember.create({ data: { companyId: company.id, userId: second.userId, role: 'OWNER', status: 'ACTIVE' } });
     expect((await attempt()).status).toBe(204);
     expect((await prisma.companyMember.findFirstOrThrow({ where: { companyId: company.id, userId: owner.userId } })).status).toBe('REMOVED');
+  });
+});
+
+describe('two-step verification', () => {
+  async function enroll() {
+    const { totpAt } = await import('@/lib/totp.js');
+    const { email } = await registerUser({ email: uniqueEmail('twofa') });
+    const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
+    const token = login.body.data.accessToken as string;
+    const setup = await request(app).post('/api/v1/auth/2fa/setup').set(authHeader(token)).send({ currentPassword: VALID_PASSWORD });
+    const enabled = await request(app).post('/api/v1/auth/2fa/enable').set(authHeader(token)).send({ code: totpAt(setup.body.data.secret, Date.now()) });
+    return { email, token, secret: setup.body.data.secret as string, setup, enabled, totpAt };
+  }
+
+  it('needs the password to start, and the secret is stored encrypted, not in the clear', async () => {
+    const { email } = await registerUser({ email: uniqueEmail('twofa-start') });
+    const token = (await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD })).body.data.accessToken as string;
+    expect((await request(app).post('/api/v1/auth/2fa/setup').send({ currentPassword: VALID_PASSWORD })).status).toBe(401);
+    expect((await request(app).post('/api/v1/auth/2fa/setup').set(authHeader(token)).send({ currentPassword: 'definitely-wrong-password' })).status).toBe(401);
+    const setup = await request(app).post('/api/v1/auth/2fa/setup').set(authHeader(token)).send({ currentPassword: VALID_PASSWORD });
+    expect(setup.status).toBe(200);
+    expect(setup.body.data.secret).toMatch(/^[A-Z2-7]{32}$/);
+    expect(setup.body.data.otpauthUrl).toContain('otpauth://totp/Build%20The%20Proof:');
+    const row = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(row.twoFactorEnabled).toBe(false);
+    expect(row.twoFactorSecret?.startsWith('v1:')).toBe(true);
+    expect(row.twoFactorSecret).not.toContain(setup.body.data.secret);
+    expect((await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD })).status).toBe(200);
+  });
+
+  it('turns on only with a correct code, hands out recovery codes once, and reports the flag on /auth/me', async () => {
+    const { email, token, setup, totpAt } = await (async () => {
+      const { totpAt } = await import('@/lib/totp.js');
+      const { email } = await registerUser({ email: uniqueEmail('twofa-enable') });
+      const token = (await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD })).body.data.accessToken as string;
+      const setup = await request(app).post('/api/v1/auth/2fa/setup').set(authHeader(token)).send({ currentPassword: VALID_PASSWORD });
+      return { email, token, setup, totpAt };
+    })();
+    expect((await request(app).post('/api/v1/auth/2fa/enable').set(authHeader(token)).send({ code: '000000' })).body.error.code).toBe('TWO_FACTOR_INVALID');
+    const enabled = await request(app).post('/api/v1/auth/2fa/enable').set(authHeader(token)).send({ code: totpAt(setup.body.data.secret, Date.now()) });
+    expect(enabled.status).toBe(200);
+    expect(enabled.body.data.recoveryCodes).toHaveLength(8);
+    const row = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(row.twoFactorEnabled).toBe(true);
+    expect(row.twoFactorRecoveryCodes).toHaveLength(8);
+    for (const code of enabled.body.data.recoveryCodes as string[]) expect(row.twoFactorRecoveryCodes).not.toContain(code);
+    expect((await request(app).get('/api/v1/auth/me').set(authHeader(token))).body.data.twoFactorEnabled).toBe(true);
+    expect((await request(app).post('/api/v1/auth/2fa/setup').set(authHeader(token)).send({ currentPassword: VALID_PASSWORD })).status).toBe(409);
+  });
+
+  it('asks for the code after a correct password, rejects wrong ones, and lets a recovery code in exactly once', async () => {
+    const { email, secret, enabled, totpAt } = await enroll();
+    const login = (extra: object = {}) => request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD, ...extra });
+    const wrongPassword = await request(app).post('/api/v1/auth/login').send({ email, password: 'definitely-wrong-password' });
+    expect(wrongPassword.body.error.code).toBe('INVALID_CREDENTIALS');
+    const missing = await login();
+    expect(missing.status).toBe(401);expect(missing.body.error.code).toBe('TWO_FACTOR_REQUIRED');
+    expect((await login({ otp: '123456' })).body.error.code).toBe('TWO_FACTOR_INVALID');
+    expect((await login({ otp: totpAt(secret, Date.now()) })).status).toBe(200);
+
+    const [first, second] = enabled.body.data.recoveryCodes as string[];
+    expect((await login({ otp: first })).status).toBe(200);
+    expect((await login({ otp: first })).body.error.code).toBe('TWO_FACTOR_INVALID');
+    expect((await login({ otp: second!.toUpperCase() })).status).toBe(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { email } })).twoFactorRecoveryCodes).toHaveLength(6);
+  });
+
+  it('turns off only with the password and a valid code, and clears everything', async () => {
+    const { email, token, secret, totpAt } = await enroll();
+    const disable = (body: object) => request(app).post('/api/v1/auth/2fa/disable').set(authHeader(token)).send(body);
+    expect((await disable({ currentPassword: 'definitely-wrong-password', code: totpAt(secret, Date.now()) })).status).toBe(401);
+    expect((await disable({ currentPassword: VALID_PASSWORD, code: '000000' })).body.error.code).toBe('TWO_FACTOR_INVALID');
+    expect((await disable({ currentPassword: VALID_PASSWORD, code: totpAt(secret, Date.now()) })).status).toBe(204);
+    const row = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(row).toMatchObject({ twoFactorEnabled: false, twoFactorSecret: null, twoFactorRecoveryCodes: [] });
+    expect((await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD })).status).toBe(200);
   });
 });
 
