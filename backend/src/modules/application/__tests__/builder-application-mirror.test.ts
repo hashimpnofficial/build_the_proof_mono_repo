@@ -29,7 +29,7 @@ describe('Builder Application Mirror (Ticket 123)', () => {
         type: 'FULL_TIME', workMode: 'REMOTE', experienceLevel: 'ENTRY',
         officeId: null, locationText: null,
         compensationMin: null, compensationMax: null, compensationCurrency: null, compensationPeriod: null,
-        headcount: 1, applicationDeadline: null,
+        headcount: 1, applicationDeadline: null, skillCategoryId: null, educationRequirement: null,
         hiringManagerId: null,
         status: 'PUBLISHED',
         createdAt: new Date(), updatedAt: new Date(),

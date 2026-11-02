@@ -318,6 +318,8 @@ export interface OpportunityFormInput {
   compensationPeriod?: string;
   headcount?: number;
   applicationDeadline?: string;
+  skillCategoryId?: string;
+  educationRequirement?: string;
 }
 
 export async function createOpportunity(companyId: string, input: OpportunityFormInput) {
@@ -325,7 +327,7 @@ export async function createOpportunity(companyId: string, input: OpportunityFor
   return res.data as OpportunityDto;
 }
 
-export async function updateOpportunity(opportunityId: string, input: Partial<Omit<OpportunityFormInput, 'skills' | 'officeId' | 'locationText' | 'compensationMin' | 'compensationMax' | 'compensationCurrency' | 'compensationPeriod' | 'applicationDeadline'>> & {officeId?:string|null;locationText?:string|null;compensationMin?:number|null;compensationMax?:number|null;compensationCurrency?:string|null;compensationPeriod?:string|null;applicationDeadline?:string|null}) {
+export async function updateOpportunity(opportunityId: string, input: Partial<Omit<OpportunityFormInput, 'skills' | 'officeId' | 'locationText' | 'compensationMin' | 'compensationMax' | 'compensationCurrency' | 'compensationPeriod' | 'applicationDeadline' | 'skillCategoryId' | 'educationRequirement'>> & {officeId?:string|null;locationText?:string|null;compensationMin?:number|null;compensationMax?:number|null;compensationCurrency?:string|null;compensationPeriod?:string|null;applicationDeadline?:string|null;skillCategoryId?:string|null;educationRequirement?:string|null}) {
   const res = await apiClient(`/opportunities/${opportunityId}`, { method: 'PATCH', body: JSON.stringify(input) });
   return res.data as OpportunityDto;
 }

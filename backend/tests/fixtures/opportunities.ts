@@ -21,6 +21,8 @@ export function anOpportunity(overrides: Partial<OpportunityWithRelations> = {})
     compensationPeriod: null,
     headcount: 1,
     applicationDeadline: null,
+    skillCategoryId: null,
+    educationRequirement: null,
     hiringManagerId: null,
     hiringManager: null,
     status: 'DRAFT',

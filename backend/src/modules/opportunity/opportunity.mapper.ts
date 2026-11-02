@@ -17,6 +17,8 @@ export interface OpportunityDto {
   skills: Array<{ skill: { id: string; slug: string; name: string }; isRequired: boolean }>;
   compensation: { min: number; max: number; currency: string; period: string } | null;
   headcount: number;
+  skillCategoryId: string | null;
+  educationRequirement: string | null;
   applicationDeadline: Date | null;
   hiringManager: { id: string; displayName: string } | null;
   status: OpportunityStatus;
@@ -54,6 +56,8 @@ export function toOpportunityDto(opportunity: OpportunityWithRelations, applicat
         ? { min: compensationMin, max: compensationMax, currency: compensationCurrency, period: compensationPeriod }
         : null,
     headcount: opportunity.headcount,
+    skillCategoryId: opportunity.skillCategoryId,
+    educationRequirement: opportunity.educationRequirement,
     applicationDeadline: opportunity.applicationDeadline,
     hiringManager: opportunity.hiringManager
       ? { id: opportunity.hiringManager.id, displayName: opportunity.hiringManager.displayName }

@@ -44,6 +44,8 @@ export interface CreateOpportunityData {
   headcount: number;
   applicationDeadline?: Date;
   hiringManagerId?: string;
+  skillCategoryId?: string;
+  educationRequirement?: string;
   skills?: SkillAssignment[];
 }
 
@@ -156,6 +158,8 @@ export interface UpdateOpportunityData {
   headcount?: number;
   applicationDeadline?: Date | null;
   hiringManagerId?: string;
+  skillCategoryId?: string | null;
+  educationRequirement?: string | null;
 }
 
 export function update(id: string, data: UpdateOpportunityData, tx: Tx = prisma): Promise<OpportunityWithRelations> {
@@ -205,6 +209,7 @@ const PUBLIC_INCLUDE = {
   company: { select: { slug: true, displayName: true, logoObjectId: true, isSuspended: true } },
   office: { select: { city: true, region: true, country: true } },
   skills: { include: { skill: { select: { slug: true, name: true } } } },
+  skillCategory: { select: { slug: true, name: true } },
 } satisfies Prisma.OpportunityInclude;
 
 export type PublicOpportunity = Prisma.OpportunityGetPayload<{ include: typeof PUBLIC_INCLUDE }>;

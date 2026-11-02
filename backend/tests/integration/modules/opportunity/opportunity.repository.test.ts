@@ -205,6 +205,28 @@ describe('create', () => {
     });
   });
 
+  describe('category and education requirement', () => {
+    it('stores both, and clears the category when the category is deleted', async () => {
+      const company = await seedCompany();
+      const category = await prisma.skillCategory.create({ data: { slug: 'marketing-x', name: 'Marketing', colorToken: 'blue' } });
+      const job = await repo.create(
+        { companyId: company.id, slug: 'growth', ...BASE, skillCategoryId: category.id, educationRequirement: "Bachelor's degree" },
+        prisma,
+      );
+      expect(job.skillCategoryId).toBe(category.id);
+      expect(job.educationRequirement).toBe("Bachelor's degree");
+      await prisma.skillCategory.delete({ where: { id: category.id } });
+      await expect(prisma.opportunity.findUnique({ where: { id: job.id } })).resolves.toMatchObject({ skillCategoryId: null });
+    });
+
+    it('rejects an education requirement longer than 160 characters at the database', async () => {
+      const company = await seedCompany();
+      await expect(
+        prisma.opportunity.create({ data: { companyId: company.id, slug: 'long', ...BASE, educationRequirement: 'x'.repeat(161) } }),
+      ).rejects.toThrow();
+    });
+  });
+
   it('deleting an office referenced by an opportunity is restricted at the database', async () => {
     const company = await seedCompany();
     const office = await seedOffice(company.id);

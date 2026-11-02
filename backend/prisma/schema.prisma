@@ -459,6 +459,7 @@ model SkillCategory {
   skills          Skill[]
   Proof           Proof[]
   builderProfiles BuilderProfile[]
+  opportunities   Opportunity[]
 
   @@map("skill_categories")
 }
@@ -579,6 +580,11 @@ model Opportunity {
   headcount           Int       @default(1)
   applicationDeadline DateTime?
 
+  /// Domain category (marketing / finance / programming) and an optional education requirement.
+  skillCategoryId      String?
+  skillCategory        SkillCategory? @relation(fields: [skillCategoryId], references: [id], onDelete: SetNull)
+  educationRequirement String?
+
   hiringManagerId String?
   hiringManager   User?   @relation("HiringManager", fields: [hiringManagerId], references: [id], onDelete: SetNull)
 
@@ -596,6 +602,7 @@ model Opportunity {
   invites      OpportunityInvite[]
 
   @@unique([companyId, slug])
+  @@index([skillCategoryId])
   @@index([companyId, status, createdAt(sort: Desc), id(sort: Desc)])
   @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([type, status])

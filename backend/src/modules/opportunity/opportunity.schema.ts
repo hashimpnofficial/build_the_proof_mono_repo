@@ -41,12 +41,14 @@ export const createOpportunityBody = z
     headcount: z.number().int().min(1).max(999).default(1), // VR-101
     applicationDeadline: isoDate.optional(), // VR-102 (future-at-publish is ticket 111's)
     hiringManagerId: uuid.optional(), // VR-103
+    skillCategoryId: uuid.optional(),
+    educationRequirement: z.string().trim().min(1).max(160).optional(),
   })
   .strict();
 
 // Whole-set skills replacement lives on its own endpoint (PUT .../skills), not
 // folded into this partial update — see opportunity.service.ts's updateOpportunity.
-export const updateOpportunityBody = createOpportunityBody.omit({ skills: true }).partial().extend({officeId:uuid.nullable().optional(),locationText:z.string().trim().max(160).nullable().optional(),compensationMin:positiveInt.nullable().optional(),compensationMax:positiveInt.nullable().optional(),compensationCurrency:currencyCode.nullable().optional(),compensationPeriod:z.nativeEnum(CompensationPeriod).nullable().optional(),applicationDeadline:isoDate.nullable().optional()}).strict();
+export const updateOpportunityBody = createOpportunityBody.omit({ skills: true }).partial().extend({officeId:uuid.nullable().optional(),locationText:z.string().trim().max(160).nullable().optional(),compensationMin:positiveInt.nullable().optional(),compensationMax:positiveInt.nullable().optional(),compensationCurrency:currencyCode.nullable().optional(),compensationPeriod:z.nativeEnum(CompensationPeriod).nullable().optional(),applicationDeadline:isoDate.nullable().optional(),skillCategoryId:uuid.nullable().optional(),educationRequirement:z.string().trim().max(160).nullable().optional()}).strict();
 
 export const putSkillsBody = z.object({ skills: skillsField }).strict();
 

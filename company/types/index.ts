@@ -176,6 +176,8 @@ export interface VerificationStatusDto {
 
 export interface OpportunityDto {
   id: string;
+  skillCategoryId?: string | null;
+  educationRequirement?: string | null;
   slug: string;
   companyId: string;
   title: string;

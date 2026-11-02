@@ -21,6 +21,8 @@ export function aPublicOpportunity(overrides: Partial<PublicOpportunity> = {}): 
     compensationPeriod: null,
     headcount: 1,
     applicationDeadline: null,
+    skillCategoryId: null,
+    educationRequirement: null,
     hiringManagerId: null,
     status: 'PUBLISHED',
     createdAt: new Date('2026-08-01T09:00:00.000Z'),

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Briefcase, Zap } from "@/lib/icons";
-import { createCompany } from "@/lib/data";
+import { createCompany, createOffice, updateCareerPage, uploadCompanyLogo } from "@/lib/data";
 import { apiClient } from "@/lib/api/client";
 import { formatEnumLabel } from "@/lib/utils";
 import { InputField, Panel, Feedback } from "./ui";
@@ -29,6 +29,12 @@ const INDUSTRIES = [
   "OTHER",
 ];
 
+const COUNTRIES: Array<[string, string]> = [
+  ["IN", "India"], ["US", "United States"], ["GB", "United Kingdom"], ["AE", "United Arab Emirates"], ["SG", "Singapore"],
+  ["CA", "Canada"], ["AU", "Australia"], ["DE", "Germany"], ["FR", "France"], ["NL", "Netherlands"],
+  ["IE", "Ireland"], ["SA", "Saudi Arabia"], ["ZA", "South Africa"], ["NG", "Nigeria"], ["KE", "Kenya"],
+];
+
 const SIZES: Array<[string, string]> = [
   ["", "Choose company size"],
   ["SIZE_1_10", "1–10 employees"],
@@ -51,6 +57,12 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
   const [sizeBand, setSizeBand] = useState("SIZE_11_50");
   const [website, setWebsite] = useState("");
   const [description, setDescription] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [logo, setLogo] = useState<File | null>(null);
+  const [hqAddress, setHqAddress] = useState("");
+  const [hqCity, setHqCity] = useState("");
+  const [hqCountry, setHqCountry] = useState("IN");
+  const [notes, setNotes] = useState<string[]>([]);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,6 +85,17 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
         website: website.trim() || undefined,
         description: description.trim() || undefined,
       });
+
+      // The company exists now. Logo, tagline and headquarters are optional extras; a failure here
+      // must not undo the company, so each one reports back instead of blocking.
+      const skipped: string[] = [];
+      if (logo) { try { await uploadCompanyLogo(company.id, logo); } catch { skipped.push("your logo"); } }
+      if (tagline.trim()) { try { await updateCareerPage(company.id, { careerHeadline: tagline.trim() }); } catch { skipped.push("your tagline"); } }
+      if (hqCity.trim() && hqAddress.trim()) {
+        try { await createOffice(company.id, { label: "Headquarters", addressLine1: hqAddress.trim(), city: hqCity.trim(), country: hqCountry, isPrimary: true }); }
+        catch { skipped.push("your headquarters"); }
+      }
+      setNotes(skipped);
 
       // Mark onboarding complete on backend user if available
       try {
@@ -188,12 +211,43 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
                 hint="Candidates review your website when applying to jobs or challenges."
               />
 
+              <div className="form-grid">
+                <InputField
+                  label="Tagline (optional)"
+                  value={tagline}
+                  onChange={setTagline}
+                  maxLength={160}
+                  placeholder="What makes your company different?"
+                />
+                <div className="field">
+                  <span className="field-label">Company logo (optional)</span>
+                  <input
+                    type="file"
+                    aria-label="Company logo"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={e => setLogo(e.target.files?.[0] ?? null)}
+                  />
+                  <small className="tiny">PNG, JPG or WebP, up to 2 MB, at least 128 × 128 px.</small>
+                </div>
+              </div>
+
+              <fieldset style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 16, display: "grid", gap: 14, margin: 0 }}>
+                <legend style={{ fontWeight: 700, padding: "0 6px" }}>Headquarters (optional)</legend>
+                <InputField label="Street address" value={hqAddress} onChange={setHqAddress} maxLength={200} placeholder="Building and street" />
+                <div className="form-grid">
+                  <InputField label="City" value={hqCity} onChange={setHqCity} maxLength={120} />
+                  <InputField label="Country" value={hqCountry} onChange={setHqCountry} options={COUNTRIES} />
+                </div>
+                {(hqAddress.trim() ? !hqCity.trim() : hqCity.trim().length > 0) && <small role="status" className="tiny">Add both the street address and the city to save a headquarters.</small>}
+              </fieldset>
+
               <InputField
                 label="What does your company do?"
                 value={description}
                 onChange={setDescription}
                 multiline
-                maxLength={2000}
+                maxLength={500}
+                hint={`${description.length} / 500 characters`}
                 placeholder="Tell candidates about your mission, product, tech stack, and what makes your team exceptional."
               />
 
@@ -230,6 +284,11 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
           <p className="subtle" style={{ maxWidth: 560, margin: "0 auto 32px", fontSize: 15 }}>
             Welcome to Build The Proof, <strong>{displayName}</strong>. How would you like to begin discovering and hiring talent?
           </p>
+          {notes.length > 0 && (
+            <p role="status" className="subtle" style={{ maxWidth: 560, margin: "-16px auto 24px", fontSize: 13 }}>
+              We could not save {notes.join(" and ")}. You can add {notes.length > 1 ? "them" : "it"} later in Company Profile.
+            </p>
+          )}
 
           <div
             style={{

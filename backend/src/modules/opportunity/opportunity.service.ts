@@ -57,6 +57,8 @@ export interface CreateOpportunityInput extends CompensationInput {
   headcount: number;
   applicationDeadline?: Date;
   hiringManagerId?: string;
+  skillCategoryId?: string;
+  educationRequirement?: string;
 }
 
 export type UpdateOpportunityInput = Partial<Omit<CreateOpportunityInput,"officeId"|"locationText"|"compensationMin"|"compensationMax"|"compensationCurrency"|"compensationPeriod"|"applicationDeadline">> & {officeId?:string|null;locationText?:string|null;compensationMin?:number|null;compensationMax?:number|null;compensationCurrency?:string|null;compensationPeriod?:CompensationPeriod|null;applicationDeadline?:Date|null};
@@ -209,6 +211,8 @@ export function createOpportunityService(deps: OpportunityServiceDeps = {}) {
       compensationPeriod: input.compensationPeriod,
       applicationDeadline: input.applicationDeadline,
       hiringManagerId: input.hiringManagerId,
+      skillCategoryId: input.skillCategoryId,
+      educationRequirement: input.educationRequirement,
     });
 
     return insertWithSlugRetry(companyId, input.title, {
@@ -314,6 +318,8 @@ export function createOpportunityService(deps: OpportunityServiceDeps = {}) {
       headcount: input.headcount,
       applicationDeadline: input.applicationDeadline,
       hiringManagerId: input.hiringManagerId,
+      skillCategoryId: input.skillCategoryId,
+      educationRequirement: input.educationRequirement,
     });
 
     // Reachable only when existing.status !== 'PUBLISHED' — a title change on a
@@ -450,6 +456,8 @@ export function createOpportunityService(deps: OpportunityServiceDeps = {}) {
       compensationPeriod: existing.compensationPeriod ?? undefined,
       applicationDeadline: existing.applicationDeadline ?? undefined,
       hiringManagerId: existing.hiringManagerId ?? undefined,
+      skillCategoryId: existing.skillCategoryId ?? undefined,
+      educationRequirement: existing.educationRequirement ?? undefined,
     });
 
     // Not copied: status (fresh DRAFT), slug (regenerated), timestamps, applications.

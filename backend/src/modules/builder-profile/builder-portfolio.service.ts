@@ -34,7 +34,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     }
   }
 
-  const [skillCounts, badges, challengeHistory] = await Promise.all([
+  const [skillCounts, badges, challengeHistory, domain] = await Promise.all([
     repo.getBuilderPublishedProofCountsBySkill(profile.userId),
     prisma.builderBadge.findMany({
       where: { builderId: profile.userId },
@@ -48,6 +48,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
       orderBy: { createdAt: 'desc' },
       take: 20,
     }),
+    profile.primarySkillCategoryId ? prisma.skillCategory.findUnique({ where: { id: profile.primarySkillCategoryId }, select: { name: true } }) : null,
   ]);
   const skillCountMap = Object.fromEntries(skillCounts.map(s => [s.slug, s.count]));
 
@@ -60,6 +61,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     bio: profile.bio,
     avatarObjectId: profile.avatarObjectId,
     location: profile.location,
+    domain: domain?.name ?? null,
     showEmail: profile.showEmail,
     showPhone: profile.showPhone,
     allowMessages: profile.allowMessages,

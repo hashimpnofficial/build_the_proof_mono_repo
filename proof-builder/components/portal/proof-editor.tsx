@@ -69,9 +69,10 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
     keyOutcomes: initial?.keyOutcomes ?? "",
     methods: initial?.methods ?? "",
     tools: initial?.tools ?? [],
-    visibility: initial?.visibility ?? "PUBLIC",
+    // A proof made for a challenge stays private until the builder chooses to publish it after results.
+    visibility: initial?.visibility ?? (challengeIdFromUrl ? "PRIVATE" : "PUBLIC"),
     sourceChallengeId: initial?.sourceChallengeId ?? challengeIdFromUrl ?? null,
-    sourceChallengeTag: initial?.sourceChallengeTag ?? (challengeTitleFromUrl ? `${challengeTitleFromUrl}${challengeCompanyFromUrl ? ` — ${challengeCompanyFromUrl}` : ""}`.slice(0, 100) : null),
+    sourceChallengeTag: initial?.sourceChallengeTag ?? (challengeTitleFromUrl ? `Challenge: ${challengeTitleFromUrl}${challengeCompanyFromUrl ? ` · ${challengeCompanyFromUrl}` : ""}`.slice(0, 100) : null),
   }));
 
   const [blocks, setBlocks] = useState<Block[]>(initial?.contentBlocks ?? []);

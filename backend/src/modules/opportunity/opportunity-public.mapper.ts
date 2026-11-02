@@ -65,6 +65,8 @@ export interface PublicOpportunityDetailDto extends PublicOpportunityListItemDto
   responsibilities: string | null;
   requirements: string | null;
   headcount: number;
+  educationRequirement: string | null;
+  category: { slug: string; name: string } | null;
   viewer: ViewerContext | null;
 }
 
@@ -80,6 +82,8 @@ export function toPublicDetailDto(
     responsibilities: opportunity.responsibilities,
     requirements: opportunity.requirements,
     headcount: opportunity.headcount,
+    educationRequirement: opportunity.educationRequirement,
+    category: opportunity.skillCategory,
     viewer,
   };
 }

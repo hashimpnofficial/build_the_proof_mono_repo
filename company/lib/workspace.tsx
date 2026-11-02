@@ -56,7 +56,6 @@ export function WorkspaceProvider({children}:{children:React.ReactNode}) {
         const requests:Array<[keyof Omit<AppData,"company">,string]>= [["skillCategories","/skill-categories?limit=100"],["skills","/skills?limit=100"]];
         const base="/companies/"+selected.id, section=pathname.split("/")[2];
         if(["profile","settings","offices","opportunities"].includes(section??""))requests.push(["offices",base+"/offices"]);
-        if(["team","settings"].includes(section??""))requests.push(["members",base+"/members"],["invites",base+"/invites"]);
         if(section==="profile")requests.push(["opportunities",base+"/opportunities?status=PUBLISHED&limit=3"]);
         if(section==="challenges"||section==="talent"||section==="saved-talent")requests.push(["opportunities",base+"/opportunities?status=PUBLISHED&limit=100"]);
         // Applications fetch their own filtered, paginated list.

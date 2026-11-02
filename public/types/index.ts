@@ -138,6 +138,7 @@ export interface PublicBuilderProfileDto {
   bio: string | null;
   avatarObjectId: string | null;
   location: string | null;
+  domain?: string | null;
   showEmail: boolean;
   showPhone: boolean;
   allowMessages: boolean;
