@@ -15,10 +15,6 @@
   encode zstd gzip
   reverse_proxy company:3000
 }
-# S3 endpoint for browser uploads and downloads (MinIO API only; the console is not exposed).
-{$FILES_HOST} {
-  reverse_proxy minio:9000
-}
 # Captured outgoing mail; protected by Mailpit's own login (MAIL_UI_AUTH).
 {$MAIL_HOST} {
   reverse_proxy mailpit:8025
