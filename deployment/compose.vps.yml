@@ -1,15 +1,19 @@
-# Single-VPS override: self-hosted S3 (MinIO) for uploads and Mailpit as the SMTP sink.
+# Single-VPS override: real AWS S3 for uploads and Mailpit as the fallback SMTP sink.
 #   docker compose -f compose.yml -f compose.vps.yml --env-file .env up -d --build
-# Production refuses STORAGE_DRIVER=local, so MinIO provides the required S3 API.
-# Mailpit captures outgoing mail; replace SMTP_* with a real provider before real users arrive.
+# Production refuses STORAGE_DRIVER=local. MinIO's official images are no longer published
+# (minio/minio is gone from Docker Hub and Quay), so uploads use a private S3 bucket instead.
+# Credentials: leave S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY empty to use the EC2 instance role
+# (needs IMDS hop limit 2 for containers), or set both in .env to use an IAM user.
+# Mailpit captures outgoing mail until SMTP_* is set to a real provider (Resend, SES, ...).
 x-storage-env: &storage-env
   STORAGE_DRIVER: s3
-  S3_ENDPOINT: https://${FILES_HOST:?Set FILES_HOST}
-  S3_REGION: us-east-1
-  S3_BUCKET: ${S3_BUCKET:-buildproof-private}
-  S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
-  S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
-  S3_FORCE_PATH_STYLE: "true"
+  S3_ENDPOINT: https://s3.${S3_REGION:?Set S3_REGION}.amazonaws.com
+  S3_REGION: ${S3_REGION}
+  S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  S3_SESSION_TOKEN: ""
+  S3_FORCE_PATH_STYLE: "false"
 x-mail-env: &mail-env
   SMTP_HOST: ${SMTP_HOST:-mailpit}
   SMTP_PORT: ${SMTP_PORT:-1025}
@@ -19,32 +23,6 @@ x-mail-env: &mail-env
   SMTP_FROM: ${SMTP_FROM:-Build The Proof <no-reply@example.com>}
   CONTACT_EMAIL: ${CONTACT_EMAIL:?Set CONTACT_EMAIL}
 services:
-  minio:
-    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
-    restart: unless-stopped
-    command: server /data
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
-      # Browsers upload directly to presigned URLs, so the three apps must be allowed origins.
-      MINIO_API_CORS_ALLOW_ORIGIN: https://${PUBLIC_HOST},https://${BUILDER_HOST},https://${COMPANY_HOST}
-    volumes: [minio-data:/data]
-    expose: [9000]
-  minio-init:
-    image: minio/mc:RELEASE.2025-08-13T08-35-41Z
-    restart: "no"
-    depends_on: [minio]
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-      S3_BUCKET: ${S3_BUCKET:-buildproof-private}
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do sleep 2; done
-        mc mb --ignore-existing "local/$$S3_BUCKET"
-        mc anonymous set none "local/$$S3_BUCKET"
-        echo "bucket ready: $$S3_BUCKET"
   mailpit:
     image: axllent/mailpit:latest
     restart: unless-stopped
@@ -61,15 +39,11 @@ services:
     environment:
       <<: [*storage-env, *mail-env]
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:?Set COOKIE_DOMAIN}
-    depends_on:
-      minio-init: {condition: service_completed_successfully}
   proxy:
     environment:
-      FILES_HOST: ${FILES_HOST}
       MAIL_HOST: ${MAIL_HOST}
     volumes:
       - ./Caddyfile.vps:/etc/caddy/Caddyfile:ro
-    depends_on: [minio, mailpit]
+    depends_on: [mailpit]
 volumes:
-  minio-data:
   mailpit-data:
