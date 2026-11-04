@@ -153,6 +153,11 @@ function isEntityTooLargeError(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { type?: string }).type === 'entity.too.large';
 }
 
+/** body-parser raises this for a body that is not valid JSON; it is the client's mistake, not ours. */
+function isMalformedJsonError(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { type?: string }).type === 'entity.parse.failed';
+}
+
 // Per validation-and-errors.md §5: constraints are load-bearing (uniqueness, capacity,
 // single-owner) rather than checked application-side, so Prisma errors are expected
 // control flow here, not surprises. Extended per-module as new constraints land.
@@ -234,6 +239,14 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     req.log.info({ code: 'PAYLOAD_TOO_LARGE' }, 'payload too large');
     res.status(413).json({
       error: { code: 'PAYLOAD_TOO_LARGE', message: messageFor('PAYLOAD_TOO_LARGE'), requestId },
+    });
+    return;
+  }
+
+  if (isMalformedJsonError(err)) {
+    req.log.info({ code: 'MALFORMED_JSON' }, 'malformed json body');
+    res.status(400).json({
+      error: { code: 'MALFORMED_JSON', message: messageFor('MALFORMED_JSON'), requestId },
     });
     return;
   }

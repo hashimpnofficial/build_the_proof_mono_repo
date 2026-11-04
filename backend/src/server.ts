@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import type { CompanyRole } from '@prisma/client';
 import type { Env } from '@/config/env.js';
+import { NotFoundError } from '@/lib/errors.js';
 import { createHealthRouter, type CheckDb } from '@/health/health.routes.js';
 import { createAuthenticate } from '@/middleware/authenticate.js';
 import { errorHandler } from '@/middleware/error-handler.js';
@@ -48,11 +49,9 @@ export function createServer({
     cors({
       credentials: true,
       origin(origin, callback) {
-        if (!origin || env.CORS_ORIGINS.includes(origin)) {
-          callback(null, true);
-        } else {
-          callback(new Error('Not allowed by CORS'));
-        }
+        // An unlisted origin is simply not granted CORS headers; the browser blocks it.
+        // Passing an Error here would surface as a 500 and a Sentry event for every probe.
+        callback(null, !origin || env.CORS_ORIGINS.includes(origin));
       },
     }),
   );
@@ -65,6 +64,8 @@ export function createServer({
     app.use(rootRoutes);
   }
   app.use('/api/v1', apiRoutes);
+  // Anything not matched above gets the same JSON error shape as every other failure.
+  app.use((_req, _res, next) => next(new NotFoundError('NOT_FOUND')));
 
   // Sentry's Express error handler must come BEFORE the custom error handler
   // so Sentry captures the full request context. It is a no-op when Sentry
