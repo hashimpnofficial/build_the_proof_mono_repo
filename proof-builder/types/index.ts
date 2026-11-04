@@ -295,7 +295,6 @@ export interface ChallengeDto {
     rank: number;
     builderName: string;
     proofTitle: string;
-    note?: string;
   }[];
 }
 

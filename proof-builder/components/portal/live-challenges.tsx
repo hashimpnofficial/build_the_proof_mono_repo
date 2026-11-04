@@ -772,11 +772,6 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                       <p style={{ margin: "0 0 10px", fontSize: 14, color: "#334155" }}>
                         Proof: <strong>{w.proofTitle}</strong>
                       </p>
-                      {w.note && (
-                        <p className="subtle" style={{ fontSize: 13, borderTop: "1px solid #f1f5f9", paddingTop: 8, margin: 0 }}>
-                          &ldquo;{w.note}&rdquo;
-                        </p>
-                      )}
                     </div>
                   ))}
                   {!selectedChallenge.winners?.length && (

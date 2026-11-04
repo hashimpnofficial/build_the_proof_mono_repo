@@ -224,7 +224,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
           orderBy: { winnerRank: 'asc' },
         })
       : [];
-    res.json(ok({ ...(await withChallengeMedia(item, files)), resultsDelayed: challengeResultsDelayed(item), joined: participant?.status === 'JOINED', interested: Boolean(interest), submission, draft: participant?.draft ?? null, winners: winners.map(s => ({ rank: s.winnerRank!, builderName: s.builder.displayName, proofTitle: ((s.snapshot as Record<string, unknown>).title as string | undefined) ?? 'Submitted proof', note: s.reviewNote ?? '' })) }));
+    res.json(ok({ ...(await withChallengeMedia(item, files)), resultsDelayed: challengeResultsDelayed(item), joined: participant?.status === 'JOINED', interested: Boolean(interest), submission, draft: participant?.draft ?? null, winners: winners.map(s => ({ rank: s.winnerRank!, builderName: s.builder.displayName, proofTitle: ((s.snapshot as Record<string, unknown>).title as string | undefined) ?? 'Submitted proof' })) }));
   });
   router.patch('/challenges/:challengeId', requireAuth, validate({ body: challengePatchBody }), async (req,res) => {
     const item = await challenge(req,true), input = challengePatchBody.parse(req.body);
@@ -399,7 +399,8 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   router.get('/public/challenges/:challengeId', async (req,res) => {
     const item = await prisma.companyChallenge.findFirst({where:{id:id(req,'challengeId'),...publicChallengeWhere},include:{company:{select:{displayName:true,slug:true}}}});
     if (!item) throw new NotFoundError('NOT_FOUND');
-    let winners: Array<{ rank: number; builderName: string; proofTitle: string; note: string }> = [];
+    // reviewNote is the company's internal evaluation; it must never be part of a public payload.
+    let winners: Array<{ rank: number; builderName: string; proofTitle: string }> = [];
     if (item.resultsPublishedAt || ['RESULTS_ANNOUNCED','COMPLETED'].includes(item.status)) {
       const winningSubs = await prisma.challengeSubmission.findMany({
         where: { challengeId: item.id, winnerRank: { not: null } },
@@ -413,8 +414,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
         return {
           rank: s.winnerRank!,
           builderName: s.builder.displayName,
-          proofTitle: typeof snap.title === 'string' ? snap.title : 'Winning Proof',
-          note: s.reviewNote || ''
+          proofTitle: typeof snap.title === 'string' ? snap.title : 'Winning Proof'
         };
       });
     }
