@@ -234,7 +234,7 @@ export function HomePage() {
 
                 {/* Dual Action Buttons */}
                 <div className="hero-cta-group">
-                  <Link href="/login" className="btn-blue-pill">
+                  <Link href="/signup" className="btn-blue-pill">
                     Create Your Proof <ArrowRight size={15} />
                   </Link>
                   <Link href="/proofs" className="btn-white-pill">
@@ -880,7 +880,7 @@ export function HomePage() {
 
               <div className="cta-banner-btn-group">
                 <Link
-                  href="/login"
+                  href="/signup"
                   className="btn-white-pill"
                   style={{ background: "#ffffff", color: "#111827", fontWeight: 700 }}
                 >
@@ -1772,7 +1772,7 @@ function ProofsPageContent() {
                 Join thousands of builders turning their skills into proof of real work. Get discovered by companies that hire based on what you do.
               </p>
             </div>
-            <Link href="/login" className="btn-blue-pill" style={{ whiteSpace: "nowrap", padding: "12px 28px", fontSize: 14 }}>
+            <Link href="/signup" className="btn-blue-pill" style={{ whiteSpace: "nowrap", padding: "12px 28px", fontSize: 14 }}>
               Create Your Proof <ArrowRight size={15} />
             </Link>
           </div>

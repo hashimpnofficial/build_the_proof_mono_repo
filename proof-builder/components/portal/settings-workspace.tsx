@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, apiClient, logout } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, passwordProblem } from "@/lib/password-rule";
 import { getProfileStrength, removeAvatar, uploadAvatar, uploadResume } from "@/lib/data";
 import { PageHeader, ProgressBar } from "@/components/common";
 import type { User } from "@/types";
@@ -139,6 +140,8 @@ function AccountSection({ me, raw, profile, onChanged }: { me: Me; raw: RawProfi
   async function changePassword(event: React.FormEvent) {
     event.preventDefault();
     if (next !== confirm) { password.setError("The new passwords do not match."); password.setMessage(""); return; }
+    const problem = passwordProblem(next);
+    if (problem) { password.setError(problem); password.setMessage(""); return; }
     const done = await password.run(() => apiClient("/auth/change-password", { method: "POST", body: JSON.stringify({ currentPassword: current, newPassword: next }) }), "Password changed. Signing you out so you can sign in again…");
     if (done) window.setTimeout(() => void endSession("/login"), 1200);
   }
@@ -179,9 +182,9 @@ function AccountSection({ me, raw, profile, onChanged }: { me: Me; raw: RawProfi
         {me.signInMethods.password ? (
           <form className="settings-form" onSubmit={e => void changePassword(e)}>
             <label className="field"><span>Current password</span><input className="input" type="password" autoComplete="current-password" required value={current} onChange={e => setCurrent(e.target.value)} /></label>
-            <label className="field"><span>New password</span><input className="input" type="password" autoComplete="new-password" minLength={12} required value={next} onChange={e => setNext(e.target.value)} /></label>
-            <label className="field"><span>Confirm new password</span><input className="input" type="password" autoComplete="new-password" minLength={12} required value={confirm} onChange={e => setConfirm(e.target.value)} /></label>
-            <small>At least 12 characters. Changing your password signs you out on every device.</small>
+            <label className="field"><span>New password</span><input className="input" type="password" autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} required value={next} onChange={e => setNext(e.target.value)} /></label>
+            <label className="field"><span>Confirm new password</span><input className="input" type="password" autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} required value={confirm} onChange={e => setConfirm(e.target.value)} /></label>
+            <small>{PASSWORD_HINT} Changing your password signs you out on every device.</small>
             <button className="btn" type="submit" disabled={password.busy}>{password.busy ? "Changing…" : "Change password"}</button>
             <Status message={password.message} error={password.error} />
           </form>

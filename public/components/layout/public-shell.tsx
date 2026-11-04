@@ -156,7 +156,7 @@ export function PublicHeader() {
 
           <Link
             className="btn-black-pill"
-            href="/login"
+            href="/signup"
             style={{
               fontSize: 13,
               padding: "8px 18px",
