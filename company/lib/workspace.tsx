@@ -32,8 +32,9 @@ export function WorkspaceProvider({children}:{children:React.ReactNode}) {
   }
   const refresh=useCallback(()=>setRevision(n=>n+1),[]);
   const selectCompany=useCallback((id:string)=>{localStorage.setItem("company-workspace-id",id);setData(emptyAppData);setCapabilities(noCapabilities);setCompanyId(id);},[]);
+  const profileId=auth.profile?.id??null;
   useEffect(()=>{
-    if(!auth.profile){setLoading(auth.loading);return;}
+    if(!profileId){setLoading(auth.loading);return;}
     let cancelled=false;const controller=new AbortController();const current=++generation.current;setLoadingCompanies(false);
     setLoading(true);setError(null);
     (async()=>{
@@ -69,7 +70,7 @@ export function WorkspaceProvider({children}:{children:React.ReactNode}) {
       finally{if(!cancelled&&current===generation.current)setLoading(false);}
     })();
     return()=>{cancelled=true;generation.current=current+1;controller.abort();};
-  },[auth.profile,auth.loading,companyId,pathname,revision]); // Identity is stable across session refreshes.
+  },[profileId,auth.loading,companyId,pathname,revision]); // Keyed on the user id so a background profile refresh never reloads the workspace.
   return <Context.Provider value={{auth,data,companies,hasMoreCompanies:!!companyCursor,loadingCompanies,loadMoreCompanies,capabilities,loading,error,sectionErrors,selectCompany,refresh}}>{children}</Context.Provider>;
 }
 export function useWorkspace(){const value=useContext(Context);if(!value)throw new Error("WorkspaceProvider is required");return value;}

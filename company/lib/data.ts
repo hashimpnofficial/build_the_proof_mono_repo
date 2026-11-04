@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { apiClient, getAccessToken, getRefreshToken, refreshAccessToken } from "./api/client";
+import { keepIfUnchanged } from "./keep-if-unchanged";
 import type {
   CompanyApplicationDto,
   CompanyDto,
@@ -97,9 +98,12 @@ export function useAuthProfile() {
   useEffect(() => {
     let cancelled = false;
 
-    const fetchProfile = async () => {
+    // `background` polls only keep the token fresh: they must never replace an unchanged profile
+    // (that re-runs every effect keyed on it and unmounts the page, wiping unsaved forms) and must
+    // not turn a passing network error into a full-screen failure.
+    const fetchProfile = async (background = false) => {
       try {
-        if (!cancelled) setError(null);
+        if (!cancelled && !background) setError(null);
         // Restore the cookie session before loading the profile.
         if (!getAccessToken() && getRefreshToken()) {
           await refreshAccessToken();
@@ -112,16 +116,16 @@ export function useAuthProfile() {
           return;
         }
         const res = await apiClient('/auth/me');
-        if (!cancelled) setProfile(toUserProfile(res.data));
+        if (!cancelled) setProfile((previous) => keepIfUnchanged(previous, toUserProfile(res.data)));
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not restore your session. Please retry.');
+        if (!cancelled && !background) setError(e instanceof Error ? e.message : 'Could not restore your session. Please retry.');
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
     fetchProfile();
 
-    const interval = setInterval(fetchProfile, 5 * 60 * 1000);
+    const interval = setInterval(() => void fetchProfile(true), 5 * 60 * 1000);
     return () => {
       cancelled = true;
       clearInterval(interval);
