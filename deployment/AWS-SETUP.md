@@ -45,6 +45,9 @@ Production URLs:
 | Public website | https://buildtheproof.in |
 | Company | https://company.buildtheproof.in |
 | Proof builder | https://proof-builder.buildtheproof.in |
+
+> **Check before releasing:** production currently serves the Proof Builder at `https://builder.buildtheproof.in`, not the `proof-builder` host written here and in `render-config.py`, `build-release.sh`, `deploy.sh`, `generate-template.py`, `cloudformation.json`, `deployment/.env.example` and `.github/workflows/production.yml`. A release built from these files may not allow the real builder origin in `CORS_ORIGINS`. Confirm which host is correct and change them all together (finding BTP-QA-054).
+
 | API | https://api.buildtheproof.in/api/v1 |
 
 ## 2. Prepare and publish the monorepo (your computer)

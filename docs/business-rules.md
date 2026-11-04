@@ -1,5 +1,7 @@
 # Business Rules
 
+> **Status (2026-11-03):** rules that mention reviewers, mentor verification or the states `SUBMITTED`, `UNDER_REVIEW`, `VERIFIED`, `REVISION_REQUESTED` or `REJECTED` describe the retired mentor-review design. The implemented model is owner publication; see [`workflows/proof-lifecycle.md`](workflows/proof-lifecycle.md). BR-84 has been corrected; the rest of the proof-lifecycle section has not been rewritten yet.
+
 Every business rule, numbered, with its enforcement point and the requirement it serves.
 
 **Enforcement point** matters as much as the rule. A rule enforced only in a service can be bypassed by a script; a rule enforced by a database constraint cannot. Where a rule is load-bearing for correctness under concurrency, it is pushed to the database deliberately.

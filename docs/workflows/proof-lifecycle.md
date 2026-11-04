@@ -2,7 +2,30 @@
 
 The proof state machine: states, transitions, guards, side effects.
 
-This is the **authoritative** description. The transition table in `modules/proof/proof.state.ts` is asserted against this document by test, so the two cannot drift.
+> **Status (2026-11-03): this document is only partly current.** The implemented model is **owner publication**: the builder publishes their own proof and there is no reviewer. The section immediately below describes that, taken from `backend/src/modules/proof/proof.state.ts`, which is the real source of truth. Everything after the "Retired design" divider describes the earlier mentor-review workflow (`SUBMITTED`, `UNDER_REVIEW`, `VERIFIED`, `REVISION_REQUESTED`, `REJECTED`), which no longer exists in the code. An earlier version of this page claimed a test kept it in sync with the code; no such test exists.
+
+## Current behaviour (owner publication)
+
+| State | Meaning | Public | Owner may edit |
+|---|---|:-:|:-:|
+| `DRAFT` | being written; may be private, unlisted or public by visibility | by visibility | ✅ |
+| `PUBLISHED` | the owner submitted it; visible according to its visibility setting | by visibility | ✅ (still editable) |
+| `FEATURED` | published and pinned to the builder's portfolio | by visibility | ✅ |
+| `ARCHIVED` | hidden but kept on record | ❌ | ❌ until restored |
+
+| Action | From | To | Guard |
+|---|---|---|---|
+| `submit` (publish) | `DRAFT` | `PUBLISHED` | the proof must be complete: title 5+, summary 10+, description 50+ characters, a skill category, at least one skill, and at least one ready evidence item or content block (`assertPublishable`) |
+| `feature` | `PUBLISHED` | `FEATURED` | |
+| `unfeature` | `FEATURED` | `PUBLISHED` | |
+| `archive` | `DRAFT`, `PUBLISHED`, `FEATURED` | `ARCHIVED` | |
+| `restore` | `ARCHIVED` | `DRAFT` | |
+
+Attaching a proof to a job application or a challenge submission uses the same completeness check (BR-84), whether or not the proof is published yet, and stores a snapshot.
+
+---
+
+## Retired design (mentor review): kept for history only
 
 ---
 

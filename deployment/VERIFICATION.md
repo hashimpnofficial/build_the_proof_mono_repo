@@ -1,5 +1,7 @@
 # Production-readiness verification - 6 October 2026
 
+> **Historical (superseded 2026-11-03).** This describes the 6 October 2026 revision. Saved audit files and results here are not fresh verification of what is deployed. See `docs/qa/production-test-findings-2026-11-03.md` for the current production findings and `qa/smoke.mjs` for a repeatable post-deploy check.
+
 The implementation is available in the existing backend, builder, company, public, and deployment directories. Deployment and hosted-provider verification remain separate release steps.
 
 ## Implemented behavior
