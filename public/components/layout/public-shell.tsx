@@ -35,7 +35,8 @@ export function PublicHeader() {
 
   const navLinks = [
     { label: "Explore", href: "/proofs", active: pathname === "/proofs" || pathname.startsWith("/proofs/") },
-    { label: "For Companies", href: "/companies", active: pathname === "/companies" || pathname.startsWith("/companies/") },
+    { label: "For Companies", href: "/companies", active: pathname === "/companies" },
+    { label: "Find Companies", href: "/company-directory", active: pathname === "/company-directory" || pathname.startsWith("/companies/") },
     { label: "About", href: "/how-it-works", active: pathname === "/how-it-works" || pathname.startsWith("/how-it-works/") || pathname === "/about" || pathname.startsWith("/about/") },
     { label: "Contact", href: "/contact", active: pathname === "/contact" || pathname.startsWith("/contact/") },
   ];
@@ -209,6 +210,7 @@ export function PublicFooter() {
         <div style={{ display: "flex", alignItems: "center", gap: 28, flexWrap: "wrap" }}>
           <Link href="/proofs" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/proofs" ? "#0066FF" : "#374151", textDecoration: "none" }}>Explore</Link>
           <Link href="/companies" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/companies" ? "#0066FF" : "#374151", textDecoration: "none" }}>For Companies</Link>
+          <Link href="/company-directory" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/company-directory" ? "#0066FF" : "#374151", textDecoration: "none" }}>Find Companies</Link>
           <Link href="/how-it-works" style={{ fontSize: 14, fontWeight: 600, color: (pathname === "/how-it-works" || pathname === "/about") ? "#0066FF" : "#374151", textDecoration: "none" }}>About</Link>
           <Link href="/contact" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/contact" ? "#0066FF" : "#374151", textDecoration: "none" }}>Contact</Link>
         </div>

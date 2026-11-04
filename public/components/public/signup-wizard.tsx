@@ -172,8 +172,7 @@ export function SignupWizard() {
 
   function setDisplayNameDefaults() {
     if (!username) setUsername(displayName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "builder");
-    if (!companyDisplayName) setCompanyDisplayName(displayName);
-    if (!legalName) setLegalName(displayName);
+    // The company's names are left for the person to fill in: their own name is not the company's.
   }
 
   async function handleBuilderDetailsSubmit(event: React.FormEvent<HTMLFormElement>) {

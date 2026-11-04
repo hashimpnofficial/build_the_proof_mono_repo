@@ -790,14 +790,14 @@ export function HomePage() {
 
               {/* Candidate Rows */}
               <div>
-                {homeProofs.slice(0,3).map(p=>({name:p.owner.displayName??p.owner.username??"Proof builder",role:"Proof Builder",avatar:p.owner.avatarUrl??"",tags:p.skills.slice(0,3).map(s=>s.name),proofs:"Published project",profileSlug:p.owner.username??""})).map((c) => (
+                {homeProofs.filter(p=>p.owner.username).slice(0,3).map(p=>({name:p.owner.displayName??p.owner.username??"Proof builder",role:"Proof Builder",avatar:p.owner.avatarUrl??"",tags:p.skills.slice(0,3).map(s=>s.name),proofs:"Published project",profileSlug:p.owner.username??""})).map((c) => (
                   <div key={c.name} className="candidate-item-row">
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <img
+                      {c.avatar ? (<img
                         src={c.avatar}
                         alt={c.name}
                         style={{ width: 42, height: 42, borderRadius: "50%", objectFit: "cover" }}
-                      />
+                      />) : (<span className="avatar" aria-hidden="true">{c.name.slice(0, 2).toUpperCase()}</span>)}
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 800, color: "#111827" }}>{c.name}</div>
                         <div style={{ fontSize: 12, color: "#6b7280" }}>{c.role}</div>

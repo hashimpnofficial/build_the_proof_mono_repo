@@ -135,11 +135,6 @@ export function useAuthProfile() {
   return { firebaseUser: profile, profile, loading, error, retry: () => { setLoading(true); setRevision(n => n + 1); } };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub until ticket 101's company-branding PATCH is wired up
-export async function updateUserProfile(_userId: string, _updates: Partial<User>): Promise<void> {
-  throw new Error("Saving a company profile isn't available yet.");
-}
-
 export function useAppData(uid: string | null) {
   const [data, setData] = useState<AppData>(emptyAppData);
   const [loading, setLoading] = useState(true);

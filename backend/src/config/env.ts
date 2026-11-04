@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 const isConfiguredProductionValue = (value: string | undefined) => Boolean(value && !value.includes('localhost'));
 
+// The built-in value is only a placeholder for development; production must set a real address.
+const DEFAULT_CONTACT_EMAIL = 'contact@buildtheproof.dev';
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -15,7 +18,7 @@ const envSchema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
     SMTP_FROM: z.string().default('Build Proof <no-reply@localhost>'),
-    CONTACT_EMAIL: z.string().email().default('contact@buildtheproof.dev'),
+    CONTACT_EMAIL: z.string().email().default(DEFAULT_CONTACT_EMAIL),
     PORT: z.coerce.number().int().nonnegative().default(4000),
 
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
@@ -88,6 +91,9 @@ const envSchema = z
     if (value.NODE_ENV === 'production') {
       for (const key of ['SMTP_HOST', 'SMTP_FROM', 'CONTACT_EMAIL'] as const) {
         if (!isConfiguredProductionValue(value[key])) ctx.addIssue({ code:z.ZodIssueCode.custom,path:[key],message:`${key} is required in production` });
+      }
+      if (value.CONTACT_EMAIL === DEFAULT_CONTACT_EMAIL) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['CONTACT_EMAIL'], message: 'CONTACT_EMAIL must be set to a real address in production (the built-in default is for development)' });
       }
     }
     if (value.STORAGE_DRIVER === 's3') {

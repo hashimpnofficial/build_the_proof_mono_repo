@@ -100,7 +100,7 @@ export function CompanyCareer({ slug }: { slug: string }) {
   }
 
   if (error) return <main className="container company-career" style={{ paddingBlock: 80 }}>
-    <h1>Company page unavailable</h1><p>{error}</p><Link href="/companies">Browse companies</Link>
+    <h1>Company page unavailable</h1><p>{error}</p><Link href="/company-directory">Browse companies</Link>
   </main>;
   if (!company) return <main className="container company-career" style={{ paddingBlock: 80 }} role="status">Loading company...</main>;
 

@@ -104,9 +104,11 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
           body: JSON.stringify({ isComplete: true, step: 2 }),
         });
       } catch {
-        // Continue if handled implicitly
+        // The company exists, so go on, but say so: otherwise setup may be offered again next time.
+        skipped.push("your setup progress");
       }
 
+      setNotes(skipped);
       setCreatedCompanyId(company.id);
       setStep(2);
     } catch (err) {
