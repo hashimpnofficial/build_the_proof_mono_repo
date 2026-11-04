@@ -15,17 +15,21 @@
 }
 
 {$API_HOST} {
+  encode zstd gzip
   reverse_proxy backend:4000
 }
 {$PUBLIC_HOST} {
   import secure_headers
+  encode zstd gzip
   reverse_proxy public:3000
 }
 {$BUILDER_HOST} {
   import secure_headers
+  encode zstd gzip
   reverse_proxy builder:3000
 }
 {$COMPANY_HOST} {
   import secure_headers
+  encode zstd gzip
   reverse_proxy company:3000
 }

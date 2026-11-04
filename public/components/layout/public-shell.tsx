@@ -13,6 +13,14 @@ import {
   X,
   Youtube,
 } from "lucide-react";
+import { configuredSocials, type SocialNetwork } from "@/lib/site-config";
+
+const SOCIAL_ICONS: Record<SocialNetwork, { Icon: typeof Linkedin; label: string }> = {
+  linkedin: { Icon: Linkedin, label: "LinkedIn" },
+  instagram: { Icon: Instagram, label: "Instagram" },
+  youtube: { Icon: Youtube, label: "YouTube" },
+  x: { Icon: Twitter, label: "X" },
+};
 
 export function PublicHeader() {
   const [open, setOpen] = useState(false);
@@ -187,6 +195,7 @@ export function PublicHeader() {
 
 export function PublicFooter() {
   const pathname = usePathname();
+  const socials = configuredSocials();
   return (
     <footer style={{ background: "#ffffff", borderTop: "1px solid #f1f5f9", padding: "48px 0 36px", marginTop: "auto" }}>
       <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 24 }}>
@@ -217,20 +226,18 @@ export function PublicFooter() {
 
         {/* Right Socials & Copyright */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <a href="https://linkedin.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="LinkedIn">
-              <Linkedin size={18} />
-            </a>
-            <a href="https://instagram.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="Instagram">
-              <Instagram size={18} />
-            </a>
-            <a href="https://youtube.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="YouTube">
-              <Youtube size={18} />
-            </a>
-            <a href="https://twitter.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="X">
-              <Twitter size={18} />
-            </a>
-          </div>
+          {socials.length > 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              {socials.map(({ network, url }) => {
+                const { Icon, label } = SOCIAL_ICONS[network];
+                return (
+                  <a key={network} href={url} target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label={label}>
+                    <Icon size={18} />
+                  </a>
+                );
+              })}
+            </div>
+          )}
           <div style={{ fontSize: 12, color: "#6b7280", textAlign: "right", lineHeight: 1.4 }}>
             <div>© 2026 Build The Proof</div>
             <div>All rights reserved.</div>

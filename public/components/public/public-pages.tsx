@@ -39,6 +39,7 @@ import { LoadingSkeleton, ProofBadge } from "@/components/common";
 import { ReportButton } from "@/components/report-button";
 import { getPublicBuilderProfile, getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
 import { roleAppHref } from "@/lib/role-apps";
+import { CONTACT_PHONE, telHref, whatsappHref } from "@/lib/site-config";
 import type { ProofContentBlock, PublicBuilderProfileDto, PublicProofDto } from "@/types";
 
 const CATEGORIES = [
@@ -1769,7 +1770,7 @@ function ProofsPageContent() {
                 Ready to prove what you can build?
               </h3>
               <p style={{ fontSize: 14, color: "#cbd5e1", margin: 0, maxWidth: 540 }}>
-                Join thousands of builders turning their skills into proof of real work. Get discovered by companies that hire based on what you do.
+                Turn your skills into proof of real work. Get discovered by companies that hire based on what you do.
               </p>
             </div>
             <Link href="/signup" className="btn-blue-pill" style={{ whiteSpace: "nowrap", padding: "12px 28px", fontSize: 14 }}>
@@ -2653,6 +2654,8 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 }
 
 export function ContactPage() {
+  // Shown only when a real number is configured (NEXT_PUBLIC_CONTACT_PHONE).
+  const callHref = telHref(CONTACT_PHONE), chatHref = whatsappHref(CONTACT_PHONE);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
@@ -2843,6 +2846,7 @@ export function ContactPage() {
               </div>
             </div>
 
+            {callHref && chatHref && (<>
             {/* Card 2: Call Us */}
             <div
               className="contact-channel-card"
@@ -2877,10 +2881,10 @@ export function ContactPage() {
                   Mon - Fri, 10:00 AM - 6:00 PM
                 </p>
                 <a
-                  href="tel:+919876543210"
+                  href={callHref ?? undefined}
                   style={{ fontSize: 14, fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none" }}
                 >
-                  +91 98765 43210
+                  {CONTACT_PHONE}
                 </a>
               </div>
             </div>
@@ -2919,16 +2923,17 @@ export function ContactPage() {
                   Get in touch with us directly.
                 </p>
                 <a
-                  href="https://wa.me/919876543210"
+                  href={chatHref ?? undefined}
                   target="_blank"
                   rel="noreferrer"
                   style={{ fontSize: 14, fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none" }}
                 >
-                  +91 98765 43210
+                  {CONTACT_PHONE}
                 </a>
               </div>
             </div>
 
+            </>)}
             {/* Card 4: For Partnerships */}
             <div
               className="contact-channel-card"
