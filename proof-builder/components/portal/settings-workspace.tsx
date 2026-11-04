@@ -35,7 +35,10 @@ type Category = { id: string; slug: string; name: string };
 function friendly(error: unknown): string {
   if (error instanceof ApiError) {
     const code = (error.body as { error?: { code?: string; message?: string } } | undefined)?.error;
-    if (error.status === 401) return "The password you entered is not correct.";
+    if (error.status === 401) {
+      // Only a wrong current password is "incorrect"; any other 401 means the sign-in has ended.
+      return code?.code === "INVALID_CREDENTIALS" ? "The password you entered is not correct." : "Your session has ended. Please sign in again.";
+    }
     if (code?.code === "SOLE_COMPANY_OWNER") return code.message ?? "Delete your company or transfer its ownership first.";
     if (error.status === 409 && code?.message) return code.message;
     if (error.status === 422) return "Please check the values you entered and try again.";

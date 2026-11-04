@@ -118,6 +118,7 @@ function ProofForm({ data }: DataProfileProps) { return <ProofEditor data={data}
 
 function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingLink, setPendingLink] = useState("");
   const [editing, setEditing] = useState(false);
@@ -128,7 +129,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
     proof?.contentBlocks || []
   );
 
-  useEffect(() => { getProof(id).then(p => {setProof(p);setContentBlocks(p.contentBlocks ?? []);}).catch(e => setMessage(e.message)); }, [id]);
+  useEffect(() => { getProof(id).then(p => {setProof(p);setContentBlocks(p.contentBlocks ?? []);}).catch(e => setFailure(e.message)); }, [id]);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("edit") === "1") setEditing(true); }, [id]);
   if (!proof) return <p role={message ? "alert" : "status"}>{message || "Loading proof?"}</p>;
   if (editing) return <ProofEditor data={data} initial={proof}/>;
@@ -142,13 +143,13 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
 
   async function submit() {
     setBusy(true);
-    setMessage("");
+    setMessage(""); setFailure("");
     try {
       const updated = await submitProofForReview(proof!.id);
       setProof(updated);
       setMessage("Proof published.");
     } catch (error) {
-      setMessage(
+      setFailure(
         error instanceof Error ? error.message : "Could not publish this proof."
       );
     } finally {
@@ -159,7 +160,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   async function saveEdits(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setMessage("");
+    setMessage(""); setFailure("");
     try {
       const form = new FormData(event.currentTarget);
       const normalizedBlocks = contentBlocks.filter(block => block.type !== "video" || Boolean(block.url)).map(block => {
@@ -177,7 +178,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
       setEditing(false);
       setMessage("Changes saved.");
     } catch (error) {
-      setMessage(
+      setFailure(
         error instanceof Error ? error.message : "Could not save your changes."
       );
     } finally {
@@ -188,13 +189,13 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   async function handleAddLink() {
     if (!pendingLink.trim() || !proof) return;
     setBusy(true);
-    setMessage("");
+    setMessage(""); setFailure("");
     try {
       await addEvidenceLink(proof.id, pendingLink.trim());
       setProof(await getProof(proof.id));
       setPendingLink("");
     } catch (error) {
-      setMessage(
+      setFailure(
         error instanceof Error ? error.message : "Could not add that link."
       );
     } finally {
@@ -204,12 +205,13 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
 
   async function handleDelete() {
     if (!proof) return;
+    if (!window.confirm(`Delete "${proof.title || "this proof"}"? This cannot be undone.`)) return;
     setBusy(true);
     try {
       await deleteProof(proof.id);
       window.location.assign("/user/proofs");
     } catch (error) {
-      setMessage(
+      setFailure(
         error instanceof Error ? error.message : "Could not delete this proof."
       );
       setBusy(false);
@@ -227,7 +229,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
       setProof(await getProof(proofId));
       setMessage(action === "archive" ? "Proof archived." : "Proof restored.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Action failed.");
+      setFailure(error instanceof Error ? error.message : "Action failed.");
     } finally {
       setBusy(false);
     }
@@ -376,7 +378,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
             )}
           </Panel>
           <Panel title="Evidence">
-            <MediaGallery files={proof.files}/>
+            <MediaGallery files={proof.files.filter(file => !(proof.contentBlocks ?? []).some(block => block.type === "image" && block.objectId && block.objectId === file.objectId))}/>
             <EmptyInline items={proof.files} text="No evidence attached yet." />
             {editable && (
               <div className="field-full" style={{ marginTop: 14 }}>
@@ -409,6 +411,11 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
                 {message}
               </p>
             )}
+            {failure && (
+              <p role="alert" className="badge badge-danger" style={{ marginTop: 12 }}>
+                {failure}
+              </p>
+            )}
             <div className="timeline" style={{ marginTop: 20 }}>
               <TimelineItem done title="Draft created" text="Work and context added." />
               <TimelineItem
@@ -431,6 +438,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
   const [shareConsent, setShareConsent] = useState(false);
   const [selectedProofIds, setSelectedProofIds] = useState<string[]>([]);
   const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
   const [submittedAppId, setSubmittedAppId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -455,7 +463,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
   async function apply() {
     if (!opportunity?.id) return;
     setBusy(true);
-    setMessage("");
+    setMessage(""); setFailure("");
     try {
       const res = await applyToOpportunity(opportunity.id, {
         coverNote: coverNote || undefined,
@@ -465,7 +473,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
       setMessage("Your application has been successfully submitted!");
       setSubmittedAppId(res?.id || "submitted");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not submit your application.");
+      setFailure(error instanceof Error ? error.message : "Could not submit your application.");
     } finally {
       setBusy(false);
     }
@@ -611,7 +619,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
                   </label>
                 )}
 
-                {message && <p role="status" className="notice notice-success">{message}</p>}
+                {message && <p role="status" className="notice notice-success">{message}</p>}{failure && <p role="alert" className="badge badge-danger">{failure}</p>}
 
                 <button
                   className="btn btn-primary"
