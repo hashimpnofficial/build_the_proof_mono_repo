@@ -25,6 +25,17 @@ Use ports 4000, 5001, 5002 and 5005 only when free; stop an existing preview bef
 
 `qa/init.mjs` creates ignored fixture credentials only when `backend/.env.demo` is absent. No credentials are committed. The runtime forces local storage and the database at `127.0.0.1:5454/build_proof_demo` in the `buildproof-qa-20261007` Docker container. The original local demo database on 5453 remains separate. Uploaded QA bytes live under `.cache/qa-runtime/storage`; process IDs and logs are in that directory. Repeated browser runs deliberately retain their fictional records and uploads. API smoke checks distinguish seed records from additional QA-created proofs.
 
+## Smoke test for a deployed environment
+
+`qa/smoke.mjs` is a read-only check of a running site: it creates no accounts or data and needs no credentials, so it is safe against production and staging. It covers the problems found in the 2026-11-03 production QA run (`docs/qa/production-test-findings-2026-11-03.md`): security headers, `robots.txt` and `sitemap.xml`, real 404s, noindex on the workspaces, API error shapes and CORS, localhost addresses in shipped JavaScript, and the company invite page.
+
+```sh
+node qa/smoke.mjs
+PUBLIC_URL=https://staging.example BUILDER_URL=... COMPANY_URL=... API_URL=... node qa/smoke.mjs
+```
+
+It exits with status 1 if any check fails, so it can run after a release in CI. The browser suite above cannot be pointed at a remote site: it seeds and logs in through a local database. To check signed-in flows on a deployed site, create `[QA]`-named accounts and remove them afterwards.
+
 ## Coverage and evidence
 
 - Public, builder and company routes at 1440×1000, 900×1000 and 390×844; additional 360px overflow checks.

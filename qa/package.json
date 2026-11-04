@@ -2,6 +2,6 @@
   "name": "buildproof-qa",
   "private": true,
   "type": "module",
-  "scripts": { "test:e2e": "playwright test", "prepare:runtime": "node runtime.mjs prepare" },
+  "scripts": { "test:e2e": "playwright test", "prepare:runtime": "node runtime.mjs prepare", "smoke": "node smoke.mjs" },
   "devDependencies": { "@playwright/test": "^1.58.0", "@axe-core/playwright": "^4.11.0" }
 }
