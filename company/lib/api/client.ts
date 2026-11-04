@@ -1,7 +1,9 @@
 // The backend mounts every route under /api/v1 (server.ts) and defaults to
 // port 4000 (config/env.ts) — this fallback must match both, or every single
 // request 404s regardless of how correct its path is.
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+// Local development falls back to the dev API; a production build must be given the real URL.
+const API_URL = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:4000/api/v1');
+if (!API_URL) throw new Error('NEXT_PUBLIC_API_URL must be set when building for production.');
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public body?: unknown) {
