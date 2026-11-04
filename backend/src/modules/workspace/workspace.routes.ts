@@ -778,15 +778,21 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     });
     res.json(ok({read:true}));
   });
+  /**
+   * Builders have no company memberships, yet stage and challenge notifications are stamped with the
+   * company they come from. Only company users are therefore limited to their own companies' rows.
+   */
+  const notificationScope = (auth: NonNullable<Request['auth']>): Prisma.WorkspaceNotificationWhereInput =>
+    auth.platformRole === 'BUILDER'
+      ? { userId: auth.userId }
+      : { userId: auth.userId, OR: [{ companyId: null }, { companyId: { in: auth.memberships.map(m => m.companyId) } }] };
   router.get('/notifications', requireAuth, async (req,res) => {
-    const companies=req.auth!.memberships.map(m=>m.companyId);
-    const where={userId:req.auth!.userId,OR:[{companyId:null},{companyId:{in:companies}}]};
+    const where=notificationScope(req.auth!);
     const [rows,unread]=await Promise.all([prisma.workspaceNotification.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],...pageOptions(req)}),prisma.workspaceNotification.count({where:{...where,readAt:null}})]);
     res.json({...page(rows,pagination(req).limit),unread});
   });
   router.post('/notifications/read-all', requireAuth, async (req,res) => {
-    const companies = req.auth!.memberships.map(m => m.companyId);
-    const result = await prisma.workspaceNotification.updateMany({ where: { userId: req.auth!.userId, readAt: null, OR: [{ companyId: null }, { companyId: { in: companies } }] }, data: { readAt: new Date() } });
+    const result = await prisma.workspaceNotification.updateMany({ where: { ...notificationScope(req.auth!), readAt: null }, data: { readAt: new Date() } });
     res.json(ok({ updated: result.count }));
   });
   router.post('/notifications/:notificationId/read', requireAuth, async (req,res) => { await prisma.workspaceNotification.updateMany({where:{id:id(req,'notificationId'),userId:req.auth!.userId},data:{readAt:new Date()}});res.json(ok({read:true})); });
