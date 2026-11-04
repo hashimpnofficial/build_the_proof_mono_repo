@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- API avatar has a signed URL. */
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowRight, Bell, ChevronDown, HelpCircle, Menu, Search } from "lucide-react";
 import { publicAppHref } from "@/lib/role-apps";
@@ -12,6 +12,7 @@ import { useAuthProfile } from "@/lib/data";
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const config = portalConfig;
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [logoutError,setLogoutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -143,15 +144,16 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             <div className="topbar-search-wrap">
               <Search className="topbar-search-icon" size={16} />
               <input
-                type="text"
+                type="search"
                 className="topbar-search-input"
-                placeholder={
-                  pathname.includes("/bookmarks")
-                    ? "Search opportunities, skills or keywords..."
-                    : pathname.includes("/opportunities") || pathname.includes("/applications")
-                    ? "Search opportunities, companies, skills or keywords..."
-                    : "Search proofs, opportunities, skills or people..."
-                }
+                aria-label="Search opportunities"
+                placeholder="Search opportunities, companies or skills…"
+                onKeyDown={(event) => {
+                  // The one thing this box can search is opportunities; Enter opens them filtered.
+                  if (event.key !== "Enter") return;
+                  const term = event.currentTarget.value.trim();
+                  if (term.length >= 2) router.push(`/user/opportunities?q=${encodeURIComponent(term)}`);
+                }}
               />
             </div>
           </div>

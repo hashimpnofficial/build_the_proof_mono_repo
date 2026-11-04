@@ -48,6 +48,7 @@ import {
 } from "./shared";
 import { LoginForm } from "@/components/auth/login-form";
 import { publicAppHref } from "@/lib/role-apps";
+import { ApiError } from "@/lib/api/client";
 import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { formatEnumLabel } from "@/lib/utils";
 import { proofAttachIssues } from "@/lib/proof-readiness";
@@ -441,12 +442,18 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
   const [failure, setFailure] = useState("");
   const [submittedAppId, setSubmittedAppId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
     getPublicOpportunity(companySlug, slug)
       .then((res) => { if (!cancelled) setOpportunity(res); })
-      .catch(() => { if (!cancelled) setOpportunity(null); })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        // Only "no such role" is a not-found; a network or server problem must not look like one.
+        if (error instanceof ApiError && error.status === 404) setOpportunity(null);
+        else setLoadError(error instanceof Error ? error.message : "Something went wrong.");
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [companySlug, slug]);
@@ -480,6 +487,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
   }
 
   if (loading) return <EmptyState title="Loading opportunity" description="Fetching role details…" />;
+  if (loadError) return <EmptyState title="Could not load this opportunity" description={`${loadError} Reload the page to try again.`} />;
   if (!opportunity) return <Unknown />;
 
   const alreadyApplied = Boolean(opportunity.viewer?.hasApplied) || Boolean(submittedAppId);

@@ -116,7 +116,7 @@ function deadlineInfo(iso: string | null) {
  return { urgent: days <= 7, text: days === 0 ? 'Closes today' : days === 1 ? 'Closes tomorrow' : `Closes in ${days} days` };
 }
 export function LiveOpportunities(){
- const [q,setQ]=useState(''),[tab,setTab]=useState('all'),[workMode,setWorkMode]=useState(''),[city,setCity]=useState(''),[skill,setSkill]=useState(''),[level,setLevel]=useState(''),[sort,setSort]=useState('publishedAt'),[actionError,setActionError]=useState(''),[skills,setSkills]=useState<{slug:string;name:string}[]>([]);
+ const [q,setQ]=useState(()=>typeof window==='undefined'?'':new URLSearchParams(window.location.search).get('q')??''),[tab,setTab]=useState('all'),[workMode,setWorkMode]=useState(''),[city,setCity]=useState(''),[skill,setSkill]=useState(''),[level,setLevel]=useState(''),[sort,setSort]=useState('publishedAt'),[actionError,setActionError]=useState(''),[skills,setSkills]=useState<{slug:string;name:string}[]>([]);
  const search=useDebounced(q),place=useDebounced(city),saved=useBookmarks('opportunity');
  useEffect(()=>{apiClient('/skills?limit=100').then(r=>setSkills(r.data)).catch(()=>setSkills([]));},[]);
  const params=new URLSearchParams({limit:'12',sort});
