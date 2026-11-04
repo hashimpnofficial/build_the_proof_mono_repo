@@ -9,6 +9,8 @@ import { RoleLayout } from "@/components/layout/portal-layouts";
 export const metadata: Metadata = {
   title: { default: "Proof Builder · Build The Proof", template: "%s · Build The Proof" },
   description: "Proof builder workspace for creating and publishing projects with supporting evidence.",
+  // These are private workspaces behind sign-in; keep them out of search results.
+  robots: { index: false, follow: false },
 };
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
