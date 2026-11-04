@@ -46,7 +46,18 @@ Wave 2 (P2) is implemented on the same branch, verified the same way:
 - BTP-QA-051 username retained after account deletion.
 - BTP-QA-023 placeholder phone number, social links and the "thousands of builders" claim need real values from you.
 
-Still open: Wave 3 tasks, plus the items below.
+Wave 3 (P3) is implemented on the same branch:
+
+| Task | Findings | Commit | Notes |
+|---|---|---|---|
+| 3.1 | BTP-QA-026, 027, 028 | `da21730` | Corrupted ellipses and dashes fixed, `.editorconfig` added; dead code and Firebase leftovers removed after checking each was unreferenced |
+| 3.2 | BTP-QA-019, 052 | `176c06d` | Duplicate `main`, skip-link target, keyboard-accessible card pickers (shared helper with tests), light skeleton |
+| 3.3 | BTP-QA-023, 024 | `df71333` | Phone and social links come from config and are hidden when unset; "thousands of builders" claim removed; Caddy compression |
+| 3.4 | BTP-QA-030 | `428f245` | `qa/smoke.mjs`: 25 read-only checks. Against production before these fixes it passes 8 and fails 17, one for each known issue |
+| 3.5 | stale docs | `8d10805` | Lifecycle doc replaced with the real states; banners on rules, gaps, route map, verification; host note in AWS-SETUP |
+| 3.6 | backlog | this commit | [`backlog-2026-11-03.md`](backlog-2026-11-03.md): 4 decisions, 13 follow-ups, 12 product features |
+
+Everything not done is listed in the backlog file. Remaining open items from the findings: BTP-QA-034, 031, 025 (partly), 051, 018 (partly), 020, 053, 054 and the not-yet-tested areas.
 
 **New finding BTP-QA-054 (P1, deployment config, needs a decision):** the repo's deployment files name the builder host `proof-builder.buildtheproof.in` (`.github/workflows/production.yml:35`, `deployment/aws/scripts/render-config.py:39-40` including `CORS_ORIGINS`, `build-release.sh:52`, `deploy.sh:89`, `generate-template.py:63`, `cloudformation.json:214`, `deployment/.env.example:3`, `AWS-SETUP.md`), but production actually serves the builder at `builder.buildtheproof.in` (that host has working CORS; the `proof-builder` host does not resolve). Production is therefore configured differently from what this repo would deploy. If a release is rendered from these scripts, the builder app's origin may be missing from `CORS_ORIGINS` and sign-in from the builder would break. Left untouched; confirm which host is real, then update all of these together.
 
