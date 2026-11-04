@@ -497,7 +497,7 @@ export async function deleteAccount(userId: string, input: AccountActionInput): 
     // A company has exactly one active owner, so any owner must transfer ownership first.
     const owns = await tx.companyMember.count({ where: { userId, role: 'OWNER', status: 'ACTIVE' } });
     if (owns > 0) {
-      throw new ConflictError('SOLE_COMPANY_OWNER', { message: 'Transfer ownership of your company before deleting your account.' });
+      throw new ConflictError('SOLE_COMPANY_OWNER', { message: 'Delete your company (or transfer its ownership) before deleting your account.' });
     }
     await endAllSessions(userId, tx);
     await tx.companyMember.updateMany({ where: { userId, status: 'ACTIVE' }, data: { status: 'REMOVED', removedAt: new Date() } });

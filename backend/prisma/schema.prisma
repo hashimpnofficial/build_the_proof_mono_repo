@@ -280,6 +280,11 @@ model Company {
   suspendedAt      DateTime?
   suspensionReason String?
 
+  /// Set when the owner deletes the company while other people's records (applications,
+  /// submissions, messages) still reference it. The row stays as an anonymised tombstone and
+  /// isSuspended is also set, which already hides it everywhere.
+  deletedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

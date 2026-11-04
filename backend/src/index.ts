@@ -27,6 +27,7 @@ import { createAuthController } from '@/modules/auth/auth.controller.js';
 import * as authRepo from '@/modules/auth/auth.repository.js';
 import { createAuthRoutes } from '@/modules/auth/auth.routes.js';
 import { createCompanyController } from '@/modules/company/company.controller.js';
+import { companyHasHistory, retireCompany } from '@/modules/company/company-retire.js';
 import { createCompanyOfficeController } from '@/modules/company/company-office.controller.js';
 import { createCompanyOfficeService } from '@/modules/company/company-office.service.js';
 import { createCompanyMemberController } from '@/modules/company/company-member.controller.js';
@@ -194,7 +195,7 @@ const skillController = createSkillController();
 // hasActiveApplications stays at its conservative default (always false)
 // until ticket 121 wires the real check.
 const companyController = createCompanyController({
-  companyService: createCompanyService({ fileService, hasPublishedOpportunity, hasActiveApplications: async companyId => (await prisma.application.count({where:{opportunity:{companyId},withdrawnAt:null,stage:{notIn:["HIRED","REJECTED"]}}})) > 0 }),
+  companyService: createCompanyService({ fileService, hasPublishedOpportunity, hasActiveApplications: async companyId => (await prisma.application.count({where:{opportunity:{companyId},withdrawnAt:null,stage:{notIn:["HIRED","REJECTED"]}}})) > 0, hasHistory: companyHasHistory, retire: retireCompany }),
 });
 const officeController = createCompanyOfficeController({
   officeService: createCompanyOfficeService({ countReferencingOpportunities: countOpportunitiesReferencingOffice }),

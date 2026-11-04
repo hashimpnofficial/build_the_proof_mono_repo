@@ -35,7 +35,7 @@ function friendly(error: unknown): string {
   if (error instanceof ApiError) {
     const code = (error.body as { error?: { code?: string; message?: string } } | undefined)?.error;
     if (error.status === 401) return "The password you entered is not correct.";
-    if (code?.code === "SOLE_COMPANY_OWNER") return code.message ?? "Transfer ownership of your company first.";
+    if (code?.code === "SOLE_COMPANY_OWNER") return code.message ?? "Delete your company or transfer its ownership first.";
     if (error.status === 409 && code?.message) return code.message;
     if (error.status === 422) return "Please check the values you entered and try again.";
     if (error.status === 429) return "Too many attempts. Please wait a minute and try again.";

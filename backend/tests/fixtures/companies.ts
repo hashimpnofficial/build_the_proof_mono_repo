@@ -19,6 +19,7 @@ export function aCompany(overrides: Partial<Company> = {}): Company {
     isSuspended: false,
     suspendedAt: null,
     suspensionReason: null,
+    deletedAt: null,
     createdAt: new Date('2026-08-06T10:30:00.000Z'),
     updatedAt: new Date('2026-08-06T10:30:00.000Z'),
     ...overrides,

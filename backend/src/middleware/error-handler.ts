@@ -35,7 +35,7 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   REFRESH_TOKEN_REUSED: 'Your session has been invalidated for security reasons. Please log in again.',
   REFRESH_IN_PROGRESS: 'Another request is refreshing your session. Please retry.',
   ACCOUNT_SUSPENDED: 'This account has been suspended. Please contact support.',
-  SOLE_COMPANY_OWNER: 'Transfer ownership of your company before deleting your account.',
+  SOLE_COMPANY_OWNER: 'Delete your company (or transfer its ownership) before deleting your account.',
   TWO_FACTOR_REQUIRED: 'Enter the verification code from your authenticator app.',
   TWO_FACTOR_INVALID: 'That verification code is not correct.',
   PASSWORD_TOO_WEAK: 'The password does not meet the minimum security requirements.',
