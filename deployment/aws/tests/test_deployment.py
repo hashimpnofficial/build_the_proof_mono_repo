@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -156,6 +157,28 @@ class InfrastructureTests(unittest.TestCase):
             self.assertTrue(all(resources[name]['Properties']['PublicAccessBlockConfiguration'].values()))
             self.assertEqual(resources[name]['DeletionPolicy'], 'Retain')
         self.assertEqual(resources['Instance']['Properties']['MetadataOptions']['HttpTokens'], 'required')
+
+
+class CaddyHeaderTests(unittest.TestCase):
+    """The browser-facing apps must send security headers (BTP-QA-001); the API relies on Helmet."""
+    REQUIRED = ['Strict-Transport-Security', 'X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy',
+                'Permissions-Policy', 'Content-Security-Policy', '-X-Powered-By']
+
+    @staticmethod
+    def site_blocks(text):
+        return dict(re.findall(r'^\{\$(\w+)\} \{\n(.*?)^\}', text, re.S | re.M))
+
+    def test_frontend_hosts_import_the_security_headers(self):
+        for name in ['Caddyfile', 'Caddyfile.vps']:
+            text = (AWS.parent / name).read_text(encoding='utf-8')
+            snippet = re.search(r'^\(secure_headers\) \{.*?^\}', text, re.S | re.M)
+            self.assertIsNotNone(snippet, name)
+            for header in self.REQUIRED:
+                self.assertIn(header, snippet.group(0), f'{name} is missing {header}')
+            blocks = self.site_blocks(text)
+            for host in ['PUBLIC_HOST', 'BUILDER_HOST', 'COMPANY_HOST']:
+                self.assertIn('import secure_headers', blocks[host], f'{name}:{host}')
+            self.assertNotIn('import secure_headers', blocks['API_HOST'], f'{name}: the API sets its own headers')
 
 
 if __name__ == '__main__':
