@@ -4,6 +4,10 @@
 
 Keep one API replica. Apply `20261005120000_production_readiness` through the migration service before starting the new API. It adds sessions, outbox leases and indexes, revokes legacy refresh tokens, and advances credential versions. Announce a one-time sign-in requirement. Old API versions do not enforce session revocation: roll forward with a compatible fix, or restore a verified pre-release backup during maintenance. Rehearse the complete migration chain on a restored staging copy, including the earlier owner-publication compatibility changes.
 
+Rate limits (global, login, refresh, password reset, password change, proof views) are held in memory by each API process. That is the other reason to keep one replica: several replicas would multiply every limit and each restart clears the counters. Move them to a shared store such as Redis before scaling out.
+
+Caddy adds HSTS, nosniff, frame, referrer and permissions headers to the public, builder and company hosts, and a `Content-Security-Policy-Report-Only` header. Watch the browser console for violations (Google sign-in, S3 uploads, fonts) for about a week, then rename the header to `Content-Security-Policy` in `deployment/Caddyfile` and `Caddyfile.vps` to enforce it.
+
 `WORKSPACE_ENABLED=true` controls capability responses. Startup/readiness independently verify required tables and columns. Liveness bypasses auth and rate limits. Existing Dockerfiles provide health checks for all applications.
 
 Upload completion adds `url` and `expiresAt`; persist object IDs, not signed URLs. Refresh can return `409 REFRESH_IN_PROGRESS` with `Retry-After: 1` during a five-second rotation race. Clients retry at most three times. Login sessions have an absolute lifetime equal to refresh-token TTL; rotation does not extend them indefinitely. Logout revokes one session immediately; logout-all and password changes/resets revoke all sessions. Cookie-bearing auth requests require a trusted Origin or Referer; non-cookie body-token clients remain supported.

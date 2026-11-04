@@ -5,9 +5,14 @@ import * as repo from './proof-public.repository.js';
 import type { ListPublicProofsQuery } from './proof-public.schema.js';
 import { prisma } from '@/lib/prisma.js';
 
-function computeViewerHash(ip: string, userAgent: string, userId: string | null): string {
+/**
+ * Who counts as one viewer. A signed-in user is one viewer wherever they connect from; an anonymous
+ * visitor is one per IP. The user agent is deliberately NOT part of the key: it is chosen by the
+ * client, so including it let anyone become a new "viewer" by changing a header (BTP-QA-007).
+ */
+export function computeViewerHash(ip: string, _userAgent: string, userId: string | null): string {
   const salt = process.env.VIEW_HASH_SALT || 'default_salt';
-  const data = userId ? userId : `${ip}-${userAgent}-${salt}`;
+  const data = userId ? userId : `${ip}-${salt}`;
   return createHash('sha256').update(data).digest('hex');
 }
 

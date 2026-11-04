@@ -80,6 +80,31 @@ export function createPasswordResetRequestRateLimiter(overrides: RateLimitOverri
   });
 }
 
+/** Proof view counter: 60/min per IP (it is public and unauthenticated, so it is trivial to spam). */
+export function createProofViewRateLimiter(overrides: RateLimitOverrides = {}): RequestHandler {
+  return createRateLimiter({
+    windowMs: overrides.windowMs ?? 60 * 1000,
+    limit: overrides.limit ?? 60,
+  });
+}
+
+/** Password-reset token attempts: tokens are long, but nothing else bounded guessing them. */
+export function createResetPasswordRateLimiter(overrides: RateLimitOverrides = {}): RequestHandler {
+  return createRateLimiter({
+    windowMs: overrides.windowMs ?? 15 * 60 * 1000,
+    limit: overrides.limit ?? 10,
+  });
+}
+
+/** Current-password guesses while changing a password, counted per signed-in user. */
+export function createChangePasswordRateLimiter(overrides: RateLimitOverrides = {}): RequestHandler {
+  return createRateLimiter({
+    windowMs: overrides.windowMs ?? 15 * 60 * 1000,
+    limit: overrides.limit ?? 5,
+    keyGenerator: (req) => (req as { auth?: { userId?: string } }).auth?.userId ?? `ip:${req.ip ?? 'unknown'}`,
+  });
+}
+
 export function createInviteRateLimiter(overrides: RateLimitOverrides = {}): RequestHandler {
   return createRateLimiter({
     windowMs: overrides.windowMs ?? 60 * 60 * 1000,

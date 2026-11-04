@@ -24,7 +24,7 @@ x-mail-env: &mail-env
   CONTACT_EMAIL: ${CONTACT_EMAIL:?Set CONTACT_EMAIL}
 services:
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.27
     restart: unless-stopped
     environment:
       MP_DATABASE: /data/mailpit.db

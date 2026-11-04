@@ -4,6 +4,8 @@ import { validate } from '@/middleware/validate.js';
 import {
   createLoginRateLimiter,
   createPasswordResetRequestRateLimiter,
+  createChangePasswordRateLimiter,
+  createResetPasswordRateLimiter,
   createRefreshRateLimiter,
   createRegisterRateLimiter,
   createRateLimiter,
@@ -74,6 +76,7 @@ export function createAuthRoutes(controller: AuthController, rateLimiters: AuthR
   router.post(
     '/change-password',
     requireAuthenticated,
+    createChangePasswordRateLimiter(),
     validate({ body: s.changePasswordBody }),
     controller.changePassword,
   );
@@ -87,7 +90,7 @@ export function createAuthRoutes(controller: AuthController, rateLimiters: AuthR
 
   router.post('/google', rateLimiters.google ?? createRateLimiter({windowMs: 60000, limit: 20}), validate({ body: s.googleLoginBody }), controller.googleLogin);
 
-  router.post('/reset-password', validate({ body: s.resetPasswordBody }), controller.resetPassword);
+  router.post('/reset-password', createResetPasswordRateLimiter(), validate({ body: s.resetPasswordBody }), controller.resetPassword);
 
   router.post('/survey', requireAuthenticated, validate({ body: s.surveyBody }), controller.submitSurvey);
 
