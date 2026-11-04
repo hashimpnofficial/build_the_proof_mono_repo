@@ -23,7 +23,30 @@ Wave 1 (P1/P0) is implemented and verified locally; nothing has been pushed or r
 | 1.6 | BTP-QA-047, 041 company/owner deletion deadlock | `d957b29` | 6 real-Postgres tests incl. the original FK failure; **needs `prisma migrate deploy`** |
 | 1.8 | BTP-QA-006 invite emails link to a 404 | `bf55ab2` | typecheck, lint, production build includes `/invite`; **needs a browser run after deploy** |
 
-Still open: all Wave 2 and Wave 3 tasks, plus the items below.
+Wave 2 (P2) is implemented on the same branch, verified the same way:
+
+| Task | Findings | Commit | Notes |
+|---|---|---|---|
+| 2.1 | BTP-QA-032, 013, 042, 033, 035, 036 | `9907352` | One shared password rule per app; username pattern valid under the `v` flag; accurate signup success text; CTAs go to `/signup` |
+| 2.2 | BTP-QA-009, 010, 029 | `c9d0a13` | Real 404s, metadata, canonical/OG tags, `robots.txt`, `sitemap.xml`; builder/company `noindex` with per-page titles. Checked against the live API with a local server |
+| 2.3 | BTP-QA-014, 015, 017, 037 | `daee29a` | Checklist and Publish button share one function; no pre-selected category; skill cap; no double publish; Private by default; delete confirmation; error styling; real onboarding errors |
+| 2.4 | BTP-QA-012, 018 (partly), 021, 022, 025 (partly), 039, 040, 043 | `f64699d`, `27859c2` | See "not changed" below |
+| 2.5 | BTP-QA-007, 008 | `cf4829f` | View/reset/change-password limiters, IP-only viewer key, Mailpit pinned, READINESS notes |
+
+**Corrections to earlier findings (found while fixing):**
+- **BTP-QA-032 was mis-diagnosed.** The API does not require 12 characters; it accepts 8 with a lowercase letter plus an uppercase letter, number or symbol. `Abcd1234` was rejected by the common-password list (`PASSWORD_TOO_WEAK`). The real defects were the vague message, hints that never mention the common-password rule, and builder settings enforcing 12. `docs/validation-rules.md` says 12-128 with no composition rules; the code never matched it. **Decision needed:** pick the policy (8 + composition as implemented, or 12 and no composition as designed).
+- **BTP-QA-016 was partly wrong.** The server already fills each image block's `url` from its `objectId` (`backend/src/lib/media.ts:15-17`), so images do render. Only the duplicate in the evidence gallery was real, and is fixed.
+- **BTP-QA-048:** the "25 MB limit" was the documented limit; the code had `100 * MB` per file. Corrected to 25 MB and bound to the declared size.
+
+**Not changed in Wave 2 (still open):**
+- BTP-QA-034 anonymous `/auth/refresh` 401 console noise: needs a shared marker cookie from the backend.
+- BTP-QA-018 "Notify me" state on the challenge list (the list endpoint is public and does not say whether the builder is already subscribed).
+- BTP-QA-025 `WORKSPACE_ENABLED` (still only changes the capabilities response) and reading the cookie domain from validated config.
+- BTP-QA-044 "Switch here" link target (works; low value).
+- BTP-QA-051 username retained after account deletion.
+- BTP-QA-023 placeholder phone number, social links and the "thousands of builders" claim need real values from you.
+
+Still open: Wave 3 tasks, plus the items below.
 
 **New finding BTP-QA-054 (P1, deployment config, needs a decision):** the repo's deployment files name the builder host `proof-builder.buildtheproof.in` (`.github/workflows/production.yml:35`, `deployment/aws/scripts/render-config.py:39-40` including `CORS_ORIGINS`, `build-release.sh:52`, `deploy.sh:89`, `generate-template.py:63`, `cloudformation.json:214`, `deployment/.env.example:3`, `AWS-SETUP.md`), but production actually serves the builder at `builder.buildtheproof.in` (that host has working CORS; the `proof-builder` host does not resolve). Production is therefore configured differently from what this repo would deploy. If a release is rendered from these scripts, the builder app's origin may be missing from `CORS_ORIGINS` and sign-in from the builder would break. Left untouched; confirm which host is real, then update all of these together.
 
