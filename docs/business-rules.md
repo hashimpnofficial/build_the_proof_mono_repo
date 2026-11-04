@@ -191,7 +191,7 @@ Every business rule, numbered, with its enforcement point and the requirement it
 | **BR-81** | Only a `BUILDER` may apply. | 🔒 | CO-23 |
 | **BR-82** | A member of the hiring company may not apply to that company's opportunity. | ⚙️ | CO-23 |
 | **BR-83** | Applications are accepted only while the opportunity is `PUBLISHED` and its deadline has not passed. | ⚙️ | CO-23 |
-| **BR-84** | At most **5** attached proofs, each `VERIFIED` or `FEATURED` and owned by the applicant. | ⚙️ | CO-24 |
+| **BR-84** | At most **5** attached proofs, each owned by the applicant, not archived, and complete enough to publish (title 5+, summary 10+, description 50+ characters, a skill category, at least one skill, at least one ready evidence item or content block). A proof need not already be published, but an unfinished draft is refused with `PROOF_NOT_ATTACHABLE` and the list of what is missing. The same rule applies to challenge submissions. (Replaces the retired mentor-verification wording; BTP-QA-050.) | ⚙️ | CO-24 |
 | **BR-85** | Attachments are frozen once the application leaves `PROOF_REVIEW`. | ⚙️ | CO-24 |
 | **BR-86** | Every attachment stores a **snapshot** of the proof at attach time. The company always sees what was submitted. | ⚙️ | CO-24 |
 | **BR-87** | Forward stage movement may skip any number of stages, recorded as one event with both endpoints. | ⚙️ | CO-25 |

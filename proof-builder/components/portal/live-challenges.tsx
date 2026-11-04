@@ -21,15 +21,19 @@ import { PageHeader } from "@/components/common";
 import { MediaGallery } from "@/components/media-gallery";
 import { ReportButton } from "@/components/report-button";
 import type { ChallengeDto, ChallengeSubmissionDto } from "@/types";
+import { proofAttachIssues } from "@/lib/proof-readiness";
 
 interface AttachableProof {
   id: string;
   title: string;
   summary: string;
+  description?: string | null;
   status: string;
   archivedAt: string | null;
+  skillCategory?: { id: string; name: string } | null;
   skills: { id: string; name: string }[];
   files: { id: string }[];
+  contentBlocks?: Array<{ type: string; value?: string; url?: string; objectId?: string }> | null;
 }
 
 interface ChallengeInvitation {
@@ -451,21 +455,29 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                     <span>Select a Proof from your Portfolio</span>
                   </label>
                   <div className="proof-selector-grid">
-                    {userProofs.map(p => (
-                      <div
-                        key={p.id}
-                        className={`proof-selectable-card ${selectedProofId === p.id ? "selected" : ""}`}
-                        onClick={() => setSelectedProofId(p.id)}
-                      >
-                        <div>
-                          <strong>{p.title}</strong>
-                          <p className="subtle" style={{ fontSize: 12, margin: "2px 0 0" }}>
-                            {p.skills.slice(0, 3).map(s => s.name).join(", ")} · {p.files.length} evidence file(s)
-                          </p>
+                    {userProofs.map(p => {
+                      const issues = proofAttachIssues(p);
+                      const blocked = issues.length > 0;
+                      return (
+                        <div
+                          key={p.id}
+                          className={`proof-selectable-card ${selectedProofId === p.id ? "selected" : ""}`}
+                          style={{ cursor: blocked ? "not-allowed" : "pointer", opacity: blocked ? 0.65 : 1 }}
+                          aria-disabled={blocked}
+                          onClick={() => { if (!blocked) setSelectedProofId(p.id); }}
+                        >
+                          <div>
+                            <strong>{p.title || "Untitled proof"}</strong>
+                            <p className="subtle" style={{ fontSize: 12, margin: "2px 0 0" }}>
+                              {blocked
+                                ? `Finish this proof first: ${issues.join(", ")}.`
+                                : `${p.skills.slice(0, 3).map(s => s.name).join(", ")} · ${p.files.length} evidence file(s)`}
+                            </p>
+                          </div>
+                          {selectedProofId === p.id && <CheckCircle2 size={20} color="#2563eb" />}
                         </div>
-                        {selectedProofId === p.id && <CheckCircle2 size={20} color="#2563eb" />}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {!userProofs.length && (

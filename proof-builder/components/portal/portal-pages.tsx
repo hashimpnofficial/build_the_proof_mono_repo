@@ -50,6 +50,7 @@ import { LoginForm } from "@/components/auth/login-form";
 import { publicAppHref } from "@/lib/role-apps";
 import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { formatEnumLabel } from "@/lib/utils";
+import { proofAttachIssues } from "@/lib/proof-readiness";
 import { ProofEditor } from "./proof-editor";
 import { SettingsWorkspace } from "./settings-workspace";
 import { BlockEditor, type Block } from "./block-editor";
@@ -569,17 +570,20 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
                   <div style={{ display: "grid", gap: 8 }}>
                     {publishedProofs.map((p) => {
                       const isSelected = selectedProofIds.includes(p.id);
+                      const issues = proofAttachIssues(p);
+                      const blocked = issues.length > 0;
                       return (
                         <div
                           key={p.id}
                           className={`proof-selectable-card ${isSelected ? "selected" : ""}`}
-                          style={{ padding: "10px 12px", cursor: "pointer" }}
-                          onClick={() => toggleProof(p.id)}
+                          style={{ padding: "10px 12px", cursor: blocked ? "not-allowed" : "pointer", opacity: blocked ? 0.65 : 1 }}
+                          aria-disabled={blocked}
+                          onClick={() => { if (!blocked) toggleProof(p.id); }}
                         >
                           <div>
-                            <strong style={{ fontSize: 13 }}>{p.title}</strong>
+                            <strong style={{ fontSize: 13 }}>{p.title || "Untitled proof"}</strong>
                             <p className="subtle" style={{ fontSize: 11, margin: 0 }}>
-                              {p.skills.slice(0, 2).map((s) => s.name).join(", ")}
+                              {blocked ? `Finish this proof first: ${issues.join(", ")}.` : p.skills.slice(0, 2).map((s) => s.name).join(", ")}
                             </p>
                           </div>
                           {isSelected && <CheckCircle2 size={16} color="#2563eb" />}

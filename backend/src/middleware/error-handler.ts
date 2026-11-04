@@ -136,7 +136,7 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   STAGE_NOTE_REQUIRED: 'A note is required when moving an application to a previous stage.',
   REJECTION_REASON_REQUIRED: 'A reason is required when rejecting an application.',
   CANNOT_APPLY_TO_OWN_COMPANY: 'You cannot apply to an opportunity at your own company.',
-  PROOF_NOT_ATTACHABLE: 'This proof cannot be attached. Only verified proofs may be attached.',
+  PROOF_NOT_ATTACHABLE: 'This proof cannot be attached. Finish the proof (title, summary, description, skills and evidence) and make sure it is not archived.',
   PROOF_NOT_OWNED_BY_APPLICANT: 'You can only attach proofs that you own.',
   PROOF_ATTACHMENT_LIMIT_REACHED: 'The maximum number of proof attachments has been reached.',
   PROOF_ATTACHMENTS_FROZEN: 'Proof attachments cannot be modified at this application stage.',

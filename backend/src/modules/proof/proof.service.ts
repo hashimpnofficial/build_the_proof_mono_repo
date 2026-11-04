@@ -18,6 +18,14 @@ export async function getAttachableProof(proofId: string, ownerId: string, tx: P
   const proof = await repo.findById(proofId, tx);
   if (!proof || proof.ownerId !== ownerId) throw new NotFoundError('PROOF_NOT_FOUND');
   if (proof.status === 'ARCHIVED' || !proof.title.trim()) throw new ValidationError('PROOF_NOT_ATTACHABLE');
+  // Companies receive a snapshot, so it must meet the same bar as a publishable proof. Without this
+  // a half-finished draft that could never be published could still be sent out (BTP-QA-050).
+  try {
+    assertPublishable(proof);
+  } catch (error) {
+    if (error instanceof ValidationError && error.code === 'PROOF_INCOMPLETE') throw new ValidationError('PROOF_NOT_ATTACHABLE', error.details);
+    throw error;
+  }
   const files = proof.files.filter(f => f.kind === 'LINK' || f.object?.status === 'READY');
   const snapshot = {
     title: proof.title, summary: proof.summary, description: proof.description,
