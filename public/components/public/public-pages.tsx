@@ -1749,7 +1749,7 @@ function ProofsPageContent() {
             </div>
           )}
 
-          {cursor&&!loading&&<button className="btn btn-secondary" style={{marginBlock:24}} disabled={busy} onClick={more}>{busy?"Loading?":"Load more proofs"}</button>}
+          {cursor&&!loading&&<button className="btn btn-secondary" style={{marginBlock:24}} disabled={busy} onClick={more}>{busy?"Loading…":"Load more proofs"}</button>}
           {/* 3. INVITATION CTA STRIP */}
           <div className="explore-cta-strip">
             <div>

@@ -145,7 +145,7 @@ export function useAuthProfile() {
     };
   }, []);
 
-  return { firebaseUser: profile, profile, hasBuilderProfile, loading, error };
+  return { profile, hasBuilderProfile, loading, error };
 }
 
 export function useAppData(uid: string | null) {

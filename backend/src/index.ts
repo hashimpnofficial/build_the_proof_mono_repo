@@ -90,13 +90,13 @@ const logger = createLogger({ level: env.LOG_LEVEL });
 // (cron callbacks, Promise chains outside middleware) can still produce
 // unhandled rejections. We log + capture + exit to avoid silent corruption.
 process.on('unhandledRejection', (reason: unknown) => {
-  logger.fatal({ err: reason }, 'unhandledRejection â€” exiting');
+  logger.fatal({ err: reason }, 'unhandledRejection — exiting');
   captureError(reason, { tags: { source: 'unhandledRejection' } });
   process.exit(1);
 });
 
 process.on('uncaughtException', (err: Error) => {
-  logger.fatal({ err }, 'uncaughtException â€” exiting');
+  logger.fatal({ err }, 'uncaughtException — exiting');
   captureError(err, { tags: { source: 'uncaughtException' } });
   process.exit(1);
 });
@@ -150,7 +150,7 @@ if (env.STORAGE_DRIVER === 's3') {
 
 // COMPANY_LOGO gets its own visibility/in-use rule (files.md Â§"Company logo": public
 // once the owning company is verified and not suspended, else owner-or-admin like
-// every other purpose) â€” every other purpose falls through to file.service.ts's default.
+// every other purpose) — every other purpose falls through to file.service.ts's default.
 async function isVisible({ object, actor }: { object: StorageObject; actor: Actor | null }): Promise<boolean> {
   if (object.purpose === 'COMPANY_MEDIA' || object.purpose === 'CHALLENGE_RESOURCE' || object.purpose === 'PROOF_EVIDENCE' || object.purpose === 'MESSAGE_ATTACHMENT') {
     if (await workspaceFileVisible(object.id, actor)) return true;

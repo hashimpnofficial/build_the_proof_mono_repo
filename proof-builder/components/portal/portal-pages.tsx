@@ -29,7 +29,6 @@ import {
   getPublicOpportunity,
   restoreProof,
   submitProofForReview,
-  updateProof,
   useAppData,
   useAuthProfile,
   } from "@/lib/data";
@@ -40,9 +39,7 @@ import type {
 import {
   DataProfileProps,
   EmptyInline,
-  Field,
   Panel,
-  Textarea,
   TimelineItem,
   Unknown,
 } from "./shared";
@@ -54,7 +51,7 @@ import { formatEnumLabel } from "@/lib/utils";
 import { proofAttachIssues } from "@/lib/proof-readiness";
 import { ProofEditor } from "./proof-editor";
 import { SettingsWorkspace } from "./settings-workspace";
-import { BlockEditor, type Block } from "./block-editor";
+import type { Block } from "./block-editor";
 
 export function PortalPage({ segments }: { segments: string[] }) {
   const authProfile = useAuthProfile();
@@ -126,13 +123,10 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   const [proof, setProof] = useState<ProofDto | undefined>(
     data.proofs.find((item) => item.id === id)
   );
-  const [contentBlocks, setContentBlocks] = useState<Block[]>(
-    proof?.contentBlocks || []
-  );
 
-  useEffect(() => { getProof(id).then(p => {setProof(p);setContentBlocks(p.contentBlocks ?? []);}).catch(e => setFailure(e.message)); }, [id]);
+  useEffect(() => { getProof(id).then(p => setProof(p)).catch(e => setFailure(e.message)); }, [id]);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("edit") === "1") setEditing(true); }, [id]);
-  if (!proof) return <p role={message ? "alert" : "status"}>{message || "Loading proof?"}</p>;
+  if (!proof) return <p role={message ? "alert" : "status"}>{message || "Loading proof…"}</p>;
   if (editing) return <ProofEditor data={data} initial={proof}/>;
   const editable = ["DRAFT","PUBLISHED","FEATURED"].includes(proof.status);
   const canFeature = proof.status === "PUBLISHED";
@@ -152,35 +146,6 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
     } catch (error) {
       setFailure(
         error instanceof Error ? error.message : "Could not publish this proof."
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveEdits(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage(""); setFailure("");
-    try {
-      const form = new FormData(event.currentTarget);
-      const normalizedBlocks = contentBlocks.filter(block => block.type !== "video" || Boolean(block.url)).map(block => {
-        if (block.type === "image") return { id: block.id, type: block.type, objectId: block.objectId, ...(block.caption ? { caption: block.caption } : {}) };
-        if (block.type === "video") return { id: block.id, type: block.type, url: block.url ?? "", ...(block.caption ? { caption: block.caption } : {}) };
-        return { id: block.id, type: block.type, value: block.value ?? "" };
-      });
-      const updated = await updateProof(proof!.id, {
-        title: String(form.get("title")),
-        summary: String(form.get("summary")),
-        description: String(form.get("description")),
-        contentBlocks: normalizedBlocks,
-      });
-      setProof(updated);
-      setEditing(false);
-      setMessage("Changes saved.");
-    } catch (error) {
-      setFailure(
-        error instanceof Error ? error.message : "Could not save your changes."
       );
     } finally {
       setBusy(false);
@@ -249,7 +214,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
                 Public page
               </Link>
             )}
-            {editable && !editing && (
+            {editable && (
               <button
                 className="btn btn-secondary"
                 disabled={busy}
@@ -304,47 +269,8 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
       />
       <div className="detail-grid">
         <div className="stack">
-          <Panel
-            title="Proof overview"
-            action={
-              editable &&
-              editing && (
-                <button
-                  type="button"
-                  className="tiny strong"
-                  onClick={() => setEditing(false)}
-                >
-                  Cancel
-                </button>
-              )
-            }
-          >
-            {editing ? (
-              <form className="form-grid" onSubmit={saveEdits}>
-                <Field name="title" label="Title" value={proof.title} />
-                <Textarea
-                  name="summary"
-                  label="Summary"
-                  placeholder="One or two sentences a recruiter can scan."
-                  defaultValue={proof.summary}
-                />
-                <Textarea
-                  name="description"
-                  label="Description"
-                  placeholder="The full story."
-                  defaultValue={proof.description}
-                />
-                <div className="field-full">
-                  <label>Proof Content</label>
-                  <BlockEditor proofId={proof.id} blocks={contentBlocks} onChange={setContentBlocks} />
-                </div>
-                <div className="field-full actions">
-                  <button className="btn" type="submit" disabled={busy}>
-                    {busy ? "Saving…" : "Save changes"}
-                  </button>
-                </div>
-              </form>
-            ) : (
+          <Panel title="Proof overview">
+            {(
               <>
                 <p className="subtle">{proof.summary}</p>
                 <p className="subtle">{proof.description}</p>

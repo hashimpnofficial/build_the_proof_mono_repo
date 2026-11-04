@@ -49,7 +49,7 @@ interface MeResponse {
 }
 
 // The frontend's role vocabulary predates the real backend's PlatformRole
-// enum â€” this is the one place that translation has to happen, since every
+// enum — this is the one place that translation has to happen, since every
 // workspace guard (WrongWorkspace) compares against the frontend's strings.
 const PLATFORM_ROLE_TO_FRONTEND_ROLE: Record<MeResponse["role"], User["role"]> = {
   BUILDER: "user",
@@ -58,7 +58,7 @@ const PLATFORM_ROLE_TO_FRONTEND_ROLE: Record<MeResponse["role"], User["role"]> =
   COMPANY_USER: "company",
 };
 
-// The backend's /auth/me response (MeDto) is a thin identity record â€” it has
+// The backend's /auth/me response (MeDto) is a thin identity record — it has
 // none of the display fields (name/initials/headline/...) this frontend's
 // User type expects, because those live on the Company entity, not on the
 // bare platform user.
@@ -132,7 +132,7 @@ export function useAuthProfile() {
     };
   }, [revision]);
 
-  return { firebaseUser: profile, profile, loading, error, retry: () => { setLoading(true); setRevision(n => n + 1); } };
+  return { profile, loading, error, retry: () => { setLoading(true); setRevision(n => n + 1); } };
 }
 
 export function useAppData(uid: string | null) {
