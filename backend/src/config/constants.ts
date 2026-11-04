@@ -27,7 +27,9 @@ export const STORAGE_LIMITS: Record<StoragePurpose, StorageLimit> = {
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ],
-    maxBytes: 100 * MB,
+    // 25 MB per file (BR-23, VR-23, file-storage.md §5). The 100 MB figure is the per-proof total
+    // below, not a per-file limit.
+    maxBytes: 25 * MB,
   },
   PROOF_COVER: {
     allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],

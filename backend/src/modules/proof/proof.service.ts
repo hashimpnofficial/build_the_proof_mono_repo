@@ -219,6 +219,7 @@ export function createProofService(deps: { fileService: FileService }) {
   async function createEvidenceUploadUrl(actor: Actor, proofId: string, data: EvidenceUploadData) {
     const proof = await repo.findById(proofId);
     if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
+    assertOwnerOrNotFound(actor, proof);
     if (!policy.canEditProof(actor, proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
 
     const count = await repo.countEvidence(proofId);
@@ -242,6 +243,7 @@ export function createProofService(deps: { fileService: FileService }) {
   async function completeEvidenceUpload(actor: Actor, proofId: string, objectId: string, label?: string, metadata:{description?:string;presentation?:string}={}) {
     const proof = await repo.findById(proofId);
     if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
+    assertOwnerOrNotFound(actor, proof);
     if (!policy.canEditProof(actor, proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
 
     await deps.fileService.completeUpload(objectId, actor, { expectedPurpose: 'PROOF_EVIDENCE', entityId: proofId });

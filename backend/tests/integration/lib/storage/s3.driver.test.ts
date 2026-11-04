@@ -61,6 +61,22 @@ describe('createS3Driver — the real S3 path via MinIO, not a mock', () => {
     expect(head?.contentLength).toBe(body.length);
   });
 
+  it('a declared size is signed into the URL: that exact size uploads, any other size is refused (BTP-QA-048)', async () => {
+    const declared = Buffer.from('exactly twenty bytes');
+    const ok = await driver.createPresignedUpload({
+      objectId: 'size-ok', key: `test/${crypto.randomUUID()}.txt`, mimeType: 'text/plain', maxBytes: 1000, sizeBytes: declared.length,
+    });
+    const accepted = await fetch(ok.uploadUrl, { method: 'PUT', headers: ok.requiredHeaders, body: declared });
+    expect(accepted.ok).toBe(true);
+
+    const tooBig = await driver.createPresignedUpload({
+      objectId: 'size-big', key: `test/${crypto.randomUUID()}.txt`, mimeType: 'text/plain', maxBytes: 1000, sizeBytes: declared.length,
+    });
+    const refused = await fetch(tooBig.uploadUrl, { method: 'PUT', headers: tooBig.requiredHeaders, body: Buffer.alloc(declared.length * 50, 1) });
+    expect(refused.ok).toBe(false);
+    expect(await driver.head(tooBig.key)).toBeNull();
+  });
+
   it('head() returns null for an object that was never uploaded', async () => {
     const head = await driver.head(`test/${crypto.randomUUID()}-never-uploaded.txt`);
     expect(head).toBeNull();

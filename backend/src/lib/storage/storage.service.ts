@@ -5,6 +5,11 @@ export interface CreatePresignedUploadParams {
   key: string;
   mimeType: string;
   maxBytes: number;
+  /**
+   * Exact size the client declared. When given, the S3 driver signs it into the URL so the
+   * bucket itself refuses an upload of any other size (the cap is not just checked afterwards).
+   */
+  sizeBytes?: number;
   expiresInSeconds?: number;
 }
 
