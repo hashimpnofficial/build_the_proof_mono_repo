@@ -43,7 +43,7 @@ function Shell({children}:{children:React.ReactNode}) {
   if(auth.loading)return <main id="main-content"><Skeleton/></main>;
   if(auth.error)return <main id="main-content" className="fullscreen-login"><p role="alert">{auth.error}</p><button type="button" className="btn" onClick={auth.retry}>Retry</button></main>;
   if(error)return <main id="main-content" className="fullscreen-login"><p role="alert">{error}</p><button type="button" className="btn" onClick={refresh}>Retry</button></main>;
-  if(!profile)return <main id="main-content" className="fullscreen-login">{children}</main>;
+  if(!profile)return <div className="fullscreen-login">{children}</div>;
   if(profile.role==="company"&&profile.onboardingCompletedAt===null){
     if(loading)return <main id="main-content"><Skeleton/></main>;
     if(!company)return <main id="main-content" className="fullscreen-login"><OnboardingFlow/></main>;

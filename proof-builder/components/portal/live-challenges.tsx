@@ -22,6 +22,7 @@ import { MediaGallery } from "@/components/media-gallery";
 import { ReportButton } from "@/components/report-button";
 import type { ChallengeDto, ChallengeSubmissionDto } from "@/types";
 import { proofAttachIssues } from "@/lib/proof-readiness";
+import { buttonLikeProps } from "@/lib/keyboard";
 
 interface AttachableProof {
   id: string;
@@ -463,8 +464,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                           key={p.id}
                           className={`proof-selectable-card ${selectedProofId === p.id ? "selected" : ""}`}
                           style={{ cursor: blocked ? "not-allowed" : "pointer", opacity: blocked ? 0.65 : 1 }}
-                          aria-disabled={blocked}
-                          onClick={() => { if (!blocked) setSelectedProofId(p.id); }}
+                          {...buttonLikeProps(() => setSelectedProofId(p.id), { pressed: selectedProofId === p.id, disabled: blocked })}
                         >
                           <div>
                             <strong>{p.title || "Untitled proof"}</strong>

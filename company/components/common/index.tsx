@@ -43,7 +43,7 @@ export function LoadingSkeleton() {
         }
         .skeleton-pulse {
           animation: shimmer 2s infinite linear;
-          background: linear-gradient(to right, #2a2a2a 4%, #333 25%, #2a2a2a 36%);
+          background: linear-gradient(to right, #eef1f5 4%, #e2e7ee 25%, #eef1f5 36%);
           background-size: 1000px 100%;
           border-radius: 4px;
         }

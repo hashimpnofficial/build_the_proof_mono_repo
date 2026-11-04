@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Code, DollarSign, Megaphone, Sparkles } from 
 import { createBuilderProfile, setBuilderSkills, updateUserProfile, type AppData } from "@/lib/data";
 import { ApiError, apiClient } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
+import { buttonLikeProps } from "@/lib/keyboard";
 import type { User } from "@/types";
 
 interface BuilderOnboardingProps {
@@ -158,7 +159,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
               return (
                 <div
                   key={d.id}
-                  onClick={() => setSelectedDomain(d.id)}
+                  {...buttonLikeProps(() => setSelectedDomain(d.id), { pressed: isSelected })}
                   style={{
                     display: "flex",
                     alignItems: "flex-start",

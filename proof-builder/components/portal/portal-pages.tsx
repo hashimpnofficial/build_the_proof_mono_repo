@@ -49,6 +49,7 @@ import { ApiError } from "@/lib/api/client";
 import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { formatEnumLabel } from "@/lib/utils";
 import { proofAttachIssues } from "@/lib/proof-readiness";
+import { buttonLikeProps } from "@/lib/keyboard";
 import { ProofEditor } from "./proof-editor";
 import { SettingsWorkspace } from "./settings-workspace";
 import type { Block } from "./block-editor";
@@ -519,8 +520,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
                           key={p.id}
                           className={`proof-selectable-card ${isSelected ? "selected" : ""}`}
                           style={{ padding: "10px 12px", cursor: blocked ? "not-allowed" : "pointer", opacity: blocked ? 0.65 : 1 }}
-                          aria-disabled={blocked}
-                          onClick={() => { if (!blocked) toggleProof(p.id); }}
+                          {...buttonLikeProps(() => toggleProof(p.id), { pressed: isSelected, disabled: blocked })}
                         >
                           <div>
                             <strong style={{ fontSize: 13 }}>{p.title || "Untitled proof"}</strong>
