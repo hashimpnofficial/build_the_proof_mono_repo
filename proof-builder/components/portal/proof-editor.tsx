@@ -326,6 +326,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
               <input
                 className="input"
                 maxLength={100}
+                aria-required="true"
                 placeholder="e.g. Analytics dashboard for a fintech app"
                 value={values.title}
                 onChange={e => change("title", e.target.value)}
@@ -338,6 +339,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
                 className="textarea"
                 rows={2}
                 maxLength={200}
+                aria-required="true"
                 placeholder="One or two sentences: what you built and the problem it solved"
                 value={values.summary}
                 onChange={e => change("summary", e.target.value)}

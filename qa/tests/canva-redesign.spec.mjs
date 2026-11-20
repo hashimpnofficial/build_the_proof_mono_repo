@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { login, ready, inspect } from './helpers.mjs';
+import { login, ready, inspect, startFromScratch } from './helpers.mjs';
 
 // Canva-style workspace redesign: rail + side panel shell, dashboards and forms.
 // Spec: docs/superpowers/specs/2026-11-20-canva-dashboard-redesign-design.md
@@ -23,6 +23,43 @@ test('builder sidebar toggles, persists, and is keyboard reachable', async ({ pa
   const focused = page.locator('.rail-toggle');
   await expect(focused).toBeFocused();
   expect(await focused.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
+});
+
+for (const [port, email] of [[5002, 'builder1@demo.test'], [5005, 'orbit-commerce-owner@demo.test']]) {
+  test(`desktop account menu is fully visible and Sign out is clickable: ${port}`, async ({ page }) => {
+    await login(page, port, email);
+    await ready(page);
+    // The Next.js dev-mode badge sits in the bottom-left corner on dev servers only; keep it out of the way.
+    await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
+    await page.locator('.rail .account-pop > summary').click();
+    const signOut = page.locator('.rail .account-pop-panel').getByRole('button', { name: /Sign out/ });
+    await expect(signOut).toBeVisible();
+    // A real pointer at the button's centre must hit the button, not content behind a clipped panel.
+    const hit = await signOut.evaluate(el => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el.contains(top); });
+    expect(hit).toBe(true);
+    expect(await page.locator('.rail').evaluate(el => el.scrollLeft)).toBe(0);
+  });
+}
+
+test('side panel passes contrast checks when open', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await ready(page);
+  await page.locator('.rail-toggle').click();
+  await expect(page.locator('#side-panel .recent-list, #side-panel .side-panel-note').first()).toBeVisible();
+  const result = await new AxeBuilder({ page }).include('#side-panel').withTags(['wcag2a', 'wcag2aa']).analyze();
+  await page.locator('.rail-toggle').click();
+  expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
+});
+
+test('required proof fields are announced as required', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await page.goto('http://localhost:5002/user/proofs/new');
+  await startFromScratch(page);
+  for (const name of [/Project title/i, /Summary/i, /Your contribution/i]) {
+    const field = page.getByLabel(name).first();
+    const required = await field.evaluate(el => el.required || el.getAttribute('aria-required') === 'true');
+    expect(required, String(name)).toBe(true);
+  }
 });
 
 test('storage blocked still renders the rail', async ({ page }) => {
