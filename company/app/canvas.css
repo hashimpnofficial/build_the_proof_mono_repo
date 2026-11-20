@@ -1,0 +1,86 @@
+/*
+ * canvas.css: the shared design layer for the builder and company workspaces.
+ * proof-builder/app/canvas.css and company/app/canvas.css must stay byte-identical
+ * (proof-builder/tests/canvas-css.test.cjs enforces it). Imported last so it wins.
+ * Spec: docs/superpowers/specs/2026-11-20-canva-dashboard-redesign-design.md
+ */
+
+/* ---------- Tokens ---------- */
+:root {
+  --bg: #f7f9fc;
+  --panel: #fff;
+  --surface: #f3f5f8;
+  --surface-hover: #eceff4;
+  --border: #e3e7ee;
+  --border-strong: #c9d1dc;
+  --text: #111827;
+  --text-secondary: #556070;
+  --muted: #556070;
+  --primary: #1a73e8;
+  --primary-hover: #1559b8;
+  --primary-soft: #e8f0fe;
+  --primary-light: #e8f0fe;
+  --primary-border: #c6dafc;
+  --danger: #b3261e;
+
+  --tone-blue: #1a73e8;
+  --tone-amber: #e8a200;
+  --tone-green: #188038;
+  --tone-red: #d93025;
+  --tone-violet: #8430ce;
+  --tone-cyan: #12869a;
+
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --radius-panel: 20px;
+  --radius-pill: 9999px;
+  --radius: 16px;
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, .06);
+  --shadow-2: 0 4px 14px rgba(16, 24, 40, .08), 0 1px 3px rgba(16, 24, 40, .05);
+  --hero-gradient: linear-gradient(135deg, #d9ecff 0%, #e3f6fb 45%, #f5f9ff 75%, #ffffff 100%);
+  --ring: 0 0 0 3px rgba(26, 115, 232, .22);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---------- Base ---------- */
+body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { color: var(--text); letter-spacing: -.01em; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.subtle { color: var(--muted); }
+
+/* ---------- Buttons ---------- */
+.btn { min-height: 40px; padding: 8px 16px; border-radius: var(--radius-control); font-weight: 600; font-size: 14px; transition: background .15s var(--ease), border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.btn:hover { transform: none; background: var(--primary-hover); box-shadow: none; }
+.btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border-strong); }
+.btn-secondary:hover { background: var(--surface); border-color: var(--border-strong); }
+.btn-ghost:hover { background: var(--surface); }
+.btn-sm { min-height: 34px; padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+.btn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* ---------- Cards ---------- */
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-1); }
+.card-pad { padding: 24px; }
+.card h2 { font-size: 18px; font-weight: 600; }
+
+/* ---------- Forms ---------- */
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > label, .field > span:first-child, .field-label { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.4; }
+.field .req, .field .required { color: var(--muted); font-weight: 500; }
+.field small, .field > .subtle, .field-hint { font-size: 13px; color: var(--muted); }
+.input, .select, .textarea { min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--panel); color: var(--text); font: inherit; font-size: 15px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.textarea { min-height: 96px; resize: vertical; }
+.input::placeholder, .textarea::placeholder { color: #7a8494; }
+.input:hover, .select:hover, .textarea:hover { border-color: #aab4c2; }
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible, .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--primary); box-shadow: var(--ring); }
+.input[aria-invalid=true], .select[aria-invalid=true], .textarea[aria-invalid=true] { border-color: var(--danger); }
+.input:disabled, .select:disabled, .textarea:disabled { background: var(--surface); color: var(--muted); cursor: not-allowed; }
+.field [role=alert], .field-error { font-size: 13px; color: var(--danger); }
+input[type=file]::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--panel); color: var(--text); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+input[type=file]::file-selector-button:hover { background: var(--surface); }
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
+}

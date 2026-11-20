@@ -4,6 +4,7 @@ import "./globals.css";
 import "./chat.css";
 import "./live-challenges.css";
 import "./live-workspace.css";
+import "./canvas.css";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 
 export const metadata: Metadata = {
