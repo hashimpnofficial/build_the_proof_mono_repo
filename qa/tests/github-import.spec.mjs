@@ -56,12 +56,12 @@ test('connect GitHub, pick a repository and review what was extracted', async ({
   await expect(panel).toContainText('package.json');
 
   // Step 1: everything the repository states is filled in.
-  await expect(page.getByLabel(/Project Title/)).toHaveValue('Pocket Budget');
+  await expect(page.getByLabel(/Project title/i)).toHaveValue('Pocket Budget');
   await expect(page.getByLabel(/Summary/)).toHaveValue('Budgeting for flatmates');
-  await expect(page.getByLabel(/Specific Contribution/)).toHaveValue('Sole developer: 142 commits.');
-  await expect(page.getByLabel(/Your Role Title/)).toHaveValue('Developer');
+  await expect(page.getByLabel(/Your contribution/i)).toHaveValue('Sole developer: 142 commits.');
+  await expect(page.getByLabel(/Your role/i)).toHaveValue('Developer');
   await expect(page.getByLabel(/Project Duration/)).toHaveValue('Mar 2025 – Jun 2025 · 3 months');
-  await expect(page.getByLabel(/Proof Type/)).toHaveValue('CODE_REPOSITORY');
+  await expect(page.getByLabel(/Proof type/i)).toHaveValue('CODE_REPOSITORY');
 
   // Nothing required is outstanding; only optional prompts remain.
   await expect(panel).not.toContainText('We could not find these');
@@ -92,7 +92,7 @@ test('connect GitHub, pick a repository and review what was extracted', async ({
   await expect(page.getByText('GitHub repository').first()).toBeVisible();
   await expect(page.getByText('Live demo').first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Publish Proof' }).click();
+  await page.getByRole('button', { name: 'Publish proof' }).click();
   await page.waitForURL(/\/user\/proofs\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: 'Pocket Budget' }).first()).toBeVisible();
   await page.screenshot({ path: resolve(screenshots, 'github-4-published.png') });
@@ -107,13 +107,13 @@ test('a sparse repository asks for exactly what it could not supply', async ({ p
 
   const panel = page.getByRole('region', { name: 'Imported from GitHub' });
   await expect(panel).toContainText('Imported from qa-dev/secret-notes (private)');
-  await expect(page.getByLabel(/Project Title/)).toHaveValue('Secret Notes');
+  await expect(page.getByLabel(/Project title/i)).toHaveValue('Secret Notes');
   // The contribution is known (4 of 10 commits) and is stated honestly.
-  await expect(page.getByLabel(/Specific Contribution/)).toHaveValue('Contributed 4 of 10 commits (40%) across 2 contributors.');
+  await expect(page.getByLabel(/Your contribution/i)).toHaveValue('Contributed 4 of 10 commits (40%) across 2 contributors.');
 
   await expect(panel).toContainText('We could not find these in your repository');
   for (const gap of [/one-line summary/, /A description/, /Key outcomes/]) await expect(panel.getByRole('button', { name: gap })).toBeVisible();
-  const publish = page.getByRole('button', { name: 'Publish Proof' });
+  const publish = page.getByRole('button', { name: 'Publish proof' });
   await expect(publish).toBeDisabled();
   await page.screenshot({ path: resolve(screenshots, 'github-5-missing.png'), fullPage: true });
 
@@ -149,7 +149,7 @@ test('a failed GitHub connection explains itself and leaves the manual path open
   await expect(page.getByRole('alert').filter({ hasText: 'GitHub could not be connected' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: /Start from scratch/ }).click();
-  await expect(page.getByLabel(/Project Title/)).toHaveValue('');
+  await expect(page.getByLabel(/Project title/i)).toHaveValue('');
 });
 
 test('a tampered or expired connect link is rejected and nothing is stored', async ({ page }) => {

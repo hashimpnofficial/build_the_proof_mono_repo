@@ -9,7 +9,7 @@
 :root {
   --bg: #f7f9fc;
   --panel: #fff;
-  --surface: #f3f5f8;
+  --surface: #f8f9fb; /* light enough for existing #64748b secondary text (>= 4.5:1) */
   --surface-hover: #eceff4;
   --border: #e3e7ee;
   --border-strong: #c9d1dc;
@@ -59,6 +59,9 @@ h1, h2, h3 { color: var(--text); letter-spacing: -.01em; }
 .btn-ghost:hover { background: var(--surface); }
 .btn-sm { min-height: 34px; padding: 6px 12px; font-size: 13px; border-radius: 8px; }
 .btn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* Blue text on pale-blue tints needs the darker blue to stay >= 4.5:1. */
+.app-frame .btn-accent, .app-frame .text-link, .app-frame .settings-navigation .active { color: var(--primary-text); }
 
 /* ---------- Cards ---------- */
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-1); }
