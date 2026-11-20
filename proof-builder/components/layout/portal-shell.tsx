@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bell, FileText, HelpCircle, LogOut, Menu, PanelLeft, Search, Settings, X } from "lucide-react";
 import { publicAppHref } from "@/lib/role-apps";
-import { portalConfig } from "@/lib/navigation";
+import { isNavActive as isActive, portalConfig } from "@/lib/navigation";
 import { readSidebarMode, writeSidebarMode, type SidebarMode } from "@/lib/sidebar-pref";
 import { apiClient, logout } from "@/lib/api/client";
 import { useAuthProfile } from "@/lib/data";
@@ -15,12 +15,6 @@ import type { ProofDto } from "@/types";
 const config = portalConfig;
 type NavEntry = readonly [string, string, React.ComponentType<{ size?: number; strokeWidth?: number }>];
 
-function isActive(pathname: string, path: string) {
-  const href = `${config.base}/${path}`;
-  if (path === "dashboard") return pathname === href || pathname === config.base;
-  if (path === "proofs") return pathname === href || (pathname.startsWith(`${href}/`) && pathname !== `${config.base}/proofs/new`);
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
 
 /** Labelled nav used by the side panel and the mobile drawer. */
 function FullNav({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
@@ -43,15 +37,16 @@ function FullNav({ pathname, onNavigate }: { pathname: string; onNavigate?: () =
 }
 
 function RecentProofs() {
-  const [items, setItems] = useState<ProofDto[] | null>(null);
+  const [items, setItems] = useState<ProofDto[] | null>(null), [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
     apiClient("/proofs?limit=6&sort=updatedAt&order=desc")
       .then(r => { if (active) setItems(r.data as ProofDto[]); })
-      .catch(() => { if (active) setItems([]); });
+      .catch(() => { if (active) { setFailed(true); setItems([]); } });
     return () => { active = false; };
   }, []);
   if (items === null) return <p className="side-panel-note">Loading recent proofs…</p>;
+  if (failed) return <p className="side-panel-note" role="alert">Couldn’t load recent proofs. Open the panel again to retry.</p>;
   if (!items.length) return <p className="side-panel-note">Your proofs will appear here.</p>;
   return (
     <ul className="recent-list">
@@ -140,7 +135,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <button type="button" className="rail-toggle" aria-controls="side-panel" aria-expanded={panelOpen} aria-label={panelOpen ? "Close side panel" : "Open side panel"} onClick={toggle}>
           <PanelLeft size={20} strokeWidth={1.8} />
         </button>
-        <Link className="rail-create" href={`${config.base}/${config.create.path}`} aria-label={config.create.label}>
+        <Link className={`rail-create${isActive(pathname, config.create.path) ? " active" : ""}`} href={`${config.base}/${config.create.path}`} aria-label={config.create.label} aria-current={isActive(pathname, config.create.path) ? "page" : undefined}>
           <span className="rail-create-dot" aria-hidden="true"><config.create.Icon size={20} strokeWidth={2.4} /></span>
           <span className="rail-label">Create</span>
         </Link>
@@ -211,12 +206,15 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <dialog ref={dialog} className="mobile-nav-dialog" aria-label="Navigation" onCancel={() => setDrawer(false)} onClick={e => { if (e.target === e.currentTarget) setDrawer(false); }}>
+        {/* The inner panel fills the drawer, so only clicks on the backdrop reach the dialog itself. */}
+        <div className="mobile-nav-inner">
         <div className="mobile-nav-head">
           <span className="side-brand">Build The Proof</span>
           <button type="button" className="rail-icon-btn" aria-label="Close navigation" onClick={() => setDrawer(false)}><X size={20} /></button>
         </div>
         <Link className="btn mobile-create" href={`${config.base}/${config.create.path}`} onClick={() => setDrawer(false)}><config.create.Icon size={18} /> {config.create.label}</Link>
         <FullNav pathname={pathname} onNavigate={() => setDrawer(false)} />
+        </div>
       </dialog>
     </div>
   );

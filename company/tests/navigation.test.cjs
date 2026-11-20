@@ -32,3 +32,14 @@ test('Settings is in the footer; posting and challenge creation are not nav item
   assert.equal(nav.primary.some(i => i.path === 'opportunities/new' || i.path === 'challenges/new'), false);
   assert.equal(nav.primary[0].path, 'dashboard');
 });
+test('active link rules: builders light Find talent; new job lights Create; new challenge lights Challenges', () => {
+  const {isNavActive} = mod.exports;
+  assert.equal(isNavActive('/company/builders/123', 'talent'), true);
+  assert.equal(isNavActive('/company/opportunities/abc', 'opportunities'), true);
+  assert.equal(isNavActive('/company/opportunities/new', 'opportunities'), false);
+  assert.equal(isNavActive('/company/opportunities/new', 'opportunities/new'), true);
+  assert.equal(isNavActive('/company/challenges/new', 'challenges'), true);
+  assert.equal(isNavActive('/company/challenges/abc', 'challenges'), true);
+  assert.equal(isNavActive('/company/dashboard', 'dashboard'), true);
+  assert.equal(isNavActive('/company/settings', 'dashboard'), false);
+});

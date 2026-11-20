@@ -18,3 +18,11 @@ export const portalConfig = {
   /** Pinned to the bottom of the rail. */
   footerNav: [["Settings", "settings", Settings]],
 } as const;
+
+/** Which rail/panel entry is current. Detail pages light their section; the new-proof page lights Create. */
+export function isNavActive(pathname: string, path: string): boolean {
+  const base = portalConfig.base, href = `${base}/${path}`;
+  if (path === "dashboard") return pathname === href || pathname === base;
+  if (path === "proofs") return pathname === href || (pathname.startsWith(`${href}/`) && pathname !== `${base}/proofs/new`);
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

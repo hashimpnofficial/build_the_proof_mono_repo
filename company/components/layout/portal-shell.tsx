@@ -9,7 +9,7 @@ import { useWorkspace, WorkspaceProvider, canRecruit } from "@/lib/workspace";
 import { publicAppHref } from "@/lib/role-apps";
 import { logout, apiClient } from "@/lib/api/client";
 import { useResource } from "@/lib/workspace-api";
-import { companyNav, type NavItem } from "@/lib/navigation";
+import { companyNav, isNavActive as isActive, type NavItem } from "@/lib/navigation";
 import { readSidebarMode, writeSidebarMode, type SidebarMode } from "@/lib/sidebar-pref";
 import { OnboardingFlow } from "@/components/auth/onboarding-flow";
 import { Drawer, Skeleton } from "@/components/portal/ui";
@@ -17,14 +17,6 @@ import { Drawer, Skeleton } from "@/components/portal/ui";
 type Notification = { id: string; title: string; href: string; readAt: string | null; createdAt: string };
 type RecentRole = { id: string; title: string; status: string };
 
-/** Same active rules the old sidebar used, so detail pages still light up their section. */
-function isActive(pathname: string, path: string) {
-  const href = "/company/" + path;
-  if (path === "talent") return pathname === href || pathname.startsWith(href + "/") || pathname.startsWith("/company/builders/");
-  if (path === "opportunities") return pathname === href || /^\/company\/opportunities\/(?!new)/.test(pathname);
-  if (path === "challenges") return pathname === href || /^\/company\/challenges\/(?!new)/.test(pathname);
-  return pathname === href || pathname.startsWith(href + "/");
-}
 
 function FullNav({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
   return (
@@ -48,6 +40,7 @@ function RecentRoles({ companyId }: { companyId: string }) {
   const result = useResource<{ data: { recent: RecentRole[] } }>("/companies/" + companyId + "/dashboard-summary");
   const items = result.data?.data.recent ?? null;
   if (result.loading || (!items && !result.error)) return <p className="side-panel-note">Loading recent roles…</p>;
+  if (result.error) return <p className="side-panel-note" role="alert">Couldn’t load recent roles. Open the panel again to retry.</p>;
   if (!items?.length) return <p className="side-panel-note">Your roles will appear here.</p>;
   return (
     <ul className="recent-list">
@@ -142,7 +135,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <button type="button" className="rail-toggle" aria-controls="side-panel" aria-expanded={panelOpen} aria-label={panelOpen ? "Close side panel" : "Open side panel"} onClick={toggle}><PanelLeft size={20} /></button>
         {company && <button type="button" className="rail-company" title={company.displayName} aria-label={"Company: " + company.displayName + ". Open side panel to switch"} onClick={() => { if (!panelOpen) toggle(); }}>{companyLogo}</button>}
         {nav.create && (
-          <Link className="rail-create" href={"/company/" + nav.create.path} aria-label={nav.create.label}>
+          <Link className={"rail-create" + (isActive(pathname, nav.create.path) ? " active" : "")} href={"/company/" + nav.create.path} aria-label={nav.create.label} aria-current={isActive(pathname, nav.create.path) ? "page" : undefined}>
             <span className="rail-create-dot" aria-hidden="true"><nav.create.icon size={20} weight="bold" /></span>
             <span className="rail-label">Create</span>
           </Link>
@@ -174,10 +167,13 @@ function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       <dialog ref={dialog} className="mobile-nav-dialog" aria-label="Navigation" onCancel={() => setDrawer(false)} onClick={e => { if (e.target === e.currentTarget) setDrawer(false); }}>
+        {/* The inner panel fills the drawer, so only clicks on the backdrop reach the dialog itself. */}
+        <div className="mobile-nav-inner">
         <div className="mobile-nav-head"><span className="side-brand">Build The Proof</span><button type="button" className="rail-icon-btn" aria-label="Close navigation" onClick={() => setDrawer(false)}><X size={20} /></button></div>
         {switcher}
         {nav.create && <Link className="btn mobile-create" href={"/company/" + nav.create.path} onClick={() => setDrawer(false)}><nav.create.icon size={18} /> {nav.create.label}</Link>}
         <FullNav items={allLinks} pathname={pathname} onNavigate={() => setDrawer(false)} />
+        </div>
       </dialog>
 
       {showNotifications && <Drawer title="Notifications" onClose={() => setShowNotifications(false)}><Link className="btn btn-secondary btn-sm" href="/company/notifications" onClick={() => setShowNotifications(false)}>View all notifications</Link>{unread > 0 && <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { try { await apiClient("/notifications/read-all", { method: "POST" }); } catch { return; } setNotifications(items => items.map(n => ({ ...n, readAt: n.readAt ?? new Date().toISOString() }))); setUnread(0); }}>Mark all as read</button>}{notifications.length ? notifications.map(n => <button className={"notification-row" + (!n.readAt ? " unread" : "")} type="button" key={n.id} onClick={async () => { try { await apiClient("/notifications/" + n.id + "/read", { method: "POST" }); } catch { /* Marking it read is best effort; opening the notification must still work. */ } setShowNotifications(false); router.push(n.href); setUnread(x => Math.max(0, x - (!n.readAt ? 1 : 0))); }}><strong>{n.title}</strong><small>{new Date(n.createdAt).toLocaleString()}</small></button>) : <p className="subtle">You’re all caught up.</p>}</Drawer>}

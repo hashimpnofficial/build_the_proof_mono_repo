@@ -23,3 +23,9 @@ test('focus is visible and motion is respected', () => {
   assert.match(css, /:focus-visible/);
   assert.match(css, /prefers-reduced-motion/);
 });
+
+test('destructive and secondary buttons keep their own colour on hover (not the primary blue)', () => {
+  const css = read('../app/canvas.css');
+  assert.match(css, /\.btn-danger:hover\s*\{[^}]*background:\s*var\(--danger-hover\)/);
+  assert.match(css, /--danger-hover:\s*#/);
+});

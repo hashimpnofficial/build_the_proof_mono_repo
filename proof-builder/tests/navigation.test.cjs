@@ -24,3 +24,13 @@ test('Settings sits at the bottom, and routes are unchanged', () => {
   assert.equal(portalConfig.nav[0][1], 'dashboard');
   assert.equal(portalConfig.base, '/user');
 });
+test('active link rules: detail pages light their section; the new-proof page lights Create, not My proofs', () => {
+  const {isNavActive} = mod.exports;
+  assert.equal(isNavActive('/user/dashboard', 'dashboard'), true);
+  assert.equal(isNavActive('/user', 'dashboard'), true);
+  assert.equal(isNavActive('/user/proofs/abc', 'proofs'), true);
+  assert.equal(isNavActive('/user/proofs/new', 'proofs'), false);
+  assert.equal(isNavActive('/user/proofs/new', 'proofs/new'), true);
+  assert.equal(isNavActive('/user/challenges/xyz', 'challenges'), true);
+  assert.equal(isNavActive('/user/challenges', 'opportunities'), false);
+});

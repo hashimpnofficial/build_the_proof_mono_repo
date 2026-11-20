@@ -62,6 +62,43 @@ test('required proof fields are announced as required', async ({ page }) => {
   }
 });
 
+for (const [port, email] of [[5002, 'builder1@demo.test'], [5005, 'orbit-commerce-owner@demo.test']]) {
+  test(`mobile drawer: taps inside stay open, the backdrop closes it, and the menu icon is centred: ${port}`, async ({ page }) => {
+    await login(page, port, email);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await ready(page);
+    const menu = page.getByRole('button', { name: 'Open navigation' });
+    const offset = await menu.evaluate(el => { const b = el.getBoundingClientRect(), i = el.querySelector('svg').getBoundingClientRect(); return Math.abs((b.left + b.width / 2) - (i.left + i.width / 2)); });
+    expect(offset).toBeLessThan(2);
+    await menu.click();
+    const dialog = page.locator('.mobile-nav-dialog');
+    await expect(dialog).toHaveAttribute('open', '');
+    const box = await dialog.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 40); // empty area below the links
+    await expect(dialog).toHaveAttribute('open', '');
+    await page.mouse.click(385, 400); // backdrop, right of the drawer
+    await expect(dialog).not.toHaveAttribute('open', '');
+  });
+}
+
+test('side panel says recent proofs failed to load instead of showing the empty state', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await ready(page);
+  await page.route('**/api/v1/proofs?limit=6**', route => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"message":"boom"}}' }));
+  await page.locator('.rail-toggle').click();
+  await expect(page.locator('#side-panel')).toContainText(/couldn.t load/i);
+  await expect(page.locator('#side-panel')).not.toContainText('Your proofs will appear here');
+  await page.locator('.rail-toggle').click();
+});
+
+test('the new-proof page marks the Create button as current', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await page.goto('http://localhost:5002/user/proofs/new');
+  await startFromScratch(page);
+  await expect(page.locator('.rail-create')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.rail-link[aria-current=page]')).toHaveCount(0);
+});
+
 test('storage blocked still renders the rail', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });

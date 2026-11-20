@@ -26,3 +26,11 @@ export function companyNav(caps: NavCaps, recruit: boolean): CompanyNav {
     footer: [{ label: "Settings", path: "settings", icon: Settings }],
   };
 }
+
+/** Which rail/panel entry is current. Builder profiles light Find talent; a new job lights Create; a new challenge lights Challenges. */
+export function isNavActive(pathname: string, path: string): boolean {
+  const href = "/company/" + path;
+  if (path === "talent") return pathname === href || pathname.startsWith(href + "/") || pathname.startsWith("/company/builders/");
+  if (path === "opportunities") return pathname === href || /^\/company\/opportunities\/(?!new(\/|$))/.test(pathname);
+  return pathname === href || pathname.startsWith(href + "/");
+}
