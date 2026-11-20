@@ -63,7 +63,7 @@ h1, h2, h3 { color: var(--text); letter-spacing: -.01em; }
 .btn:focus-visible { outline: none; box-shadow: var(--ring); }
 
 /* Blue text on pale-blue tints needs the darker blue to stay >= 4.5:1. */
-.app-frame .btn-accent, .app-frame .text-link, .app-frame .settings-navigation .active { color: var(--primary-text); }
+.app-frame .btn-accent, .app-frame .text-link, .app-frame .settings-navigation .active, .app-frame .stepper button.active { color: var(--primary-text); }
 
 /* ---------- Cards ---------- */
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-1); }
