@@ -6,6 +6,11 @@ export function createSession(userId: string, expiresAt: Date, tx: Tx) {
   return tx.authSession.create({ data: { userId, expiresAt } });
 }
 
+/** Sliding expiry: activity keeps the session alive; it ends only on logout or after the full TTL idle. */
+export function extendSession(id: string, expiresAt: Date, tx: Tx) {
+  return tx.authSession.update({ where: { id }, data: { expiresAt } });
+}
+
 export async function lockSession(id: string, tx: Tx) {
   await tx.$queryRaw`SELECT id FROM auth_sessions WHERE id = ${id} FOR UPDATE`;
   return tx.authSession.findUnique({ where: { id } });

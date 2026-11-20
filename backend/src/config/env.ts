@@ -34,6 +34,16 @@ const envSchema = z
     TWO_FACTOR_KEY: z.string().min(32, 'TWO_FACTOR_KEY must be at least 32 characters').optional(),
     GOOGLE_CALLBACK_URL: z.string().default('http://localhost:4000/api/v1/auth/google/callback'),
 
+    /** GitHub OAuth App used to import a repository as a proof. Unset = the feature reports "not configured". */
+    GITHUB_CLIENT_ID: z.string().optional().transform(value => value || undefined),
+    GITHUB_CLIENT_SECRET: z.string().optional().transform(value => value || undefined),
+    GITHUB_CALLBACK_URL: z.string().default('http://localhost:4000/api/v1/github/callback'),
+    /** Encrypts stored GitHub tokens. Falls back to JWT_ACCESS_SECRET. */
+    GITHUB_TOKEN_KEY: z.string().min(32, 'GITHUB_TOKEN_KEY must be at least 32 characters').optional(),
+    /** Overridable so tests can point at a stub server. */
+    GITHUB_API_URL: z.string().url().default('https://api.github.com'),
+    GITHUB_OAUTH_URL: z.string().url().default('https://github.com'),
+
     STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),
     LOCAL_STORAGE_DIR: z.string().min(1).default('.storage'),
     S3_ENDPOINT: z.string().optional(),

@@ -31,6 +31,8 @@ import { BlockEditor, type Block } from "./block-editor";
 import { ProofMediaEditor } from "./proof-media-editor";
 import { proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS } from "@/lib/proof-checklist";
 import { PageHeader } from "@/components/common";
+import type { GithubImport } from "@/lib/github";
+import { GithubMissingPanel, missingSteps } from "./github-missing-panel";
 
 type EditorStep = 1 | 2 | 3 | 4 | 5;
 
@@ -38,7 +40,17 @@ function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofDto }) {
+/** Form values taken from a GitHub import; only fields the repository actually supplied are overridden. */
+function seedFromImport(imported: GithubImport): Partial<ProofFormInput> {
+  const d = imported.draft;
+  return {
+    title: d.title, summary: d.summary, description: d.description, proofType: d.proofType, roleTitle: d.roleTitle, contribution: d.contribution,
+    challenge: d.challenge, approach: d.approach, solution: d.solution, keyOutcomes: d.keyOutcomes, durationText: d.durationText,
+    skillCategoryId: d.skillCategoryId, skillIds: d.skillIds, tools: d.tools,
+  };
+}
+
+export function ProofEditor({ data, initial, prefill }: { data: AppData; initial?: ProofDto; prefill?: GithubImport }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -75,10 +87,13 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
     visibility: initial?.visibility ?? "PRIVATE",
     sourceChallengeId: initial?.sourceChallengeId ?? challengeIdFromUrl ?? null,
     sourceChallengeTag: initial?.sourceChallengeTag ?? (challengeTitleFromUrl ? `Challenge: ${challengeTitleFromUrl}${challengeCompanyFromUrl ? ` · ${challengeCompanyFromUrl}` : ""}`.slice(0, 100) : null),
+    ...(!initial && prefill ? seedFromImport(prefill) : {}),
   }));
+  // The repository and live-demo links are attached as evidence on the first save.
+  const [pendingLinks, setPendingLinks] = useState(() => (!initial && prefill ? prefill.draft.links : []));
 
   const [blocks, setBlocks] = useState<Block[]>(initial?.contentBlocks ?? []);
-  const [toolsString, setToolsString] = useState(initial?.tools?.join(", ") ?? "");
+  const [toolsString, setToolsString] = useState(initial?.tools?.join(", ") ?? (prefill ? prefill.draft.tools.join(", ") : ""));
 
   // Evidence upload form state
   const [evidenceLabel, setEvidenceLabel] = useState("");
@@ -91,7 +106,8 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
   const [message, setMessage] = useState("");
 
   // Track dirty state
-  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify({ values, blocks, toolsString }));
+  // An import is unsaved work from the start, so leaving the page warns.
+  const [savedSnapshot, setSavedSnapshot] = useState(() => (!initial && prefill ? "" : JSON.stringify({ values, blocks, toolsString })));
   const isDirty = JSON.stringify({ values, blocks, toolsString }) !== savedSnapshot;
 
   useEffect(() => {
@@ -110,7 +126,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
   }
 
   // One rule for the checklist and the Publish button (lib/proof-checklist.ts), so they cannot disagree.
-  const hasEvidence = (proof?.files?.length ?? 0) > 0 || blocks.some(block => block.type === "video" ? Boolean(block.url?.trim()) : block.type === "image" ? Boolean(block.objectId) : Boolean(block.value?.trim()));
+  const hasEvidence = (proof?.files?.length ?? 0) > 0 || pendingLinks.length > 0 || blocks.some(block => block.type === "video" ? Boolean(block.url?.trim()) : block.type === "image" ? Boolean(block.objectId) : Boolean(block.value?.trim()));
   const checklist = useMemo(() => proofChecklist({ ...values, hasEvidence }), [values, hasEvidence]);
   const canPublish = checklist.canPublish;
 
@@ -139,7 +155,22 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
         contentBlocks,
       };
 
-      const saved = proof ? await updateProof(proof.id, payload) : await createProof(payload);
+      let saved = proof ? await updateProof(proof.id, payload) : await createProof(payload);
+      if (pendingLinks.length) {
+        // The proof now exists, so a failed link must never lose it (a retry would create a duplicate).
+        const remaining = [...pendingLinks];
+        try {
+          while (remaining.length) {
+            const link = remaining[0]!;
+            await addEvidenceLink(saved.id, link.url, link.label, { presentation: "LINK", description: "" });
+            remaining.shift();
+          }
+        } catch {
+          setError("Your draft is saved, but the GitHub link could not be attached yet. Save again to retry.");
+        }
+        setPendingLinks(remaining);
+        saved = await getProof(saved.id).catch(() => saved);
+      }
       setProof(saved);
       setSavedSnapshot(JSON.stringify({ values, blocks, toolsString }));
       setMessage(saved.status === "PUBLISHED" ? "Changes saved." : "Draft saved.");
@@ -199,6 +230,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
     }
   }
 
+  const stepsWithGaps = prefill && !initial ? missingSteps(prefill.missing, values) : new Set<number>();
   const stepTitles = [
     { num: 1, label: "Basics & Context", Icon: FileText },
     { num: 2, label: "Upload your work", Icon: Paperclip },
@@ -247,6 +279,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
               >
                 <Icon size={15} />
                 <span>{step.label}</span>
+                {prefill && !initial && stepsWithGaps.has(step.num as EditorStep) && <span className="step-gap-dot" role="img" aria-label="Needs your input" />}
               </button>
             );
           })}
@@ -270,6 +303,8 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
           </div>
         </div>
       </div>
+
+      {prefill && !initial && <GithubMissingPanel imported={prefill} values={values} onGo={step => setCurrentStep(step)} />}
 
       {error && <p role="alert" className="notice notice-danger">{error}</p>}
       {message && <p role="status" className="notice notice-success">{message}</p>}

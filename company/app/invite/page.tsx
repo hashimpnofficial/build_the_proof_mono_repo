@@ -1,4 +1,5 @@
 "use client";
+import { FormSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -69,14 +70,14 @@ function Invite() {
       <p><Link className="btn" href="/login">Go to sign in</Link></p>
     </>);
   }
-  if (!preview) return shell(<h1>Loading your invitation…</h1>);
+  if (!preview) return shell(<FormSkeleton fields={2} label="Loading your invitation" />);
 
   const mismatch = Boolean(profile) && (profile!.email ?? "").toLowerCase() !== preview.email.toLowerCase();
   return shell(<>
     <h1>Join {preview.company.displayName}</h1>
     <p>You have been invited as <strong>{ROLE_LABEL[preview.role] ?? preview.role}</strong>. This invitation was sent to <strong>{preview.email}</strong>.</p>
     {error && <p role="alert">{error}</p>}
-    {authLoading && <p className="subtle">Checking your session…</p>}
+    {authLoading && <FormSkeleton fields={1} label="Checking your session" />}
     {!authLoading && !profile && (
       <div className="actions">
         <Link className="btn" href={signIn}>Sign in to accept</Link>
@@ -96,5 +97,5 @@ function Invite() {
 }
 
 export default function Page() {
-  return <Suspense fallback={null}><Invite /></Suspense>;
+  return <Suspense fallback={<main id="main-content" style={{ maxWidth: 480, margin: "80px auto", padding: "0 16px" }}><FormSkeleton fields={2} /></main>}><Invite /></Suspense>;
 }

@@ -96,11 +96,23 @@ function toUserProfile(me: MeResponse, builderProfile: BuilderProfileResponse | 
   };
 }
 
+export const AVATAR_CHANGED_EVENT = 'btp:avatar-changed';
+
 export function useAuthProfile() {
   const [profile, setProfile] = useState<User | null>(null);
   const [hasBuilderProfile, setHasBuilderProfile] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error,setError]=useState<string|null>(null);
+
+  // The settings photo card announces a new or removed photo so the header updates without a reload.
+  useEffect(() => {
+    const onAvatar = (event: Event) => {
+      const url = (event as CustomEvent<{ url: string | null }>).detail?.url ?? undefined;
+      setProfile((previous) => (previous ? { ...previous, avatarUrl: url } : previous));
+    };
+    window.addEventListener(AVATAR_CHANGED_EVENT, onAvatar);
+    return () => window.removeEventListener(AVATAR_CHANGED_EVENT, onAvatar);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

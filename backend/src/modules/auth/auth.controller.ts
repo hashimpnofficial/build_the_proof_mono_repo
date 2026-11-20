@@ -18,6 +18,8 @@ function requestMeta(req: Request): { userAgent: string | null; ipAddress: strin
   };
 }
 
+export const ROLE_HINT_COOKIE = 'btp_role';
+
 export function createAuthController(deps: AuthControllerDeps) {
   const cookieOptions = {
     httpOnly: true,
@@ -28,32 +30,57 @@ export function createAuthController(deps: AuthControllerDeps) {
   };
 
   const {maxAge:_maxAge,...clearCookieOptions}=cookieOptions;
+
+  // Readable by the apps' edge middleware so signed-in people are sent to their dashboard. It only
+  // steers redirects: every dashboard still verifies the real session, so a stale hint is harmless.
+  const roleCookieOptions = { ...cookieOptions, httpOnly: false };
+  const { httpOnly: _httpOnly, ...clearRoleCookieOptions } = clearCookieOptions;
+  const setRoleHint = (res: Response, role: string | undefined) => {
+    const hint = role === 'BUILDER' ? 'user' : role === 'COMPANY_USER' ? 'company' : null;
+    if (hint) res.cookie(ROLE_HINT_COOKIE, hint, roleCookieOptions);
+    else res.clearCookie(ROLE_HINT_COOKIE, clearRoleCookieOptions);
+  };
+  const clearRoleHint = (res: Response) => { res.clearCookie(ROLE_HINT_COOKIE, clearRoleCookieOptions); };
+
   return {
     async register(req: Request, res: Response): Promise<void> {
       const result = await service.register(req.body, deps.tokenConfig, requestMeta(req));
       res.cookie('refreshToken', result.refreshToken, cookieOptions);
+      setRoleHint(res, result.user.role);
       res.status(201).json(ok(toAuthResponseDto(result)));
     },
 
     async login(req: Request, res: Response): Promise<void> {
       const result = await service.login(req.body, deps.tokenConfig, requestMeta(req));
       res.cookie('refreshToken', result.refreshToken, cookieOptions);
+      setRoleHint(res, result.user.role);
       res.status(200).json(ok(toAuthResponseDto(result)));
     },
 
     async googleLogin(req: Request, res: Response): Promise<void> {
       const result = await service.googleLogin(req.body, deps.tokenConfig, {...requestMeta(req),origin:req.get('origin')});
       res.cookie('refreshToken', result.refreshToken, cookieOptions);
+      setRoleHint(res, result.user.role);
       res.status(200).json(ok(toAuthResponseDto(result)));
     },
 
     async refresh(req: Request, res: Response): Promise<void> {
       const refreshToken = req.cookies?.refreshToken || req.body.refreshToken;
       if (!refreshToken) {
+        clearRoleHint(res);
         throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
       }
-      const result = await service.refresh({ refreshToken }, deps.tokenConfig, requestMeta(req));
+      let result: Awaited<ReturnType<typeof service.refresh>>;
+      try {
+        result = await service.refresh({ refreshToken }, deps.tokenConfig, requestMeta(req));
+      } catch (error) {
+        // A failed restore means there is no usable session: drop the redirect hint so the app
+        // stops sending this browser to a dashboard it cannot open.
+        if (error instanceof UnauthenticatedError) clearRoleHint(res);
+        throw error;
+      }
       res.cookie('refreshToken', result.refreshToken, cookieOptions);
+      setRoleHint(res, result.role);
       res.status(200).json(ok({accessToken:result.accessToken,expiresIn:result.expiresIn}));
     },
 
@@ -63,12 +90,14 @@ export function createAuthController(deps: AuthControllerDeps) {
         await service.logout({ refreshToken });
       }
       res.clearCookie('refreshToken', clearCookieOptions);
+      clearRoleHint(res);
       res.status(204).end();
     },
 
     async logoutAll(req: Request, res: Response): Promise<void> {
       await service.logoutAll(req.auth!.userId);
       res.clearCookie('refreshToken', clearCookieOptions);
+      clearRoleHint(res);
       res.status(204).end();
     },
 
@@ -109,12 +138,14 @@ export function createAuthController(deps: AuthControllerDeps) {
     async deactivateAccount(req: Request, res: Response): Promise<void> {
       await service.deactivateAccount(req.auth!.userId, { currentPassword: req.body.currentPassword });
       res.clearCookie('refreshToken', clearCookieOptions);
+      clearRoleHint(res);
       res.status(204).end();
     },
 
     async deleteAccount(req: Request, res: Response): Promise<void> {
       await service.deleteAccount(req.auth!.userId, { currentPassword: req.body.currentPassword });
       res.clearCookie('refreshToken', clearCookieOptions);
+      clearRoleHint(res);
       res.status(204).end();
     },
 

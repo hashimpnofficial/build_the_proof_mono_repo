@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Private signed profile images. */
 "use client";
+import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton";
 import { useCollection, LiveDashboard,LiveProofs,LiveOpportunities,LiveApplications,LiveApplication,LiveBookmarks,LiveNotifications } from "./live-pages";
 import { ConversationWorkspace } from "./conversation-workspace";
 import { LiveChallenges } from "./live-challenges";
@@ -51,6 +52,7 @@ import { formatEnumLabel } from "@/lib/utils";
 import { proofAttachIssues } from "@/lib/proof-readiness";
 import { buttonLikeProps } from "@/lib/keyboard";
 import { ProofEditor } from "./proof-editor";
+import { ProofStart } from "./github-import";
 import { SettingsWorkspace } from "./settings-workspace";
 import type { Block } from "./block-editor";
 
@@ -73,7 +75,7 @@ export function PortalPage({ segments }: { segments: string[] }) {
     return <BuilderOnboarding profile={authProfile.profile} data={appData.data} onComplete={() => window.location.assign("/user/dashboard")} />;
   }
   const profile = authProfile.profile;
-  if (appData.loading) return <div aria-busy="true"><LoadingSkeleton/></div>;
+  if (appData.loading) return <DashboardSkeleton />;
   if (appData.error)
     return (
       <EmptyState
@@ -113,7 +115,7 @@ export function PortalPage({ segments }: { segments: string[] }) {
 }
 
 
-function ProofForm({ data }: DataProfileProps) { return <ProofEditor data={data}/>; }
+function ProofForm({ data }: DataProfileProps) { return <ProofStart data={data}/>; }
 
 function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   const [message, setMessage] = useState("");
@@ -127,7 +129,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
 
   useEffect(() => { getProof(id).then(p => setProof(p)).catch(e => setFailure(e.message)); }, [id]);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("edit") === "1") setEditing(true); }, [id]);
-  if (!proof) return <p role={message ? "alert" : "status"}>{message || "Loading proof…"}</p>;
+  if (!proof) return message ? <p role="alert">{message}</p> : <DetailSkeleton label="Loading proof" />;
   if (editing) return <ProofEditor data={data} initial={proof}/>;
   const editable = ["DRAFT","PUBLISHED","FEATURED"].includes(proof.status);
   const canFeature = proof.status === "PUBLISHED";
@@ -413,7 +415,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
     }
   }
 
-  if (loading) return <EmptyState title="Loading opportunity" description="Fetching role details…" />;
+  if (loading) return <DetailSkeleton label="Loading opportunity" />;
   if (loadError) return <EmptyState title="Could not load this opportunity" description={`${loadError} Reload the page to try again.`} />;
   if (!opportunity) return <Unknown />;
 

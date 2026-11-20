@@ -12,7 +12,6 @@ export const createProfileBody = z.object({
   showPhone: z.boolean().optional(),
   allowMessages: z.boolean().optional(),
   availability: z.nativeEnum(AvailabilityStatus).nullable().optional(),
-  hourlyRate: z.number().int().min(0).max(1_000_000).nullable().optional(),
   visibility: z.nativeEnum(ProfileVisibility).optional(),
   resumeObjectId: z.string().uuid().optional(),
   primarySkillCategoryId: z.string().uuid().optional(),

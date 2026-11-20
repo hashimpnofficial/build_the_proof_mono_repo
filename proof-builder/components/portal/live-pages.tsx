@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- API media uses signed URLs. */
 "use client";
+import { ListSkeleton, DetailSkeleton } from "@/components/common/skeleton";
 import Link from 'next/link';
 import { useEffect, useState, useRef } from 'react';
 import { Bookmark, ArrowRight, FileText, Plus, Briefcase, Zap, Bell, Search, MoreVertical, Building2, UserRound } from 'lucide-react';
@@ -27,7 +28,7 @@ export function useBookmarks(type:BookmarkItem['type']){
  return {items,error,busy,toggle};
 }
 function Banner({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <header className="live-banner"><div><span className="live-eyebrow">Your proof workspace</span><h1>{title}</h1><p>{text}</p></div>{action}</header>;}
-function State({loading,error,empty,onRetry}:{loading:boolean;error:string;empty:boolean;onRetry:()=>void}){if(loading)return <div className="live-state" role="status">Loading your records…</div>;if(error)return <div className="live-state" role="alert"><h2>Could not load this view</h2><p>{error}</p><button className="btn btn-secondary" onClick={onRetry}>Try again</button></div>;if(empty)return <div className="live-state"><FileText size={32}/><h2>Nothing here yet</h2><p>Your work and activity will appear here as you get started.</p></div>;return null;}
+function State({loading,error,empty,onRetry}:{loading:boolean;error:string;empty:boolean;onRetry:()=>void}){if(loading)return <ListSkeleton label="Loading your records"/>;if(error)return <div className="live-state" role="alert"><h2>Could not load this view</h2><p>{error}</p><button className="btn btn-secondary" onClick={onRetry}>Try again</button></div>;if(empty)return <div className="live-state"><FileText size={32}/><h2>Nothing here yet</h2><p>Your work and activity will appear here as you get started.</p></div>;return null;}
 function More({collection}:{collection:{cursor:string|null;busy:boolean;more:()=>void}}){return collection.cursor?<button className="btn btn-secondary live-more" onClick={collection.more} disabled={collection.busy}>{collection.busy?'Loading…':'Load more'}</button>:null;}
 function ProofCardMenu({proof,onChanged}:{proof:ProofDto;onChanged:()=>void}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[confirming,setConfirming]=useState(false);
@@ -363,7 +364,7 @@ export function LiveApplication({id}:{id:string}){
           )}
         </>
       ) : (
-        !error && <p role="status">Loading application details…</p>
+        !error && <DetailSkeleton label="Loading application details"/>
       )}
     </div>
   );

@@ -64,6 +64,9 @@ import { createProofAnalyticsRoutes } from '@/modules/proof/proof-analytics.rout
 import { createProofPublicController } from '@/modules/proof/proof-public.controller.js';
 import { createProofPublicRoutes } from '@/modules/proof/proof-public.routes.js';
 import { createBuilderAvatarRoutes } from '@/modules/builder-profile/builder-avatar.routes.js';
+import { createGithubClient } from '@/modules/github/github.client.js';
+import { createGithubService } from '@/modules/github/github.service.js';
+import { createGithubRoutes } from '@/modules/github/github.routes.js';
 import { createBuilderProfileController } from '@/modules/builder-profile/builder-profile.controller.js';
 import { createBuilderProfileRoutes } from '@/modules/builder-profile/builder-profile.routes.js';
 import { createBuilderPortfolioController } from '@/modules/builder-profile/builder-portfolio.controller.js';
@@ -230,6 +233,15 @@ const builderPortfolioController = createBuilderPortfolioController(fileService.
 const builderResumeService = createBuilderResumeService({ fileService });
 const builderResumeController = createBuilderResumeController({ resumeService: builderResumeService });
 
+const githubKey = env.GITHUB_TOKEN_KEY ?? env.JWT_ACCESS_SECRET;
+const githubService = createGithubService({
+  client: createGithubClient({ clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET, apiUrl: env.GITHUB_API_URL, oauthUrl: env.GITHUB_OAUTH_URL }),
+  stateKey: githubKey,
+  tokenKey: githubKey,
+  callbackUrl: env.GITHUB_CALLBACK_URL,
+  builderAppUrl: env.BUILDER_APP_URL,
+});
+
 const apiRoutes = Router();
 apiRoutes.use(createContactRoutes(env.CONTACT_EMAIL));
 apiRoutes.use(createWorkspaceRoutes(fileService, env.WORKSPACE_ENABLED));
@@ -249,6 +261,7 @@ apiRoutes.use('/public/proofs', createProofPublicRoutes(proofPublicController));
 apiRoutes.use('/proofs', createProofAnalyticsRoutes(proofAnalyticsController));
 apiRoutes.use('/proofs', createProofRoutes(proofController, proofPublicController));
 apiRoutes.use('/proofs', createProofCurationRoutes(proofCurationController));
+apiRoutes.use('/github', createGithubRoutes(githubService, githubKey));
 apiRoutes.use('/builder-profile/resume', createBuilderResumeRoutes(builderResumeController));
 apiRoutes.use('/builder-profile/avatar', createBuilderAvatarRoutes(fileService));
 apiRoutes.use('/builder-profile', createBuilderProfileRoutes(builderProfileController));

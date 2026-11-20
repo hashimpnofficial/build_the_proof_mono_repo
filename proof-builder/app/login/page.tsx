@@ -1,4 +1,5 @@
 "use client";
+import { FormSkeleton } from "@/components/common/skeleton";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
@@ -19,5 +20,7 @@ export default function LoginPage() {
     }
   }, [loading, profile, router]);
 
+  // Once a session is found the redirect above is under way: show a placeholder, not the sign-in form.
+  if (profile) return <main id="main-content" style={{ maxWidth: 440, margin: "80px auto", padding: "0 16px" }}><FormSkeleton fields={2} label="Signing you in" /></main>;
   return <LoginForm />;
 }

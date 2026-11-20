@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Private signed challenge images. */
 "use client";
 
+import { CardGridSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
@@ -361,9 +362,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
   if (loading) {
     return (
       <div className="live-challenges">
-        <p role="status" style={{ padding: "40px 0", textAlign: "center", color: "#64748b" }}>
-          Loading challenges and briefs…
-        </p>
+        <CardGridSkeleton label="Loading challenges and briefs" />
       </div>
     );
   }

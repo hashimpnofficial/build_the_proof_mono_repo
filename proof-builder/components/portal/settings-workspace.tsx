@@ -1,13 +1,15 @@
-/* eslint-disable @next/next/no-img-element -- The avatar is served from a signed URL. */
 "use client";
+import { FormSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, apiClient, logout } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
 import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, passwordProblem } from "@/lib/password-rule";
-import { getProfileStrength, removeAvatar, uploadAvatar, uploadResume } from "@/lib/data";
+import { getProfileStrength, uploadResume } from "@/lib/data";
 import { PageHeader, ProgressBar } from "@/components/common";
 import type { User } from "@/types";
+import { connectGithub, disconnectGithub, getGithubStatus, type GithubStatus } from "@/lib/github";
+import { AvatarUploader } from "./avatar-uploader";
 import { TwoFactorCard } from "./two-factor-card";
 import { EmailChangeCard } from "./email-change-card";
 
@@ -27,7 +29,7 @@ type Me = { id: string; email: string; displayName: string; signInMethods: { pas
 type RawProfile = {
   username: string; headline: string | null; bio: string | null; location: string | null; phone: string | null;
   visibility: Visibility; showEmail: boolean; showPhone: boolean; allowMessages: boolean; primarySkillCategoryId: string | null;
-  availability: "OPEN_TO_WORK" | "OPEN_TO_OFFERS" | "NOT_AVAILABLE" | null; hourlyRate: number | null;
+  availability: "OPEN_TO_WORK" | "OPEN_TO_OFFERS" | "NOT_AVAILABLE" | null;
 };
 type Prefs = { applications: boolean; messages: boolean; challenges: boolean; email: boolean };
 type Category = { id: string; slug: string; name: string };
@@ -111,7 +113,7 @@ export function SettingsWorkspace({ profile }: { profile: User }) {
           ))}
         </nav>
         <div className="settings-content">
-          {!me || !raw ? (!error && <p role="status" className="subtle">Loading your settings…</p>) : (
+          {!me || !raw ? (!error && <FormSkeleton fields={5} label="Loading your settings" />) : (
             <>
               {section === "account" && <AccountSection me={me} raw={raw} profile={profile} onChanged={reload} />}
               {section === "profile" && <ProfileSection raw={raw} onChanged={reload} />}
@@ -129,11 +131,9 @@ export function SettingsWorkspace({ profile }: { profile: User }) {
 }
 
 function AccountSection({ me, raw, profile, onChanged }: { me: Me; raw: RawProfile; profile: User; onChanged: () => void }) {
-  const photo = useSaver();
   const name = useSaver();
   const phone = useSaver();
   const password = useSaver();
-  const [avatar, setAvatar] = useState(profile.avatarUrl ?? null);
   const [displayName, setDisplayName] = useState(me.displayName);
   const [phoneValue, setPhoneValue] = useState(raw.phone ?? "");
   const [current, setCurrent] = useState("");
@@ -152,19 +152,7 @@ function AccountSection({ me, raw, profile, onChanged }: { me: Me; raw: RawProfi
   return (
     <>
       <Card title="Photo">
-        <div className="settings-photo">
-          <span className="avatar avatar-lg">{avatar ? <img src={avatar} alt="Your profile" /> : profile.initials}</span>
-          <div className="settings-row-stack">
-            <input type="file" aria-label="Upload profile photo" accept="image/png,image/jpeg,image/webp" disabled={photo.busy}
-              onChange={e => {
-                const file = e.target.files?.[0]; e.target.value = "";
-                if (file) void photo.run(async () => { const r = await uploadAvatar(file); setAvatar(r.data.url); }, "Photo updated.");
-              }} />
-            <small>PNG, JPEG or WebP, up to 2 MB.</small>
-            {avatar && <button type="button" className="btn btn-secondary" disabled={photo.busy} onClick={() => void photo.run(async () => { await removeAvatar(); setAvatar(null); }, "Photo removed.")}>Remove photo</button>}
-          </div>
-        </div>
-        <Status message={photo.message} error={photo.error} />
+        <AvatarUploader initials={profile.initials} avatarUrl={profile.avatarUrl ?? null} />
       </Card>
 
       <Card title="Name and contact">
@@ -244,14 +232,14 @@ function AccountExit({ kind, hasPassword, title, explain, action, done, danger }
 function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => void }) {
   const saver = useSaver();
   const resume = useSaver();
-  const [form, setForm] = useState({ username: raw.username, headline: raw.headline ?? "", bio: raw.bio ?? "", location: raw.location ?? "", visibility: raw.visibility, showEmail: raw.showEmail, showPhone: raw.showPhone, allowMessages: raw.allowMessages, availability: raw.availability ?? "", hourlyRate: raw.hourlyRate == null ? "" : String(raw.hourlyRate) });
+  const [form, setForm] = useState({ username: raw.username, headline: raw.headline ?? "", bio: raw.bio ?? "", location: raw.location ?? "", visibility: raw.visibility, showEmail: raw.showEmail, showPhone: raw.showPhone, allowMessages: raw.allowMessages, availability: raw.availability ?? "" });
   const [strength, setStrength] = useState<{ score: number; unmet: string[] } | null>(null);
   useEffect(() => { void getProfileStrength().then(setStrength).catch(() => setStrength(null)); }, [raw]);
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm(old => ({ ...old, [key]: value }));
   return (
     <>
       <Card title="Public profile">
-        <form className="settings-form" onSubmit={e => { e.preventDefault(); void saver.run(async () => { await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ username: form.username, headline: form.headline, bio: form.bio, location: form.location, visibility: form.visibility, showEmail: form.showEmail, showPhone: form.showPhone, allowMessages: form.allowMessages, availability: form.availability || null, hourlyRate: form.hourlyRate.trim() === "" ? null : Number(form.hourlyRate) }) }); onChanged(); }, "Profile saved."); }}>
+        <form className="settings-form" onSubmit={e => { e.preventDefault(); void saver.run(async () => { await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ username: form.username, headline: form.headline, bio: form.bio, location: form.location, visibility: form.visibility, showEmail: form.showEmail, showPhone: form.showPhone, allowMessages: form.allowMessages, availability: form.availability || null }) }); onChanged(); }, "Profile saved."); }}>
           <label className="field"><span>Username</span><input className="input" required minLength={3} maxLength={30} pattern="[a-zA-Z0-9_-]+" value={form.username} onChange={e => set("username", e.target.value)} /></label>
           <label className="field"><span>Headline</span><input className="input" maxLength={100} value={form.headline} onChange={e => set("headline", e.target.value)} /></label>
           <label className="field"><span>About you</span><textarea className="textarea" maxLength={1000} value={form.bio} onChange={e => set("bio", e.target.value)} /></label>
@@ -267,7 +255,6 @@ function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => 
                 <option value="NOT_AVAILABLE">Not available</option>
               </select>
             </label>
-            <label className="field"><span>Expected hourly rate (₹)</span><input className="input" type="number" min="0" max="1000000" step="50" value={form.hourlyRate} onChange={e => set("hourlyRate", e.target.value)} /><small>Only signed-in companies see this in Find Talent. It is not shown on your public profile.</small></label>
           </fieldset>
 
           <fieldset className="settings-fieldset">
@@ -302,7 +289,7 @@ function NotificationsSection() {
   const [loadError, setLoadError] = useState("");
   useEffect(() => { apiClient("/notification-preferences").then(r => setPrefs(r.data)).catch(e => setLoadError(friendly(e))); }, []);
   if (loadError) return <p role="alert" className="settings-error">{loadError}</p>;
-  if (!prefs) return <p role="status" className="subtle">Loading notification settings…</p>;
+  if (!prefs) return <FormSkeleton fields={4} label="Loading notification settings" />;
   const toggle = (key: keyof Prefs, label: string, hint: string) => (
     <label className="settings-check" key={key}><input type="checkbox" checked={prefs[key]} onChange={e => setPrefs({ ...prefs, [key]: e.target.checked })} /><span><strong>{label}</strong><small>{hint}</small></span></label>
   );
@@ -383,7 +370,28 @@ function ConnectedSection({ me }: { me: Me }) {
         <li><strong>Email and password</strong><span>{me.signInMethods.password ? `Active for ${me.email}.` : "Not set up. You sign in with Google."}</span></li>
         <li><strong>Google</strong><span>{me.signInMethods.google ? "Connected. You can sign in with Google using this email." : `Not connected. Sign in once with Google using ${me.email} and it links automatically.`}</span></li>
       </ul>
+      <GithubCard />
     </Card>
+  );
+}
+
+/** Not a way to sign in: a read-only grant used to import repositories as proofs. */
+function GithubCard() {
+  const saver = useSaver();
+  const [status, setStatus] = useState<GithubStatus | null>(null);
+  useEffect(() => { getGithubStatus().then(setStatus).catch(() => setStatus(null)); }, []);
+  if (!status || !status.configured) return null;
+  return (
+    <div className="settings-github">
+      <h3>GitHub</h3>
+      <p className="subtle">{status.connected ? <>Connected as <strong>@{status.login}</strong>. Used only to read repositories you choose to import as proofs.</> : "Connect GitHub to build a proof from one of your repositories, including private ones."}</p>
+      {status.connected ? (
+        <button type="button" className="btn btn-secondary" disabled={saver.busy} onClick={() => void saver.run(async () => { await disconnectGithub(); setStatus({ ...status, connected: false, login: null, avatarUrl: null }); }, "GitHub disconnected.")}>{saver.busy ? "Disconnecting…" : "Disconnect GitHub"}</button>
+      ) : (
+        <button type="button" className="btn" disabled={saver.busy} onClick={() => void saver.run(() => connectGithub("/user/settings?section=connected"), "Opening GitHub…")}>Connect GitHub</button>
+      )}
+      <Status message={saver.message} error={saver.error} />
+    </div>
   );
 }
 

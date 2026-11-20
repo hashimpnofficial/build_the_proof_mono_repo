@@ -226,7 +226,7 @@ export async function refresh(
   input: RefreshInput,
   config: TokenConfig,
   meta: RequestMeta = {},
-): Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> {
+): Promise<{ accessToken: string; refreshToken: string; expiresIn: number; role: User['role'] }> {
   const tokenHash = hashRefreshToken(input.refreshToken);
   const result = await prisma.$transaction(async tx => {
     const presented = await repo.findRefreshTokenByHash(tokenHash, tx);
@@ -251,7 +251,8 @@ export async function refresh(
     if (tokenVersion === null) throw new UnauthenticatedError('REFRESH_TOKEN_INVALID');
     const { refreshTokenId, ...tokens } = await issueTokenPair(user, tokenVersion, config, meta, tx, session.id);
     await repo.revokeRefreshToken(existing.id, refreshTokenId, tx);
-    return tokens;
+    await sessions.extendSession(session.id, new Date(Date.now() + config.refreshTokenTtlSeconds * 1000), tx);
+    return { ...tokens, role: user.role };
   });
   if (!result) throw new UnauthenticatedError('REFRESH_TOKEN_REUSED');
   return result;

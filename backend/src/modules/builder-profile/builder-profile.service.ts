@@ -73,7 +73,6 @@ export async function createProfile(actor: Actor, data: CreateProfileBody) {
     ...(data.allowMessages !== undefined ? { allowMessages: data.allowMessages } : {}),
     ...(data.visibility !== undefined ? { visibility: data.visibility } : {}),
     ...(data.availability !== undefined ? { availability: data.availability } : {}),
-    ...(data.hourlyRate !== undefined ? { hourlyRate: data.hourlyRate } : {}),
   });
 
   return repo.findByUserId(actor.userId);
@@ -115,7 +114,6 @@ export async function updateProfile(actor: Actor, data: UpdateProfileBody) {
     ...(data.visibility !== undefined ? { visibility: data.visibility } : {}),
     ...(data.primarySkillCategoryId !== undefined ? { primarySkillCategoryId: data.primarySkillCategoryId } : {}),
     ...(data.availability !== undefined ? { availability: data.availability } : {}),
-    ...(data.hourlyRate !== undefined ? { hourlyRate: data.hourlyRate } : {}),
   });
   return repo.findByUserId(actor.userId);
 }

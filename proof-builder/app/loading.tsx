@@ -1,3 +1,5 @@
+import { ShellSkeleton } from "@/components/common/skeleton";
+
 export default function Loading() {
-  return <main className="container page-section"><div className="card empty"><div><strong>Loading the proof…</strong><p className="subtle">Assembling proof and project context.</p></div></div></main>;
+  return <ShellSkeleton />;
 }

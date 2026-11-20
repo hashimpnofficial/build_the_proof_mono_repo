@@ -1,3 +1,4 @@
+import { DetailSkeleton } from "./skeleton";
 import type { LucideIcon } from "lucide-react";
 import { Award, CheckCircle2, FileText, MessageCircle } from "lucide-react";
 import { badgeClass, formatEnumLabel } from "@/lib/utils";
@@ -33,24 +34,5 @@ export function MiniActivity({ title, body, meta, icon: Icon = MessageCircle }: 
   return <div className="list-row"><div className="person"><span className="icon-box"><Icon size={17}/></span><div><div className="strong" style={{fontSize:13}}>{title}</div><div className="tiny">{body}</div></div></div><span className="tiny">{meta}</span></div>;
 }
 export function LoadingSkeleton() {
-  return (
-    <div style={{ padding: "40px 20px" }}>
-      <style>{`
-        @keyframes shimmer {
-          0% { background-position: -1000px 0; }
-          100% { background-position: 1000px 0; }
-        }
-        .skeleton-pulse {
-          animation: shimmer 2s infinite linear;
-          background: linear-gradient(to right, #eef1f5 4%, #e2e7ee 25%, #eef1f5 36%);
-          background-size: 1000px 100%;
-          border-radius: 4px;
-        }
-      `}</style>
-      <div className="skeleton-pulse" style={{ height: 40, width: "60%", marginBottom: 16 }}></div>
-      <div className="skeleton-pulse" style={{ height: 20, width: "100%", marginBottom: 8 }}></div>
-      <div className="skeleton-pulse" style={{ height: 20, width: "100%", marginBottom: 8 }}></div>
-      <div className="skeleton-pulse" style={{ height: 20, width: "80%" }}></div>
-    </div>
-  );
+  return <DetailSkeleton />;
 }

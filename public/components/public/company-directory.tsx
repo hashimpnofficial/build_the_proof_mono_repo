@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Company logos use expiring signed URLs. */
 "use client";
+import { CardGridSkeleton } from "@/components/common/skeleton";
 import "./company-directory.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -74,7 +75,7 @@ export function CompanyDirectory() {
           {INDUSTRIES.map(value => <option key={value} value={value}>{label(value)}</option>)}
         </select>
       </div>
-      {loading && <p className="directory-state" role="status">Loading companies…</p>}
+      {loading && <CardGridSkeleton label="Loading companies" />}
       {!loading && error && (
         <div className="directory-state" role="alert">
           <p>{error}</p>

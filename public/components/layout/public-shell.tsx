@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Instagram,
@@ -14,6 +14,7 @@ import {
   Youtube,
 } from "lucide-react";
 import { configuredSocials, type SocialNetwork } from "@/lib/site-config";
+import { roleAppHref } from "@/lib/role-apps";
 
 const SOCIAL_ICONS: Record<SocialNetwork, { Icon: typeof Linkedin; label: string }> = {
   linkedin: { Icon: Linkedin, label: "LinkedIn" },
@@ -22,7 +23,20 @@ const SOCIAL_ICONS: Record<SocialNetwork, { Icon: typeof Linkedin; label: string
   x: { Icon: Twitter, label: "X" },
 };
 
+/** Where a signed-in visitor's dashboard lives, from the readable `btp_role` hint cookie (null if signed out). */
+function useDashboardHref(): string | null {
+  const [href, setHref] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const role = document.cookie.split("; ").find(c => c.startsWith("btp_role="))?.slice("btp_role=".length);
+      setHref(role === "user" || role === "company" ? roleAppHref(role, "/dashboard") : null);
+    } catch { setHref(null); }
+  }, []);
+  return href;
+}
+
 export function PublicHeader() {
+  const dashboardHref = useDashboardHref();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -99,12 +113,20 @@ export function PublicHeader() {
           ))}
 
           <div className="mobile-only-drawer-actions">
-            <Link className="btn-black-pill" href="/login" onClick={() => setOpen(false)} style={{ width: "100%", justifyContent: "center", textDecoration: "none" }}>
-              Create Proof <ArrowRight size={14} />
-            </Link>
-            <Link href="/login" onClick={() => setOpen(false)} style={{ width: "100%", textAlign: "center", fontWeight: 600, padding: 8, color: "#111827", textDecoration: "none" }}>
-              Sign In
-            </Link>
+            {dashboardHref ? (
+              <a className="btn-black-pill" href={dashboardHref} style={{ width: "100%", justifyContent: "center", textDecoration: "none" }}>
+                Go to dashboard <ArrowRight size={14} />
+              </a>
+            ) : (
+              <>
+                <Link className="btn-black-pill" href="/login" onClick={() => setOpen(false)} style={{ width: "100%", justifyContent: "center", textDecoration: "none" }}>
+                  Create Proof <ArrowRight size={14} />
+                </Link>
+                <Link href="/login" onClick={() => setOpen(false)} style={{ width: "100%", textAlign: "center", fontWeight: 600, padding: 8, color: "#111827", textDecoration: "none" }}>
+                  Sign In
+                </Link>
+              </>
+            )}
           </div>
         </nav>
 
@@ -149,34 +171,46 @@ export function PublicHeader() {
             </button>
           )}
 
-          <Link
-            href="/login"
-            className="desktop-only-action"
-            style={{
-              fontSize: 14,
-              fontWeight: 600,
-              color: "#111827",
-              padding: "6px 8px",
-              textDecoration: "none",
-            }}
-          >
-            Sign In
-          </Link>
+          {dashboardHref ? (
+            <a
+              className="btn-black-pill"
+              href={dashboardHref}
+              style={{ fontSize: 13, padding: "8px 18px", gap: 6, textDecoration: "none", borderRadius: 9999, whiteSpace: "nowrap" }}
+            >
+              Go to dashboard <ArrowRight size={14} />
+            </a>
+          ) : (
+            <>
+            <Link
+              href="/login"
+              className="desktop-only-action"
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                color: "#111827",
+                padding: "6px 8px",
+                textDecoration: "none",
+              }}
+            >
+              Sign In
+            </Link>
 
-          <Link
-            className="btn-black-pill"
-            href="/signup"
-            style={{
-              fontSize: 13,
-              padding: "8px 18px",
-              gap: 6,
-              textDecoration: "none",
-              borderRadius: 9999,
-              whiteSpace: "nowrap",
-            }}
-          >
-            Create Your Proof <ArrowRight size={14} />
-          </Link>
+            <Link
+              className="btn-black-pill"
+              href="/signup"
+              style={{
+                fontSize: 13,
+                padding: "8px 18px",
+                gap: 6,
+                textDecoration: "none",
+                borderRadius: 9999,
+                whiteSpace: "nowrap",
+              }}
+            >
+              Create Your Proof <ArrowRight size={14} />
+            </Link>
+            </>
+          )}
 
           <button
             type="button"

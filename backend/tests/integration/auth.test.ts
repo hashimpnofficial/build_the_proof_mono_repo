@@ -903,3 +903,60 @@ describe('outbox leases',()=>{
     await prisma.emailOutbox.deleteMany();
   });
 });
+
+describe('sliding session and role hint cookie', () => {
+  const cookieOf = (response: { headers: Record<string, unknown> }, name: string) => {
+    const cookies = response.headers['set-cookie'];
+    return (Array.isArray(cookies) ? cookies : [cookies]).find(c => typeof c === 'string' && c.startsWith(`${name}=`)) as string | undefined;
+  };
+  const THIRTY_DAYS_MS = 30 * 24 * 3600 * 1000;
+
+  it('sign-in sets a readable role hint for the matching app, alongside the HttpOnly refresh cookie', async () => {
+    const { email } = await registerUser({ role: 'COMPANY_USER' });
+    const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
+    expect(login.status).toBe(200);
+    const hint = cookieOf(login, 'btp_role')!;
+    expect(hint).toMatch(/^btp_role=company;/);
+    expect(hint).not.toContain('HttpOnly');
+    expect(cookieOf(login, 'refreshToken')).toContain('HttpOnly');
+
+    const builder = await registerUser({ role: 'BUILDER' });
+    const builderLogin = await request(app).post('/api/v1/auth/login').send({ email: builder.email, password: VALID_PASSWORD });
+    expect(cookieOf(builderLogin, 'btp_role')).toMatch(/^btp_role=user;/);
+  });
+
+  it('refreshing pushes the session expiry a full 30 days out, so activity keeps people signed in', async () => {
+    const { email } = await registerUser();
+    const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
+    const userId = login.body.data.user.id as string;
+    // Make the session nearly expired, as if the 30 days given at sign-in were almost used up.
+    await prisma.authSession.updateMany({ where: { userId }, data: { expiresAt: new Date(Date.now() + 60_000) } });
+
+    const refreshed = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: refreshFromResponse(login) });
+    expect(refreshed.status).toBe(200);
+    expect(cookieOf(refreshed, 'btp_role')).toMatch(/^btp_role=user;/);
+    // Registration and sign-in each opened a session; only the one that was refreshed is extended.
+    const session = await prisma.authSession.findFirstOrThrow({ where: { userId }, orderBy: { expiresAt: 'desc' } });
+    expect(session.expiresAt.getTime() - Date.now()).toBeGreaterThan(THIRTY_DAYS_MS - 60_000);
+    expect(session.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(THIRTY_DAYS_MS);
+  });
+
+  it('a session left idle past its expiry cannot be refreshed, and the failed refresh clears the hint', async () => {
+    const { email } = await registerUser();
+    const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
+    const userId = login.body.data.user.id as string;
+    await prisma.authSession.updateMany({ where: { userId }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    const refreshed = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: refreshFromResponse(login) });
+    expect(refreshed.status).toBe(401);
+    expect(cookieOf(refreshed, 'btp_role')).toMatch(/^btp_role=;/);
+  });
+
+  it('logout clears both cookies', async () => {
+    const { email } = await registerUser();
+    const login = await request(app).post('/api/v1/auth/login').send({ email, password: VALID_PASSWORD });
+    const out = await request(app).post('/api/v1/auth/logout').send({ refreshToken: refreshFromResponse(login) });
+    expect(out.status).toBe(204);
+    expect(cookieOf(out, 'btp_role')).toMatch(/^btp_role=;/);
+    expect(cookieOf(out, 'refreshToken')).toMatch(/^refreshToken=;/);
+  });
+});

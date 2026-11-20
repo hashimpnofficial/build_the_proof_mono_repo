@@ -21,6 +21,15 @@ npm run test:e2e --prefix qa
 node qa/runtime.mjs check
 ```
 
+The GitHub import specs (`qa/tests/github-import.spec.mjs`) need a stand-in for GitHub. Start it before the API and point the API at it, so the real OAuth redirect, token exchange and repository reads run end to end without credentials:
+
+```sh
+node qa/fixtures/github-stub.mjs &        # listens on 127.0.0.1:4010
+GITHUB_CLIENT_ID=stub GITHUB_CLIENT_SECRET=stub GITHUB_API_URL=http://127.0.0.1:4010 GITHUB_OAUTH_URL=http://127.0.0.1:4010 node qa/runtime.mjs start
+```
+
+Without those variables the API reports GitHub import as not configured, "Create a proof" skips its start-from-GitHub chooser, and the GitHub specs fail. The session specs (`session-redirect.spec.mjs`) read and change session rows through `docker exec` into the QA Postgres container.
+
 Use ports 4000, 5001, 5002 and 5005 only when free; stop an existing preview before starting another. `node qa/apps.mjs dev` runs development previews. `node qa/apps.mjs start public` restarts only a selected frontend after its build.
 
 `qa/init.mjs` creates ignored fixture credentials only when `backend/.env.demo` is absent. No credentials are committed. The runtime forces local storage and the database at `127.0.0.1:5454/build_proof_demo` in the `buildproof-qa-20261007` Docker container. The original local demo database on 5453 remains separate. Uploaded QA bytes live under `.cache/qa-runtime/storage`; process IDs and logs are in that directory. Repeated browser runs deliberately retain their fictional records and uploads. API smoke checks distinguish seed records from additional QA-created proofs.

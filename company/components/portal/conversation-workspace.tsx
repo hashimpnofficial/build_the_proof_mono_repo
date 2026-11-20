@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/components/common/skeleton";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MessageSquare, Paperclip, Search, Send, Star, X } from "@/lib/icons";
@@ -146,7 +147,7 @@ export function ConversationWorkspace({ companyId, userId, builderId }: { compan
           <div className="chat-search"><Search size={17} /><input value={query} onChange={e => setQuery(e.target.value)} aria-label="Search conversations" placeholder="Search conversations…" /></div>
         </div>
         <div className="chat-conversations">
-          {loading ? <p className="chat-hint">Loading conversations…</p> : conversations.length ? conversations.map(c => (
+          {loading ? <ListSkeleton rows={6} label="Loading conversations" /> : conversations.length ? conversations.map(c => (
             <button type="button" key={c.id} className={"chat-conversation" + (selected === c.id ? " active" : "")} onClick={() => choose(c.id)}>
               <span className="chat-avatar">{initials(nameOf(c))}{c.online && <i className="presence-dot" aria-label="Online" />}</span>
               <span><strong>{nameOf(c)}{c.starred && <Star size={13} {...starProps(true)} aria-label="Starred" />}</strong><small>{IS_COMPANY ? c.builder.builderProfile?.headline : "Hiring team"}</small><p>{preview(c)}</p></span>

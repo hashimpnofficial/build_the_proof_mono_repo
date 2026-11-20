@@ -65,6 +65,7 @@ function buildApp() {
   app.use(express.json());
 
   // Minimal auth routes for the tests we care about.
+  app.post('/auth/login', controller.login);
   app.post('/auth/refresh', controller.refresh);
   app.post('/auth/logout', controller.logout);
 
@@ -104,5 +105,38 @@ describe('auth controller — refresh endpoint', () => {
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('REFRESH_TOKEN_REUSED');
     expect(res.body.error.requestId).toBeTruthy();
+  });
+});
+
+describe('auth controller — role hint cookie', () => {
+  const cookies = (res: { headers: Record<string, unknown> }) => ([] as string[]).concat((res.headers['set-cookie'] as string[] | string | undefined) ?? []);
+  const hint = (res: { headers: Record<string, unknown> }) => cookies(res).find(c => c.startsWith('btp_role='));
+
+  it('login sets a readable btp_role cookie that lives as long as the refresh cookie', async () => {
+    vi.mocked(authService.login).mockResolvedValueOnce({ user: { id: 'u1', role: 'COMPANY_USER' }, accessToken: 'a', refreshToken: 'r', expiresIn: 900 } as never);
+    const res = await request(buildApp()).post('/auth/login').send({});
+    const cookie = hint(res)!;
+    expect(cookie).toMatch(/^btp_role=company;/);
+    expect(cookie).not.toContain('HttpOnly');
+    expect(cookie).toContain('Max-Age=2592000');
+    expect(cookies(res).find(c => c.startsWith('refreshToken='))).toContain('HttpOnly');
+  });
+
+  it('refresh keeps the hint in step with the role', async () => {
+    vi.mocked(authService.refresh).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r', expiresIn: 900, role: 'BUILDER' });
+    const res = await request(buildApp()).post('/auth/refresh').send({ refreshToken: 'x' });
+    expect(hint(res)).toMatch(/^btp_role=user;/);
+  });
+
+  it('a failed refresh and a logout both clear the hint', async () => {
+    const { UnauthenticatedError } = await import('@/lib/errors.js');
+    vi.mocked(authService.refresh).mockRejectedValueOnce(new UnauthenticatedError('REFRESH_TOKEN_INVALID'));
+    const failed = await request(buildApp()).post('/auth/refresh').send({ refreshToken: 'x' });
+    expect(failed.status).toBe(401);
+    expect(hint(failed)).toMatch(/^btp_role=;.*Expires=Thu, 01 Jan 1970/);
+    const noToken = await request(buildApp()).post('/auth/refresh').send({});
+    expect(hint(noToken)).toMatch(/^btp_role=;/);
+    const out = await request(buildApp()).post('/auth/logout').send({});
+    expect(hint(out)).toMatch(/^btp_role=;/);
   });
 });

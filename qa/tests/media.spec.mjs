@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test';
-import {login,ready,inspect,assets,uid} from './helpers.mjs';
+import {login,ready,inspect,assets,uid,startFromScratch} from './helpers.mjs';
 test('multiple proof uploads, retry, captions, cover and company portfolio review',async({page})=>{
   test.setTimeout(240000);
-  await login(page,5002,'builder1@demo.test');await page.goto('http://localhost:5002/user/proofs/new');await ready(page);
+  await login(page,5002,'builder1@demo.test');await page.goto('http://localhost:5002/user/proofs/new');await startFromScratch(page);
   const title='QA image portfolio '+Date.now();
   await page.getByLabel(/Project Title/).fill(title);await page.getByLabel(/Summary/).fill('A real upload regression for the portfolio gallery.');await page.getByLabel(/Specific Contribution/).fill('I built the interface and captured the evidence images myself.');await page.getByRole('button',{name:'Next',exact:true}).click();
   let failures=0;await page.route('**/proofs/*/files/*/complete',async route=>{if(!failures++){await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{code:'QA_RETRY',message:'Try the upload again.'}})});}else await route.continue();});

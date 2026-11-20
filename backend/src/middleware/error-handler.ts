@@ -79,6 +79,15 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   EVIDENCE_LIST_LENGTH_MISMATCH: 'The provided evidence list does not match the current evidence count.',
   PROOF_INCOMPLETE: 'The proof is missing required fields and cannot be submitted.',
 
+  // GitHub import
+  GITHUB_NOT_CONFIGURED: 'GitHub import is not available right now.',
+  GITHUB_NOT_CONNECTED: 'Connect your GitHub account first.',
+  GITHUB_RECONNECT_REQUIRED: 'GitHub no longer accepts this connection. Please reconnect your GitHub account.',
+  GITHUB_REPO_NOT_FOUND: 'That repository was not found, or your GitHub account cannot read it.',
+  GITHUB_RATE_LIMITED: 'GitHub is limiting requests right now. Please try again in a few minutes.',
+  GITHUB_UNAVAILABLE: 'GitHub could not be reached. Please try again.',
+  GITHUB_STATE_INVALID: 'The GitHub sign-in link expired. Please start again.',
+
   // Builder profile
   PROFILE_NOT_FOUND: 'The requested profile was not found.',
   PROFILE_ALREADY_EXISTS: 'A profile already exists for this account.',

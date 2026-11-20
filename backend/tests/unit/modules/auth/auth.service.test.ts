@@ -37,7 +37,7 @@ vi.mock('@/modules/auth/auth.repository.js', () => ({
 }));
 
 vi.mock('@/modules/auth/session.repository.js', () => ({
-  createSession: vi.fn(), lockSession: vi.fn(), revokeSession: vi.fn(), revokeUserSessions: vi.fn(),
+  createSession: vi.fn(), lockSession: vi.fn(), revokeSession: vi.fn(), revokeUserSessions: vi.fn(), extendSession: vi.fn(),
 }));
 const sessions = await import('@/modules/auth/session.repository.js');
 const repo = await import('@/modules/auth/auth.repository.js');
@@ -187,7 +187,12 @@ describe('refresh', () => {
     const result = await service.refresh({ refreshToken: 'irrelevant-plaintext' }, CONFIG);
 
     expect(typeof result.refreshToken).toBe('string');
+    expect(result.role).toBe(user.role);
     expect(repo.revokeRefreshToken).toHaveBeenCalledWith('rt-old', 'rt-new', expect.objectContaining({ $queryRaw: expect.any(Function) }));
+    // Sliding expiry: the session is pushed out by a full TTL on every refresh.
+    const [sessionId, newExpiry] = vi.mocked(sessions.extendSession).mock.calls.at(-1)!;
+    expect(sessionId).toBe('session-1');
+    expect(newExpiry.getTime()).toBeGreaterThan(Date.now() + (CONFIG.refreshTokenTtlSeconds - 60) * 1000);
   });
 
   it('AC-7: an already-rotated (revoked) token is presented again — REFRESH_TOKEN_REUSED, whole family revoked', async () => {

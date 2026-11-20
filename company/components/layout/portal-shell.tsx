@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Private signed media URLs are served directly to preserve authorization and expiry. */
 "use client";
+import { ShellSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -40,7 +41,7 @@ function Shell({children}:{children:React.ReactNode}) {
   useEffect(()=>{if(open)dialog.current?.showModal();else dialog.current?.close();},[open]);
   const [logoutError,setLogoutError]=useState("");
   async function signOut(){try{setLogoutError("");await logout();window.location.assign(publicAppHref("/login"));}catch(e){setLogoutError(e instanceof Error?e.message:"Sign out failed. Retry.");}}
-  if(auth.loading)return <main id="main-content"><Skeleton/></main>;
+  if(auth.loading)return <ShellSkeleton label="Restoring your session"/>;
   if(auth.error)return <main id="main-content" className="fullscreen-login"><p role="alert">{auth.error}</p><button type="button" className="btn" onClick={auth.retry}>Retry</button></main>;
   if(error)return <main id="main-content" className="fullscreen-login"><p role="alert">{error}</p><button type="button" className="btn" onClick={refresh}>Retry</button></main>;
   if(!profile)return <div className="fullscreen-login">{children}</div>;

@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- API avatar has a signed URL. */
 "use client";
+import { ShellSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -36,7 +37,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const initials = profile?.initials || "?";
   const name = profile?.name || "Your account";
 
-  if(loading)return <main id="main-content" className="fullscreen-login" aria-busy="true"><p role="status">Restoring your session…</p></main>;
+  if(loading)return <ShellSkeleton label="Restoring your session" />;
   if(error)return <main id="main-content"><p role="alert">{error}</p><button className="btn" onClick={()=>window.location.reload()}>Try again</button></main>;
   if (!profile) return <div className="fullscreen-login">{children}</div>;
 

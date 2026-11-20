@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
+import { CardGridSkeleton } from "@/components/common/skeleton";
 import { publicApiClient } from "@/lib/api/client";
 import { MediaGallery } from "@/components/media-gallery";
 import Link from "next/link";
@@ -1699,7 +1700,7 @@ function ProofsPageContent() {
           </div>
 
           {/* Proofs Grid */}
-          {loading?<LoadingSkeleton/>:error?<div role="alert" className="card card-pad"><h2>Could not load proofs</h2><p>{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button></div>:filteredProofs.length > 0 ? (
+          {loading?<CardGridSkeleton label="Loading proofs"/>:error?<div role="alert" className="card card-pad"><h2>Could not load proofs</h2><p>{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button></div>:filteredProofs.length > 0 ? (
             <div className="proofs-explore-grid">
               {filteredProofs.map((proof) => (
                 <ExploreProofCard key={proof.id} proof={proof} />
