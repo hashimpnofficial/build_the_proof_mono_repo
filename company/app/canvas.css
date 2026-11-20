@@ -194,6 +194,10 @@ input[type=file]::file-selector-button:hover { background: var(--surface); }
 .chip { padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); font-size: 13px; font-weight: 500; color: var(--text); text-decoration: none; }
 .chip:hover { background: var(--surface); }
 .nudge-link { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--primary); }
+.hero-kicker { margin: 0 0 -10px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.stat-strip .stat-change { margin: 6px 0 0; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.stat-strip .stat-change.up { color: var(--tone-green); }
+.stat-strip .stat-change.down { color: var(--danger); }
 .home-error { margin: 0; color: var(--danger); font-size: 14px; }
 .home-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .home-head h2 { margin: 0; font-size: 22px; font-weight: 600; }
