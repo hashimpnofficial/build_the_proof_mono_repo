@@ -1,13 +1,15 @@
 import { Briefcase, Bookmark, Building2, LayoutDashboard, MessageSquare, Plus, Search, Settings, Trophy, Users, type LucideIcon } from "@/lib/icons";
 
-export type NavItem = { label: string; path: string; icon: LucideIcon };
+export type NavItem = { label: string; path: string; icon: LucideIcon; /** Shorter label for the narrow rail. */ short?: string };
 export type CompanyNav = { create: NavItem | null; primary: NavItem[]; footer: NavItem[] };
+
+export type NavCaps = { challenges?: boolean; savedTalent?: boolean; messages?: boolean };
 
 /**
  * The company rail. Capability and recruiting gates are the same ones the old sidebar applied;
  * "Post a job" moved to the Create button and "Create challenge" lives on the Challenges page.
  */
-export function companyNav(caps: Record<string, boolean | undefined>, recruit: boolean): CompanyNav {
+export function companyNav(caps: NavCaps, recruit: boolean): CompanyNav {
   const primary: (NavItem | false)[] = [
     { label: "Home", path: "dashboard", icon: LayoutDashboard },
     { label: "Find talent", path: "talent", icon: Search },
@@ -16,7 +18,7 @@ export function companyNav(caps: Record<string, boolean | undefined>, recruit: b
     { label: "Applications", path: "applications", icon: Users },
     !!caps.savedTalent && { label: "Saved talent", path: "saved-talent", icon: Bookmark },
     !!caps.messages && recruit && { label: "Messages", path: "messages", icon: MessageSquare },
-    { label: "Company profile", path: "profile", icon: Building2 },
+    { label: "Company profile", short: "Profile", path: "profile", icon: Building2 },
   ];
   return {
     create: recruit ? { label: "Post a job", path: "opportunities/new", icon: Plus } : null,

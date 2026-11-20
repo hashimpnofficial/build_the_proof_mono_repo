@@ -102,9 +102,10 @@ export function FormSkeleton({ fields = 4, label }: { fields?: number; label?: s
 export function ShellSkeleton({ label = "Loading your workspace", children }: { label?: string; children?: ReactNode }) {
   return (
     <Frame label={label} className="sk-shell">
-      <aside className="sk-side">
-        <Block w={120} h={28} r={8} />
-        <div className="sk-col sk-gap-sm">{Array.from({ length: 7 }, (_, i) => <Line key={i} w={`${60 + ((i * 9) % 30)}%`} h={14} />)}</div>
+      <aside className="sk-side sk-rail">
+        <Circle size={32} />
+        <Circle size={36} />
+        {Array.from({ length: 7 }, (_, i) => <div className="sk-rail-item" key={i}><Block w={40} h={32} r={10} /><Line w={44} h={8} /></div>)}
       </aside>
       <div className="sk-main">
         <div className="sk-top"><Line w={180} h={14} /><Circle size={34} /></div>
