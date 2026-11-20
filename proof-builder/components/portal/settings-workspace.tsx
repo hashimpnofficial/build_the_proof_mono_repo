@@ -158,13 +158,13 @@ function AccountSection({ me, raw, profile, onChanged }: { me: Me; raw: RawProfi
       <Card title="Name and contact">
         <form className="settings-form" onSubmit={e => { e.preventDefault(); void name.run(async () => { await apiClient("/auth/me", { method: "PATCH", body: JSON.stringify({ displayName }) }); onChanged(); }, "Name saved. It will update across the app on your next page load."); }}>
           <label className="field"><span>Full name</span><input className="input" value={displayName} minLength={2} maxLength={80} required onChange={e => setDisplayName(e.target.value)} /></label>
-          <button className="btn" type="submit" disabled={name.busy || displayName.trim() === me.displayName}>{name.busy ? "Saving…" : "Save name"}</button>
+          <button className="btn btn-secondary btn-sm" type="submit" disabled={name.busy || displayName.trim() === me.displayName}>{name.busy ? "Saving…" : "Save name"}</button>
           <Status message={name.message} error={name.error} />
         </form>
         <EmailChangeCard email={me.email} hasPassword={me.signInMethods.password} />
         <form className="settings-form" onSubmit={e => { e.preventDefault(); void phone.run(async () => { await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ phone: phoneValue.trim() }) }); onChanged(); }, "Phone number saved."); }}>
           <label className="field"><span>Phone number</span><input className="input" type="tel" value={phoneValue} maxLength={20} onChange={e => setPhoneValue(e.target.value)} /></label>
-          <button className="btn" type="submit" disabled={phone.busy || phoneValue.trim() === (raw.phone ?? "")}>{phone.busy ? "Saving…" : "Save phone"}</button>
+          <button className="btn btn-secondary btn-sm" type="submit" disabled={phone.busy || phoneValue.trim() === (raw.phone ?? "")}>{phone.busy ? "Saving…" : "Save phone"}</button>
           <Status message={phone.message} error={phone.error} />
         </form>
       </Card>

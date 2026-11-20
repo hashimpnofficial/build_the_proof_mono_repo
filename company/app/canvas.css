@@ -80,6 +80,14 @@ h1, h2, h3 { color: var(--text); letter-spacing: -.01em; }
 input[type=file]::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--panel); color: var(--text); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
 input[type=file]::file-selector-button:hover { background: var(--surface); }
 
+/* ---------- Editor and settings ---------- */
+.editor-step-title { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+.editor-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); }
+.editor-actions-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+@media (max-width: 640px) { .editor-actions { flex-direction: column-reverse; align-items: stretch; } .editor-actions-main { justify-content: stretch; } .editor-actions-main .btn { flex: 1 1 auto; } }
+.settings-card h2 { font-size: 18px; font-weight: 600; }
+.settings-form .btn-sm { margin-top: -4px; }
+
 /* ---------- Shell: rail + side panel + floating panel (Canva layout) ---------- */
 .app-frame { --rail-w: 80px; --panel-w: 248px; display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); min-height: 100dvh; background: var(--bg); }
 .app-frame[data-sidebar=open] { grid-template-columns: var(--rail-w) var(--panel-w) minmax(0, 1fr); }

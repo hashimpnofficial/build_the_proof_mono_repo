@@ -129,7 +129,7 @@ test('a sparse repository asks for exactly what it could not supply', async ({ p
   await expect(panel.getByRole('button', { name: /Key outcomes/ })).toHaveCount(0);
 
   // Category and skills are the builder's call when the catalogue has no match for the repository's tools.
-  await page.getByRole('button', { name: /Skills & Tools/ }).click();
+  await page.getByRole('button', { name: /Skills and tools/i }).click();
   const category = page.getByLabel(/Primary Category/);
   if (await category.inputValue() === '') await category.selectOption({ index: 1 });
   if (await page.locator('.tag-active').count() === 0) {

@@ -232,11 +232,11 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
 
   const stepsWithGaps = prefill && !initial ? missingSteps(prefill.missing, values) : new Set<number>();
   const stepTitles = [
-    { num: 1, label: "Basics & Context", Icon: FileText },
+    { num: 1, label: "Basics and context", Icon: FileText },
     { num: 2, label: "Upload your work", Icon: Paperclip },
     { num: 3, label: "Tell your story", Icon: BookOpen },
-    { num: 4, label: "Skills & Tools", Icon: Wrench },
-    { num: 5, label: "Review & Visibility", Icon: Eye },
+    { num: 4, label: "Skills and tools", Icon: Wrench },
+    { num: 5, label: "Review and visibility", Icon: Eye },
   ];
 
   return (
@@ -315,30 +315,30 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
         {currentStep === 1 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 1: Basic Information & Role</h2>
+              <h2 className="editor-step-title">Basic information and role</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Give your proof a clear title, brief synopsis, and project context.
               </p>
             </div>
 
             <label className="field">
-              <span>Project Title *</span>
+              <span>Project title <span className="req" aria-hidden="true">*</span></span>
               <input
                 className="input"
                 maxLength={100}
-                placeholder="e.g., Cross-Platform Financial Analytics Engine"
+                placeholder="e.g. Analytics dashboard for a fintech app"
                 value={values.title}
                 onChange={e => change("title", e.target.value)}
               />
             </label>
 
             <label className="field">
-              <span>Summary / Pitch *</span>
+              <span>Summary <span className="req" aria-hidden="true">*</span></span>
               <textarea
                 className="textarea"
                 rows={2}
                 maxLength={200}
-                placeholder="A 1-2 sentence executive overview of what was built and the problem it resolved..."
+                placeholder="One or two sentences: what you built and the problem it solved"
                 value={values.summary}
                 onChange={e => change("summary", e.target.value)}
               />
@@ -347,7 +347,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <label className="field">
-                <span>Proof Type</span>
+                <span>Proof type</span>
                 <select
                   className="input"
                   value={values.proofType}
@@ -363,11 +363,11 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
               </label>
 
               <label className="field">
-                <span>Your Role Title</span>
+                <span>Your role</span>
                 <input
                   className="input"
                   maxLength={100}
-                  placeholder="e.g., Lead Engineer, Financial Modeler"
+                  placeholder="e.g. Lead engineer"
                   value={values.roleTitle ?? ""}
                   onChange={e => change("roleTitle", e.target.value)}
                 />
@@ -375,13 +375,13 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
             </div>
 
             <label className="field">
-              <span>Your Specific Contribution *</span>
+              <span>Your contribution <span className="req" aria-hidden="true">*</span></span>
               <textarea
                 className="textarea"
                 rows={2}
                 required
                 maxLength={2000}
-                placeholder="What exactly did you design, code, calculate, or deliver vs. any teammates or pre-existing templates?"
+                placeholder="What you personally designed, built or delivered"
                 value={values.contribution ?? ""}
                 onChange={e => change("contribution", e.target.value)}
               />
@@ -390,22 +390,22 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <label className="field">
-                <span>Client / Project Context</span>
+                <span>Client or context</span>
                 <input
                   className="input"
                   maxLength={100}
-                  placeholder="e.g., Enterprise Client, Personal Lab, Hackathon"
+                  placeholder="e.g. Client, personal project, hackathon"
                   value={values.clientType ?? ""}
                   onChange={e => change("clientType", e.target.value)}
                 />
               </label>
 
               <label className="field">
-                <span>Project Duration</span>
+                <span>Duration</span>
                 <input
                   className="input"
                   maxLength={100}
-                  placeholder="e.g., 3 weeks, Q2 2026"
+                  placeholder="e.g. 3 weeks"
                   value={values.durationText ?? ""}
                   onChange={e => change("durationText", e.target.value)}
                 />
@@ -418,7 +418,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
         {currentStep === 3 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 3: The Problem, Approach & Results</h2>
+              <h2 className="editor-step-title">The problem, approach and results</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Explain the problem clearly and document how you arrived at the solution.
               </p>
@@ -491,7 +491,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
         {currentStep === 4 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 4: Skills & Technology Stack</h2>
+              <h2 className="editor-step-title">Skills and technology</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Tag your work with relevant skills so company recruiters can discover you through talent search.
               </p>
@@ -559,7 +559,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
         {currentStep === 2 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 2: Evidence & Deliverables</h2>
+              <h2 className="editor-step-title">Evidence and deliverables</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Attach code repositories, demo links, datasets, presentation decks, or screenshots to prove your work.
               </p>
@@ -642,7 +642,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
         {currentStep === 5 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 5: Review & Visibility</h2>
+              <h2 className="editor-step-title">Review and visibility</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Check your completion criteria and choose how this proof is published.
               </p>
@@ -710,65 +710,35 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
           </p>
         </div>
 
-        {/* Persistent Bottom Action Bar */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 28, paddingTop: 18, borderTop: "1px solid #f1f5f9", flexWrap: "wrap", gap: 12 }}>
-          <div style={{ display: "flex", gap: 10 }}>
+        {/* Persistent bottom action bar: Exit on the left; save and step controls on the right.
+            Next is the main action until the last step, where publishing takes over. */}
+        <div className="editor-actions">
+          <Link href={proof ? `/user/proofs/${proof.id}` : "/user/proofs"} className="btn btn-ghost">
+            Exit
+          </Link>
+          <div className="editor-actions-main">
+            <button type="button" className="btn btn-secondary" disabled={busy || publishing} onClick={() => void saveDraft()}>
+              <Save size={16} /> {busy ? "Saving…" : "Save draft"}
+            </button>
             {currentStep > 1 && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setCurrentStep((currentStep - 1) as EditorStep)}
-              >
+              <button type="button" className="btn btn-secondary" onClick={() => setCurrentStep((currentStep - 1) as EditorStep)}>
                 <ArrowLeft size={16} /> Previous
               </button>
             )}
             {currentStep < 5 && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setCurrentStep((currentStep + 1) as EditorStep)}
-              >
+              <button type="button" className="btn" onClick={() => setCurrentStep((currentStep + 1) as EditorStep)}>
                 Next <ArrowRight size={16} />
               </button>
             )}
-          </div>
-
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={busy || publishing}
-              onClick={() => void saveDraft()}
-            >
-              <Save size={16} /> {busy ? "Saving…" : "Save draft"}
-            </button>
-
             {(!proof || proof.status === "DRAFT") ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy || publishing || !canPublish}
-                onClick={handlePublish}
-              >
-                <Send size={16} /> {publishing ? "Publishing…" : "Publish Proof"}
+              <button type="button" className={currentStep === 5 ? "btn" : "btn btn-secondary"} disabled={busy || publishing || !canPublish} onClick={handlePublish}>
+                <Send size={16} /> {publishing ? "Publishing…" : "Publish proof"}
               </button>
             ) : (
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy}
-                onClick={() => void saveDraft()}
-              >
-                Save Changes
+              <button type="button" className={currentStep === 5 ? "btn" : "btn btn-secondary"} disabled={busy} onClick={() => void saveDraft()}>
+                Save changes
               </button>
             )}
-
-            <Link
-              href={proof ? `/user/proofs/${proof.id}` : "/user/proofs"}
-              className="btn btn-secondary"
-            >
-              Exit
-            </Link>
           </div>
         </div>
       </div>
