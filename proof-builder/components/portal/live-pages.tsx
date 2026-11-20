@@ -91,7 +91,7 @@ export function LiveDashboard({ data, profile }: { data: AppData; profile: User 
   </section>}
   {error && <p role="alert" className="home-error">Your numbers could not be loaded. {error}</p>}
   <section aria-labelledby="continue-title">
-   <div className="section-head"><h2 id="continue-title">Continue working</h2><Link href="/user/proofs">See all</Link></div>
+   <div className="home-head"><h2 id="continue-title">Continue working</h2><Link href="/user/proofs">See all</Link></div>
    {data.proofs.length
     ? <div className="tile-grid">{data.proofs.slice(0, 6).map(p => <ProofTile proof={p} key={p.id} />)}</div>
     : <div className="tile-grid"><Link className="tile tile-create" href="/user/proofs/new"><span className="tile-thumb"><Plus size={30} aria-hidden="true" /></span><span className="tile-title">Create your first proof</span><span className="tile-meta">It takes a few minutes</span></Link></div>}
@@ -101,7 +101,7 @@ export function LiveDashboard({ data, profile }: { data: AppData; profile: User 
    <dl className="stat-strip">{numbers(stats).map(n => <div key={n.label}><dt>{n.label}</dt><dd>{n.value.toLocaleString()}</dd></div>)}</dl>
   </section>}
   {liveNow.length > 0 && <section aria-labelledby="live-title">
-   <div className="section-head"><h2 id="live-title">Live challenges</h2><Link href="/user/challenges">See all</Link></div>
+   <div className="home-head"><h2 id="live-title">Live challenges</h2><Link href="/user/challenges">See all</Link></div>
    <ul className="live-cards">{liveNow.map(c => <li key={c.id}><Link href={'/user/challenges/' + c.id}><span className="badge badge-success">Live</span><strong>{c.title}</strong><small>{c.company.displayName}{c.deadline ? ' · closes ' + shortDay(c.deadline) : ''}</small></Link></li>)}</ul>
   </section>}
  </div>;
