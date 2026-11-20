@@ -4,15 +4,17 @@ export const portalConfig = {
   label: "Proof Builder",
   accent: "#1a73e8",
   base: "/user",
+  /** The round "+" at the top of the rail. */
+  create: { label: "Create proof", path: "proofs/new", Icon: Plus },
   nav: [
-    ["Dashboard", "dashboard", Home],
-    ["My Proofs", "proofs", FileText],
-    ["Create Proof", "proofs/new", Plus],
+    ["Home", "dashboard", Home],
+    ["My proofs", "proofs", FileText],
     ["Challenges", "challenges", Zap],
     ["Opportunities", "opportunities", Briefcase],
-    ["My Applications", "applications", Send],
+    ["Applications", "applications", Send],
     ["Bookmarks", "bookmarks", Bookmark],
     ["Messages", "messages", MessageSquare],
-    ["Settings", "settings", Settings],
   ],
+  /** Pinned to the bottom of the rail. */
+  footerNav: [["Settings", "settings", Settings]],
 } as const;
