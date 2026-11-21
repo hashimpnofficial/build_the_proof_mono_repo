@@ -60,7 +60,7 @@ test('connect GitHub, pick a repository and review what was extracted', async ({
   await expect(page.getByLabel(/Summary/)).toHaveValue('Budgeting for flatmates');
   await expect(page.getByLabel(/Your contribution/i)).toHaveValue('Sole developer: 142 commits.');
   await expect(page.getByLabel(/Your role/i)).toHaveValue('Developer');
-  await expect(page.getByLabel(/Project Duration/)).toHaveValue('Mar 2025 – Jun 2025 · 3 months');
+  await expect(page.getByLabel(/^Duration/)).toHaveValue('Mar 2025 – Jun 2025 · 3 months');
   await expect(page.getByLabel(/Proof type/i)).toHaveValue('CODE_REPOSITORY');
 
   // Nothing required is outstanding; only optional prompts remain.
