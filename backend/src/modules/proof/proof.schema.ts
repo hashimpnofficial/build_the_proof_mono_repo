@@ -1,20 +1,21 @@
 import { z } from 'zod';
+import { patchOf } from '@/lib/validators.js';
 import { ProofStatus, ProofVisibility } from '@prisma/client';
-export const proofIdParam = z.object({ id: z.string().uuid() });
+export const proofIdParam = z.object({ id: z.string().guid() });
 const httpsUrl = z.string().url().max(2000).refine(url => new URL(url).protocol === 'https:', 'Use an HTTPS URL');
 export const contentBlock = z.discriminatedUnion('type', [
   z.object({ id: z.string().min(1).max(100), type: z.literal('heading'), value: z.string().max(300) }).strict(),
   z.object({ id: z.string().min(1).max(100), type: z.literal('text'), value: z.string().max(10000) }).strict(),
-  z.object({ id: z.string().min(1).max(100), type: z.literal('image'), objectId: z.string().uuid(), caption: z.string().max(500).optional() }).strict(),
+  z.object({ id: z.string().min(1).max(100), type: z.literal('image'), objectId: z.string().guid(), caption: z.string().max(500).optional() }).strict(),
   z.object({ id: z.string().min(1).max(100), type: z.literal('video'), url: httpsUrl, caption: z.string().max(500).optional() }).strict(),
 ]);
 export const createProofBody = z.object({
   title: z.string().trim().max(100).default(''),
   summary: z.string().trim().max(200).default(''),
   description: z.string().trim().max(5000).default(''),
-  skillCategoryId: z.string().uuid().nullable().optional(),
-  skillIds: z.array(z.string().uuid()).max(10).refine(ids => new Set(ids).size === ids.length, 'Duplicate skills are not allowed').default([]),
-  templateId: z.string().uuid().optional(),
+  skillCategoryId: z.string().guid().nullable().optional(),
+  skillIds: z.array(z.string().guid()).max(10).refine(ids => new Set(ids).size === ids.length, 'Duplicate skills are not allowed').default([]),
+  templateId: z.string().guid().optional(),
   proofType: z.enum(['PROJECT', 'CASE_STUDY', 'DESIGN_SYSTEM', 'CODE_REPOSITORY', 'CAMPAIGN', 'RESEARCH']).optional(),
   clientType: z.string().trim().max(100).optional(),
   clientName: z.string().trim().max(200).optional(),
@@ -37,14 +38,14 @@ export const createProofBody = z.object({
   sourceChallengeTag: z.string().trim().max(100).optional().nullable(),
 }).strict();
 export type CreateProofInput = z.infer<typeof createProofBody>;
-export const updateProofBody = createProofBody.partial().strict();
+export const updateProofBody = patchOf(createProofBody).strict();
 export const proofQuery = z.object({
   status: z.union([z.nativeEnum(ProofStatus), z.array(z.nativeEnum(ProofStatus))]).optional(),
-  skillCategoryId: z.string().uuid().optional(),
-  skillId: z.union([z.string().uuid(), z.array(z.string().uuid())]).optional(),
+  skillCategoryId: z.string().guid().optional(),
+  skillId: z.union([z.string().guid(), z.array(z.string().guid())]).optional(),
   q: z.string().trim().min(2).max(100).optional(),
   sort: z.enum(['createdAt', 'updatedAt']).default('createdAt'),
   order: z.enum(['asc', 'desc']).default('desc'),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  cursor: z.string().uuid().optional(),
+  cursor: z.string().guid().optional(),
 });

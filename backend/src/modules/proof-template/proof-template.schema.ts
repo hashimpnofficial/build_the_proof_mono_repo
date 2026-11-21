@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const ProofTemplateDtoSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().guid(),
   slug: z.string(),
   name: z.string(),
   description: z.string(),

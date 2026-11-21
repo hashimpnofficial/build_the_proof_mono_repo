@@ -12,7 +12,7 @@ const REPORTS_PER_HOUR = 10;
 
 const reportBody = z.object({
   targetType: z.enum(['PROOF', 'CHALLENGE', 'MESSAGE']),
-  targetId: z.string().uuid(),
+  targetId: z.string().guid(),
   reason: z.enum(['SPAM', 'COPIED_WORK', 'INAPPROPRIATE', 'MISLEADING', 'HARASSMENT', 'OTHER']),
   details: z.string().trim().max(1000).optional(),
 }).strict();
@@ -20,7 +20,7 @@ const reportBody = z.object({
 const listQuery = z.object({
   status: z.enum(['OPEN', 'RESOLVED', 'DISMISSED', 'ALL']).default('OPEN'),
   limit: z.coerce.number().int().min(1).max(100).default(25),
-  cursor: z.string().uuid().optional(),
+  cursor: z.string().guid().optional(),
 });
 
 const resolveBody = z.object({ action: z.enum(['DISMISS', 'REMOVE_CONTENT']), note: z.string().trim().max(1000).optional() }).strict();
@@ -85,7 +85,7 @@ export function createModerationRoutes() {
   });
 
   router.post('/admin/reports/:reportId/resolve', requireAuth, requirePlatformRole('ADMIN'), validate({ body: resolveBody }), async (req, res) => {
-    const input = resolveBody.parse(req.body), reportId = z.string().uuid().parse(req.params.reportId), adminId = req.auth!.userId;
+    const input = resolveBody.parse(req.body), reportId = z.string().guid().parse(req.params.reportId), adminId = req.auth!.userId;
     const result = await prisma.$transaction(async tx => {
       const report = await tx.report.findUnique({ where: { id: reportId } });
       if (!report) throw new NotFoundError('NOT_FOUND');

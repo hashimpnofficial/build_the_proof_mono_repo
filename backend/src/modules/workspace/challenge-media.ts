@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma.js';
 import { ValidationError } from '@/lib/errors.js';
 import type { createFileService } from '@/modules/file/file.service.js';
 
-export const challengeMediaBody = z.object({ resourceObjectIds: z.array(z.string().uuid()).max(10).refine(ids => new Set(ids).size === ids.length, 'Duplicate resources'), coverObjectId: z.string().uuid().nullable() }).strict();
+export const challengeMediaBody = z.object({ resourceObjectIds: z.array(z.string().guid()).max(10).refine(ids => new Set(ids).size === ids.length, 'Duplicate resources'), coverObjectId: z.string().guid().nullable() }).strict();
 export async function validateChallengeMedia(challengeId: string, attached: string[], input: z.infer<typeof challengeMediaBody>) {
   if (input.resourceObjectIds.some(id => !attached.includes(id))) throw new ValidationError('VALIDATION_FAILED', { message: 'Only attached resources may be reordered or retained.' });
   const objects = await prisma.storageObject.findMany({ where: { id: { in: input.resourceObjectIds }, purpose: 'CHALLENGE_RESOURCE', status: 'READY' } });
