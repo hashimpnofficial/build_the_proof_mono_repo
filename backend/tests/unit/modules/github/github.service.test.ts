@@ -89,6 +89,7 @@ describe('github client', () => {
   it('escapes owner and repo names in the path', async () => {
     const { api, fetchImpl } = client([{ body: {} }]);
     await api.getRepo('t', 'o/../x', 'r?y');
-    expect(fetchImpl.mock.calls[0]![0]).toBe('https://api.test/repos/o%2F..%2Fx/r%3Fy');
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.test/repos/o%2F..%2Fx/r%3Fy');
   });
 });
