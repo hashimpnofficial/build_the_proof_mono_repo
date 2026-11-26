@@ -29,7 +29,7 @@ import {
 import type { ProofDto } from "@/types";
 import { BlockEditor, type Block } from "./block-editor";
 import { ProofMediaEditor } from "./proof-media-editor";
-import { proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS } from "@/lib/proof-checklist";
+import { proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS, skillsForCategory } from "@/lib/proof-checklist";
 import { PageHeader } from "@/components/common";
 import type { GithubImport } from "@/lib/github";
 import { GithubMissingPanel, missingSteps } from "./github-missing-panel";
@@ -518,8 +518,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
                 <span>Select Relevant Skills ({values.skillIds.length}/{MAX_PROOF_SKILLS}) *</span>
               </label>
               <div className="tag-row" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {data.skills
-                  .filter(s => !values.skillCategoryId || s.categoryId === values.skillCategoryId)
+                {skillsForCategory(data.skills, values.skillCategoryId)
                   .map(s => {
                     const isChecked = values.skillIds.includes(s.id);
                     return (

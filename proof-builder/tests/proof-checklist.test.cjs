@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '../lib/proof-checklist.ts')
 const code = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
 const mod = {exports: {}};
 new Function('exports', 'module', code)(mod.exports, mod);
-const {proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS} = mod.exports;
+const {proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS, skillsForCategory} = mod.exports;
 
 const complete = () => ({
   title: 'A real project', summary: 'Built a thing that worked', description: 'd'.repeat(60), contribution: 'I built all of the API layer',
@@ -47,6 +47,13 @@ test('the publish gate and the checklist cannot disagree: every missing item blo
 
 test('either outcome field satisfies "measurable outcomes"', () => {
   assert.equal(proofChecklist({...complete(), keyOutcomes: '', outcome: 'Shipped'}).canPublish, true);
+});
+
+test('a category offers its own skills; a typed category with none offers every skill', () => {
+  const skills = [{id: 's1', categoryId: 'programming'}, {id: 's2', categoryId: 'marketing'}];
+  assert.deepEqual(skillsForCategory(skills, 'programming').map(s => s.id), ['s1']);
+  assert.deepEqual(skillsForCategory(skills, 'data-science').map(s => s.id), ['s1', 's2']);
+  assert.deepEqual(skillsForCategory(skills, null).map(s => s.id), ['s1', 's2']);
 });
 
 test('every item points at an editor step, and the skill cap is 10', () => {

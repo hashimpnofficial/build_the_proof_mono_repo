@@ -100,6 +100,7 @@ export function SignupWizard() {
   // "Other" in the field picker: the builder types a field that is not listed yet.
   const [customSkillCategory, setCustomSkillCategory] = useState("");
   const otherField = primarySkillCategoryId === OTHER_FIELD;
+  const [viaGoogle, setViaGoogle] = useState(false);
   const [skills, setSkills] = useState<SkillDto[]>([]);
   const [skillIds, setSkillIds] = useState<string[]>([]);
 
@@ -234,7 +235,7 @@ export function SignupWizard() {
       <div className="card card-pad" style={{ textAlign: "center" }}>
         <span className="icon-box" style={{ margin: "0 auto" }}><Check size={22}/></span>
         <h1 style={{ fontSize: 24, marginTop: 16 }}>You&apos;re all set.</h1>
-        <p className="subtle">Your account is ready and you are signed in. If you are asked to sign in again, use the email and password you just created.</p>
+        <p className="subtle">Your account is ready and you are signed in. If you are asked to sign in again, {viaGoogle ? "use Continue with Google." : "use the email and password you just created."}</p>
         <a className="btn btn-accent" style={{ marginTop: 10 }} href={dashboardHref}>Go to your dashboard <ArrowRight size={16}/></a>
       </div>
     </main>;
@@ -294,7 +295,7 @@ export function SignupWizard() {
       </div>
       <div className="field-full actions">
         <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account…" : "Continue"}</button>
-        <GoogleSignIn app={role==='COMPANY_USER'?'company':'builder'} onSuccess={result=>{setAccessToken(result.accessToken);setDisplayName(result.user.displayName);setEmail(result.user.email);resumeSignupSession().then(session=>{if(!session)throw new Error('Please sign in again.');const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))throw new Error('This account uses a different portal.');if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setStep(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length?'done':me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));}}/>
+        <GoogleSignIn app={role==='COMPANY_USER'?'company':'builder'} onSuccess={result=>{setViaGoogle(true);setAccessToken(result.accessToken);setDisplayName(result.user.displayName);setEmail(result.user.email);resumeSignupSession().then(session=>{if(!session)throw new Error('Please sign in again.');const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))throw new Error('This account uses a different portal.');if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setStep(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length?'done':me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));}}/>
       </div>
     </form>}
 
