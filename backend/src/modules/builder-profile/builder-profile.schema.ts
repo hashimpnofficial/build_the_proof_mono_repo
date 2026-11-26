@@ -103,7 +103,16 @@ export const onboardingBody = z
     location: z.string().max(100).optional(),
     phone: z.string().max(20).optional(),
     resumeObjectId: z.string().guid().optional(),
-    primarySkillCategoryId: z.string().guid(),
+    primarySkillCategoryId: z.string().guid().optional(),
+    // "Other" in the signup's field picker: the builder types their own field. It is
+    // matched to an existing category by name, or added as a new one other builders see.
+    customSkillCategory: z
+      .string()
+      .trim()
+      .min(2)
+      .max(60)
+      .regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} &/+.,'-]*$/u,'Use letters, numbers, spaces and & / + . , \' -')
+      .optional(),
     skillIds: z.array(z.string().guid()).max(30).optional(),
     customSkill: z.string().max(100).optional(),
     builderType: z.nativeEnum(BuilderType),
@@ -111,6 +120,10 @@ export const onboardingBody = z
     experience: experienceShape.optional(),
   })
   .strict()
+  .refine((data) => !!data.primarySkillCategoryId !== !!data.customSkillCategory, {
+    message: 'choose a field or type your own, not both',
+    path: ['primarySkillCategoryId'],
+  })
   .refine((data) => data.builderType !== 'STUDENT' || !!data.education, {
     message: 'education is required when builderType is STUDENT',
     path: ['education'],

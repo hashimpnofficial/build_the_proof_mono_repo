@@ -297,7 +297,9 @@ bash /srv/buildtheproof/deployment/deploy.sh
 ```
 
 It checks out `origin/main`, builds the five images one at a time (10–20 minutes the first time), starts
-Postgres, runs every migration into the empty database, starts the API, the three apps and Caddy, and
+Postgres, runs every migration into the empty database, seeds the reference data signup needs (skill
+fields, skills, proof templates: `backend/prisma/seed-reference.ts`, safe on every deploy, no users),
+starts the API, the three apps and Caddy, and
 waits until `https://api.buildtheproof.in/health/ready` and `https://buildtheproof.in/` answer.
 
 Check from your own machine:

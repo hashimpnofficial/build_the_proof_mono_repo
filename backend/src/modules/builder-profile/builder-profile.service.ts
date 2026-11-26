@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors.js';
 import type { Actor } from '@/types/actor.js';
 import { prisma } from '@/lib/prisma.js';
@@ -239,8 +240,12 @@ export async function completeOnboarding(actor: Actor, data: OnboardingBody, fil
     throw new ConflictError('USERNAME_TAKEN');
   }
 
-  const category = await prisma.skillCategory.findUnique({ where: { id: data.primarySkillCategoryId } });
-  if (!category || !category.isActive) {
+  if (data.primarySkillCategoryId) {
+    const chosen = await prisma.skillCategory.findUnique({ where: { id: data.primarySkillCategoryId } });
+    if (!chosen || !chosen.isActive) {
+      throw new ValidationError('INVALID_SKILL_CATEGORY');
+    }
+  } else if (!data.customSkillCategory || !customCategorySlug(data.customSkillCategory)) {
     throw new ValidationError('INVALID_SKILL_CATEGORY');
   }
 
@@ -256,6 +261,10 @@ export async function completeOnboarding(actor: Actor, data: OnboardingBody, fil
   }
 
   await prisma.$transaction(async (tx) => {
+    const category = data.primarySkillCategoryId
+      ? { id: data.primarySkillCategoryId }
+      : await resolveCustomCategory(tx, data.customSkillCategory!);
+
     const profile = await repo.create(
       {
         userId: actor.userId,
@@ -266,7 +275,7 @@ export async function completeOnboarding(actor: Actor, data: OnboardingBody, fil
         phone: data.phone ?? null,
         resumeObjectId: data.resumeObjectId ?? null,
         builderType: data.builderType,
-        primarySkillCategoryId: data.primarySkillCategoryId,
+        primarySkillCategoryId: category.id,
       },
       tx,
     );
@@ -330,4 +339,27 @@ export async function completeOnboarding(actor: Actor, data: OnboardingBody, fil
   });
 
   return repo.findByUserId(actor.userId);
+}
+
+// Case, spacing and punctuation do not make a new field: "UI/UX Design" and
+// "ui ux design" share the slug "ui-ux-design", so the second builder joins the first's field.
+export function customCategorySlug(name: string): string {
+  return name
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+// Typed fields sort after the curated ones and stay active, so the next builder
+// sees them in the picker. An admin can still deactivate one (never delete).
+async function resolveCustomCategory(tx: Prisma.TransactionClient, rawName: string): Promise<{ id: string }> {
+  const name = rawName.trim().replace(/\s+/g, ' ');
+  const slug = customCategorySlug(name);
+  return tx.skillCategory.upsert({
+    where: { slug },
+    update: {},
+    create: { slug, name, colorToken: 'slate', sortOrder: 100 },
+    select: { id: true },
+  });
 }
