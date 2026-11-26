@@ -25,7 +25,11 @@ export function CompanyProfileEditor({compact=false,initialTab="details"}:{compa
   async function save(event:React.FormEvent){event.preventDefault();setBusy(true);setError("");try{
     if(tab==="media"){await apiClient("/companies/"+company.id+"/media",{method:"PATCH",body:JSON.stringify({socialLinks:socials.filter(s=>s.url)})});media.reload();}
     else if(tab==="career"){await updateCareerPage(company.id,{careerHeadline:values.careerHeadline,careerAbout:values.careerAbout,isCareerPageLive:values.isCareerPageLive});}
-    else await updateCompany(company.id,{legalName:values.legalName,displayName:values.displayName,description:values.description,website:values.website||undefined,industry:values.industry||undefined,sizeBand:values.sizeBand||undefined});
+    else{
+      await updateCompany(company.id,{legalName:values.legalName,displayName:values.displayName,description:values.description,website:values.website||undefined,industry:values.industry||undefined,sizeBand:values.sizeBand||undefined});
+      // The Tagline on this tab is the career-page headline, which lives behind its own endpoint.
+      if(values.careerHeadline!==(company.careerHeadline??""))await updateCareerPage(company.id,{careerHeadline:values.careerHeadline});
+    }
     setMessage("Company details saved.");refresh();
   }catch(e){setError(e instanceof Error?e.message:"Could not save your changes.");}finally{setBusy(false);}}
   async function upload(file:File,kind:"logo"|"cover"|"gallery"){setBusy(true);setError("");try{if(kind==="logo"){const updated=await uploadCompanyLogo(company.id,file);setValues(old=>({...old,logoUrl:updated.logoUrl}));}else{await uploadWorkspaceFile("/companies/"+company.id+"/media",file,{kind});media.reload();}setMessage("Image uploaded.");}catch(e){setError(e instanceof Error?e.message:"Upload failed.");}finally{setBusy(false);}}
