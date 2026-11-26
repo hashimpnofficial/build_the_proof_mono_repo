@@ -1,37 +1,28 @@
-import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
-import { MinioContainer, type StartedMinioContainer } from '@testcontainers/minio';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createS3Driver } from '@/lib/storage/s3.driver.js';
 import type { StorageService } from '@/lib/storage/storage.service.js';
+import { createTestBucket, startTestS3, type TestS3 } from '../../../fixtures/s3-container.js';
 
-let container: StartedMinioContainer;
+let s3: TestS3;
 let driver: StorageService;
 const BUCKET = 'test-bucket';
 
 beforeAll(async () => {
-  container = await new MinioContainer().start();
-  const endpoint = `http://${container.getHost()}:${container.getPort()}`;
-
-  const setupClient = new S3Client({
-    endpoint,
-    region: 'us-east-1',
-    forcePathStyle: true,
-    credentials: { accessKeyId: container.getUsername(), secretAccessKey: container.getPassword() },
-  });
-  await setupClient.send(new CreateBucketCommand({ Bucket: BUCKET }));
+  s3 = await startTestS3();
+  await createTestBucket(s3, BUCKET);
 
   driver = createS3Driver({
-    endpoint,
-    region: 'us-east-1',
+    endpoint: s3.endpoint,
+    region: s3.region,
     bucket: BUCKET,
-    accessKeyId: container.getUsername(),
-    secretAccessKey: container.getPassword(),
+    accessKeyId: s3.accessKeyId,
+    secretAccessKey: s3.secretAccessKey,
     forcePathStyle: true,
   });
 }, 120_000);
 
 afterAll(async () => {
-  await container.stop();
+  await s3.stop();
 });
 
 async function putDirectly(key: string, body: Buffer, contentType: string): Promise<void> {
@@ -49,7 +40,7 @@ async function putDirectly(key: string, body: Buffer, contentType: string): Prom
   if (!res.ok) throw new Error(`PUT failed: ${res.status} ${await res.text()}`);
 }
 
-describe('createS3Driver — the real S3 path via MinIO, not a mock', () => {
+describe('createS3Driver — the real S3 path via an S3-compatible server (LocalStack), not a mock', () => {
   it('createPresignedUpload returns a URL a client can actually PUT bytes to', async () => {
     const key = `test/${crypto.randomUUID()}.txt`;
     const body = Buffer.from('hello from the presigned upload test');

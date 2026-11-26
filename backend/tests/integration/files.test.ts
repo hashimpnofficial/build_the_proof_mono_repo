@@ -1,14 +1,13 @@
 import { Writable } from 'node:stream';
-import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
-import { MinioContainer, type StartedMinioContainer } from '@testcontainers/minio';
 import { Router, type Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '@prisma/client';
 import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../fixtures/test-db.js';
+import { createTestBucket, startTestS3, type TestS3 } from '../fixtures/s3-container.js';
 
 let db: TestDatabase;
-let minio: StartedMinioContainer;
+let s3: TestS3;
 let prisma: PrismaClient;
 let app: Express;
 let fileService: Awaited<ReturnType<typeof buildFileService>>;
@@ -19,21 +18,14 @@ async function buildFileService() {
   const { createS3Driver } = await import('@/lib/storage/s3.driver.js');
   const { createFileService } = await import('@/modules/file/file.service.js');
 
-  const endpoint = `http://${minio.getHost()}:${minio.getPort()}`;
-  const setupClient = new S3Client({
-    endpoint,
-    region: 'us-east-1',
-    forcePathStyle: true,
-    credentials: { accessKeyId: minio.getUsername(), secretAccessKey: minio.getPassword() },
-  });
-  await setupClient.send(new CreateBucketCommand({ Bucket: BUCKET }));
+  await createTestBucket(s3, BUCKET);
 
   const storage = createS3Driver({
-    endpoint,
-    region: 'us-east-1',
+    endpoint: s3.endpoint,
+    region: s3.region,
     bucket: BUCKET,
-    accessKeyId: minio.getUsername(),
-    secretAccessKey: minio.getPassword(),
+    accessKeyId: s3.accessKeyId,
+    secretAccessKey: s3.secretAccessKey,
     forcePathStyle: true,
   });
 
@@ -46,7 +38,7 @@ async function buildFileService() {
 }
 
 beforeAll(async () => {
-  [db, minio] = await Promise.all([startTestDatabase(), new MinioContainer().start()]);
+  [db, s3] = await Promise.all([startTestDatabase(), startTestS3()]);
   process.env.DATABASE_URL = db.databaseUrl;
   prisma = db.prisma;
 
@@ -82,7 +74,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await stopTestDatabase(db);
-  await minio.stop();
+  await s3.stop();
 });
 
 beforeEach(async () => {
@@ -124,7 +116,7 @@ async function uploadAndComplete(params: {
 const PDF_BYTES = Buffer.from('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n1 0 obj\n<< >>\nendobj\n');
 const EXE_BYTES = Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00]);
 
-describe('file storage end to end (real MinIO + real Postgres)', () => {
+describe('file storage end to end (real S3-compatible storage + real Postgres)', () => {
   it('AC-1: createUpload rejects a disallowed MIME type', async () => {
     const user = await seedUser('a1@example.com');
     await expect(

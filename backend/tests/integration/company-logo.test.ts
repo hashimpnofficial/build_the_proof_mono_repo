@@ -1,11 +1,10 @@
-import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
-import { MinioContainer, type StartedMinioContainer } from '@testcontainers/minio';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '@prisma/client';
 import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../fixtures/test-db.js';
+import { createTestBucket, startTestS3, type TestS3 } from '../fixtures/s3-container.js';
 
 let db: TestDatabase;
-let minio: StartedMinioContainer;
+let s3: TestS3;
 let prisma: PrismaClient;
 let companyService: Awaited<ReturnType<typeof buildCompanyService>>;
 // Dynamically imported in beforeAll, after DATABASE_URL is set — a static top-level
@@ -19,21 +18,14 @@ async function buildCompanyService() {
   const { createFileService } = await import('@/modules/file/file.service.js');
   const { createCompanyService } = await import('@/modules/company/company.service.js');
 
-  const endpoint = `http://${minio.getHost()}:${minio.getPort()}`;
-  const setupClient = new S3Client({
-    endpoint,
-    region: 'us-east-1',
-    forcePathStyle: true,
-    credentials: { accessKeyId: minio.getUsername(), secretAccessKey: minio.getPassword() },
-  });
-  await setupClient.send(new CreateBucketCommand({ Bucket: BUCKET }));
+  await createTestBucket(s3, BUCKET);
 
   const storage = createS3Driver({
-    endpoint,
-    region: 'us-east-1',
+    endpoint: s3.endpoint,
+    region: s3.region,
     bucket: BUCKET,
-    accessKeyId: minio.getUsername(),
-    secretAccessKey: minio.getPassword(),
+    accessKeyId: s3.accessKeyId,
+    secretAccessKey: s3.secretAccessKey,
     forcePathStyle: true,
   });
 
@@ -48,7 +40,7 @@ async function buildCompanyService() {
 }
 
 beforeAll(async () => {
-  [db, minio] = await Promise.all([startTestDatabase(), new MinioContainer().start()]);
+  [db, s3] = await Promise.all([startTestDatabase(), startTestS3()]);
   process.env.DATABASE_URL = db.databaseUrl;
   prisma = db.prisma;
   companyRepo = await import('@/modules/company/company.repository.js');
@@ -57,7 +49,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await stopTestDatabase(db);
-  await minio.stop();
+  await s3.stop();
 });
 
 beforeEach(async () => {
@@ -113,7 +105,7 @@ async function uploadBytes(
   return presigned.objectId;
 }
 
-describe('company logo upload end to end (real MinIO + real Postgres)', () => {
+describe('company logo upload end to end (real S3-compatible storage + real Postgres)', () => {
   it('AC-1: upload-url returns a presigned upload for the COMPANY_LOGO purpose', async () => {
     const owner = await seedUser('owner1@example.com');
     const company = await seedCompany('orbit-logo-1');
