@@ -43,7 +43,7 @@ async function bigJpeg(page) {
 
 test('profile photo: pick a large photo, see it right away, header updates without reload, remove it', async ({ page }) => {
   test.setTimeout(180000);
-  await login(page, 5002, 'builder2@demo.test');
+  await login(page, 5002, 'builder30@demo.test');
   await page.goto('http://localhost:5002/user/settings');
   await ready(page);
   const header = page.locator('.rail .account-pop .avatar');
@@ -88,7 +88,7 @@ test('profile photo: pick a large photo, see it right away, header updates witho
 });
 
 test('profile photo: a file that is not an image is refused with a clear message and nothing changes', async ({ page }) => {
-  await login(page, 5002, 'builder2@demo.test');
+  await login(page, 5002, 'builder30@demo.test');
   await page.goto('http://localhost:5002/user/settings');
   await ready(page);
   await page.getByLabel('Upload profile photo').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 not an image') });
@@ -98,7 +98,7 @@ test('profile photo: a file that is not an image is refused with a clear message
 
 test('profile photo: dropping an image on the avatar uploads it', async ({ page }) => {
   test.setTimeout(120000);
-  await login(page, 5002, 'builder2@demo.test');
+  await login(page, 5002, 'builder30@demo.test');
   await page.goto('http://localhost:5002/user/settings');
   await ready(page);
   const png = (await import('node:fs')).readFileSync(assets[0]);
