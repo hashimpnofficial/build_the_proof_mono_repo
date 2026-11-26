@@ -4,7 +4,7 @@ import { LocalstackContainer, type StartedLocalStackContainer } from '@testconta
 /**
  * S3-compatible storage for integration tests.
  *
- * minio/minio is no longer published on Docker Hub or Quay (see deployment/EC2-DEPLOY.md and #1),
+ * minio/minio is no longer published on Docker Hub or Quay (see #1),
  * so the storage tests run against LocalStack's S3 instead. The version is pinned: newer LocalStack
  * releases may require an auth token. S3_SKIP_SIGNATURE_VALIDATION=0 makes LocalStack verify SigV4
  * signatures like real S3, which the presigned-upload size tests (BTP-QA-048) depend on.

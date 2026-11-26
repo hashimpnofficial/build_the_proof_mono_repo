@@ -1,68 +1,124 @@
+# Build The Proof on one EC2 instance. See DEPLOY-EC2.md.
+#
+#   docker compose --env-file /etc/buildtheproof/app.env -f deployment/compose.yml <command>
+#
+# Every setting lives in one file on the instance, /etc/buildtheproof/app.env (template: app.env.example).
+# Compose reads it twice: --env-file fills the ${...} values below (host names, build args), and env_file
+# hands the same file to the API and the migration job. Values under `environment:` override that file.
 name: build-proof
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: 20m, max-file: "5"}
+
+# NEXT_PUBLIC_* values are compiled into the three Next.js images. Changing one needs a rebuild (deploy.sh).
 x-ui-args: &ui-args
   NEXT_PUBLIC_API_URL: https://${API_HOST:?Set API_HOST}/api/v1
   NEXT_PUBLIC_PUBLIC_APP_URL: https://${PUBLIC_HOST:?Set PUBLIC_HOST}
   NEXT_PUBLIC_PROOF_BUILDER_APP_URL: https://${BUILDER_HOST:?Set BUILDER_HOST}
   NEXT_PUBLIC_COMPANY_APP_URL: https://${COMPANY_HOST:?Set COMPANY_HOST}
   NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  NEXT_PUBLIC_CONTACT_PHONE: ${NEXT_PUBLIC_CONTACT_PHONE:-}
+  NEXT_PUBLIC_SOCIAL_LINKEDIN: ${NEXT_PUBLIC_SOCIAL_LINKEDIN:-}
+  NEXT_PUBLIC_SOCIAL_INSTAGRAM: ${NEXT_PUBLIC_SOCIAL_INSTAGRAM:-}
+  NEXT_PUBLIC_SOCIAL_YOUTUBE: ${NEXT_PUBLIC_SOCIAL_YOUTUBE:-}
+  NEXT_PUBLIC_SOCIAL_X: ${NEXT_PUBLIC_SOCIAL_X:-}
+
+# Settings the API derives from the host names, plus fixed production choices.
+x-api-env: &api-env
+  DATABASE_URL: postgresql://build_proof:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/build_proof
+  NODE_ENV: production
+  PORT: "4000"
+  TRUST_PROXY: uniquelocal
+  CORS_ORIGINS: https://${PUBLIC_HOST},https://${BUILDER_HOST},https://${COMPANY_HOST}
+  BUILDER_APP_URL: https://${BUILDER_HOST}
+  COMPANY_APP_URL: https://${COMPANY_HOST}
+  COOKIE_DOMAIN: ${COOKIE_DOMAIN:?Set COOKIE_DOMAIN}
+  STORAGE_DRIVER: s3
+  S3_REGION: ${S3_REGION:?Set S3_REGION}
+  S3_ENDPOINT: https://s3.${S3_REGION}.amazonaws.com
+  S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET}
+  S3_FORCE_PATH_STYLE: "false"
+  SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+  CONTACT_EMAIL: ${CONTACT_EMAIL:?Set CONTACT_EMAIL}
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: build_proof
       POSTGRES_USER: build_proof
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes: [postgres-data:/var/lib/postgresql/data]
+    # Loopback only, for an SSH tunnel from your machine. The security group never opens 5432.
+    ports: ["127.0.0.1:5432:5432"]
     healthcheck:
       test: [CMD-SHELL, pg_isready -U build_proof -d build_proof]
       interval: 5s
       retries: 20
+
+  # One-shot: applies Prisma migrations, then exits 0. The API waits for it.
   migrate:
     build: {context: ../backend, target: migrate}
-    env_file: backend.env
-    environment:
-      DATABASE_URL: postgresql://build_proof:${POSTGRES_PASSWORD}@postgres:5432/build_proof
+    image: build-proof/migrate
+    restart: "no"
+    logging: *logging
+    env_file: ${APP_ENV_FILE:-/etc/buildtheproof/app.env}
+    environment: *api-env
     depends_on:
       postgres: {condition: service_healthy}
-    restart: "no"
+
+  # Run exactly one: the rate limiter is in memory per process.
   backend:
     build: {context: ../backend, target: runtime}
+    image: build-proof/backend
     restart: unless-stopped
-    env_file: backend.env
-    environment:
-      DATABASE_URL: postgresql://build_proof:${POSTGRES_PASSWORD}@postgres:5432/build_proof
-      NODE_ENV: production
-      TRUST_PROXY: uniquelocal
-      CORS_ORIGINS: https://${PUBLIC_HOST},https://${BUILDER_HOST},https://${COMPANY_HOST}
-      BUILDER_APP_URL: https://${BUILDER_HOST}
-      COMPANY_APP_URL: https://${COMPANY_HOST}
+    logging: *logging
+    env_file: ${APP_ENV_FILE:-/etc/buildtheproof/app.env}
+    environment: *api-env
     depends_on:
       migrate: {condition: service_completed_successfully}
     expose: [4000]
+
   public:
     build: {context: ../public, args: *ui-args}
+    image: build-proof/public
     restart: unless-stopped
+    logging: *logging
     expose: [3000]
+
   builder:
     build: {context: ../proof-builder, args: *ui-args}
+    image: build-proof/builder
     restart: unless-stopped
+    logging: *logging
     expose: [3000]
+
   company:
     build: {context: ../company, args: *ui-args}
+    image: build-proof/company
     restart: unless-stopped
+    logging: *logging
     expose: [3000]
+
   proxy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logging
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       API_HOST: ${API_HOST}
       PUBLIC_HOST: ${PUBLIC_HOST}
       BUILDER_HOST: ${BUILDER_HOST}
       COMPANY_HOST: ${COMPANY_HOST}
-    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy-data:/data, caddy-config:/config]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
     depends_on: [backend, public, builder, company]
+
 volumes:
   postgres-data:
   caddy-data:

@@ -7,19 +7,6 @@ on:
 permissions:
   contents: read
 jobs:
-  infrastructure:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - run: python -m pip install 'cfn-lint>=1,<2'
-      - run: python deployment/aws/generate-template.py --check
-      - run: cfn-lint deployment/aws/cloudformation.json
-      - run: python -m unittest discover -s deployment/aws/tests -v
-      - run: python deployment/aws/scripts/validate-compose.py
-      - run: sudo apt-get update && sudo apt-get install -y shellcheck
-      - run: shellcheck deployment/aws/scripts/*.sh
   check:
     runs-on: ubuntu-latest
     strategy:
@@ -32,7 +19,7 @@ jobs:
     env:
       NEXT_PUBLIC_API_URL: https://api.buildtheproof.in/api/v1
       NEXT_PUBLIC_PUBLIC_APP_URL: https://buildtheproof.in
-      NEXT_PUBLIC_PROOF_BUILDER_APP_URL: https://proof-builder.buildtheproof.in
+      NEXT_PUBLIC_PROOF_BUILDER_APP_URL: https://builder.buildtheproof.in
       NEXT_PUBLIC_COMPANY_APP_URL: https://company.buildtheproof.in
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       DATABASE_URL: postgresql://blocked:blocked@127.0.0.1:1/tests_require_disposable_database
@@ -54,82 +41,39 @@ jobs:
         run: npm run prisma:validate
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
-  images:
-    if: vars.DEPLOY_TARGET == 'aws'
-    needs: [infrastructure, check]
+
+  # The EC2 stack's own files: shell scripts and the compose file (see deployment/DEPLOY-EC2.md).
+  deploy-config:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    concurrency:
-      group: production-images-${{ github.sha }}
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: aws-actions/configure-aws-credentials@v4
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ap-south-1
-      - name: Build all images; publish only from main
+      - run: shellcheck deployment/*.sh
+      - name: Compose file resolves with the template env file
         env:
-          PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'true' || 'false' }}
-          ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
-          OPERATIONS_BUCKET: ${{ vars.OPERATIONS_BUCKET }}
-          RELEASE_SHA: ${{ github.sha }}
-          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-        run: bash deployment/aws/scripts/build-release.sh
+          APP_ENV_FILE: app.env.example
+        run: docker compose --env-file deployment/app.env.example -f deployment/compose.yml config --quiet
+
+  # Deploys the exact commit CI just tested to the EC2 instance.
+  # The key in EC2_SSH_KEY is a forced-command key: on the server it can only run deployment/deploy.sh,
+  # which receives the commit sha below, builds, swaps containers and waits for the health checks.
+  # Secrets: EC2_HOST, EC2_SSH_KEY, EC2_KNOWN_HOSTS.
   deploy:
-    needs: images
-    if: vars.DEPLOY_TARGET == 'aws' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [check, deploy-config]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
+    timeout-minutes: 40
     concurrency:
-      group: production-deployment
+      group: production-deploy
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ap-south-1
-      - name: Deploy and wait for EC2 result
+      - name: Deploy over SSH
         env:
-          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
-          RELEASE_SHA: ${{ github.sha }}
-          OPERATIONS_BUCKET: ${{ vars.OPERATIONS_BUCKET }}
-        run: python3 deployment/aws/scripts/trigger-deploy.py
-  # Default target: one VPS running deployment/compose.yml + compose.vps.yml (see deployment/VPS.md).
-  # Required secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY. Required variable: API_HOST (e.g. api.example.com).
-  deploy-vps:
-    needs: check
-    if: vars.DEPLOY_TARGET != 'aws' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    concurrency:
-      group: deploy-vps
-      cancel-in-progress: false
-    steps:
-      - uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script_stop: true
-          script: |
-            cd /srv/buildtheproof
-            git fetch --prune origin main
-            git reset --hard origin/main
-            cd deployment
-            docker compose -f compose.yml -f compose.vps.yml up -d --build --remove-orphans
-            docker image prune -f
-      - name: Wait for the API to become ready
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
         run: |
-          for _ in $(seq 1 30); do
-            if curl -fsS "https://${{ vars.API_HOST }}/health/ready"; then exit 0; fi
-            sleep 10
-          done
-          echo "API did not become ready" >&2
-          exit 1
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$EC2_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "ubuntu@${EC2_HOST}" "${GITHUB_SHA}"

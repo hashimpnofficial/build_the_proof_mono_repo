@@ -6,7 +6,7 @@ Keep one API replica. Apply `20261005120000_production_readiness` through the mi
 
 Rate limits (global, login, refresh, password reset, password change, proof views) are held in memory by each API process. That is the other reason to keep one replica: several replicas would multiply every limit and each restart clears the counters. Move them to a shared store such as Redis before scaling out.
 
-Caddy adds HSTS, nosniff, frame, referrer and permissions headers to the public, builder and company hosts, and a `Content-Security-Policy-Report-Only` header. Watch the browser console for violations (Google sign-in, S3 uploads, fonts) for about a week, then rename the header to `Content-Security-Policy` in `deployment/Caddyfile` and `Caddyfile.vps` to enforce it.
+Caddy adds HSTS, nosniff, frame, referrer and permissions headers to the public, builder and company hosts, and a `Content-Security-Policy-Report-Only` header. Watch the browser console for violations (Google sign-in, S3 uploads, fonts) for about a week, then rename the header to `Content-Security-Policy` in `deployment/Caddyfile` to enforce it.
 
 `WORKSPACE_ENABLED=true` controls capability responses. Startup/readiness independently verify required tables and columns. Liveness bypasses auth and rate limits. Existing Dockerfiles provide health checks for all applications.
 
