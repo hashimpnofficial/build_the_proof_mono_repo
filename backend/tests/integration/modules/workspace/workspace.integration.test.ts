@@ -20,7 +20,8 @@ beforeAll(async()=>{
  await db.prisma.companyMember.create({data:{companyId,userId:recruiterId,role:'RECRUITER',status:'ACTIVE'}});
  await db.prisma.builderProfile.create({data:{userId:builderId,username:'workspace-builder',visibility:'COMPANY_ONLY'}});
  const category=await db.prisma.skillCategory.create({data:{slug:'workspace-category',name:'Workspace category',colorToken:'blue'}});
- await db.prisma.proof.create({data:{id:proofId,ownerId:builderId,slug:'workspace-proof',title:'Verified work',summary:'My verified work',description:'Real proof details',skillCategoryId:category.id,tools:[],status:'PUBLISHED',publishedAt:new Date()}});
+ // Attached proofs must pass the publish checklist (BTP-QA-050): 50+ character description, a skill and evidence.
+ await db.prisma.proof.create({data:{id:proofId,ownerId:builderId,slug:'workspace-proof',title:'Verified work',summary:'My verified work',description:'Real proof details: the problem, the approach taken and the measured results.',skillCategoryId:category.id,tools:[],status:'PUBLISHED',publishedAt:new Date(),contentBlocks:[{type:'text',value:'Shipped the work and recorded the outcome.'}],skills:{create:[{skill:{create:{slug:'workspace-skill',name:'Workspace skill',category:{connect:{id:category.id}}}}}]}}});
 },120000);
 afterAll(async()=>{if(routes){const {prisma}=await import('@/lib/prisma.js');await prisma.$disconnect();}if(db)await stopTestDatabase(db);});
 describe('workspace on PostgreSQL after migration',()=>{
