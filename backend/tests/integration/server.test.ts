@@ -42,6 +42,16 @@ describe('createServer', () => {
     expect(res.headers['access-control-allow-origin']).toBe('https://allowed.example.com');
   });
 
+  it('lets browsers cache a preflight for 10 minutes', async () => {
+    const res = await request(buildApp())
+      .options('/health')
+      .set('Origin', 'https://allowed.example.com')
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'authorization');
+    expect(res.status).toBe(204);
+    expect(res.headers['access-control-max-age']).toBe('600');
+  });
+
   it('does not reflect a disallowed CORS origin', async () => {
     const res = await request(buildApp())
       .get('/health')

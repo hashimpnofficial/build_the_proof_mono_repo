@@ -48,6 +48,9 @@ export function createServer({
   app.use(
     cors({
       credentials: true,
+      // Every authenticated call sends an Authorization header, so it needs a preflight. Without
+      // this, Chrome re-asks after 5 s, adding a full round trip to Sydney to most API calls.
+      maxAge: 600,
       origin(origin, callback) {
         // An unlisted origin is simply not granted CORS headers; the browser blocks it.
         // Passing an Error here would surface as a 500 and a Sentry event for every probe.
