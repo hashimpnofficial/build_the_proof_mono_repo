@@ -11,7 +11,8 @@ RUN npm run build
 
 FROM build AS migrate
 USER node
-CMD ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+# Schema first, then the reference data (skill taxonomy, proof templates) that signup depends on.
+CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && node_modules/.bin/tsx prisma/seed-reference.ts"]
 
 FROM build AS production-deps
 RUN npm prune --omit=dev --ignore-scripts

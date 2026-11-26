@@ -100,7 +100,9 @@ export interface OnboardingInput {
   location?: string;
   phone?: string;
   resumeObjectId?: string;
-  primarySkillCategoryId: string;
+  /** Exactly one of these: a listed field, or the builder's own ("Other"). */
+  primarySkillCategoryId?: string;
+  customSkillCategory?: string;
   skillIds?: string[];
   customSkill?: string;
   builderType: "STUDENT" | "EXPERIENCED";

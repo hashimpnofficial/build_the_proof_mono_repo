@@ -24,6 +24,7 @@ import {
 
 type Role = "BUILDER" | "COMPANY_USER";
 type Step = "role" | "account" | "survey" | "details" | "done";
+const OTHER_FIELD = "__other__";
 
 const HEARD_ABOUT_OPTIONS: { value: string; label: string }[] = [
   { value: "SEARCH_ENGINE", label: "Search engine" },
@@ -96,6 +97,9 @@ export function SignupWizard() {
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [categories, setCategories] = useState<SkillCategoryDto[]>([]);
   const [primarySkillCategoryId, setPrimarySkillCategoryId] = useState("");
+  // "Other" in the field picker: the builder types a field that is not listed yet.
+  const [customSkillCategory, setCustomSkillCategory] = useState("");
+  const otherField = primarySkillCategoryId === OTHER_FIELD;
   const [skills, setSkills] = useState<SkillDto[]>([]);
   const [skillIds, setSkillIds] = useState<string[]>([]);
 
@@ -113,7 +117,7 @@ export function SignupWizard() {
   }, [step, role, categories.length]);
 
   useEffect(() => {
-    if (!primarySkillCategoryId) { setSkills([]); return; }
+    if (!primarySkillCategoryId || primarySkillCategoryId === OTHER_FIELD) { setSkills([]); return; }
     listSkillsByCategory(primarySkillCategoryId).then(setSkills).catch(e=>setError(errorMessage(e)));
   }, [primarySkillCategoryId]);
 
@@ -189,7 +193,7 @@ export function SignupWizard() {
         ...(headline ? { headline } : {}),
         ...(location ? { location } : {}),
         ...(resumeObjectId ? { resumeObjectId } : {}),
-        primarySkillCategoryId,
+        ...(otherField ? { customSkillCategory: customSkillCategory.trim() } : { primarySkillCategoryId }),
         ...(skillIds.length > 0 ? { skillIds } : {}),
         ...(customSkill.trim() ? { customSkill: customSkill.trim() } : {}),
         builderType,
@@ -368,8 +372,14 @@ export function SignupWizard() {
         <select id="primarySkillCategory" className="select" style={{ width: "100%" }} required value={primarySkillCategoryId} onChange={(e) => { setPrimarySkillCategoryId(e.target.value); setSkillIds([]); }}>
           <option value="" disabled>Choose one</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <option value={OTHER_FIELD}>Other</option>
         </select>
       </div>
+      {otherField && <div className="field">
+        <label htmlFor="customSkillCategory">Your field</label>
+        <input id="customSkillCategory" className="input" required minLength={2} maxLength={60} autoFocus placeholder="e.g. Data Science, Mechanical Engineering" value={customSkillCategory} onChange={(e) => setCustomSkillCategory(e.target.value)}/>
+        <small>It will be added to the list for other builders.</small>
+      </div>}
       {skills.length > 0 && <div className="field field-full">
         <label>Skills (optional)</label>
         <div className="tag-row">{skills.map((s) => <button type="button" key={s.id} className="tag" style={{ cursor: "pointer", background: skillIds.includes(s.id) ? "var(--primary)" : undefined, color: skillIds.includes(s.id) ? "white" : undefined }} onClick={() => toggleSkill(s.id)}>{s.name}</button>)}</div>

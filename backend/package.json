@@ -19,6 +19,7 @@
     "prisma:format": "prisma format",
     "prisma:generate": "prisma generate --allow-no-models",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:reference": "tsx prisma/seed-reference.ts",
     "db:seed:demo": "node scripts/demo-env.mjs seed",
     "demo:seed": "node scripts/demo-env.mjs seed",
     "demo:verify": "node scripts/demo-env.mjs verify",

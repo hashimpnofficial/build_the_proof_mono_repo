@@ -220,3 +220,90 @@ describe('POST /builder-profile/onboarding', () => {
     expect(res.body.error.code).toBe('REFERENCED_ENTITY_NOT_FOUND');
   });
 });
+
+describe('POST /builder-profile/onboarding with a typed field ("Other")', () => {
+  const experienced = {
+    builderType: 'EXPERIENCED' as const,
+    experience: { company: 'Acme', role: 'Eng', startDate: '2022-01-01' },
+  };
+
+  it('creates the field, links the profile to it, and lists it for the next builder', async () => {
+    const { accessToken } = await registerAndLogin();
+
+    const res = await request(app)
+      .post('/api/v1/builder-profile/onboarding')
+      .set(authHeader(accessToken))
+      .send({ username: 'other-field', customSkillCategory: '  UI/UX   Design ', ...experienced });
+
+    expect(res.status).toBe(201);
+    const created = await prisma.skillCategory.findUniqueOrThrow({ where: { slug: 'ui-ux-design' } });
+    expect(created).toMatchObject({ name: 'UI/UX Design', isActive: true });
+    expect(res.body.data.primarySkillCategoryId).toBe(created.id);
+
+    const listed = await prisma.skillCategory.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] });
+    expect(listed.map((c) => c.name)).toEqual(['Programming', 'UI/UX Design']);
+  });
+
+  it('reuses an existing field when the typed name differs only in case or punctuation', async () => {
+    const first = await registerAndLogin();
+    await request(app)
+      .post('/api/v1/builder-profile/onboarding')
+      .set(authHeader(first.accessToken))
+      .send({ username: 'first-typed', customSkillCategory: 'Data Science', ...experienced });
+
+    const second = await registerAndLogin();
+    const res = await request(app)
+      .post('/api/v1/builder-profile/onboarding')
+      .set(authHeader(second.accessToken))
+      .send({ username: 'second-typed', customSkillCategory: 'data-science', ...experienced });
+
+    expect(res.status).toBe(201);
+    expect(await prisma.skillCategory.count({ where: { slug: 'data-science' } })).toBe(1);
+    const existing = await prisma.skillCategory.findUniqueOrThrow({ where: { slug: 'data-science' } });
+    expect(existing.name).toBe('Data Science');
+    expect(res.body.data.primarySkillCategoryId).toBe(existing.id);
+  });
+
+  it('typing a listed field by name joins that field instead of creating a copy', async () => {
+    const { accessToken } = await registerAndLogin();
+    const res = await request(app)
+      .post('/api/v1/builder-profile/onboarding')
+      .set(authHeader(accessToken))
+      .send({ username: 'typed-listed', customSkillCategory: 'programming', ...experienced });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.primarySkillCategoryId).toBe(CAT_1);
+    expect(await prisma.skillCategory.count()).toBe(1);
+  });
+
+  it('a field and a typed field together -> 422', async () => {
+    const { accessToken } = await registerAndLogin();
+    const res = await request(app)
+      .post('/api/v1/builder-profile/onboarding')
+      .set(authHeader(accessToken))
+      .send({ username: 'both-fields', primarySkillCategoryId: CAT_1, customSkillCategory: 'Design', ...experienced });
+
+    expect(res.status).toBe(422);
+  });
+
+  it('neither a field nor a typed field -> 422', async () => {
+    const { accessToken } = await registerAndLogin();
+    const res = await request(app)
+      .post('/api/v1/builder-profile/onboarding')
+      .set(authHeader(accessToken))
+      .send({ username: 'no-field', ...experienced });
+
+    expect(res.status).toBe(422);
+  });
+
+  it('a typed field with markup characters -> 422 and nothing is created', async () => {
+    const { accessToken } = await registerAndLogin();
+    const res = await request(app)
+      .post('/api/v1/builder-profile/onboarding')
+      .set(authHeader(accessToken))
+      .send({ username: 'bad-field', customSkillCategory: '<script>x</script>', ...experienced });
+
+    expect(res.status).toBe(422);
+    expect(await prisma.skillCategory.count()).toBe(1);
+  });
+});
