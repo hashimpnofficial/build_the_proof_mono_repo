@@ -210,6 +210,7 @@ model User {
 
   credential                 AuthCredential?
   oauthAccounts              OAuthAccount[]
+  githubConnection           GithubConnection?
   refreshTokens              RefreshToken[]
   authSessions               AuthSession[]
   passwordResetTokens        PasswordResetToken[]
@@ -279,6 +280,11 @@ model Company {
   isSuspended      Boolean   @default(false)
   suspendedAt      DateTime?
   suspensionReason String?
+
+  /// Set when the owner deletes the company while other people's records (applications,
+  /// submissions, messages) still reference it. The row stays as an anonymised tombstone and
+  /// isSuspended is also set, which already hides it everywhere.
+  deletedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -397,6 +403,23 @@ model OAuthAccount {
   @@unique([provider, providerAccountId])
   @@index([userId])
   @@map("oauth_accounts")
+}
+
+/// A builder's GitHub grant, used to read repositories they choose to import as proofs.
+/// Separate from OAuthAccount (which is for signing in). The token is AES-GCM encrypted.
+model GithubConnection {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  githubUserId   String
+  login          String
+  avatarUrl      String?
+  accessTokenEnc String
+  scopes         String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("github_connections")
 }
 
 model AuthSession {
@@ -899,8 +922,6 @@ model BuilderProfile {
   builderType BuilderType?
   /// Self-declared; shown to companies in Find Talent.
   availability AvailabilityStatus?
-  /// Expected rate in INR per hour (companies see it; the public profile does not).
-  hourlyRate Int?
 
   /// "What field are you working in" from the signup survey â€” reuses the
   /// existing skill-category taxonomy rather than a free-text field.

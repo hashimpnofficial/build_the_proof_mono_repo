@@ -38,7 +38,7 @@ describe('Builder Application Mirror (Ticket 123)', () => {
           id: 'comp-1', slug: 'comp', legalName: 'Comp', displayName: 'Comp',
           description: null, industry: null, sizeBand: null, website: null, foundedYear: null,
           logoObjectId: null, coverObjectId: null, galleryObjectIds: [], socialLinks: [], brandColor: null, careerHeadline: null, careerAbout: null, isCareerPageLive: false,
-          isSuspended: false, suspendedAt: null, suspensionReason: null,
+          isSuspended: false, suspendedAt: null, suspensionReason: null, deletedAt: null,
           createdAt: new Date(), updatedAt: new Date(),
         }
       },

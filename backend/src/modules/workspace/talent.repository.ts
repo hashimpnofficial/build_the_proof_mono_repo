@@ -5,13 +5,13 @@ import { ValidationError } from '@/lib/errors.js';
 export interface TalentQuery {
   q: string; skill: string; category: string; role: string; location: string;
   minYears: number; sort: 'relevance' | 'publishedAt' | 'views' | 'savedAt'; saved: 'true' | 'false';
-  profileType?: '' | 'STUDENT' | 'EXPERIENCED'; education?: string; availability?: '' | 'OPEN_TO_WORK' | 'OPEN_TO_OFFERS' | 'NOT_AVAILABLE'; maxRate?: number;
+  profileType?: '' | 'STUDENT' | 'EXPERIENCED'; education?: string; availability?: '' | 'OPEN_TO_WORK' | 'OPEN_TO_OFFERS' | 'NOT_AVAILABLE';
   limit: number; cursor?: string | undefined;
 }
 type Candidate = { id: string; eligible: boolean; proofCount: number; years: number };
 
 export async function talentPage(companyId: string, q: TalentQuery) {
-  const hasFilters = Boolean(q.q || q.skill || q.category || q.role || q.location || q.minYears || q.profileType || q.education || q.availability || q.maxRate);
+  const hasFilters = Boolean(q.q || q.skill || q.category || q.role || q.location || q.minYears || q.profileType || q.education || q.availability);
   const ordering = q.sort === 'relevance' ? Prisma.sql`relevance DESC, "publishedAt" DESC NULLS LAST` : q.sort === 'views' ? Prisma.sql`views DESC` : q.sort === 'savedAt' ? Prisma.sql`"savedAt" DESC NULLS LAST` : Prisma.sql`"publishedAt" DESC NULLS LAST`;
   const eligible = Prisma.sql`u.status = 'ACTIVE' AND u.role = 'BUILDER' AND bp.visibility IN ('PUBLIC','COMPANY_ONLY') AND ps.count > 0`;
   const cte = Prisma.sql`
@@ -48,7 +48,6 @@ export async function talentPage(companyId: string, q: TalentQuery) {
         ${q.location ? Prisma.sql`AND bp.location ILIKE ${'%' + q.location + '%'}` : Prisma.empty}
         ${q.profileType ? Prisma.sql`AND bp."builderType" = ${q.profileType}::"BuilderType"` : Prisma.empty}
         ${q.availability ? Prisma.sql`AND bp.availability = ${q.availability}::"AvailabilityStatus"` : Prisma.empty}
-        ${q.maxRate ? Prisma.sql`AND bp."hourlyRate" IS NOT NULL AND bp."hourlyRate" <= ${q.maxRate}` : Prisma.empty}
         ${q.education ? Prisma.sql`AND EXISTS (SELECT 1 FROM education_entries ee WHERE ee."profileId" = bp.id AND (ee.institution ILIKE ${'%' + q.education + '%'} OR ee.degree ILIKE ${'%' + q.education + '%'} OR ee.field ILIKE ${'%' + q.education + '%'}))` : Prisma.empty}
         AND COALESCE(y.value,0) >= ${q.minYears}
     ), ranked AS (

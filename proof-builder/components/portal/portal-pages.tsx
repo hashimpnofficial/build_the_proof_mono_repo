@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Private signed profile images. */
 "use client";
+import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton";
 import { useCollection, LiveDashboard,LiveProofs,LiveOpportunities,LiveApplications,LiveApplication,LiveBookmarks,LiveNotifications } from "./live-pages";
 import { ConversationWorkspace } from "./conversation-workspace";
 import { LiveChallenges } from "./live-challenges";
@@ -29,7 +30,6 @@ import {
   getPublicOpportunity,
   restoreProof,
   submitProofForReview,
-  updateProof,
   useAppData,
   useAuthProfile,
   } from "@/lib/data";
@@ -40,19 +40,21 @@ import type {
 import {
   DataProfileProps,
   EmptyInline,
-  Field,
   Panel,
-  Textarea,
   TimelineItem,
   Unknown,
 } from "./shared";
 import { LoginForm } from "@/components/auth/login-form";
 import { publicAppHref } from "@/lib/role-apps";
+import { ApiError } from "@/lib/api/client";
 import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { formatEnumLabel } from "@/lib/utils";
+import { proofAttachIssues } from "@/lib/proof-readiness";
+import { buttonLikeProps } from "@/lib/keyboard";
 import { ProofEditor } from "./proof-editor";
+import { ProofStart } from "./github-import";
 import { SettingsWorkspace } from "./settings-workspace";
-import { BlockEditor, type Block } from "./block-editor";
+import type { Block } from "./block-editor";
 
 export function PortalPage({ segments }: { segments: string[] }) {
   const authProfile = useAuthProfile();
@@ -73,7 +75,7 @@ export function PortalPage({ segments }: { segments: string[] }) {
     return <BuilderOnboarding profile={authProfile.profile} data={appData.data} onComplete={() => window.location.assign("/user/dashboard")} />;
   }
   const profile = authProfile.profile;
-  if (appData.loading) return <div aria-busy="true"><LoadingSkeleton/></div>;
+  if (appData.loading) return <DashboardSkeleton />;
   if (appData.error)
     return (
       <EmptyState
@@ -113,23 +115,21 @@ export function PortalPage({ segments }: { segments: string[] }) {
 }
 
 
-function ProofForm({ data }: DataProfileProps) { return <ProofEditor data={data}/>; }
+function ProofForm({ data }: DataProfileProps) { return <ProofStart data={data}/>; }
 
 function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingLink, setPendingLink] = useState("");
   const [editing, setEditing] = useState(false);
   const [proof, setProof] = useState<ProofDto | undefined>(
     data.proofs.find((item) => item.id === id)
   );
-  const [contentBlocks, setContentBlocks] = useState<Block[]>(
-    proof?.contentBlocks || []
-  );
 
-  useEffect(() => { getProof(id).then(p => {setProof(p);setContentBlocks(p.contentBlocks ?? []);}).catch(e => setMessage(e.message)); }, [id]);
+  useEffect(() => { getProof(id).then(p => setProof(p)).catch(e => setFailure(e.message)); }, [id]);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("edit") === "1") setEditing(true); }, [id]);
-  if (!proof) return <p role={message ? "alert" : "status"}>{message || "Loading proof?"}</p>;
+  if (!proof) return message ? <p role="alert">{message}</p> : <DetailSkeleton label="Loading proof" />;
   if (editing) return <ProofEditor data={data} initial={proof}/>;
   const editable = ["DRAFT","PUBLISHED","FEATURED"].includes(proof.status);
   const canFeature = proof.status === "PUBLISHED";
@@ -141,43 +141,14 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
 
   async function submit() {
     setBusy(true);
-    setMessage("");
+    setMessage(""); setFailure("");
     try {
       const updated = await submitProofForReview(proof!.id);
       setProof(updated);
       setMessage("Proof published.");
     } catch (error) {
-      setMessage(
+      setFailure(
         error instanceof Error ? error.message : "Could not publish this proof."
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveEdits(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage("");
-    try {
-      const form = new FormData(event.currentTarget);
-      const normalizedBlocks = contentBlocks.filter(block => block.type !== "video" || Boolean(block.url)).map(block => {
-        if (block.type === "image") return { id: block.id, type: block.type, objectId: block.objectId, ...(block.caption ? { caption: block.caption } : {}) };
-        if (block.type === "video") return { id: block.id, type: block.type, url: block.url ?? "", ...(block.caption ? { caption: block.caption } : {}) };
-        return { id: block.id, type: block.type, value: block.value ?? "" };
-      });
-      const updated = await updateProof(proof!.id, {
-        title: String(form.get("title")),
-        summary: String(form.get("summary")),
-        description: String(form.get("description")),
-        contentBlocks: normalizedBlocks,
-      });
-      setProof(updated);
-      setEditing(false);
-      setMessage("Changes saved.");
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Could not save your changes."
       );
     } finally {
       setBusy(false);
@@ -187,13 +158,13 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   async function handleAddLink() {
     if (!pendingLink.trim() || !proof) return;
     setBusy(true);
-    setMessage("");
+    setMessage(""); setFailure("");
     try {
       await addEvidenceLink(proof.id, pendingLink.trim());
       setProof(await getProof(proof.id));
       setPendingLink("");
     } catch (error) {
-      setMessage(
+      setFailure(
         error instanceof Error ? error.message : "Could not add that link."
       );
     } finally {
@@ -203,12 +174,13 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
 
   async function handleDelete() {
     if (!proof) return;
+    if (!window.confirm(`Delete "${proof.title || "this proof"}"? This cannot be undone.`)) return;
     setBusy(true);
     try {
       await deleteProof(proof.id);
       window.location.assign("/user/proofs");
     } catch (error) {
-      setMessage(
+      setFailure(
         error instanceof Error ? error.message : "Could not delete this proof."
       );
       setBusy(false);
@@ -226,7 +198,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
       setProof(await getProof(proofId));
       setMessage(action === "archive" ? "Proof archived." : "Proof restored.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Action failed.");
+      setFailure(error instanceof Error ? error.message : "Action failed.");
     } finally {
       setBusy(false);
     }
@@ -245,7 +217,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
                 Public page
               </Link>
             )}
-            {editable && !editing && (
+            {editable && (
               <button
                 className="btn btn-secondary"
                 disabled={busy}
@@ -300,47 +272,8 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
       />
       <div className="detail-grid">
         <div className="stack">
-          <Panel
-            title="Proof overview"
-            action={
-              editable &&
-              editing && (
-                <button
-                  type="button"
-                  className="tiny strong"
-                  onClick={() => setEditing(false)}
-                >
-                  Cancel
-                </button>
-              )
-            }
-          >
-            {editing ? (
-              <form className="form-grid" onSubmit={saveEdits}>
-                <Field name="title" label="Title" value={proof.title} />
-                <Textarea
-                  name="summary"
-                  label="Summary"
-                  placeholder="One or two sentences a recruiter can scan."
-                  defaultValue={proof.summary}
-                />
-                <Textarea
-                  name="description"
-                  label="Description"
-                  placeholder="The full story."
-                  defaultValue={proof.description}
-                />
-                <div className="field-full">
-                  <label>Proof Content</label>
-                  <BlockEditor proofId={proof.id} blocks={contentBlocks} onChange={setContentBlocks} />
-                </div>
-                <div className="field-full actions">
-                  <button className="btn" type="submit" disabled={busy}>
-                    {busy ? "Saving…" : "Save changes"}
-                  </button>
-                </div>
-              </form>
-            ) : (
+          <Panel title="Proof overview">
+            {(
               <>
                 <p className="subtle">{proof.summary}</p>
                 <p className="subtle">{proof.description}</p>
@@ -375,7 +308,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
             )}
           </Panel>
           <Panel title="Evidence">
-            <MediaGallery files={proof.files}/>
+            <MediaGallery files={proof.files.filter(file => !(proof.contentBlocks ?? []).some(block => block.type === "image" && block.objectId && block.objectId === file.objectId))}/>
             <EmptyInline items={proof.files} text="No evidence attached yet." />
             {editable && (
               <div className="field-full" style={{ marginTop: 14 }}>
@@ -408,6 +341,11 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
                 {message}
               </p>
             )}
+            {failure && (
+              <p role="alert" className="badge badge-danger" style={{ marginTop: 12 }}>
+                {failure}
+              </p>
+            )}
             <div className="timeline" style={{ marginTop: 20 }}>
               <TimelineItem done title="Draft created" text="Work and context added." />
               <TimelineItem
@@ -430,14 +368,21 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
   const [shareConsent, setShareConsent] = useState(false);
   const [selectedProofIds, setSelectedProofIds] = useState<string[]>([]);
   const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
   const [submittedAppId, setSubmittedAppId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
     getPublicOpportunity(companySlug, slug)
       .then((res) => { if (!cancelled) setOpportunity(res); })
-      .catch(() => { if (!cancelled) setOpportunity(null); })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        // Only "no such role" is a not-found; a network or server problem must not look like one.
+        if (error instanceof ApiError && error.status === 404) setOpportunity(null);
+        else setLoadError(error instanceof Error ? error.message : "Something went wrong.");
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [companySlug, slug]);
@@ -454,7 +399,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
   async function apply() {
     if (!opportunity?.id) return;
     setBusy(true);
-    setMessage("");
+    setMessage(""); setFailure("");
     try {
       const res = await applyToOpportunity(opportunity.id, {
         coverNote: coverNote || undefined,
@@ -464,13 +409,14 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
       setMessage("Your application has been successfully submitted!");
       setSubmittedAppId(res?.id || "submitted");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not submit your application.");
+      setFailure(error instanceof Error ? error.message : "Could not submit your application.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (loading) return <EmptyState title="Loading opportunity" description="Fetching role details…" />;
+  if (loading) return <DetailSkeleton label="Loading opportunity" />;
+  if (loadError) return <EmptyState title="Could not load this opportunity" description={`${loadError} Reload the page to try again.`} />;
   if (!opportunity) return <Unknown />;
 
   const alreadyApplied = Boolean(opportunity.viewer?.hasApplied) || Boolean(submittedAppId);
@@ -569,17 +515,19 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
                   <div style={{ display: "grid", gap: 8 }}>
                     {publishedProofs.map((p) => {
                       const isSelected = selectedProofIds.includes(p.id);
+                      const issues = proofAttachIssues(p);
+                      const blocked = issues.length > 0;
                       return (
                         <div
                           key={p.id}
                           className={`proof-selectable-card ${isSelected ? "selected" : ""}`}
-                          style={{ padding: "10px 12px", cursor: "pointer" }}
-                          onClick={() => toggleProof(p.id)}
+                          style={{ padding: "10px 12px", cursor: blocked ? "not-allowed" : "pointer", opacity: blocked ? 0.65 : 1 }}
+                          {...buttonLikeProps(() => toggleProof(p.id), { pressed: isSelected, disabled: blocked })}
                         >
                           <div>
-                            <strong style={{ fontSize: 13 }}>{p.title}</strong>
+                            <strong style={{ fontSize: 13 }}>{p.title || "Untitled proof"}</strong>
                             <p className="subtle" style={{ fontSize: 11, margin: 0 }}>
-                              {p.skills.slice(0, 2).map((s) => s.name).join(", ")}
+                              {blocked ? `Finish this proof first: ${issues.join(", ")}.` : p.skills.slice(0, 2).map((s) => s.name).join(", ")}
                             </p>
                           </div>
                           {isSelected && <CheckCircle2 size={16} color="#2563eb" />}
@@ -607,7 +555,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
                   </label>
                 )}
 
-                {message && <p role="status" className="notice notice-success">{message}</p>}
+                {message && <p role="status" className="notice notice-success">{message}</p>}{failure && <p role="alert" className="badge badge-danger">{failure}</p>}
 
                 <button
                   className="btn btn-primary"

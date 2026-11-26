@@ -100,6 +100,7 @@ export function createFileService(deps: FileServiceDeps) {
       key,
       mimeType: input.mimeType,
       maxBytes: limit.maxBytes,
+      sizeBytes: input.sizeBytes,
     });
   }
 

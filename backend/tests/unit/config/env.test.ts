@@ -106,6 +106,22 @@ describe('parseEnv', () => {
     expect(result.error).toContain('STORAGE_DRIVER');
   });
 
+  it('refuses the built-in development CONTACT_EMAIL in production (BTP-QA-025)', () => {
+    const prod = { NODE_ENV: 'production', SMTP_HOST: 'smtp.provider.test', SMTP_FROM: 'Build Proof <no-reply@buildtheproof.in>' };
+    const unset = parseEnv(validEnv(prod));
+    expect(unset.success).toBe(false);
+    if (unset.success) throw new Error('expected failure');
+    expect(unset.error).toContain('CONTACT_EMAIL');
+
+    const real = parseEnv(validEnv({ ...prod, CONTACT_EMAIL: 'contact@buildtheproof.in' }));
+    if (!real.success) expect(real.error).not.toContain('CONTACT_EMAIL');
+  });
+
+  it('allows the default CONTACT_EMAIL outside production', () => {
+    const result = parseEnv(validEnv({ NODE_ENV: 'development' }));
+    expect(result.success).toBe(true);
+  });
+
   it('succeeds with STORAGE_DRIVER=local outside production', () => {
     const result = parseEnv(validEnv({ STORAGE_DRIVER: 'local', NODE_ENV: 'development' }));
     expect(result.success).toBe(true);

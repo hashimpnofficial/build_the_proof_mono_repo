@@ -1,4 +1,5 @@
 "use client";
+import { FormSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -25,5 +26,5 @@ function Confirm() {
 }
 
 export default function Page() {
-  return <Suspense fallback={null}><Confirm /></Suspense>;
+  return <Suspense fallback={<main id="main-content" style={{ maxWidth: 480, margin: "80px auto", padding: "0 16px" }}><FormSkeleton fields={1} /></main>}><Confirm /></Suspense>;
 }

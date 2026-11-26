@@ -3,7 +3,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Code, DollarSign, Megaphone, Sparkles } from "lucide-react";
 import { createBuilderProfile, setBuilderSkills, updateUserProfile, type AppData } from "@/lib/data";
-import { apiClient } from "@/lib/api/client";
+import { ApiError, apiClient } from "@/lib/api/client";
+import { publicAppHref } from "@/lib/role-apps";
+import { buttonLikeProps } from "@/lib/keyboard";
 import type { User } from "@/types";
 
 interface BuilderOnboardingProps {
@@ -60,7 +62,11 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
         bio: bio.trim() || undefined,
         location: location.trim() || undefined,
         primarySkillCategoryId: category.id,
-      }).catch(async () => {
+      }).catch(async (error: unknown) => {
+        // Only "you already have a profile" means update it instead. Anything else (a taken
+        // username, a validation error) must reach the person, not be hidden behind a second call.
+        const code = error instanceof ApiError ? (error.body as { error?: { code?: string } } | undefined)?.error?.code : undefined;
+        if (code !== "PROFILE_ALREADY_EXISTS") throw error;
         await updateUserProfile({
           username: username.trim().toLowerCase(),
           headline: headline.trim() || undefined,
@@ -153,7 +159,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
               return (
                 <div
                   key={d.id}
-                  onClick={() => setSelectedDomain(d.id)}
+                  {...buttonLikeProps(() => setSelectedDomain(d.id), { pressed: isSelected })}
                   style={{
                     display: "flex",
                     alignItems: "flex-start",
@@ -233,7 +239,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
               </label>
               <div style={{ display: "flex", alignItems: "center" }}>
                 <span style={{ padding: "0 12px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRight: "none", borderRadius: "8px 0 0 8px", height: 42, display: "flex", alignItems: "center", color: "#64748b", fontSize: 14 }}>
-                  buildtheproof.com/p/
+                  {publicAppHref("/builders/").replace(/^https?:\/\//, "")}
                 </span>
                 <input
                   className="input"

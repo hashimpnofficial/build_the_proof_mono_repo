@@ -62,8 +62,13 @@ export function createS3Driver(config: S3DriverConfig): StorageService {
         Bucket: config.bucket,
         Key: params.key,
         ContentType: params.mimeType,
+        ...(params.sizeBytes !== undefined ? { ContentLength: params.sizeBytes } : {}),
       });
-      const uploadUrl = await getSignedUrl(client, command, { expiresIn: expiresInSeconds });
+      const uploadUrl = await getSignedUrl(client, command, {
+        expiresIn: expiresInSeconds,
+        // Without this the SDK leaves content-length unsigned, and any size would be accepted.
+        ...(params.sizeBytes !== undefined ? { unhoistableHeaders: new Set(['content-length']) } : {}),
+      });
 
       return {
         objectId: params.objectId,

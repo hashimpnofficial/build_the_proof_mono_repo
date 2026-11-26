@@ -25,7 +25,6 @@ export function toProfileDto(profile: ProfileWithRelations) {
     builderType: profile.builderType,
     primarySkillCategoryId: profile.primarySkillCategoryId,
     availability: profile.availability,
-    hourlyRate: profile.hourlyRate,
     createdAt: profile.createdAt.toISOString(),
     updatedAt: profile.updatedAt.toISOString(),
     skills: profile.skills.map(s => ({

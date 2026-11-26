@@ -29,6 +29,14 @@ export interface CompanyServiceDeps {
    */
   hasActiveApplications?: (companyId: string) => Promise<boolean>;
   /**
+   * Whether other people's records (applications, submissions, conversations) depend on the
+   * company. If so it cannot be removed and is retired instead. Without one the safe default is
+   * "no history", i.e. a plain delete, as before.
+   */
+  hasHistory?: (companyId: string) => Promise<boolean>;
+  /** Retires a company that has history: scrubs and hides it, ends all memberships. */
+  retire?: (companyId: string) => Promise<void>;
+  /**
    * Wires logo upload/complete and read-URL resolution (ticket 101). Optional
    * so every pre-101 test that never touches a logo keeps working unconfigured;
    * the logo-specific methods throw a clear error if called without it.
@@ -94,6 +102,7 @@ function definedFields<T extends Record<string, unknown>>(input: T): Partial<T> 
 export function createCompanyService(deps: CompanyServiceDeps = {}) {
   const hasPublishedOpportunity = deps.hasPublishedOpportunity ?? (async () => false);
   const hasActiveApplications = deps.hasActiveApplications ?? (async () => false);
+  const hasHistory = deps.hasHistory ?? (async () => false);
 
   // No fileService configured (e.g. most tests) means no logo infrastructure to
   // resolve against — every company's logoUrl is simply null, same as before 101.
@@ -244,6 +253,14 @@ export function createCompanyService(deps: CompanyServiceDeps = {}) {
 
     if (await hasActiveApplications(companyId)) {
       throw new ConflictError('COMPANY_HAS_ACTIVE_APPLICATIONS');
+    }
+
+    // A company that applicants, challenge entrants or conversations point at cannot be removed
+    // (foreign keys) and must not take their records with it, so it is retired as a tombstone.
+    if (await hasHistory(companyId)) {
+      if (!deps.retire) throw new Error('retire is not configured: a company with history cannot be deleted');
+      await deps.retire(companyId);
+      return;
     }
 
     await repo.remove(companyId);

@@ -4,7 +4,7 @@ import { validate } from '@/middleware/validate.js';
 import { z } from 'zod';
 import type { createProofCurationController } from './proof-curation.controller.js';
 
-const proofIdParam = z.object({ id: z.string().uuid() });
+const proofIdParam = z.object({ id: z.string().guid() });
 
 export function createProofCurationRoutes(controller: ReturnType<typeof createProofCurationController>) {
   const routes = Router();

@@ -9,7 +9,7 @@ import type { MediaResolver } from '@/lib/media.js';
 import { saveProof, unsaveProof } from '@/modules/proof/proof-public.service.js';
 
 const kind=z.enum(['proof','opportunity','challenge']);
-const params=z.object({type:kind,id:z.string().uuid()});
+const params=z.object({type:kind,id:z.string().guid()});
 const query=z.object({type:kind.optional(),q:z.string().trim().max(100).optional(),limit:z.coerce.number().int().min(1).max(100).default(20),cursor:z.string().max(500).optional()}).strict();
 const company={isSuspended:false};
 const proofVisibility={visibility:'PUBLIC' as const,status:{in:['PUBLISHED','FEATURED'] as ('PUBLISHED'|'FEATURED')[]},archivedAt:null,owner:{status:'ACTIVE' as const,builderProfile:{visibility:'PUBLIC' as const}}};
@@ -19,7 +19,7 @@ export function createBookmarkRoutes(resolve:MediaResolver){
  router.get('/bookmarks',validate({query}),async(req,res)=>{
   const input=query.parse(req.query),userId=req.auth!.userId;
   let cursor:{date:string;type:z.infer<typeof kind>;id:string}|undefined;
-  if(input.cursor){try{cursor=z.object({date:z.string().datetime(),type:kind,id:z.string().uuid()}).parse(JSON.parse(Buffer.from(input.cursor,'base64url').toString()));}catch{throw new ValidationError('INVALID_CURSOR');}}
+  if(input.cursor){try{cursor=z.object({date:z.string().datetime(),type:kind,id:z.string().guid()}).parse(JSON.parse(Buffer.from(input.cursor,'base64url').toString()));}catch{throw new ValidationError('INVALID_CURSOR');}}
   const seek=(type:z.infer<typeof kind>,field:string)=>cursor?{OR:[{createdAt:{lt:new Date(cursor.date)}},...(type<cursor.type?[{createdAt:new Date(cursor.date)}]:type===cursor.type?[{createdAt:new Date(cursor.date),[field]:{lt:cursor.id}}]:[])]}:{};
   const title=input.q?{contains:input.q,mode:'insensitive' as const}:undefined;
   const rows:Item[]=[];

@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
+import { CardGridSkeleton } from "@/components/common/skeleton";
 import { publicApiClient } from "@/lib/api/client";
 import { MediaGallery } from "@/components/media-gallery";
 import Link from "next/link";
@@ -39,6 +40,7 @@ import { LoadingSkeleton, ProofBadge } from "@/components/common";
 import { ReportButton } from "@/components/report-button";
 import { getPublicBuilderProfile, getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
 import { roleAppHref } from "@/lib/role-apps";
+import { CONTACT_PHONE, telHref, whatsappHref } from "@/lib/site-config";
 import type { ProofContentBlock, PublicBuilderProfileDto, PublicProofDto } from "@/types";
 
 const CATEGORIES = [
@@ -234,7 +236,7 @@ export function HomePage() {
 
                 {/* Dual Action Buttons */}
                 <div className="hero-cta-group">
-                  <Link href="/login" className="btn-blue-pill">
+                  <Link href="/signup" className="btn-blue-pill">
                     Create Your Proof <ArrowRight size={15} />
                   </Link>
                   <Link href="/proofs" className="btn-white-pill">
@@ -790,14 +792,14 @@ export function HomePage() {
 
               {/* Candidate Rows */}
               <div>
-                {homeProofs.slice(0,3).map(p=>({name:p.owner.displayName??p.owner.username??"Proof builder",role:"Proof Builder",avatar:p.owner.avatarUrl??"",tags:p.skills.slice(0,3).map(s=>s.name),proofs:"Published project",profileSlug:p.owner.username??""})).map((c) => (
+                {homeProofs.filter(p=>p.owner.username).slice(0,3).map(p=>({name:p.owner.displayName??p.owner.username??"Proof builder",role:"Proof Builder",avatar:p.owner.avatarUrl??"",tags:p.skills.slice(0,3).map(s=>s.name),proofs:"Published project",profileSlug:p.owner.username??""})).map((c) => (
                   <div key={c.name} className="candidate-item-row">
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <img
+                      {c.avatar ? (<img
                         src={c.avatar}
                         alt={c.name}
                         style={{ width: 42, height: 42, borderRadius: "50%", objectFit: "cover" }}
-                      />
+                      />) : (<span className="avatar" aria-hidden="true">{c.name.slice(0, 2).toUpperCase()}</span>)}
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 800, color: "#111827" }}>{c.name}</div>
                         <div style={{ fontSize: 12, color: "#6b7280" }}>{c.role}</div>
@@ -880,7 +882,7 @@ export function HomePage() {
 
               <div className="cta-banner-btn-group">
                 <Link
-                  href="/login"
+                  href="/signup"
                   className="btn-white-pill"
                   style={{ background: "#ffffff", color: "#111827", fontWeight: 700 }}
                 >
@@ -1698,7 +1700,7 @@ function ProofsPageContent() {
           </div>
 
           {/* Proofs Grid */}
-          {loading?<LoadingSkeleton/>:error?<div role="alert" className="card card-pad"><h2>Could not load proofs</h2><p>{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button></div>:filteredProofs.length > 0 ? (
+          {loading?<CardGridSkeleton label="Loading proofs"/>:error?<div role="alert" className="card card-pad"><h2>Could not load proofs</h2><p>{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button></div>:filteredProofs.length > 0 ? (
             <div className="proofs-explore-grid">
               {filteredProofs.map((proof) => (
                 <ExploreProofCard key={proof.id} proof={proof} />
@@ -1749,7 +1751,7 @@ function ProofsPageContent() {
             </div>
           )}
 
-          {cursor&&!loading&&<button className="btn btn-secondary" style={{marginBlock:24}} disabled={busy} onClick={more}>{busy?"Loading?":"Load more proofs"}</button>}
+          {cursor&&!loading&&<button className="btn btn-secondary" style={{marginBlock:24}} disabled={busy} onClick={more}>{busy?"Loading…":"Load more proofs"}</button>}
           {/* 3. INVITATION CTA STRIP */}
           <div className="explore-cta-strip">
             <div>
@@ -1769,10 +1771,10 @@ function ProofsPageContent() {
                 Ready to prove what you can build?
               </h3>
               <p style={{ fontSize: 14, color: "#cbd5e1", margin: 0, maxWidth: 540 }}>
-                Join thousands of builders turning their skills into proof of real work. Get discovered by companies that hire based on what you do.
+                Turn your skills into proof of real work. Get discovered by companies that hire based on what you do.
               </p>
             </div>
-            <Link href="/login" className="btn-blue-pill" style={{ whiteSpace: "nowrap", padding: "12px 28px", fontSize: 14 }}>
+            <Link href="/signup" className="btn-blue-pill" style={{ whiteSpace: "nowrap", padding: "12px 28px", fontSize: 14 }}>
               Create Your Proof <ArrowRight size={15} />
             </Link>
           </div>
@@ -1832,7 +1834,7 @@ export function ProofDetailPage({ slug }: { slug: string }) {
     ) : (
       null
     )}
-  <div className="tag-row">{proof.skills.map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div><div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(location.href)}><Copy size={15}/> Copy link</button><Link className="btn btn-secondary btn-sm" href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)}><Bookmark size={15}/> Save proof</Link></div></Panel><Panel title="Files and links"><MediaGallery files={proof.files.map(f=>({...f,url:f.url??null}))}/><EmptyWhen items={proof.files} title="No files attached"/></Panel></article><aside className="stack"><div className="card card-pad"><div className="person"><span className="avatar avatar-lg">{proof.owner.avatarUrl?<img src={proof.owner.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:(proof.owner.username || "?").slice(0, 2).toUpperCase()}</span><div><strong>{proof.owner.username || "Anonymous builder"}</strong><div className="tiny">Proof Builder</div></div></div><Link className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }} href={`/builders/${proof.owner.username || ""}`}>View profile</Link></div><div className="card card-pad"><ProofBadge value={proof.status}/><h3 style={{ marginTop: 14 }}>Publication</h3><p className="subtle" style={{ fontSize: 13 }}>This work was published by its owner. The project includes their story and supporting evidence.</p></div><div className="card card-pad"><div className="metric-top"><span>Public activity</span><Eye size={16}/></div><div className="list"><InfoRow icon={Eye} label={`${proof.metrics.views.toLocaleString()} views`}/><InfoRow icon={Heart} label={`${proof.metrics.bookmarks} bookmarks`}/></div></div></aside></div></section></main>;
+  <div className="tag-row">{proof.skills.map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div><div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(location.href)}><Copy size={15}/> Copy link</button><Link className="btn btn-secondary btn-sm" href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)}><Bookmark size={15}/> Save proof</Link></div></Panel><Panel title="Files and links"><MediaGallery files={proof.files.filter(f=>!(proof.contentBlocks??[]).some((block)=>block.type==="image"&&"objectId"in block&&block.objectId&&block.objectId===f.objectId)).map(f=>({...f,url:f.url??null}))}/><EmptyWhen items={proof.files} title="No files attached"/></Panel></article><aside className="stack"><div className="card card-pad"><div className="person"><span className="avatar avatar-lg">{proof.owner.avatarUrl?<img src={proof.owner.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:(proof.owner.username || "?").slice(0, 2).toUpperCase()}</span><div><strong>{proof.owner.username || "Anonymous builder"}</strong><div className="tiny">Proof Builder</div></div></div><Link className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }} href={`/builders/${proof.owner.username || ""}`}>View profile</Link></div><div className="card card-pad"><ProofBadge value={proof.status}/><h3 style={{ marginTop: 14 }}>Publication</h3><p className="subtle" style={{ fontSize: 13 }}>This work was published by its owner. The project includes their story and supporting evidence.</p></div><div className="card card-pad"><div className="metric-top"><span>Public activity</span><Eye size={16}/></div><div className="list"><InfoRow icon={Eye} label={`${proof.metrics.views.toLocaleString()} views`}/><InfoRow icon={Heart} label={`${proof.metrics.bookmarks} bookmarks`}/></div></div></aside></div></section></main>;
 }
 
 export function BuilderPage({ username }: { username: string }) {
@@ -2653,6 +2655,8 @@ export function AudienceLandingPage({ audience = "companies" }: { audience?: "co
 }
 
 export function ContactPage() {
+  // Shown only when a real number is configured (NEXT_PUBLIC_CONTACT_PHONE).
+  const callHref = telHref(CONTACT_PHONE), chatHref = whatsappHref(CONTACT_PHONE);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
@@ -2843,6 +2847,7 @@ export function ContactPage() {
               </div>
             </div>
 
+            {callHref && chatHref && (<>
             {/* Card 2: Call Us */}
             <div
               className="contact-channel-card"
@@ -2877,10 +2882,10 @@ export function ContactPage() {
                   Mon - Fri, 10:00 AM - 6:00 PM
                 </p>
                 <a
-                  href="tel:+919876543210"
+                  href={callHref ?? undefined}
                   style={{ fontSize: 14, fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none" }}
                 >
-                  +91 98765 43210
+                  {CONTACT_PHONE}
                 </a>
               </div>
             </div>
@@ -2919,16 +2924,17 @@ export function ContactPage() {
                   Get in touch with us directly.
                 </p>
                 <a
-                  href="https://wa.me/919876543210"
+                  href={chatHref ?? undefined}
                   target="_blank"
                   rel="noreferrer"
                   style={{ fontSize: 14, fontWeight: 700, color: "var(--primary-hover)", textDecoration: "none" }}
                 >
-                  +91 98765 43210
+                  {CONTACT_PHONE}
                 </a>
               </div>
             </div>
 
+            </>)}
             {/* Card 4: For Partnerships */}
             <div
               className="contact-channel-card"

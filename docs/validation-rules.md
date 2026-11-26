@@ -16,7 +16,7 @@ Defined once in `lib/validators.ts` and reused everywhere.
 | `httpsUrl` | valid URL, **`https` scheme only**, ≤ 500 chars |
 | `slug` | `^[a-z0-9]+(?:-[a-z0-9]+)*$`, ≤ 80 |
 | `email` | valid email, ≤ 254, lowercased, trimmed |
-| `password` | 12–128 characters |
+| `password` | 8–128 characters with a lowercase letter and an uppercase letter, number or symbol (as implemented; the design below says 12–128) |
 | `shortText(n)` | trimmed, 1…n |
 | `longText(n)` | trimmed, 0…n |
 | `markdownText(n)` | trimmed, ≤ n, **rejects HTML** |
@@ -43,7 +43,7 @@ Defined once in `lib/validators.ts` and reused everywhere.
 | # | Field | Rule | Error |
 |---|---|---|---|
 | **VR-01** | `email` | valid, ≤ 254, unique case-insensitively | `EMAIL_ALREADY_REGISTERED` |
-| **VR-02** | `password` | 12–128 characters | `VALIDATION_FAILED` |
+| **VR-02** | `password` | 8–128 characters, lowercase plus uppercase/number/symbol (`backend/src/lib/validators.ts`). **Design intent was 12–128 with no composition rules; the code never matched it. Decide which policy is wanted, then change the code and the forms together (the browser rule lives in each app's `lib/password-rule.ts`).** | `VALIDATION_FAILED` |
 | **VR-03** | `password` | not in the 10,000 most common | `PASSWORD_TOO_WEAK` |
 | **VR-04** | `displayName` | 2–120 | `VALIDATION_FAILED` |
 | **VR-05** | `role` at registration | `BUILDER` or `COMPANY_USER` only | `VALIDATION_FAILED` |

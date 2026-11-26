@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Company media uses expiring signed URLs. */
 "use client";
+import { DetailSkeleton } from "@/components/common/skeleton";
 import "./company-career.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -99,10 +100,10 @@ export function CompanyCareer({ slug }: { slug: string }) {
     }
   }
 
-  if (error) return <main className="container company-career" style={{ paddingBlock: 80 }}>
-    <h1>Company page unavailable</h1><p>{error}</p><Link href="/companies">Browse companies</Link>
+  if (error) return <main id="main-content" className="container company-career" style={{ paddingBlock: 80 }}>
+    <h1>Company page unavailable</h1><p>{error}</p><Link href="/company-directory">Browse companies</Link>
   </main>;
-  if (!company) return <main className="container company-career" style={{ paddingBlock: 80 }} role="status">Loading company...</main>;
+  if (!company) return <main id="main-content" className="container company-career" style={{ paddingBlock: 48 }}><DetailSkeleton label="Loading company" /></main>;
 
   const tabButton = (value: Tab, label: string, count: number) => (
     <button
@@ -126,7 +127,7 @@ export function CompanyCareer({ slug }: { slug: string }) {
     </button>
   );
 
-  return <main className="container company-career" style={{ paddingBlock: 48, maxWidth: 1100 }}>
+  return <main id="main-content" className="container company-career" style={{ paddingBlock: 48, maxWidth: 1100 }}>
     {company.coverUrl && <img src={company.coverUrl} alt={company.displayName + " workplace"} style={{ width: "100%", height: 280, objectFit: "cover", borderRadius: 20 }} />}
     <header style={{ paddingBlock: 28 }}>
       {company.logoUrl && <img src={company.logoUrl} alt={company.displayName + " logo"} width={72} height={72} />}

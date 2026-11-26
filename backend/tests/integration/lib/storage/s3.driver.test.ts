@@ -1,37 +1,28 @@
-import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
-import { MinioContainer, type StartedMinioContainer } from '@testcontainers/minio';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createS3Driver } from '@/lib/storage/s3.driver.js';
 import type { StorageService } from '@/lib/storage/storage.service.js';
+import { createTestBucket, startTestS3, type TestS3 } from '../../../fixtures/s3-container.js';
 
-let container: StartedMinioContainer;
+let s3: TestS3;
 let driver: StorageService;
 const BUCKET = 'test-bucket';
 
 beforeAll(async () => {
-  container = await new MinioContainer().start();
-  const endpoint = `http://${container.getHost()}:${container.getPort()}`;
-
-  const setupClient = new S3Client({
-    endpoint,
-    region: 'us-east-1',
-    forcePathStyle: true,
-    credentials: { accessKeyId: container.getUsername(), secretAccessKey: container.getPassword() },
-  });
-  await setupClient.send(new CreateBucketCommand({ Bucket: BUCKET }));
+  s3 = await startTestS3();
+  await createTestBucket(s3, BUCKET);
 
   driver = createS3Driver({
-    endpoint,
-    region: 'us-east-1',
+    endpoint: s3.endpoint,
+    region: s3.region,
     bucket: BUCKET,
-    accessKeyId: container.getUsername(),
-    secretAccessKey: container.getPassword(),
+    accessKeyId: s3.accessKeyId,
+    secretAccessKey: s3.secretAccessKey,
     forcePathStyle: true,
   });
 }, 120_000);
 
 afterAll(async () => {
-  await container.stop();
+  await s3.stop();
 });
 
 async function putDirectly(key: string, body: Buffer, contentType: string): Promise<void> {
@@ -49,7 +40,7 @@ async function putDirectly(key: string, body: Buffer, contentType: string): Prom
   if (!res.ok) throw new Error(`PUT failed: ${res.status} ${await res.text()}`);
 }
 
-describe('createS3Driver — the real S3 path via MinIO, not a mock', () => {
+describe('createS3Driver — the real S3 path via an S3-compatible server (LocalStack), not a mock', () => {
   it('createPresignedUpload returns a URL a client can actually PUT bytes to', async () => {
     const key = `test/${crypto.randomUUID()}.txt`;
     const body = Buffer.from('hello from the presigned upload test');
@@ -59,6 +50,22 @@ describe('createS3Driver — the real S3 path via MinIO, not a mock', () => {
     const head = await driver.head(key);
     expect(head).not.toBeNull();
     expect(head?.contentLength).toBe(body.length);
+  });
+
+  it('a declared size is signed into the URL: that exact size uploads, any other size is refused (BTP-QA-048)', async () => {
+    const declared = Buffer.from('exactly twenty bytes');
+    const ok = await driver.createPresignedUpload({
+      objectId: 'size-ok', key: `test/${crypto.randomUUID()}.txt`, mimeType: 'text/plain', maxBytes: 1000, sizeBytes: declared.length,
+    });
+    const accepted = await fetch(ok.uploadUrl, { method: 'PUT', headers: ok.requiredHeaders, body: declared });
+    expect(accepted.ok).toBe(true);
+
+    const tooBig = await driver.createPresignedUpload({
+      objectId: 'size-big', key: `test/${crypto.randomUUID()}.txt`, mimeType: 'text/plain', maxBytes: 1000, sizeBytes: declared.length,
+    });
+    const refused = await fetch(tooBig.uploadUrl, { method: 'PUT', headers: tooBig.requiredHeaders, body: Buffer.alloc(declared.length * 50, 1) });
+    expect(refused.ok).toBe(false);
+    expect(await driver.head(tooBig.key)).toBeNull();
   });
 
   it('head() returns null for an object that was never uploaded', async () => {

@@ -35,10 +35,10 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   REFRESH_TOKEN_REUSED: 'Your session has been invalidated for security reasons. Please log in again.',
   REFRESH_IN_PROGRESS: 'Another request is refreshing your session. Please retry.',
   ACCOUNT_SUSPENDED: 'This account has been suspended. Please contact support.',
-  SOLE_COMPANY_OWNER: 'Transfer ownership of your company before deleting your account.',
+  SOLE_COMPANY_OWNER: 'Delete your company (or transfer its ownership) before deleting your account.',
   TWO_FACTOR_REQUIRED: 'Enter the verification code from your authenticator app.',
   TWO_FACTOR_INVALID: 'That verification code is not correct.',
-  PASSWORD_TOO_WEAK: 'The password does not meet the minimum security requirements.',
+  PASSWORD_TOO_WEAK: 'That password is too common or too easy to guess. Choose a longer or less predictable one.',
   OAUTH_NOT_CONFIGURED: 'Google sign-in is not available at this time.',
   INVALID_OAUTH_CODE: 'The Google sign-in could not be completed. Please try again.',
 
@@ -78,6 +78,15 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   EVIDENCE_NOT_FOUND: 'The requested evidence item was not found.',
   EVIDENCE_LIST_LENGTH_MISMATCH: 'The provided evidence list does not match the current evidence count.',
   PROOF_INCOMPLETE: 'The proof is missing required fields and cannot be submitted.',
+
+  // GitHub import
+  GITHUB_NOT_CONFIGURED: 'GitHub import is not available right now.',
+  GITHUB_NOT_CONNECTED: 'Connect your GitHub account first.',
+  GITHUB_RECONNECT_REQUIRED: 'GitHub no longer accepts this connection. Please reconnect your GitHub account.',
+  GITHUB_REPO_NOT_FOUND: 'That repository was not found, or your GitHub account cannot read it.',
+  GITHUB_RATE_LIMITED: 'GitHub is limiting requests right now. Please try again in a few minutes.',
+  GITHUB_UNAVAILABLE: 'GitHub could not be reached. Please try again.',
+  GITHUB_STATE_INVALID: 'The GitHub sign-in link expired. Please start again.',
 
   // Builder profile
   PROFILE_NOT_FOUND: 'The requested profile was not found.',
@@ -136,7 +145,7 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   STAGE_NOTE_REQUIRED: 'A note is required when moving an application to a previous stage.',
   REJECTION_REASON_REQUIRED: 'A reason is required when rejecting an application.',
   CANNOT_APPLY_TO_OWN_COMPANY: 'You cannot apply to an opportunity at your own company.',
-  PROOF_NOT_ATTACHABLE: 'This proof cannot be attached. Only verified proofs may be attached.',
+  PROOF_NOT_ATTACHABLE: 'This proof cannot be attached. Finish the proof (title, summary, description, skills and evidence) and make sure it is not archived.',
   PROOF_NOT_OWNED_BY_APPLICANT: 'You can only attach proofs that you own.',
   PROOF_ATTACHMENT_LIMIT_REACHED: 'The maximum number of proof attachments has been reached.',
   PROOF_ATTACHMENTS_FROZEN: 'Proof attachments cannot be modified at this application stage.',
@@ -151,6 +160,11 @@ function messageFor(code: ErrorCode): string {
 
 function isEntityTooLargeError(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { type?: string }).type === 'entity.too.large';
+}
+
+/** body-parser raises this for a body that is not valid JSON; it is the client's mistake, not ours. */
+function isMalformedJsonError(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { type?: string }).type === 'entity.parse.failed';
 }
 
 // Per validation-and-errors.md §5: constraints are load-bearing (uniqueness, capacity,
@@ -234,6 +248,14 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     req.log.info({ code: 'PAYLOAD_TOO_LARGE' }, 'payload too large');
     res.status(413).json({
       error: { code: 'PAYLOAD_TOO_LARGE', message: messageFor('PAYLOAD_TOO_LARGE'), requestId },
+    });
+    return;
+  }
+
+  if (isMalformedJsonError(err)) {
+    req.log.info({ code: 'MALFORMED_JSON' }, 'malformed json body');
+    res.status(400).json({
+      error: { code: 'MALFORMED_JSON', message: messageFor('MALFORMED_JSON'), requestId },
     });
     return;
   }

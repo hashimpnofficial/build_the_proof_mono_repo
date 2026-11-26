@@ -4,6 +4,7 @@ import Link from "next/link";
 import { GoogleSignIn } from "@/components/auth/google-signin";
 import { ArrowRight, BriefcaseBusiness, Check, FileCheck2, GraduationCap, UploadCloud, Eye, EyeOff } from "lucide-react";
 import { roleAppHref } from "@/lib/role-apps";
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password-rule";
 import { formatEnumLabel } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
 import {
@@ -67,7 +68,7 @@ export function SignupWizard() {
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
     if(params.get('role')==='COMPANY_USER'){setRole('COMPANY_USER');setStep('account');}
-    resumeSignupSession().then(session=>{if(!session)return;const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))return;if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setEmail(me.email);setDisplayName(me.displayName);setStep(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length?'done':me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));
+    resumeSignupSession().then(session=>{if(!session)return;const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))return;if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setEmail(me.email);setDisplayName(me.displayName);if(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length){window.location.replace(roleAppHref(me.role==='COMPANY_USER'?'company':'user','/dashboard'));return;}setStep(me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));
   },[]);
 
   // Account
@@ -131,6 +132,14 @@ export function SignupWizard() {
       return;
     }
 
+    // Same rule as the server, checked first so people are not told only after submitting.
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(problem);
+      setBusy(false);
+      return;
+    }
+
     try {
       const result = await registerAccount({ email, password, displayName, role: role! });
       setAccessToken(result.accessToken);
@@ -163,8 +172,7 @@ export function SignupWizard() {
 
   function setDisplayNameDefaults() {
     if (!username) setUsername(displayName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "builder");
-    if (!companyDisplayName) setCompanyDisplayName(displayName);
-    if (!legalName) setLegalName(displayName);
+    // The company's names are left for the person to fill in: their own name is not the company's.
   }
 
   async function handleBuilderDetailsSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -222,7 +230,7 @@ export function SignupWizard() {
       <div className="card card-pad" style={{ textAlign: "center" }}>
         <span className="icon-box" style={{ margin: "0 auto" }}><Check size={22}/></span>
         <h1 style={{ fontSize: 24, marginTop: 16 }}>You&apos;re all set.</h1>
-        <p className="subtle">Sign in with the email and password you just created to reach your dashboard.</p>
+        <p className="subtle">Your account is ready and you are signed in. If you are asked to sign in again, use the email and password you just created.</p>
         <a className="btn btn-accent" style={{ marginTop: 10 }} href={dashboardHref}>Go to your dashboard <ArrowRight size={16}/></a>
       </div>
     </main>;
@@ -269,7 +277,7 @@ export function SignupWizard() {
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
-        <small>Password must be at least 8 characters and include a combination of letters, numbers, or symbols.</small>
+        <small>{PASSWORD_HINT}</small>
       </div>
       <div className="field field-full">
         <label htmlFor="confirmPassword">Confirm Password</label>
@@ -320,7 +328,7 @@ export function SignupWizard() {
 
       <div className="field">
         <label htmlFor="username">Username</label>
-        <input id="username" className="input" required minLength={3} maxLength={30} pattern="[a-zA-Z0-9_-]+" value={username} onChange={(e) => setUsername(e.target.value)}/>
+        <input id="username" className="input" required minLength={3} maxLength={30} pattern="[a-zA-Z0-9_\-]+" value={username} onChange={(e) => setUsername(e.target.value)}/>
       </div>
       <div className="field">
         <label htmlFor="headline">Headline</label>

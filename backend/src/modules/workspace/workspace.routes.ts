@@ -18,9 +18,9 @@ import { notify, notifyChallengeOpened } from './workspace.notifications.js';
 import { attachmentUploadBody, challengeBody, challengePatchBody, messageBody, notificationPreferences, pageQuery } from './workspace.schema.js';
 
 type FileService = ReturnType<typeof createFileService>;
-const id = (req: Request, key: string) => z.string().uuid().parse(req.params[key]);
+const id = (req: Request, key: string) => z.string().guid().parse(req.params[key]);
 const body = (req: Request) => req.body as Record<string, unknown>;
-const companyParam = z.object({ companyId: z.string().uuid() });
+const companyParam = z.object({ companyId: z.string().guid() });
 const pagination = (req: Request) => pageQuery.parse(req.query);
 const pageOptions = (req: Request) => { const p = pagination(req); return { take: p.limit + 1, ...(p.cursor ? { cursor: { id: p.cursor }, skip: 1 } : {}) }; };
 function page<T extends { id: string }>(rows: T[], limit: number) {
@@ -80,7 +80,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
 
   router.get('/companies/:companyId/talent', requireAuth, requireCompanyRole('VIEWER'), async (req, res) => {
     const companyId = id(req, 'companyId');
-    const query = z.object({ q: z.string().max(100).default(''), skill: z.string().max(80).default(''), category: z.string().max(80).default(''), role: z.string().max(100).default(''), location: z.string().max(100).default(''), minYears: z.coerce.number().min(0).max(80).default(0), sort: z.enum(['relevance','publishedAt','views','savedAt']).default('relevance'), profileType: z.enum(['STUDENT','EXPERIENCED']).or(z.literal('')).default(''), education: z.string().max(100).default(''), availability: z.enum(['OPEN_TO_WORK','OPEN_TO_OFFERS','NOT_AVAILABLE']).or(z.literal('')).default(''), maxRate: z.coerce.number().int().min(0).max(1000000).default(0), saved: z.enum(['true','false']).default('false'), limit: z.coerce.number().int().min(1).max(50).default(20), cursor: z.string().uuid().optional() }).parse(req.query);
+    const query = z.object({ q: z.string().max(100).default(''), skill: z.string().max(80).default(''), category: z.string().max(80).default(''), role: z.string().max(100).default(''), location: z.string().max(100).default(''), minYears: z.coerce.number().min(0).max(80).default(0), sort: z.enum(['relevance','publishedAt','views','savedAt']).default('relevance'), profileType: z.enum(['STUDENT','EXPERIENCED']).or(z.literal('')).default(''), education: z.string().max(100).default(''), availability: z.enum(['OPEN_TO_WORK','OPEN_TO_OFFERS','NOT_AVAILABLE']).or(z.literal('')).default(''), saved: z.enum(['true','false']).default('false'), limit: z.coerce.number().int().min(1).max(50).default(20), cursor: z.string().guid().optional() }).parse(req.query);
     const result = await talentPage(companyId,query);
     const selectedIds=result.rows.map(r=>r.id);
     const selected=await prisma.user.findMany({where:{id:{in:result.rows.filter(r=>r.eligible).map(r=>r.id)},...eligibleBuilder,proofs:{some:eligibleProof}},select:{id:true,displayName:true,builderProfile:{include:{skills:{include:{skill:true}}}},savedTalent:{where:{companyId},select:{createdAt:true,sourceTag:true}},proofs:{where:eligibleProof,orderBy:[{publishedAt:'desc'},{id:'desc'}],take:3,select:{id:true,slug:true,title:true,summary:true,outcome:true,publishedAt:true,files:{include:{object:true}},metric:{select:{views:true}}}}}});
@@ -89,7 +89,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       avatarUrl: u.builderProfile!.avatarObjectId ? await files.resolveUrl(u.builderProfile!.avatarObjectId) : null,
       years: result.rows.find(r=>r.id===u.id)!.years, skills: u.builderProfile!.skills.map(s => ({ name: s.skill.name, slug: s.skill.slug })),
       saved: u.savedTalent.length > 0, savedTag: u.savedTalent[0]?.sourceTag ?? null,
-      availability: u.builderProfile!.availability, hourlyRate: u.builderProfile!.hourlyRate, profileType: u.builderProfile!.builderType,
+      availability: u.builderProfile!.availability, profileType: u.builderProfile!.builderType,
       topProof: u.proofs[0] ? { title: u.proofs[0].title, line: (u.proofs[0].outcome || u.proofs[0].summary).slice(0, 140) } : null,
       allowMessages: u.builderProfile?.allowMessages ?? true, proofCount: result.rows.find(r=>r.id===u.id)!.proofCount,
       proofs: await Promise.all(u.proofs.slice(0,3).map(async p => {
@@ -133,7 +133,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     await prisma.savedTalent.deleteMany({ where: { companyId: id(req,'companyId'), builderId: id(req,'builderId') } }); res.sendStatus(204);
   });
   router.post('/companies/:companyId/saved-talent/bulk-remove', requireAuth, requireCompanyRole('RECRUITER'), async (req,res) => {
-    const input = z.object({ builderIds: z.array(z.string().uuid()).min(1).max(100) }).parse(req.body);
+    const input = z.object({ builderIds: z.array(z.string().guid()).min(1).max(100) }).parse(req.body);
     await prisma.savedTalent.deleteMany({ where: { companyId: id(req,'companyId'), builderId: { in: input.builderIds } } }); res.sendStatus(204);
   });
 
@@ -142,7 +142,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     res.json(ok({ coverObjectId: company.coverObjectId, coverUrl: company.coverObjectId ? await files.resolveUrl(company.coverObjectId) : null, gallery: await Promise.all(company.galleryObjectIds.map(async objectId => ({ objectId, url: await files.resolveUrl(objectId) }))), socialLinks: company.socialLinks }));
   });
   router.patch('/companies/:companyId/media', requireAuth, requireCompanyRole('ADMIN'), async (req,res) => {
-    const input = z.object({ socialLinks: z.array(z.object({ label: z.string().max(40), url: z.string().url().refine(v => v.startsWith('https://')) })).max(8).optional(), removeObjectId: z.string().uuid().optional() }).strict().parse(req.body);
+    const input = z.object({ socialLinks: z.array(z.object({ label: z.string().max(40), url: z.string().url().refine(v => v.startsWith('https://')) })).max(8).optional(), removeObjectId: z.string().guid().optional() }).strict().parse(req.body);
     const companyId=id(req,'companyId');
     await prisma.$transaction(async tx=>{
       await tx.$queryRaw`SELECT id FROM companies WHERE id = ${companyId} FOR UPDATE`;
@@ -224,7 +224,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
           orderBy: { winnerRank: 'asc' },
         })
       : [];
-    res.json(ok({ ...(await withChallengeMedia(item, files)), resultsDelayed: challengeResultsDelayed(item), joined: participant?.status === 'JOINED', interested: Boolean(interest), submission, draft: participant?.draft ?? null, winners: winners.map(s => ({ rank: s.winnerRank!, builderName: s.builder.displayName, proofTitle: ((s.snapshot as Record<string, unknown>).title as string | undefined) ?? 'Submitted proof', note: s.reviewNote ?? '' })) }));
+    res.json(ok({ ...(await withChallengeMedia(item, files)), resultsDelayed: challengeResultsDelayed(item), joined: participant?.status === 'JOINED', interested: Boolean(interest), submission, draft: participant?.draft ?? null, winners: winners.map(s => ({ rank: s.winnerRank!, builderName: s.builder.displayName, proofTitle: ((s.snapshot as Record<string, unknown>).title as string | undefined) ?? 'Submitted proof' })) }));
   });
   router.patch('/challenges/:challengeId', requireAuth, validate({ body: challengePatchBody }), async (req,res) => {
     const item = await challenge(req,true), input = challengePatchBody.parse(req.body);
@@ -399,7 +399,8 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   router.get('/public/challenges/:challengeId', async (req,res) => {
     const item = await prisma.companyChallenge.findFirst({where:{id:id(req,'challengeId'),...publicChallengeWhere},include:{company:{select:{displayName:true,slug:true}}}});
     if (!item) throw new NotFoundError('NOT_FOUND');
-    let winners: Array<{ rank: number; builderName: string; proofTitle: string; note: string }> = [];
+    // reviewNote is the company's internal evaluation; it must never be part of a public payload.
+    let winners: Array<{ rank: number; builderName: string; proofTitle: string }> = [];
     if (item.resultsPublishedAt || ['RESULTS_ANNOUNCED','COMPLETED'].includes(item.status)) {
       const winningSubs = await prisma.challengeSubmission.findMany({
         where: { challengeId: item.id, winnerRank: { not: null } },
@@ -413,15 +414,14 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
         return {
           rank: s.winnerRank!,
           builderName: s.builder.displayName,
-          proofTitle: typeof snap.title === 'string' ? snap.title : 'Winning Proof',
-          note: s.reviewNote || ''
+          proofTitle: typeof snap.title === 'string' ? snap.title : 'Winning Proof'
         };
       });
     }
     res.json(ok({...(await withChallengeMedia(item, files)),resultsDelayed:challengeResultsDelayed(item),winners}));
   });
   router.put('/challenges/:challengeId/draft', requireAuth, requirePlatformRole('BUILDER'), async (req,res) => {
-    const input = z.object({ proofId: z.string().uuid().nullable().default(null), note: z.string().max(2000).default(''), checked: z.array(z.number().int().min(0).max(99)).max(100).default([]) }).strict().parse(req.body);
+    const input = z.object({ proofId: z.string().guid().nullable().default(null), note: z.string().max(2000).default(''), checked: z.array(z.number().int().min(0).max(99)).max(100).default([]) }).strict().parse(req.body);
     const challengeId = id(req,'challengeId'), builderId = req.auth!.userId;
     const item = await prisma.companyChallenge.findUnique({ where: { id: challengeId }, select: { status: true, deadline: true } });
     if (!item || item.status !== 'LIVE' || !item.deadline || item.deadline <= new Date()) throw new ConflictError('CONCURRENT_MODIFICATION', { message: 'This challenge is not accepting submissions.' });
@@ -432,7 +432,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     res.json(ok(draft));
   });
   router.put('/challenges/:challengeId/submission', requireAuth, requirePlatformRole('BUILDER'), async (req,res) => {
-    const input = z.object({proofId:z.string().uuid(),note:z.string().max(2000).default(''),shareConsent:z.literal(true)}).parse(req.body);
+    const input = z.object({proofId:z.string().guid(),note:z.string().max(2000).default(''),shareConsent:z.literal(true)}).parse(req.body);
     const result = await prisma.$transaction(async tx => {
       const challengeId = id(req,'challengeId'), builderId = req.auth!.userId;
       await tx.$queryRaw`SELECT id FROM company_challenges WHERE id = ${challengeId} FOR UPDATE`;
@@ -481,7 +481,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   });
   router.put('/challenges/:challengeId/winners', requireAuth, async (req,res) => {
     const item = await challenge(req,true);
-    const input = z.object({winners:z.array(z.object({submissionId:z.string().uuid(),rank:z.number().int().min(1).max(20)})).min(1).max(20)}).parse(req.body);
+    const input = z.object({winners:z.array(z.object({submissionId:z.string().guid(),rank:z.number().int().min(1).max(20)})).min(1).max(20)}).parse(req.body);
     const prizeRanks = new Set(challengeBody.shape.brief.parse(item.brief).rewards.map(r => r.rank));
     if (prizeRanks.size && input.winners.some(w => !prizeRanks.has(w.rank))) throw new ValidationError('VALIDATION_FAILED',{message:'Ranks must match the prize positions set for this challenge.'});
     if (new Set(input.winners.map(w=>w.rank)).size !== input.winners.length || new Set(input.winners.map(w=>w.submissionId)).size !== input.winners.length) throw new ValidationError('VALIDATION_FAILED');
@@ -576,7 +576,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   router.post('/challenges/:challengeId/invites', requireAuth, async (req,res) => {
     const item = await challenge(req,true);
     if (['DRAFT','RESULTS_ANNOUNCED','COMPLETED','ARCHIVED'].includes(item.status)) throw new ConflictError('CONCURRENT_MODIFICATION',{message:'Invitations are closed for this challenge.'});
-    const input = z.object({ builderIds:z.array(z.string().uuid()).min(1).max(50), message:z.string().trim().max(1000).optional() }).refine(v => new Set(v.builderIds).size === v.builderIds.length).parse(req.body);
+    const input = z.object({ builderIds:z.array(z.string().guid()).min(1).max(50), message:z.string().trim().max(1000).optional() }).refine(v => new Set(v.builderIds).size === v.builderIds.length).parse(req.body);
     const builders = await prisma.user.findMany({ where: { id: { in: input.builderIds }, ...eligibleBuilder }, select: { id: true } });
     if (builders.length !== input.builderIds.length) throw new NotFoundError('PROFILE_NOT_FOUND');
     const created = await prisma.challengeInvite.createMany({ data: builders.map(b => ({ challengeId: item.id, builderId: b.id, invitedById: req.auth!.userId, message: input.message ?? null })), skipDuplicates: true });
@@ -609,7 +609,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
 
   router.post('/opportunities/:opportunityId/invite', requireAuth, async (req,res) => {
     const opportunityId = id(req,'opportunityId');
-    const input = z.object({ builderId:z.string().uuid(), message:z.string().trim().max(1000).optional() }).strict().parse(req.body);
+    const input = z.object({ builderId:z.string().guid(), message:z.string().trim().max(1000).optional() }).strict().parse(req.body);
     const opportunity = await prisma.opportunity.findUnique({ where: { id: opportunityId }, include: { company: true } });
     if (!opportunity || opportunity.status !== 'PUBLISHED' || opportunity.company.isSuspended) throw new NotFoundError('OPPORTUNITY_NOT_FOUND');
     assertCompanyAccess(req.auth!, opportunity.companyId, true);
@@ -652,9 +652,17 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   });
 
   const PRESENCE_WINDOW_MS = 2 * 60_000, MESSAGES_PER_MINUTE = 20;
-  /** Records that the user is active; throttled to one write a minute per user. */
+  /**
+   * Records that the user is active; throttled to one write a minute per user.
+   * Called fire-and-forget (`void touchPresence(...)`), so it must never reject: a try/catch also
+   * covers errors thrown before the query promise exists, which a chained `.catch()` would miss.
+   */
   async function touchPresence(userId: string) {
-    await prisma.user.updateMany({ where: { id: userId, OR: [{ lastSeenAt: null }, { lastSeenAt: { lt: new Date(Date.now() - 60_000) } }] }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
+    try {
+      await prisma.user.updateMany({ where: { id: userId, OR: [{ lastSeenAt: null }, { lastSeenAt: { lt: new Date(Date.now() - 60_000) } }] }, data: { lastSeenAt: new Date() } });
+    } catch {
+      /* Presence is best effort; never fail or crash the request over it. */
+    }
   }
   async function withAttachmentUrls<T extends { attachments: { objectId: string }[] }>(message: T) {
     return { ...message, attachments: await Promise.all(message.attachments.map(async a => ({ ...a, url: await files.resolveUrl(a.objectId) }))) };
@@ -665,7 +673,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     return item;
   }
   router.post('/companies/:companyId/conversations', requireAuth, requireCompanyRole('RECRUITER'), async (req,res) => {
-    const companyId=id(req,'companyId'), builderId=z.string().uuid().parse(body(req).builderId);
+    const companyId=id(req,'companyId'), builderId=z.string().guid().parse(body(req).builderId);
     const target=await prisma.user.findFirst({where:{id:builderId,...eligibleBuilder},include:{builderProfile:true}});
     if (!target) throw new NotFoundError('PROFILE_NOT_FOUND');
     if (target.builderProfile?.allowMessages === false) {
@@ -674,7 +682,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     res.json(ok(await prisma.conversation.upsert({where:{companyId_builderId:{companyId,builderId}},create:{companyId,builderId},update:{}})));
   });
   router.get('/conversations', requireAuth, async (req,res) => {
-    const companyId = typeof req.query.companyId === 'string' ? z.string().uuid().parse(req.query.companyId) : null;
+    const companyId = typeof req.query.companyId === 'string' ? z.string().guid().parse(req.query.companyId) : null;
     if (companyId) assertCompanyAccess(req.auth!,companyId,true);
     else if (req.auth!.platformRole !== 'BUILDER') throw new ForbiddenError('FORBIDDEN');
     const q = z.string().max(100).parse(req.query.q ?? '');
@@ -768,7 +776,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     res.json(ok({starred:false}));
   });
   router.post('/conversations/:conversationId/read', requireAuth, async (req,res) => {
-    const item=await conversation(req), messageId=z.string().uuid().parse(body(req).messageId);
+    const item=await conversation(req), messageId=z.string().guid().parse(body(req).messageId);
     const message=await prisma.conversationMessage.findFirst({where:{id:messageId,conversationId:item.id}});
     if(!message)throw new NotFoundError('NOT_FOUND');
     await prisma.$transaction(async tx => {
@@ -778,15 +786,21 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     });
     res.json(ok({read:true}));
   });
+  /**
+   * Builders have no company memberships, yet stage and challenge notifications are stamped with the
+   * company they come from. Only company users are therefore limited to their own companies' rows.
+   */
+  const notificationScope = (auth: NonNullable<Request['auth']>): Prisma.WorkspaceNotificationWhereInput =>
+    auth.platformRole === 'BUILDER'
+      ? { userId: auth.userId }
+      : { userId: auth.userId, OR: [{ companyId: null }, { companyId: { in: auth.memberships.map(m => m.companyId) } }] };
   router.get('/notifications', requireAuth, async (req,res) => {
-    const companies=req.auth!.memberships.map(m=>m.companyId);
-    const where={userId:req.auth!.userId,OR:[{companyId:null},{companyId:{in:companies}}]};
+    const where=notificationScope(req.auth!);
     const [rows,unread]=await Promise.all([prisma.workspaceNotification.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],...pageOptions(req)}),prisma.workspaceNotification.count({where:{...where,readAt:null}})]);
     res.json({...page(rows,pagination(req).limit),unread});
   });
   router.post('/notifications/read-all', requireAuth, async (req,res) => {
-    const companies = req.auth!.memberships.map(m => m.companyId);
-    const result = await prisma.workspaceNotification.updateMany({ where: { userId: req.auth!.userId, readAt: null, OR: [{ companyId: null }, { companyId: { in: companies } }] }, data: { readAt: new Date() } });
+    const result = await prisma.workspaceNotification.updateMany({ where: { ...notificationScope(req.auth!), readAt: null }, data: { readAt: new Date() } });
     res.json(ok({ updated: result.count }));
   });
   router.post('/notifications/:notificationId/read', requireAuth, async (req,res) => { await prisma.workspaceNotification.updateMany({where:{id:id(req,'notificationId'),userId:req.auth!.userId},data:{readAt:new Date()}});res.json(ok({read:true})); });

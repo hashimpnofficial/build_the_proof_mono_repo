@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { apiClient, getAccessToken, getRefreshToken, refreshAccessToken } from "./api/client";
+import { keepIfUnchanged } from "./keep-if-unchanged";
 import type {
   CompanyApplicationDto,
   CompanyDto,
@@ -48,7 +49,7 @@ interface MeResponse {
 }
 
 // The frontend's role vocabulary predates the real backend's PlatformRole
-// enum â€” this is the one place that translation has to happen, since every
+// enum — this is the one place that translation has to happen, since every
 // workspace guard (WrongWorkspace) compares against the frontend's strings.
 const PLATFORM_ROLE_TO_FRONTEND_ROLE: Record<MeResponse["role"], User["role"]> = {
   BUILDER: "user",
@@ -57,7 +58,7 @@ const PLATFORM_ROLE_TO_FRONTEND_ROLE: Record<MeResponse["role"], User["role"]> =
   COMPANY_USER: "company",
 };
 
-// The backend's /auth/me response (MeDto) is a thin identity record â€” it has
+// The backend's /auth/me response (MeDto) is a thin identity record — it has
 // none of the display fields (name/initials/headline/...) this frontend's
 // User type expects, because those live on the Company entity, not on the
 // bare platform user.
@@ -97,9 +98,12 @@ export function useAuthProfile() {
   useEffect(() => {
     let cancelled = false;
 
-    const fetchProfile = async () => {
+    // `background` polls only keep the token fresh: they must never replace an unchanged profile
+    // (that re-runs every effect keyed on it and unmounts the page, wiping unsaved forms) and must
+    // not turn a passing network error into a full-screen failure.
+    const fetchProfile = async (background = false) => {
       try {
-        if (!cancelled) setError(null);
+        if (!cancelled && !background) setError(null);
         // Restore the cookie session before loading the profile.
         if (!getAccessToken() && getRefreshToken()) {
           await refreshAccessToken();
@@ -112,28 +116,23 @@ export function useAuthProfile() {
           return;
         }
         const res = await apiClient('/auth/me');
-        if (!cancelled) setProfile(toUserProfile(res.data));
+        if (!cancelled) setProfile((previous) => keepIfUnchanged(previous, toUserProfile(res.data)));
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not restore your session. Please retry.');
+        if (!cancelled && !background) setError(e instanceof Error ? e.message : 'Could not restore your session. Please retry.');
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
     fetchProfile();
 
-    const interval = setInterval(fetchProfile, 5 * 60 * 1000);
+    const interval = setInterval(() => void fetchProfile(true), 5 * 60 * 1000);
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
   }, [revision]);
 
-  return { firebaseUser: profile, profile, loading, error, retry: () => { setLoading(true); setRevision(n => n + 1); } };
-}
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub until ticket 101's company-branding PATCH is wired up
-export async function updateUserProfile(_userId: string, _updates: Partial<User>): Promise<void> {
-  throw new Error("Saving a company profile isn't available yet.");
+  return { profile, loading, error, retry: () => { setLoading(true); setRevision(n => n + 1); } };
 }
 
 export function useAppData(uid: string | null) {

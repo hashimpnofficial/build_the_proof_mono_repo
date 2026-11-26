@@ -18,7 +18,7 @@ export function PhoneCard({ phone, onChanged }: { phone: string | null; onChange
       <label className="field"><span>Phone number (optional)</span><input className="input" type="tel" autoComplete="tel" maxLength={32} value={value} onChange={e => { setValue(e.target.value); setSaved(false); }} /></label>
       {error && <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>{error}</p>}
       {saved && <p role="status" style={{ margin: 0 }}>Phone number saved.</p>}
-      <span><button className="btn" disabled={busy || value.trim() === (phone ?? "")}>{busy ? "Saving…" : "Save phone"}</button></span>
+      <span><button className="btn btn-secondary btn-sm" disabled={busy || value.trim() === (phone ?? "")}>{busy ? "Saving…" : "Save phone"}</button></span>
     </form>
   );
 }

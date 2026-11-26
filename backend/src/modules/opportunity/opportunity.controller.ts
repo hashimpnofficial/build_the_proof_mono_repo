@@ -9,7 +9,7 @@ export interface OpportunityControllerDeps {
 }
 
 // Single-entity responses (create/get/update) always report applicationCount:
-// 0 â€” the Application table doesn't exist until ticket 120, so nothing can
+// 0 — the Application table doesn't exist until ticket 120, so nothing can
 // have an application yet regardless of how this value is sourced. Matches
 // the injectable-stub default used at the list level (opportunity.service.ts).
 const NO_APPLICATIONS = 0;

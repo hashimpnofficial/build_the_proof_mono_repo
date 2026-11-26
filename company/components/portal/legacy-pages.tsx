@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton, DetailSkeleton } from "@/components/common/skeleton";
 import { usePagedCollection } from '@/lib/workspace-api';
 import { apiClient } from '@/lib/api/client';
 
@@ -102,7 +103,7 @@ export function OpportunitiesPage({ data }: DataProfileProps) {
         <td><Link className="btn btn-secondary btn-sm" href={`/company/opportunities/${o.id}`}>Open</Link></td>
       </tr>)}</tbody>
     </table></div>
-    {collection.error&&<p role="alert">{collection.error}</p>}{collection.loading?<p>Loading opportunities...</p>:<EmptyInline items={filtered} text="No opportunities match this filter."/>}
+    {collection.error&&<p role="alert">{collection.error}</p>}{collection.loading?<ListSkeleton label="Loading opportunities"/>:<EmptyInline items={filtered} text="No opportunities match this filter."/>}
     {collection.cursor&&<button className="btn btn-secondary" disabled={collection.busy} onClick={collection.more}>Load more opportunities</button>}
   </>;
 }
@@ -118,7 +119,7 @@ export function OpportunityDetailPage({ id, data, profile }: { id: string } & Da
   useEffect(()=>{const controller=new AbortController();setLoading(true);setOpportunity(undefined);
     apiClient(`/opportunities/${id}`,{signal:controller.signal}).then(r=>{if(!controller.signal.aborted)setOpportunity(r.data);}).catch(e=>{if(!controller.signal.aborted)setMessage(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();
   },[id,data.company]);
-  if(loading)return <p>Loading opportunity...</p>;
+  if(loading)return <DetailSkeleton label="Loading opportunity"/>;
   if (!opportunity) return <><p role="alert">{message}</p><Unknown/></>;
   const canManage = canRecruit(data.company!) || (data.company!.yourRole === "HIRING_MANAGER" && opportunity.hiringManager?.id === profile.id);
   const editable=opportunity.status === "DRAFT" && canManage;

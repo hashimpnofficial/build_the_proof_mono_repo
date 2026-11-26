@@ -314,6 +314,26 @@ describe('deleteCompany', () => {
     await service.deleteCompany('c1');
     expect(repo.remove).toHaveBeenCalledWith('c1');
   });
+
+  it('retires instead of deleting when applicants, entrants or conversations depend on it (BTP-QA-047)', async () => {
+    const retire = vi.fn().mockResolvedValue(undefined);
+    const service = createCompanyService({ hasHistory: async () => true, retire });
+    vi.mocked(repo.findById).mockResolvedValue(aCompany({ id: 'c1' }));
+
+    await service.deleteCompany('c1');
+
+    expect(retire).toHaveBeenCalledWith('c1');
+    expect(repo.remove).not.toHaveBeenCalled();
+  });
+
+  it('still refuses while a candidate is mid-pipeline, even if it has history', async () => {
+    const retire = vi.fn();
+    const service = createCompanyService({ hasActiveApplications: async () => true, hasHistory: async () => true, retire });
+    vi.mocked(repo.findById).mockResolvedValue(aCompany({ id: 'c1' }));
+
+    await expect(service.deleteCompany('c1')).rejects.toMatchObject({ code: 'COMPANY_HAS_ACTIVE_APPLICATIONS' });
+    expect(retire).not.toHaveBeenCalled();
+  });
 });
 
 function aFakeFileService() {

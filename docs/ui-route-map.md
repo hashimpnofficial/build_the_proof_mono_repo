@@ -1,5 +1,7 @@
 # Build The Proof UI Route Map
 
+> **Status (2026-11-03): this is the original mock-era plan for five dashboards and does not describe what is deployed.** Only three apps exist: the public site (`buildtheproof.in`), the Proof Builder workspace (`/user/*`, served at `builder.buildtheproof.in`) and the Company workspace (`/company/*`, at `company.buildtheproof.in`). There is no Mentor, Partner or Super Admin app, so the `/mentor`, `/partner` and `/super-admin` routes below are not built. Signup is `buildtheproof.in/signup`, and company invitation emails link to `company.buildtheproof.in/invite?token=...`.
+
 ## Route conventions
 
 - Next.js App Router is the planned router.

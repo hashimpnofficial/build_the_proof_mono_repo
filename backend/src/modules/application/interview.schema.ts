@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { InterviewType, InterviewStatus } from '@prisma/client';
 
 export const interviewIdParam = z.object({
-  id: z.string().uuid(),
-  interviewId: z.string().uuid(),
+  id: z.string().guid(),
+  interviewId: z.string().guid(),
 });
 
 export const createInterviewBody = z.object({

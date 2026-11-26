@@ -15,14 +15,14 @@ const profileInclude = { user: true, skills: { include: { skill: true } }, exper
 export function createPortfolioRoutes(files: ReturnType<typeof createFileService>) {
   const router = Router();
   async function sharedProof(proofId:string,snapshot:Prisma.JsonValue){
-    const dto=z.object({files:z.array(z.object({kind:z.string().default('FILE'),objectId:z.string().uuid().nullable().default(null),url:z.string().nullable().default(null)}).passthrough()).default([])}).passthrough().parse(snapshot);
+    const dto=z.object({files:z.array(z.object({kind:z.string().default('FILE'),objectId:z.string().guid().nullable().default(null),url:z.string().nullable().default(null)}).passthrough()).default([])}).passthrough().parse(snapshot);
     const objectIds=dto.files.flatMap(file=>file.objectId?[file.objectId]:[]);
     const objects=await prisma.storageObject.findMany({where:{id:{in:objectIds},status:'READY'}});
     return withProofMedia({...dto,id:proofId},files.resolveUrl,objects.map(object=>({objectId:object.id,object})));
   }
   router.get('/companies/:companyId/builders/:builderId/context', requireAuth, requireCompanyRole('VIEWER'), async (req,res) => {
-    const query=z.object({applicationId:z.string().uuid().optional(),challengeId:z.string().uuid().optional(),submissionId:z.string().uuid().optional()}).strict().parse(req.query);
-    const companyId=z.string().uuid().parse(req.params.companyId),builderId=z.string().uuid().parse(req.params.builderId);
+    const query=z.object({applicationId:z.string().guid().optional(),challengeId:z.string().guid().optional(),submissionId:z.string().guid().optional()}).strict().parse(req.query);
+    const companyId=z.string().guid().parse(req.params.companyId),builderId=z.string().guid().parse(req.params.builderId);
     if(query.applicationId){
       const application=await prisma.application.findFirst({where:{id:query.applicationId,builderId,opportunity:{companyId}},include:{proofs:true,builder:{select:{displayName:true}}}});
       if(!application)throw new NotFoundError('APPLICATION_NOT_FOUND');
@@ -39,7 +39,7 @@ export function createPortfolioRoutes(files: ReturnType<typeof createFileService
   });
   router.use('/companies/:companyId/talent/:builderId', requireAuth, requireCompanyRole('VIEWER'));
   async function visible(builderId: string) {
-    const profile = await prisma.builderProfile.findFirst({ where: { userId: z.string().uuid().parse(builderId), visibility: { in: ['PUBLIC', 'COMPANY_ONLY'] }, user: { status: 'ACTIVE', role: 'BUILDER' } }, include: profileInclude });
+    const profile = await prisma.builderProfile.findFirst({ where: { userId: z.string().guid().parse(builderId), visibility: { in: ['PUBLIC', 'COMPANY_ONLY'] }, user: { status: 'ACTIVE', role: 'BUILDER' } }, include: profileInclude });
     if (!profile) throw new NotFoundError('PROFILE_NOT_FOUND');
     return profile;
   }
@@ -54,7 +54,7 @@ export function createPortfolioRoutes(files: ReturnType<typeof createFileService
   });
   router.get('/companies/:companyId/talent/:builderId/proofs', async (req, res) => {
     const p = await visible(req.params.builderId!);
-    const query = z.object({ limit: z.coerce.number().int().min(1).max(50).default(12), cursor: z.string().uuid().optional(), featured: z.enum(['true', 'false']).default('false') }).parse(req.query);
+    const query = z.object({ limit: z.coerce.number().int().min(1).max(50).default(12), cursor: z.string().guid().optional(), featured: z.enum(['true', 'false']).default('false') }).parse(req.query);
     const where: Prisma.ProofWhereInput = { ownerId: p.userId, ...eligibleProof, status: { in: query.featured === 'true' ? ['FEATURED'] : ['PUBLISHED', 'FEATURED'] } };
     if (query.cursor && !await prisma.proof.findFirst({ where: { ...where, id: query.cursor } })) throw new ValidationError('INVALID_CURSOR');
     const rows = await prisma.proof.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }], take: query.limit + 1, ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}), include: { files: { include: { object: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }, owner: { include: { builderProfile: true } }, skillCategory: true, skills: { include: { skill: true } }, metric: true } });
@@ -63,7 +63,7 @@ export function createPortfolioRoutes(files: ReturnType<typeof createFileService
   });
   router.get('/companies/:companyId/talent/:builderId/proofs/:proofId', async (req, res) => {
     const p = await visible(req.params.builderId!);
-    const proof = await prisma.proof.findFirst({ where: { id: z.string().uuid().parse(req.params.proofId), ownerId: p.userId, ...eligibleProof, status: { in: ['PUBLISHED', 'FEATURED'] } }, include: { files: { include: { object: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }, owner: { include: { builderProfile: true } }, skillCategory: true, skills: { include: { skill: true } }, metric: true } });
+    const proof = await prisma.proof.findFirst({ where: { id: z.string().guid().parse(req.params.proofId), ownerId: p.userId, ...eligibleProof, status: { in: ['PUBLISHED', 'FEATURED'] } }, include: { files: { include: { object: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }, owner: { include: { builderProfile: true } }, skillCategory: true, skills: { include: { skill: true } }, metric: true } });
     if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
     res.json(ok(await withProofMedia(toPublicProofDto(proof), files.resolveUrl, proof.files)));
   });

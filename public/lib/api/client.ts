@@ -2,7 +2,9 @@
 // port 4000 (config/env.ts). Only anonymous-accessible endpoints are called
 // from this app (the public proof directory and public builder portfolios,
 // tickets 207/211) — there is no login flow here, so no token handling.
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+// Local development falls back to the dev API; a production build must be given the real URL.
+const API_URL = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:4000/api/v1');
+if (!API_URL) throw new Error('NEXT_PUBLIC_API_URL must be set when building for production.');
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public body?: unknown) {

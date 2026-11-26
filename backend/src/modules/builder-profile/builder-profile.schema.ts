@@ -7,21 +7,20 @@ export const createProfileBody = z.object({
   bio: z.string().max(1000).optional(),
   location: z.string().max(100).optional(),
   phone: z.string().max(20).optional(),
-  avatarObjectId: z.string().uuid().optional(),
+  avatarObjectId: z.string().guid().optional(),
   showEmail: z.boolean().optional(),
   showPhone: z.boolean().optional(),
   allowMessages: z.boolean().optional(),
   availability: z.nativeEnum(AvailabilityStatus).nullable().optional(),
-  hourlyRate: z.number().int().min(0).max(1_000_000).nullable().optional(),
   visibility: z.nativeEnum(ProfileVisibility).optional(),
-  resumeObjectId: z.string().uuid().optional(),
-  primarySkillCategoryId: z.string().uuid().optional(),
+  resumeObjectId: z.string().guid().optional(),
+  primarySkillCategoryId: z.string().guid().optional(),
 }).strict();
 
 export const updateProfileBody = createProfileBody.partial().strict();
 
 export const setSkillsBody = z.object({
-  skillIds: z.array(z.string().uuid()).max(30),
+  skillIds: z.array(z.string().guid()).max(30),
 }).strict();
 
 const experienceShape = z.object({
@@ -103,9 +102,9 @@ export const onboardingBody = z
     bio: z.string().max(1000).optional(),
     location: z.string().max(100).optional(),
     phone: z.string().max(20).optional(),
-    resumeObjectId: z.string().uuid().optional(),
-    primarySkillCategoryId: z.string().uuid(),
-    skillIds: z.array(z.string().uuid()).max(30).optional(),
+    resumeObjectId: z.string().guid().optional(),
+    primarySkillCategoryId: z.string().guid(),
+    skillIds: z.array(z.string().guid()).max(30).optional(),
     customSkill: z.string().max(100).optional(),
     builderType: z.nativeEnum(BuilderType),
     education: educationShape.optional(),

@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 
 import { useEffect, useMemo, useState } from "react";
 import { apiClient, ApiError, getAccessToken, getRefreshToken, refreshAccessToken } from "./api/client";
+import { keepIfUnchanged } from "./keep-if-unchanged";
 import type {
   BuilderApplicationDto,
   ProofDto,
@@ -95,18 +96,33 @@ function toUserProfile(me: MeResponse, builderProfile: BuilderProfileResponse | 
   };
 }
 
+export const AVATAR_CHANGED_EVENT = 'btp:avatar-changed';
+
 export function useAuthProfile() {
   const [profile, setProfile] = useState<User | null>(null);
   const [hasBuilderProfile, setHasBuilderProfile] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error,setError]=useState<string|null>(null);
 
+  // The settings photo card announces a new or removed photo so the header updates without a reload.
+  useEffect(() => {
+    const onAvatar = (event: Event) => {
+      const url = (event as CustomEvent<{ url: string | null }>).detail?.url ?? undefined;
+      setProfile((previous) => (previous ? { ...previous, avatarUrl: url } : previous));
+    };
+    window.addEventListener(AVATAR_CHANGED_EVENT, onAvatar);
+    return () => window.removeEventListener(AVATAR_CHANGED_EVENT, onAvatar);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
-    const fetchProfile = async () => {
+    // `background` polls only keep the token fresh: they must never replace an unchanged profile
+    // (that re-renders everything keyed on it) and a passing network error must not clear the
+    // profile and replace the whole app with an error screen while someone is mid-edit.
+    const fetchProfile = async (background = false) => {
       try {
-      setError(null);
+      if (!background) setError(null);
       // A page load starts with no in-memory access token — restore the
       // session from the persisted refresh token before giving up on it.
       if (!getAccessToken() && getRefreshToken()) {
@@ -122,11 +138,11 @@ export function useAuthProfile() {
         const me = await apiClient('/auth/me');
         const builderProfileRes = await apiClient('/builder-profile').catch(error=>{if(error instanceof ApiError && error.status===404)return {data:null};throw error;});
         if (!cancelled) {
-          setProfile(toUserProfile(me.data, builderProfileRes.data));
+          setProfile((previous) => keepIfUnchanged(previous, toUserProfile(me.data, builderProfileRes.data)));
           setHasBuilderProfile(Boolean(builderProfileRes.data));
         }
       } catch(error) {
-        if (!cancelled) {setProfile(null);setError(error instanceof Error?error.message:"Could not load your account.");}
+        if (!cancelled && !background) {setProfile(null);setError(error instanceof Error?error.message:"Could not load your account.");}
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -134,14 +150,14 @@ export function useAuthProfile() {
     fetchProfile();
 
     // Poll every 5 minutes just to keep token fresh if active
-    const interval = setInterval(fetchProfile, 5 * 60 * 1000);
+    const interval = setInterval(() => void fetchProfile(true), 5 * 60 * 1000);
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
   }, []);
 
-  return { firebaseUser: profile, profile, hasBuilderProfile, loading, error };
+  return { profile, hasBuilderProfile, loading, error };
 }
 
 export function useAppData(uid: string | null) {

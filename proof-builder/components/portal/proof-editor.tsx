@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -29,7 +29,10 @@ import {
 import type { ProofDto } from "@/types";
 import { BlockEditor, type Block } from "./block-editor";
 import { ProofMediaEditor } from "./proof-media-editor";
+import { proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS } from "@/lib/proof-checklist";
 import { PageHeader } from "@/components/common";
+import type { GithubImport } from "@/lib/github";
+import { GithubMissingPanel, missingSteps } from "./github-missing-panel";
 
 type EditorStep = 1 | 2 | 3 | 4 | 5;
 
@@ -37,7 +40,17 @@ function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofDto }) {
+/** Form values taken from a GitHub import; only fields the repository actually supplied are overridden. */
+function seedFromImport(imported: GithubImport): Partial<ProofFormInput> {
+  const d = imported.draft;
+  return {
+    title: d.title, summary: d.summary, description: d.description, proofType: d.proofType, roleTitle: d.roleTitle, contribution: d.contribution,
+    challenge: d.challenge, approach: d.approach, solution: d.solution, keyOutcomes: d.keyOutcomes, durationText: d.durationText,
+    skillCategoryId: d.skillCategoryId, skillIds: d.skillIds, tools: d.tools,
+  };
+}
+
+export function ProofEditor({ data, initial, prefill }: { data: AppData; initial?: ProofDto; prefill?: GithubImport }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -53,7 +66,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
     title: initial?.title ?? "",
     summary: initial?.summary ?? "",
     description: initial?.description ?? "",
-    skillCategoryId: initial?.skillCategory?.id ?? data.skillCategories[0]?.id ?? null,
+    skillCategoryId: initial?.skillCategory?.id ?? null,
     skillIds: initial?.skills.map(s => s.id) ?? [],
     proofType: initial?.proofType ?? "PROJECT",
     clientType: initial?.clientType ?? "",
@@ -69,14 +82,18 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
     keyOutcomes: initial?.keyOutcomes ?? "",
     methods: initial?.methods ?? "",
     tools: initial?.tools ?? [],
-    // A proof made for a challenge stays private until the builder chooses to publish it after results.
-    visibility: initial?.visibility ?? (challengeIdFromUrl ? "PRIVATE" : "PUBLIC"),
+    // New proofs start private so nothing becomes public by accident; the builder chooses on the
+    // last step. (A proof made for a challenge stays private until after results, too.)
+    visibility: initial?.visibility ?? "PRIVATE",
     sourceChallengeId: initial?.sourceChallengeId ?? challengeIdFromUrl ?? null,
     sourceChallengeTag: initial?.sourceChallengeTag ?? (challengeTitleFromUrl ? `Challenge: ${challengeTitleFromUrl}${challengeCompanyFromUrl ? ` · ${challengeCompanyFromUrl}` : ""}`.slice(0, 100) : null),
+    ...(!initial && prefill ? seedFromImport(prefill) : {}),
   }));
+  // The repository and live-demo links are attached as evidence on the first save.
+  const [pendingLinks, setPendingLinks] = useState(() => (!initial && prefill ? prefill.draft.links : []));
 
   const [blocks, setBlocks] = useState<Block[]>(initial?.contentBlocks ?? []);
-  const [toolsString, setToolsString] = useState(initial?.tools?.join(", ") ?? "");
+  const [toolsString, setToolsString] = useState(initial?.tools?.join(", ") ?? (prefill ? prefill.draft.tools.join(", ") : ""));
 
   // Evidence upload form state
   const [evidenceLabel, setEvidenceLabel] = useState("");
@@ -89,7 +106,8 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
   const [message, setMessage] = useState("");
 
   // Track dirty state
-  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify({ values, blocks, toolsString }));
+  // An import is unsaved work from the start, so leaving the page warns.
+  const [savedSnapshot, setSavedSnapshot] = useState(() => (!initial && prefill ? "" : JSON.stringify({ values, blocks, toolsString })));
   const isDirty = JSON.stringify({ values, blocks, toolsString }) !== savedSnapshot;
 
   useEffect(() => {
@@ -107,39 +125,14 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
     setMessage("");
   }
 
-  // Calculate 0/8 completion scorecard
-  const checklist = useMemo(() => {
-    const hasTitle = (values.title?.trim().length ?? 0) >= 5;
-    const hasSummary = (values.summary?.trim().length ?? 0) >= 10;
-    const hasCategory = Boolean(values.skillCategoryId);
-    const hasSkills = (values.skillIds?.length ?? 0) > 0;
-    const hasContribution = Boolean(values.contribution?.trim() && values.contribution.trim().length >= 10);
-    const hasStory = (values.description?.trim().length ?? 0) >= 50;
-    const hasOutcomes = Boolean(values.keyOutcomes?.trim() || values.outcome?.trim());
-    const hasEvidence = (proof?.files?.length ?? 0) > 0 || blocks.some(block => block.type === "video" ? Boolean(block.url?.trim()) : block.type === "image" ? Boolean(block.objectId) : Boolean(block.value?.trim()));
+  // One rule for the checklist and the Publish button (lib/proof-checklist.ts), so they cannot disagree.
+  const hasEvidence = (proof?.files?.length ?? 0) > 0 || pendingLinks.length > 0 || blocks.some(block => block.type === "video" ? Boolean(block.url?.trim()) : block.type === "image" ? Boolean(block.objectId) : Boolean(block.value?.trim()));
+  const checklist = useMemo(() => proofChecklist({ ...values, hasEvidence }), [values, hasEvidence]);
+  const canPublish = checklist.canPublish;
 
-    const items = [
-      { id: "title", label: "Descriptive title (5+ chars)", done: hasTitle },
-      { id: "summary", label: "Concise summary (10+ chars)", done: hasSummary },
-      { id: "contribution", label: "Specific contribution documented (10+ chars)", done: hasContribution },
-      { id: "category", label: "Skill domain / category", done: hasCategory },
-      { id: "skills", label: "At least one skill selected", done: hasSkills },
-      { id: "story", label: "Problem, approach & solution explained (50+ chars)", done: hasStory },
-      { id: "outcomes", label: "Measurable outcomes / results", done: hasOutcomes },
-      { id: "evidence", label: "At least one evidence file or link", done: hasEvidence },
-    ];
-
-    const completedCount = items.filter(i => i.done).length;
-    return { items, completedCount, total: items.length };
-  }, [values, proof?.files, blocks]);
-
-  const canPublish = (values.title?.trim().length ?? 0) >= 5
-    && (values.summary?.trim().length ?? 0) >= 10
-    && (values.description?.trim().length ?? 0) >= 50
-    && (values.contribution?.trim().length ?? 0) >= 10
-    && Boolean(values.skillCategoryId)
-    && (values.skillIds?.length ?? 0) > 0
-    && ((proof?.files?.length ?? 0) > 0 || blocks.some(block => block.type === "video" ? Boolean(block.url?.trim()) : block.type === "image" ? Boolean(block.objectId) : Boolean(block.value?.trim())));
+  // saveDraft clears `busy` between saving and publishing, so `busy` alone cannot stop a second click.
+  const publishLock = useRef(false);
+  const [publishing, setPublishing] = useState(false);
 
   async function saveDraft(): Promise<ProofDto> {
     setBusy(true);
@@ -157,12 +150,27 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
       const tools = toolsString.split(",").map(t => t.trim()).filter(Boolean);
       const payload: ProofFormInput = {
         ...values,
-        skillCategoryId: values.skillCategoryId || data.skillCategories[0]?.id || undefined,
+        skillCategoryId: values.skillCategoryId || undefined,
         tools,
         contentBlocks,
       };
 
-      const saved = proof ? await updateProof(proof.id, payload) : await createProof(payload);
+      let saved = proof ? await updateProof(proof.id, payload) : await createProof(payload);
+      if (pendingLinks.length) {
+        // The proof now exists, so a failed link must never lose it (a retry would create a duplicate).
+        const remaining = [...pendingLinks];
+        try {
+          while (remaining.length) {
+            const link = remaining[0]!;
+            await addEvidenceLink(saved.id, link.url, link.label, { presentation: "LINK", description: "" });
+            remaining.shift();
+          }
+        } catch {
+          setError("Your draft is saved, but the GitHub link could not be attached yet. Save again to retry.");
+        }
+        setPendingLinks(remaining);
+        saved = await getProof(saved.id).catch(() => saved);
+      }
       setProof(saved);
       setSavedSnapshot(JSON.stringify({ values, blocks, toolsString }));
       setMessage(saved.status === "PUBLISHED" ? "Changes saved." : "Draft saved.");
@@ -176,20 +184,15 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
   }
 
   async function handlePublish() {
-    if (!values.contribution?.trim() || values.contribution.trim().length < 10) {
-      setError("Please document your specific contribution (at least 10 characters) in Step 1 before publishing.");
-      setCurrentStep(1);
+    if (publishLock.current) return;
+    const missing = checklist.items.find(item => !item.done);
+    if (missing) {
+      setError(`Before publishing: ${missing.label.charAt(0).toLowerCase()}${missing.label.slice(1)}.`);
+      setCurrentStep(CHECKLIST_STEP[missing.id]);
       return;
     }
-    if (!values.description?.trim() || values.description.trim().length < 50) {
-      setError("Please explain the problem, approach, and solution (at least 50 characters) in Step 3 before publishing.");
-      setCurrentStep(3);
-      return;
-    }
-    if (!canPublish) {
-      setError("Please complete the required title, summary, category, skills, and evidence before publishing.");
-      return;
-    }
+    publishLock.current = true;
+    setPublishing(true);
     try {
       const saved = await saveDraft();
       await submitProofForReview(saved.id);
@@ -197,6 +200,8 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
       router.refresh();
     } catch (err: unknown) {
       setError(errorMessage(err, "Could not publish proof. Please complete the required fields."));
+      publishLock.current = false;
+      setPublishing(false);
     }
   }
 
@@ -225,12 +230,13 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
     }
   }
 
+  const stepsWithGaps = prefill && !initial ? missingSteps(prefill.missing, values) : new Set<number>();
   const stepTitles = [
-    { num: 1, label: "Basics & Context", Icon: FileText },
+    { num: 1, label: "Basics and context", Icon: FileText },
     { num: 2, label: "Upload your work", Icon: Paperclip },
     { num: 3, label: "Tell your story", Icon: BookOpen },
-    { num: 4, label: "Skills & Tools", Icon: Wrench },
-    { num: 5, label: "Review & Visibility", Icon: Eye },
+    { num: 4, label: "Skills and tools", Icon: Wrench },
+    { num: 5, label: "Review and visibility", Icon: Eye },
   ];
 
   return (
@@ -273,6 +279,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
               >
                 <Icon size={15} />
                 <span>{step.label}</span>
+                {prefill && !initial && stepsWithGaps.has(step.num as EditorStep) && <span className="step-gap-dot" role="img" aria-label="Needs your input" />}
               </button>
             );
           })}
@@ -297,6 +304,8 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
         </div>
       </div>
 
+      {prefill && !initial && <GithubMissingPanel imported={prefill} values={values} onGo={step => setCurrentStep(step)} />}
+
       {error && <p role="alert" className="notice notice-danger">{error}</p>}
       {message && <p role="status" className="notice notice-success">{message}</p>}
 
@@ -306,30 +315,32 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
         {currentStep === 1 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 1: Basic Information & Role</h2>
+              <h2 className="editor-step-title">Basic information and role</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Give your proof a clear title, brief synopsis, and project context.
               </p>
             </div>
 
             <label className="field">
-              <span>Project Title *</span>
+              <span>Project title <span className="req" aria-hidden="true">*</span></span>
               <input
                 className="input"
                 maxLength={100}
-                placeholder="e.g., Cross-Platform Financial Analytics Engine"
+                aria-required="true"
+                placeholder="e.g. Analytics dashboard for a fintech app"
                 value={values.title}
                 onChange={e => change("title", e.target.value)}
               />
             </label>
 
             <label className="field">
-              <span>Summary / Pitch *</span>
+              <span>Summary <span className="req" aria-hidden="true">*</span></span>
               <textarea
                 className="textarea"
                 rows={2}
                 maxLength={200}
-                placeholder="A 1-2 sentence executive overview of what was built and the problem it resolved..."
+                aria-required="true"
+                placeholder="One or two sentences: what you built and the problem it solved"
                 value={values.summary}
                 onChange={e => change("summary", e.target.value)}
               />
@@ -338,7 +349,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <label className="field">
-                <span>Proof Type</span>
+                <span>Proof type</span>
                 <select
                   className="input"
                   value={values.proofType}
@@ -354,11 +365,11 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
               </label>
 
               <label className="field">
-                <span>Your Role Title</span>
+                <span>Your role</span>
                 <input
                   className="input"
                   maxLength={100}
-                  placeholder="e.g., Lead Engineer, Financial Modeler"
+                  placeholder="e.g. Lead engineer"
                   value={values.roleTitle ?? ""}
                   onChange={e => change("roleTitle", e.target.value)}
                 />
@@ -366,13 +377,13 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
             </div>
 
             <label className="field">
-              <span>Your Specific Contribution *</span>
+              <span>Your contribution <span className="req" aria-hidden="true">*</span></span>
               <textarea
                 className="textarea"
                 rows={2}
                 required
                 maxLength={2000}
-                placeholder="What exactly did you design, code, calculate, or deliver vs. any teammates or pre-existing templates?"
+                placeholder="What you personally designed, built or delivered"
                 value={values.contribution ?? ""}
                 onChange={e => change("contribution", e.target.value)}
               />
@@ -381,22 +392,22 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <label className="field">
-                <span>Client / Project Context</span>
+                <span>Client or context</span>
                 <input
                   className="input"
                   maxLength={100}
-                  placeholder="e.g., Enterprise Client, Personal Lab, Hackathon"
+                  placeholder="e.g. Client, personal project, hackathon"
                   value={values.clientType ?? ""}
                   onChange={e => change("clientType", e.target.value)}
                 />
               </label>
 
               <label className="field">
-                <span>Project Duration</span>
+                <span>Duration</span>
                 <input
                   className="input"
                   maxLength={100}
-                  placeholder="e.g., 3 weeks, Q2 2026"
+                  placeholder="e.g. 3 weeks"
                   value={values.durationText ?? ""}
                   onChange={e => change("durationText", e.target.value)}
                 />
@@ -409,7 +420,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
         {currentStep === 3 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 3: The Problem, Approach & Results</h2>
+              <h2 className="editor-step-title">The problem, approach and results</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Explain the problem clearly and document how you arrived at the solution.
               </p>
@@ -429,7 +440,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
             </label>
 
             <label className="field">
-              <span>Problem or Challenge Statement *</span>
+              <span>Problem or Challenge Statement</span>
               <textarea
                 className="textarea"
                 rows={3}
@@ -453,7 +464,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
             </label>
 
             <label className="field">
-              <span>The Solution *</span>
+              <span>The Solution</span>
               <textarea
                 className="textarea"
                 rows={3}
@@ -482,7 +493,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
         {currentStep === 4 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 4: Skills & Technology Stack</h2>
+              <h2 className="editor-step-title">Skills and technology</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Tag your work with relevant skills so company recruiters can discover you through talent search.
               </p>
@@ -504,7 +515,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
 
             <div>
               <label className="field" style={{ marginBottom: 8 }}>
-                <span>Select Relevant Skills (up to 10) *</span>
+                <span>Select Relevant Skills ({values.skillIds.length}/{MAX_PROOF_SKILLS}) *</span>
               </label>
               <div className="tag-row" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {data.skills
@@ -518,6 +529,10 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
                         className={`tag ${isChecked ? "tag-active" : ""}`}
                         style={{ cursor: "pointer", padding: "6px 12px", fontSize: 13 }}
                         onClick={() => {
+                          if (!isChecked && values.skillIds.length >= MAX_PROOF_SKILLS) {
+                            setError(`You can choose up to ${MAX_PROOF_SKILLS} skills. Remove one to add another.`);
+                            return;
+                          }
                           const next = isChecked ? values.skillIds.filter(id => id !== s.id) : [...values.skillIds, s.id];
                           change("skillIds", next);
                         }}
@@ -546,7 +561,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
         {currentStep === 2 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 2: Evidence & Deliverables</h2>
+              <h2 className="editor-step-title">Evidence and deliverables</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Attach code repositories, demo links, datasets, presentation decks, or screenshots to prove your work.
               </p>
@@ -554,35 +569,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
 
             {/* Upload File Section */}
             <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
-              <h3 style={{ fontSize: 15, margin: "0 0 12px" }}>Evidence details and file upload</h3>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-                <input
-                  className="input"
-                  placeholder="File label / title"
-                  value={evidenceLabel}
-                  onChange={e => setEvidenceLabel(e.target.value)}
-                />
-                <select
-                  className="input"
-                  value={presentation}
-                  onChange={e => setPresentation(e.target.value)}
-                >
-                  <option value="DOCUMENT">Document (PDF/Doc)</option>
-                  <option value="IMAGE">Image / Screenshot</option>
-                  <option value="LINK">External Link</option>
-                  <option value="VIDEO">Video Demo</option>
-                </select>
-              </div>
-
-              <textarea
-                className="textarea"
-                rows={2}
-                maxLength={500}
-                placeholder="What this demonstrates (e.g. shows my API design and error handling)"
-                value={evidenceDescription}
-                onChange={e => setEvidenceDescription(e.target.value)}
-                style={{ marginTop: 14 }}
-              />
+              <h3 style={{ fontSize: 15, margin: "0 0 12px" }}>Upload files</h3>
 
               <div style={{ marginTop: 14 }}>
                 <ProofMediaEditor proof={proof} ensureProof={saveDraft} onChange={setProof} onBusy={setBusy} />
@@ -609,6 +596,36 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
                   Add Link
                 </button>
               </div>
+              <div style={{ marginTop: 14 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                <input
+                  className="input"
+                  placeholder="Link label / title"
+                  value={evidenceLabel}
+                  onChange={e => setEvidenceLabel(e.target.value)}
+                />
+                <select
+                  className="input"
+                  value={presentation}
+                  onChange={e => setPresentation(e.target.value)}
+                >
+                  <option value="DOCUMENT">Document (PDF/Doc)</option>
+                  <option value="IMAGE">Image / Screenshot</option>
+                  <option value="LINK">External Link</option>
+                  <option value="VIDEO">Video Demo</option>
+                </select>
+              </div>
+
+              <textarea
+                className="textarea"
+                rows={2}
+                maxLength={500}
+                placeholder="What this demonstrates (e.g. shows my API design and error handling)"
+                value={evidenceDescription}
+                onChange={e => setEvidenceDescription(e.target.value)}
+                style={{ marginTop: 14 }}
+              />
+              </div>
               <p className="subtle" style={{ fontSize: 12, marginTop: 8 }}>
                 Google Drive: paste a share link above. Embedded video links are also supported.
               </p>
@@ -627,7 +644,7 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
         {currentStep === 5 && (
           <div className="form-stack">
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Step 5: Review & Visibility</h2>
+              <h2 className="editor-step-title">Review and visibility</h2>
               <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
                 Check your completion criteria and choose how this proof is published.
               </p>
@@ -695,65 +712,35 @@ export function ProofEditor({ data, initial }: { data: AppData; initial?: ProofD
           </p>
         </div>
 
-        {/* Persistent Bottom Action Bar */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 28, paddingTop: 18, borderTop: "1px solid #f1f5f9", flexWrap: "wrap", gap: 12 }}>
-          <div style={{ display: "flex", gap: 10 }}>
+        {/* Persistent bottom action bar: Exit on the left; save and step controls on the right.
+            Next is the main action until the last step, where publishing takes over. */}
+        <div className="editor-actions">
+          <Link href={proof ? `/user/proofs/${proof.id}` : "/user/proofs"} className="btn btn-ghost">
+            Exit
+          </Link>
+          <div className="editor-actions-main">
+            <button type="button" className="btn btn-secondary" disabled={busy || publishing} onClick={() => void saveDraft()}>
+              <Save size={16} /> {busy ? "Saving…" : "Save draft"}
+            </button>
             {currentStep > 1 && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setCurrentStep((currentStep - 1) as EditorStep)}
-              >
+              <button type="button" className="btn btn-secondary" onClick={() => setCurrentStep((currentStep - 1) as EditorStep)}>
                 <ArrowLeft size={16} /> Previous
               </button>
             )}
             {currentStep < 5 && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setCurrentStep((currentStep + 1) as EditorStep)}
-              >
+              <button type="button" className="btn" onClick={() => setCurrentStep((currentStep + 1) as EditorStep)}>
                 Next <ArrowRight size={16} />
               </button>
             )}
-          </div>
-
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={busy}
-              onClick={() => void saveDraft()}
-            >
-              <Save size={16} /> {busy ? "Saving…" : "Save draft"}
-            </button>
-
             {(!proof || proof.status === "DRAFT") ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy || !canPublish}
-                onClick={handlePublish}
-              >
-                <Send size={16} /> Publish Proof
+              <button type="button" className={currentStep === 5 ? "btn" : "btn btn-secondary"} disabled={busy || publishing || !canPublish} onClick={handlePublish}>
+                <Send size={16} /> {publishing ? "Publishing…" : "Publish proof"}
               </button>
             ) : (
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy}
-                onClick={() => void saveDraft()}
-              >
-                Save Changes
+              <button type="button" className={currentStep === 5 ? "btn" : "btn btn-secondary"} disabled={busy} onClick={() => void saveDraft()}>
+                Save changes
               </button>
             )}
-
-            <Link
-              href={proof ? `/user/proofs/${proof.id}` : "/user/proofs"}
-              className="btn btn-secondary"
-            >
-              Exit
-            </Link>
           </div>
         </div>
       </div>

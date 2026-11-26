@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { validate } from '@/middleware/validate.js';
+import { createProofViewRateLimiter } from '@/middleware/rate-limit.js';
 import * as schema from './proof-public.schema.js';
 import type { ProofPublicController } from './proof-public.controller.js';
 
@@ -20,7 +21,7 @@ export function createProofPublicRoutes(controller: ProofPublicController): Rout
 
   router.post(
     '/:slug/view',
-    // Rate limiters should ideally be added here for 60/min/IP
+    createProofViewRateLimiter(),
     controller.recordView
   );
 

@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- API media uses signed URLs. */
 "use client";
+import { ListSkeleton, DetailSkeleton } from "@/components/common/skeleton";
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
 import { Bookmark, ArrowRight, FileText, Plus, Briefcase, Zap, Bell, Search, MoreVertical, Building2, UserRound } from 'lucide-react';
 import { apiClient } from '@/lib/api/client';
@@ -9,6 +11,7 @@ import { formatEnumLabel } from '@/lib/utils';
 import type { ProofDto, PublicOpportunityDto, BuilderApplicationDto, User } from '@/types';
 import { type AppData, getProfileStrength, updateProof, deleteProof } from '@/lib/data';
 import { StatusBadge } from '@/components/common';
+import { builderShortcuts, numbers, profileNudge, showNumbers, type Stats } from '@/lib/dashboard';
 
 type Page<T>={data:T[];meta:{hasMore:boolean;nextCursor:string|null}};
 export type BookmarkItem={type:'proof'|'opportunity'|'challenge';id:string;title:string;description:string|null;author:string;href:string;imageUrl:string|null;savedAt:string;skills:string[];status:string};
@@ -27,7 +30,7 @@ export function useBookmarks(type:BookmarkItem['type']){
  return {items,error,busy,toggle};
 }
 function Banner({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <header className="live-banner"><div><span className="live-eyebrow">Your proof workspace</span><h1>{title}</h1><p>{text}</p></div>{action}</header>;}
-function State({loading,error,empty,onRetry}:{loading:boolean;error:string;empty:boolean;onRetry:()=>void}){if(loading)return <div className="live-state" role="status">Loading your records…</div>;if(error)return <div className="live-state" role="alert"><h2>Could not load this view</h2><p>{error}</p><button className="btn btn-secondary" onClick={onRetry}>Try again</button></div>;if(empty)return <div className="live-state"><FileText size={32}/><h2>Nothing here yet</h2><p>Your work and activity will appear here as you get started.</p></div>;return null;}
+function State({loading,error,empty,onRetry}:{loading:boolean;error:string;empty:boolean;onRetry:()=>void}){if(loading)return <ListSkeleton label="Loading your records"/>;if(error)return <div className="live-state" role="alert"><h2>Could not load this view</h2><p>{error}</p><button className="btn btn-secondary" onClick={onRetry}>Try again</button></div>;if(empty)return <div className="live-state"><FileText size={32}/><h2>Nothing here yet</h2><p>Your work and activity will appear here as you get started.</p></div>;return null;}
 function More({collection}:{collection:{cursor:string|null;busy:boolean;more:()=>void}}){return collection.cursor?<button className="btn btn-secondary live-more" onClick={collection.more} disabled={collection.busy}>{collection.busy?'Loading…':'Load more'}</button>:null;}
 function ProofCardMenu({proof,onChanged}:{proof:ProofDto;onChanged:()=>void}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[confirming,setConfirming]=useState(false);
@@ -41,56 +44,66 @@ function ProofCardMenu({proof,onChanged}:{proof:ProofDto;onChanged:()=>void}){
  </div></details>;
 }
 function ProofCard({proof,onChanged}:{proof:ProofDto;onChanged?:()=>void}){return <article className="live-card"><Link className="live-cover" href={'/user/proofs/'+proof.id}>{proof.thumbnailUrl?<img src={proof.thumbnailUrl} alt={proof.title} loading="lazy"/>:<div className="live-image-empty"><FileText size={36}/></div>}</Link><div className="live-card-body"><div className="live-row"><span className="live-eyebrow">{proof.skillCategory?.name ?? "Uncategorized"}</span><span className="proof-card-flags"><StatusBadge value={proof.status}/>{onChanged&&<ProofCardMenu proof={proof} onChanged={onChanged}/>}</span></div><h2><Link href={'/user/proofs/'+proof.id}>{proof.title}</Link></h2><p>{proof.summary}</p><div className="tag-row">{proof.skills.slice(0,3).map(s=><span className="tag" key={s.id}>{s.name}</span>)}</div><div className="live-row"><small>Updated {new Date(proof.updatedAt).toLocaleDateString()}</small><Link className="text-link" href={'/user/proofs/'+proof.id}>View project <ArrowRight size={14}/></Link></div></div></article>;}
-export function LiveDashboard({data,profile}:{data:AppData;profile:User}){
- const [stats,setStats]=useState<{statusCounts:Record<string,number>;applications:number}|null>(null),[error,setError]=useState('');
- const [strength,setStrength]=useState<{score:number;unmet:string[]}|null>(null);
- const [liveNow,setLiveNow]=useState<{id:string;title:string;deadline:string|null;company:{displayName:string}}[]>([]);
- useEffect(()=>{
-   apiClient('/public/challenges?limit=24').then(r=>setLiveNow((r.data as {id:string;title:string;status:string;deadline:string|null;company:{displayName:string}}[]).filter(c=>c.status==='LIVE').slice(0,3))).catch(()=>setLiveNow([]));
-   apiClient('/proofs/analytics/summary').then(r=>setStats(r.data)).catch(e=>setError(e.message));
-   getProfileStrength().then(s=>setStrength(s)).catch(()=>{});
- },[]);
- const total=stats?Object.values(stats.statusCounts).reduce((a,b)=>a+b,0):null,published=stats?(stats.statusCounts.PUBLISHED??0)+(stats.statusCounts.FEATURED??0):null;
- return <div className="live-workspace">
-   <Banner title={'What will you create today, '+profile.name.split(' ')[0]+'?'} text="Turn your skills into useful work. Document your decisions, share your results, and find your next opportunity." action={<Link className="btn" href="/user/proofs/new"><Plus size={18}/> Create proof</Link>}/>
-   {error&&<p role="alert">{error}</p>}
-   {strength&&<div className="card card-pad" style={{background:'#fff',borderRadius:12,margin:'16px 0'}}>
-     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
-       <div>
-         <strong style={{fontSize:16}}>Profile Strength</strong>
-         <p style={{margin:'2px 0 0',fontSize:13,color:'#64748b'}}>Complete your profile to increase your visibility to recruiters.</p>
-       </div>
-       <span style={{fontSize:22,fontWeight:800,color:strength.score>=80?'#059669':strength.score>=50?'#d97706':'#2563eb'}}>
-         {strength.score}%
-       </span>
-     </div>
-     <div style={{width:'100%',height:8,background:'#f1f5f9',borderRadius:4,overflow:'hidden',marginBottom:12}}>
-       <div style={{width:`${strength.score}%`,height:'100%',background:strength.score>=80?'#059669':strength.score>=50?'#d97706':'#2563eb',transition:'width 0.4s'}}/>
-     </div>
-     {strength.unmet?.length>0&&(
-       <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
-         <span style={{fontSize:12,color:'#64748b',fontWeight:600}}>Suggested:</span>
-         {strength.unmet.map(item=>{
-           const labels:Record<string,{label:string;href:string}>={
-             avatar:{label:'+ Profile picture',href:'/user/settings'},
-             headline:{label:'+ Headline',href:'/user/settings'},
-             bio_length:{label:'+ Detailed bio',href:'/user/settings'},
-             skills_min_3:{label:'+ 3+ Skills',href:'/user/settings'},
-             experience_min_1:{label:'+ Experience',href:'/user/settings'},
-             resume:{label:'+ Resume',href:'/user/settings'},
-             verified_proofs_min_1:{label:'+ First proof',href:'/user/proofs/new'},
-           };
-           const cfg=labels[item];if(!cfg)return null;
-           return <Link key={item} href={cfg.href} className="tag" style={{fontSize:12,textDecoration:'none'}}>{cfg.label}</Link>;
-         })}
-       </div>
-     )}
-   </div>}
-   <div className="live-metrics">{[['Total proofs',total],['Published work',published],['Applications',stats?.applications],['Drafts',stats?.statusCounts.DRAFT]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value??'—'}</strong></div>)}</div>
-   {liveNow.length>0&&<section className="live-now-strip" aria-label="Challenges live now"><span className="badge badge-success">Live now</span><div className="live-now-items">{liveNow.map(c=><Link key={c.id} href={'/user/challenges/'+c.id}><strong>{c.title}</strong><small>{c.company.displayName}{c.deadline?' · closes '+new Date(c.deadline).toLocaleDateString():''}</small></Link>)}</div><Link className="text-link" href="/user/challenges">All challenges →</Link></section>}
-   <div className="live-actions">{[{label:'Take a challenge',href:'/user/challenges',Icon:Zap,tag:'Live now'},{label:'Create proof',href:'/user/proofs/new',Icon:Plus,tag:''},{label:'Opportunities',href:'/user/opportunities',Icon:Briefcase,tag:''},{label:'Find companies',href:publicAppHref('/company-directory'),Icon:Building2,tag:''},{label:'Profile creation',href:'/user/settings',Icon:UserRound,tag:''}].map(({label,href,Icon,tag})=><Link key={label} href={href} className={tag?'lead-card':''}>{tag?<span className="badge badge-success" style={{fontSize:11,marginBottom:4}}>{tag}</span>:null}<Icon size={24}/><strong>{label}</strong><ArrowRight size={18}/></Link>)}</div>
-   <div className="live-section-head"><h2>Your recent work</h2><Link href="/user/proofs">View all projects →</Link></div>
-   <div className="live-grid">{data.proofs.slice(0,5).map(p=><ProofCard proof={p} key={p.id}/>)}<Link className="live-card live-create-tile" href="/user/proofs/new"><Plus size={30}/><strong>Create proof</strong><span>{data.proofs.length?'Document your next piece of work':'Start with your first proof — it takes a few minutes'}</span></Link></div>
+const SHORTCUT_ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>> = { create: Plus, challenge: Zap, opportunities: Briefcase, companies: Building2, bookmarks: Bookmark, profile: UserRound };
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+/** Canva-style card: the thumbnail sits in a grey tile; title and one meta line sit below it. */
+function ProofTile({ proof }: { proof: ProofDto }) {
+ return <Link className="tile" href={'/user/proofs/' + proof.id}>
+  <span className="tile-thumb">{proof.thumbnailUrl ? <img src={proof.thumbnailUrl} alt="" loading="lazy" /> : <FileText size={28} aria-hidden="true" />}</span>
+  <span className="tile-title">{proof.title}</span>
+  <span className="tile-meta">{formatEnumLabel(proof.status)} · edited {shortDay(proof.updatedAt)}</span>
+ </Link>;
+}
+export function LiveDashboard({ data, profile }: { data: AppData; profile: User }) {
+ const [stats, setStats] = useState<Stats>(null), [error, setError] = useState('');
+ const [strength, setStrength] = useState<{ score: number; unmet: string[] } | null>(null);
+ const [liveNow, setLiveNow] = useState<{ id: string; title: string; deadline: string | null; company: { displayName: string } }[]>([]);
+ const [q, setQ] = useState('');
+ const router = useRouter();
+ useEffect(() => {
+  apiClient('/public/challenges?limit=24').then(r => setLiveNow((r.data as { id: string; title: string; status: string; deadline: string | null; company: { displayName: string } }[]).filter(c => c.status === 'LIVE').slice(0, 3))).catch(() => setLiveNow([]));
+  apiClient('/proofs/analytics/summary').then(r => setStats(r.data)).catch(e => setError(e.message));
+  getProfileStrength().then(s => setStrength(s)).catch(() => {});
+ }, []);
+ const shortcuts = builderShortcuts({ live: liveNow.length > 0, strength: strength?.score ?? null });
+ return <div className="home">
+  <section className="hero" aria-labelledby="home-title">
+   <h1 id="home-title" className="hero-title">What will you create today, {profile.name.split(' ')[0]}?</h1>
+   <form className="hero-search" role="search" onSubmit={e => { e.preventDefault(); const term = q.trim(); if (term.length >= 2) router.push('/user/opportunities?q=' + encodeURIComponent(term)); }}>
+    <Search size={20} aria-hidden="true" />
+    <input type="search" aria-label="Search opportunities" placeholder="Search opportunities, companies or skills" value={q} onChange={e => setQ(e.target.value)} />
+   </form>
+   <ul className="shortcuts">{shortcuts.map(s => {
+    const Icon = SHORTCUT_ICONS[s.key] ?? Plus;
+    return <li key={s.key}><Link className="shortcut" href={s.key === 'companies' ? publicAppHref(s.href) : s.href}>
+     <span className={'shortcut-circle tone-' + s.tone}><Icon size={22} />{s.live && <span className="shortcut-dot" />}</span>
+     <span className="shortcut-label">{s.label}{s.live && <span className="visually-hidden"> (live now)</span>}</span>
+    </Link></li>;
+   })}</ul>
+  </section>
+  {strength && strength.score < 100 && <section className="nudge" aria-label="Profile completeness">
+   <div className="nudge-main">
+    <strong>Your profile is {strength.score}% complete</strong>
+    <span className="nudge-bar" role="progressbar" aria-label="Profile completeness" aria-valuemin={0} aria-valuemax={100} aria-valuenow={strength.score}><span style={{ width: strength.score + '%' }} /></span>
+   </div>
+   <div className="nudge-chips">{profileNudge(strength.unmet ?? []).map(c => <Link key={c.label} href={c.href} className="chip">{c.label}</Link>)}</div>
+   <Link className="text-link nudge-link" href="/user/settings">Finish profile <ArrowRight size={14} /></Link>
+  </section>}
+  {error && <p role="alert" className="home-error">Your numbers could not be loaded. {error}</p>}
+  <section aria-labelledby="continue-title">
+   <div className="home-head"><h2 id="continue-title">Continue working</h2><Link href="/user/proofs">See all</Link></div>
+   {data.proofs.length
+    ? <div className="tile-grid">{data.proofs.slice(0, 6).map(p => <ProofTile proof={p} key={p.id} />)}</div>
+    : <div className="tile-grid"><Link className="tile tile-create" href="/user/proofs/new"><span className="tile-thumb"><Plus size={30} aria-hidden="true" /></span><span className="tile-title">Create your first proof</span><span className="tile-meta">It takes a few minutes</span></Link></div>}
+  </section>
+  {stats && showNumbers(stats) && <section aria-labelledby="numbers-title">
+   <h2 id="numbers-title" className="visually-hidden">Your numbers</h2>
+   <dl className="stat-strip">{numbers(stats).map(n => <div key={n.label}><dt>{n.label}</dt><dd>{n.value.toLocaleString()}</dd></div>)}</dl>
+  </section>}
+  {liveNow.length > 0 && <section aria-labelledby="live-title">
+   <div className="home-head"><h2 id="live-title">Live challenges</h2><Link href="/user/challenges">See all</Link></div>
+   <ul className="live-cards">{liveNow.map(c => <li key={c.id}><Link href={'/user/challenges/' + c.id}><span className="badge badge-success">Live</span><strong>{c.title}</strong><small>{c.company.displayName}{c.deadline ? ' · closes ' + shortDay(c.deadline) : ''}</small></Link></li>)}</ul>
+  </section>}
  </div>;
 }
 export function LiveProofs(){const [q,setQ]=useState(''),[status,setStatus]=useState(''),[sort,setSort]=useState('updatedAt:desc'),search=useDebounced(q);const params=new URLSearchParams({limit:'12'});if(search.trim().length>=2)params.set('q',search.trim());if(status)params.set('status',status);{const [by,order]=sort.split(':');params.set('sort',by!);params.set('order',order!);}const result=useCollection<ProofDto>('/proofs?'+params);
@@ -116,7 +129,7 @@ function deadlineInfo(iso: string | null) {
  return { urgent: days <= 7, text: days === 0 ? 'Closes today' : days === 1 ? 'Closes tomorrow' : `Closes in ${days} days` };
 }
 export function LiveOpportunities(){
- const [q,setQ]=useState(''),[tab,setTab]=useState('all'),[workMode,setWorkMode]=useState(''),[city,setCity]=useState(''),[skill,setSkill]=useState(''),[level,setLevel]=useState(''),[sort,setSort]=useState('publishedAt'),[actionError,setActionError]=useState(''),[skills,setSkills]=useState<{slug:string;name:string}[]>([]);
+ const [q,setQ]=useState(()=>typeof window==='undefined'?'':new URLSearchParams(window.location.search).get('q')??''),[tab,setTab]=useState('all'),[workMode,setWorkMode]=useState(''),[city,setCity]=useState(''),[skill,setSkill]=useState(''),[level,setLevel]=useState(''),[sort,setSort]=useState('publishedAt'),[actionError,setActionError]=useState(''),[skills,setSkills]=useState<{slug:string;name:string}[]>([]);
  const search=useDebounced(q),place=useDebounced(city),saved=useBookmarks('opportunity');
  useEffect(()=>{apiClient('/skills?limit=100').then(r=>setSkills(r.data)).catch(()=>setSkills([]));},[]);
  const params=new URLSearchParams({limit:'12',sort});
@@ -363,7 +376,7 @@ export function LiveApplication({id}:{id:string}){
           )}
         </>
       ) : (
-        !error && <p role="status">Loading application details…</p>
+        !error && <DetailSkeleton label="Loading application details"/>
       )}
     </div>
   );

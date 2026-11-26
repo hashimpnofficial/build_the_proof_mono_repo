@@ -27,6 +27,7 @@ import { createAuthController } from '@/modules/auth/auth.controller.js';
 import * as authRepo from '@/modules/auth/auth.repository.js';
 import { createAuthRoutes } from '@/modules/auth/auth.routes.js';
 import { createCompanyController } from '@/modules/company/company.controller.js';
+import { companyHasHistory, retireCompany } from '@/modules/company/company-retire.js';
 import { createCompanyOfficeController } from '@/modules/company/company-office.controller.js';
 import { createCompanyOfficeService } from '@/modules/company/company-office.service.js';
 import { createCompanyMemberController } from '@/modules/company/company-member.controller.js';
@@ -63,6 +64,9 @@ import { createProofAnalyticsRoutes } from '@/modules/proof/proof-analytics.rout
 import { createProofPublicController } from '@/modules/proof/proof-public.controller.js';
 import { createProofPublicRoutes } from '@/modules/proof/proof-public.routes.js';
 import { createBuilderAvatarRoutes } from '@/modules/builder-profile/builder-avatar.routes.js';
+import { createGithubClient } from '@/modules/github/github.client.js';
+import { createGithubService } from '@/modules/github/github.service.js';
+import { createGithubRoutes } from '@/modules/github/github.routes.js';
 import { createBuilderProfileController } from '@/modules/builder-profile/builder-profile.controller.js';
 import { createBuilderProfileRoutes } from '@/modules/builder-profile/builder-profile.routes.js';
 import { createBuilderPortfolioController } from '@/modules/builder-profile/builder-portfolio.controller.js';
@@ -89,13 +93,13 @@ const logger = createLogger({ level: env.LOG_LEVEL });
 // (cron callbacks, Promise chains outside middleware) can still produce
 // unhandled rejections. We log + capture + exit to avoid silent corruption.
 process.on('unhandledRejection', (reason: unknown) => {
-  logger.fatal({ err: reason }, 'unhandledRejection â€” exiting');
+  logger.fatal({ err: reason }, 'unhandledRejection — exiting');
   captureError(reason, { tags: { source: 'unhandledRejection' } });
   process.exit(1);
 });
 
 process.on('uncaughtException', (err: Error) => {
-  logger.fatal({ err }, 'uncaughtException â€” exiting');
+  logger.fatal({ err }, 'uncaughtException — exiting');
   captureError(err, { tags: { source: 'uncaughtException' } });
   process.exit(1);
 });
@@ -149,7 +153,7 @@ if (env.STORAGE_DRIVER === 's3') {
 
 // COMPANY_LOGO gets its own visibility/in-use rule (files.md Â§"Company logo": public
 // once the owning company is verified and not suspended, else owner-or-admin like
-// every other purpose) â€” every other purpose falls through to file.service.ts's default.
+// every other purpose) — every other purpose falls through to file.service.ts's default.
 async function isVisible({ object, actor }: { object: StorageObject; actor: Actor | null }): Promise<boolean> {
   if (object.purpose === 'COMPANY_MEDIA' || object.purpose === 'CHALLENGE_RESOURCE' || object.purpose === 'PROOF_EVIDENCE' || object.purpose === 'MESSAGE_ATTACHMENT') {
     if (await workspaceFileVisible(object.id, actor)) return true;
@@ -194,7 +198,7 @@ const skillController = createSkillController();
 // hasActiveApplications stays at its conservative default (always false)
 // until ticket 121 wires the real check.
 const companyController = createCompanyController({
-  companyService: createCompanyService({ fileService, hasPublishedOpportunity, hasActiveApplications: async companyId => (await prisma.application.count({where:{opportunity:{companyId},withdrawnAt:null,stage:{notIn:["HIRED","REJECTED"]}}})) > 0 }),
+  companyService: createCompanyService({ fileService, hasPublishedOpportunity, hasActiveApplications: async companyId => (await prisma.application.count({where:{opportunity:{companyId},withdrawnAt:null,stage:{notIn:["HIRED","REJECTED"]}}})) > 0, hasHistory: companyHasHistory, retire: retireCompany }),
 });
 const officeController = createCompanyOfficeController({
   officeService: createCompanyOfficeService({ countReferencingOpportunities: countOpportunitiesReferencingOffice }),
@@ -229,6 +233,15 @@ const builderPortfolioController = createBuilderPortfolioController(fileService.
 const builderResumeService = createBuilderResumeService({ fileService });
 const builderResumeController = createBuilderResumeController({ resumeService: builderResumeService });
 
+const githubKey = env.GITHUB_TOKEN_KEY ?? env.JWT_ACCESS_SECRET;
+const githubService = createGithubService({
+  client: createGithubClient({ clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET, apiUrl: env.GITHUB_API_URL, oauthUrl: env.GITHUB_OAUTH_URL }),
+  stateKey: githubKey,
+  tokenKey: githubKey,
+  callbackUrl: env.GITHUB_CALLBACK_URL,
+  builderAppUrl: env.BUILDER_APP_URL,
+});
+
 const apiRoutes = Router();
 apiRoutes.use(createContactRoutes(env.CONTACT_EMAIL));
 apiRoutes.use(createWorkspaceRoutes(fileService, env.WORKSPACE_ENABLED));
@@ -248,6 +261,7 @@ apiRoutes.use('/public/proofs', createProofPublicRoutes(proofPublicController));
 apiRoutes.use('/proofs', createProofAnalyticsRoutes(proofAnalyticsController));
 apiRoutes.use('/proofs', createProofRoutes(proofController, proofPublicController));
 apiRoutes.use('/proofs', createProofCurationRoutes(proofCurationController));
+apiRoutes.use('/github', createGithubRoutes(githubService, githubKey));
 apiRoutes.use('/builder-profile/resume', createBuilderResumeRoutes(builderResumeController));
 apiRoutes.use('/builder-profile/avatar', createBuilderAvatarRoutes(fileService));
 apiRoutes.use('/builder-profile', createBuilderProfileRoutes(builderProfileController));

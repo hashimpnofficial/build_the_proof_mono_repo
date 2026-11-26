@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CompensationPeriod, ExperienceLevel, OpportunityStatus, OpportunityType, WorkMode } from '@prisma/client';
-import { currencyCode, isoDate, longText, markdownText, positiveInt, uuid } from '@/lib/validators.js';
+import { currencyCode, isoDate, longText, markdownText, patchOf, positiveInt, uuid } from '@/lib/validators.js';
 
 export const companyIdParam = z.object({ companyId: uuid });
 
@@ -48,7 +48,7 @@ export const createOpportunityBody = z
 
 // Whole-set skills replacement lives on its own endpoint (PUT .../skills), not
 // folded into this partial update — see opportunity.service.ts's updateOpportunity.
-export const updateOpportunityBody = createOpportunityBody.omit({ skills: true }).partial().extend({officeId:uuid.nullable().optional(),locationText:z.string().trim().max(160).nullable().optional(),compensationMin:positiveInt.nullable().optional(),compensationMax:positiveInt.nullable().optional(),compensationCurrency:currencyCode.nullable().optional(),compensationPeriod:z.nativeEnum(CompensationPeriod).nullable().optional(),applicationDeadline:isoDate.nullable().optional(),skillCategoryId:uuid.nullable().optional(),educationRequirement:z.string().trim().max(160).nullable().optional()}).strict();
+export const updateOpportunityBody = patchOf(createOpportunityBody.omit({ skills: true })).extend({officeId:uuid.nullable().optional(),locationText:z.string().trim().max(160).nullable().optional(),compensationMin:positiveInt.nullable().optional(),compensationMax:positiveInt.nullable().optional(),compensationCurrency:currencyCode.nullable().optional(),compensationPeriod:z.nativeEnum(CompensationPeriod).nullable().optional(),applicationDeadline:isoDate.nullable().optional(),skillCategoryId:uuid.nullable().optional(),educationRequirement:z.string().trim().max(160).nullable().optional()}).strict();
 
 export const putSkillsBody = z.object({ skills: skillsField }).strict();
 

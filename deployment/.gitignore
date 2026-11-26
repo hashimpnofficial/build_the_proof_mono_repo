@@ -1,3 +1,5 @@
+app.env
+*.pem
 .env
 backend.env
 backups/

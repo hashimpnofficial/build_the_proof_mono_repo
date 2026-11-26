@@ -15,7 +15,7 @@ export function createBuilderAvatarRoutes(files: ReturnType<typeof createFileSer
     res.json(ok(await files.createUpload({ ...uploadUrlBody.parse(req.body), purpose: 'AVATAR', entityId: req.auth!.userId, uploadedById: req.auth!.userId })));
   });
   router.post('/:objectId/complete', async (req, res) => {
-    const objectId = z.string().uuid().parse(req.params.objectId);
+    const objectId = z.string().guid().parse(req.params.objectId);
     if (!await prisma.builderProfile.findUnique({ where: { userId: req.auth!.userId } })) throw new NotFoundError('PROFILE_NOT_FOUND');
     await files.completeUpload(objectId, req.auth!, { expectedPurpose: 'AVATAR', entityId: req.auth!.userId });
     await prisma.builderProfile.update({ where: { userId: req.auth!.userId }, data: { avatarObjectId: objectId } });

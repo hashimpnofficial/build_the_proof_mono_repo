@@ -2,6 +2,8 @@
 
 What this specification deliberately leaves unresolved, and the security holes inherited from the old Firestore rules that are **not** ported. Distinct from [`assumptions-and-decisions.md`](assumptions-and-decisions.md): those are choices made *within* scope; these are things left *outside* scope, on purpose, with the reasoning for why.
 
+> **Status (2026-11-03): parts of this page are out of date.** It was written before several modules were built. Now built, despite the lists below: challenges (create, join, submit, judge, winners, badges), talent search and saved talent, interview scheduling, in-app notifications with preferences and an email outbox (so G-07 is resolved for these apps), and two-step verification. Still true: email verification is modelled but not enforced (G-02), there is no admin audit-log viewer (G-06), and there are no Mentor, Partner or Super Admin apps, billing, certificates or programs. For the current coverage against the product spec see the matrix in [`qa/production-test-findings-2026-11-03.md`](qa/production-test-findings-2026-11-03.md).
+
 ---
 
 ## Deliberately deferred features

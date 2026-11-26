@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Instagram,
@@ -13,8 +13,30 @@ import {
   X,
   Youtube,
 } from "lucide-react";
+import { configuredSocials, type SocialNetwork } from "@/lib/site-config";
+import { roleAppHref } from "@/lib/role-apps";
+
+const SOCIAL_ICONS: Record<SocialNetwork, { Icon: typeof Linkedin; label: string }> = {
+  linkedin: { Icon: Linkedin, label: "LinkedIn" },
+  instagram: { Icon: Instagram, label: "Instagram" },
+  youtube: { Icon: Youtube, label: "YouTube" },
+  x: { Icon: Twitter, label: "X" },
+};
+
+/** Where a signed-in visitor's dashboard lives, from the readable `btp_role` hint cookie (null if signed out). */
+function useDashboardHref(): string | null {
+  const [href, setHref] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const role = document.cookie.split("; ").find(c => c.startsWith("btp_role="))?.slice("btp_role=".length);
+      setHref(role === "user" || role === "company" ? roleAppHref(role, "/dashboard") : null);
+    } catch { setHref(null); }
+  }, []);
+  return href;
+}
 
 export function PublicHeader() {
+  const dashboardHref = useDashboardHref();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -35,7 +57,8 @@ export function PublicHeader() {
 
   const navLinks = [
     { label: "Explore", href: "/proofs", active: pathname === "/proofs" || pathname.startsWith("/proofs/") },
-    { label: "For Companies", href: "/companies", active: pathname === "/companies" || pathname.startsWith("/companies/") },
+    { label: "For Companies", href: "/companies", active: pathname === "/companies" },
+    { label: "Find Companies", href: "/company-directory", active: pathname === "/company-directory" || pathname.startsWith("/companies/") },
     { label: "About", href: "/how-it-works", active: pathname === "/how-it-works" || pathname.startsWith("/how-it-works/") || pathname === "/about" || pathname.startsWith("/about/") },
     { label: "Contact", href: "/contact", active: pathname === "/contact" || pathname.startsWith("/contact/") },
   ];
@@ -90,12 +113,20 @@ export function PublicHeader() {
           ))}
 
           <div className="mobile-only-drawer-actions">
-            <Link className="btn-black-pill" href="/login" onClick={() => setOpen(false)} style={{ width: "100%", justifyContent: "center", textDecoration: "none" }}>
-              Create Proof <ArrowRight size={14} />
-            </Link>
-            <Link href="/login" onClick={() => setOpen(false)} style={{ width: "100%", textAlign: "center", fontWeight: 600, padding: 8, color: "#111827", textDecoration: "none" }}>
-              Sign In
-            </Link>
+            {dashboardHref ? (
+              <a className="btn-black-pill" href={dashboardHref} style={{ width: "100%", justifyContent: "center", textDecoration: "none" }}>
+                Go to dashboard <ArrowRight size={14} />
+              </a>
+            ) : (
+              <>
+                <Link className="btn-black-pill" href="/login" onClick={() => setOpen(false)} style={{ width: "100%", justifyContent: "center", textDecoration: "none" }}>
+                  Create Proof <ArrowRight size={14} />
+                </Link>
+                <Link href="/login" onClick={() => setOpen(false)} style={{ width: "100%", textAlign: "center", fontWeight: 600, padding: 8, color: "#111827", textDecoration: "none" }}>
+                  Sign In
+                </Link>
+              </>
+            )}
           </div>
         </nav>
 
@@ -140,34 +171,46 @@ export function PublicHeader() {
             </button>
           )}
 
-          <Link
-            href="/login"
-            className="desktop-only-action"
-            style={{
-              fontSize: 14,
-              fontWeight: 600,
-              color: "#111827",
-              padding: "6px 8px",
-              textDecoration: "none",
-            }}
-          >
-            Sign In
-          </Link>
+          {dashboardHref ? (
+            <a
+              className="btn-black-pill"
+              href={dashboardHref}
+              style={{ fontSize: 13, padding: "8px 18px", gap: 6, textDecoration: "none", borderRadius: 9999, whiteSpace: "nowrap" }}
+            >
+              Go to dashboard <ArrowRight size={14} />
+            </a>
+          ) : (
+            <>
+            <Link
+              href="/login"
+              className="desktop-only-action"
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                color: "#111827",
+                padding: "6px 8px",
+                textDecoration: "none",
+              }}
+            >
+              Sign In
+            </Link>
 
-          <Link
-            className="btn-black-pill"
-            href="/login"
-            style={{
-              fontSize: 13,
-              padding: "8px 18px",
-              gap: 6,
-              textDecoration: "none",
-              borderRadius: 9999,
-              whiteSpace: "nowrap",
-            }}
-          >
-            Create Your Proof <ArrowRight size={14} />
-          </Link>
+            <Link
+              className="btn-black-pill"
+              href="/signup"
+              style={{
+                fontSize: 13,
+                padding: "8px 18px",
+                gap: 6,
+                textDecoration: "none",
+                borderRadius: 9999,
+                whiteSpace: "nowrap",
+              }}
+            >
+              Create Your Proof <ArrowRight size={14} />
+            </Link>
+            </>
+          )}
 
           <button
             type="button"
@@ -186,6 +229,7 @@ export function PublicHeader() {
 
 export function PublicFooter() {
   const pathname = usePathname();
+  const socials = configuredSocials();
   return (
     <footer style={{ background: "#ffffff", borderTop: "1px solid #f1f5f9", padding: "48px 0 36px", marginTop: "auto" }}>
       <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 24 }}>
@@ -209,26 +253,25 @@ export function PublicFooter() {
         <div style={{ display: "flex", alignItems: "center", gap: 28, flexWrap: "wrap" }}>
           <Link href="/proofs" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/proofs" ? "#0066FF" : "#374151", textDecoration: "none" }}>Explore</Link>
           <Link href="/companies" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/companies" ? "#0066FF" : "#374151", textDecoration: "none" }}>For Companies</Link>
+          <Link href="/company-directory" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/company-directory" ? "#0066FF" : "#374151", textDecoration: "none" }}>Find Companies</Link>
           <Link href="/how-it-works" style={{ fontSize: 14, fontWeight: 600, color: (pathname === "/how-it-works" || pathname === "/about") ? "#0066FF" : "#374151", textDecoration: "none" }}>About</Link>
           <Link href="/contact" style={{ fontSize: 14, fontWeight: 600, color: pathname === "/contact" ? "#0066FF" : "#374151", textDecoration: "none" }}>Contact</Link>
         </div>
 
         {/* Right Socials & Copyright */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <a href="https://linkedin.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="LinkedIn">
-              <Linkedin size={18} />
-            </a>
-            <a href="https://instagram.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="Instagram">
-              <Instagram size={18} />
-            </a>
-            <a href="https://youtube.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="YouTube">
-              <Youtube size={18} />
-            </a>
-            <a href="https://twitter.com" target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label="X">
-              <Twitter size={18} />
-            </a>
-          </div>
+          {socials.length > 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              {socials.map(({ network, url }) => {
+                const { Icon, label } = SOCIAL_ICONS[network];
+                return (
+                  <a key={network} href={url} target="_blank" rel="noreferrer" style={{ color: "#111827" }} aria-label={label}>
+                    <Icon size={18} />
+                  </a>
+                );
+              })}
+            </div>
+          )}
           <div style={{ fontSize: 12, color: "#6b7280", textAlign: "right", lineHeight: 1.4 }}>
             <div>© 2026 Build The Proof</div>
             <div>All rights reserved.</div>

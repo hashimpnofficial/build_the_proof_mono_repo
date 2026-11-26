@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 const isConfiguredProductionValue = (value: string | undefined) => Boolean(value && !value.includes('localhost'));
 
+// The built-in value is only a placeholder for development; production must set a real address.
+const DEFAULT_CONTACT_EMAIL = 'contact@buildtheproof.dev';
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -15,7 +18,7 @@ const envSchema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
     SMTP_FROM: z.string().default('Build Proof <no-reply@localhost>'),
-    CONTACT_EMAIL: z.string().email().default('contact@buildtheproof.dev'),
+    CONTACT_EMAIL: z.string().email().default(DEFAULT_CONTACT_EMAIL),
     PORT: z.coerce.number().int().nonnegative().default(4000),
 
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
@@ -30,6 +33,16 @@ const envSchema = z
     /** Encrypts two-factor secrets. Falls back to JWT_ACCESS_SECRET; set it so rotating JWT secrets cannot lock enrolled users out. */
     TWO_FACTOR_KEY: z.string().min(32, 'TWO_FACTOR_KEY must be at least 32 characters').optional(),
     GOOGLE_CALLBACK_URL: z.string().default('http://localhost:4000/api/v1/auth/google/callback'),
+
+    /** GitHub OAuth App used to import a repository as a proof. Unset = the feature reports "not configured". */
+    GITHUB_CLIENT_ID: z.string().optional().transform(value => value || undefined),
+    GITHUB_CLIENT_SECRET: z.string().optional().transform(value => value || undefined),
+    GITHUB_CALLBACK_URL: z.string().default('http://localhost:4000/api/v1/github/callback'),
+    /** Encrypts stored GitHub tokens. Falls back to JWT_ACCESS_SECRET. */
+    GITHUB_TOKEN_KEY: z.string().min(32, 'GITHUB_TOKEN_KEY must be at least 32 characters').optional(),
+    /** Overridable so tests can point at a stub server. */
+    GITHUB_API_URL: z.string().url().default('https://api.github.com'),
+    GITHUB_OAUTH_URL: z.string().url().default('https://github.com'),
 
     STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),
     LOCAL_STORAGE_DIR: z.string().min(1).default('.storage'),
@@ -88,6 +101,9 @@ const envSchema = z
     if (value.NODE_ENV === 'production') {
       for (const key of ['SMTP_HOST', 'SMTP_FROM', 'CONTACT_EMAIL'] as const) {
         if (!isConfiguredProductionValue(value[key])) ctx.addIssue({ code:z.ZodIssueCode.custom,path:[key],message:`${key} is required in production` });
+      }
+      if (value.CONTACT_EMAIL === DEFAULT_CONTACT_EMAIL) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['CONTACT_EMAIL'], message: 'CONTACT_EMAIL must be set to a real address in production (the built-in default is for development)' });
       }
     }
     if (value.STORAGE_DRIVER === 's3') {

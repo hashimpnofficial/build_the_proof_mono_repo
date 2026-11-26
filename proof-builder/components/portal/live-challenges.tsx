@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Private signed challenge images. */
 "use client";
 
+import { CardGridSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
@@ -21,15 +22,20 @@ import { PageHeader } from "@/components/common";
 import { MediaGallery } from "@/components/media-gallery";
 import { ReportButton } from "@/components/report-button";
 import type { ChallengeDto, ChallengeSubmissionDto } from "@/types";
+import { proofAttachIssues } from "@/lib/proof-readiness";
+import { buttonLikeProps } from "@/lib/keyboard";
 
 interface AttachableProof {
   id: string;
   title: string;
   summary: string;
+  description?: string | null;
   status: string;
   archivedAt: string | null;
+  skillCategory?: { id: string; name: string } | null;
   skills: { id: string; name: string }[];
   files: { id: string }[];
+  contentBlocks?: Array<{ type: string; value?: string; url?: string; objectId?: string }> | null;
 }
 
 interface ChallengeInvitation {
@@ -356,9 +362,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
   if (loading) {
     return (
       <div className="live-challenges">
-        <p role="status" style={{ padding: "40px 0", textAlign: "center", color: "#64748b" }}>
-          Loading challenges and briefs…
-        </p>
+        <CardGridSkeleton label="Loading challenges and briefs" />
       </div>
     );
   }
@@ -451,21 +455,28 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                     <span>Select a Proof from your Portfolio</span>
                   </label>
                   <div className="proof-selector-grid">
-                    {userProofs.map(p => (
-                      <div
-                        key={p.id}
-                        className={`proof-selectable-card ${selectedProofId === p.id ? "selected" : ""}`}
-                        onClick={() => setSelectedProofId(p.id)}
-                      >
-                        <div>
-                          <strong>{p.title}</strong>
-                          <p className="subtle" style={{ fontSize: 12, margin: "2px 0 0" }}>
-                            {p.skills.slice(0, 3).map(s => s.name).join(", ")} · {p.files.length} evidence file(s)
-                          </p>
+                    {userProofs.map(p => {
+                      const issues = proofAttachIssues(p);
+                      const blocked = issues.length > 0;
+                      return (
+                        <div
+                          key={p.id}
+                          className={`proof-selectable-card ${selectedProofId === p.id ? "selected" : ""}`}
+                          style={{ cursor: blocked ? "not-allowed" : "pointer", opacity: blocked ? 0.65 : 1 }}
+                          {...buttonLikeProps(() => setSelectedProofId(p.id), { pressed: selectedProofId === p.id, disabled: blocked })}
+                        >
+                          <div>
+                            <strong>{p.title || "Untitled proof"}</strong>
+                            <p className="subtle" style={{ fontSize: 12, margin: "2px 0 0" }}>
+                              {blocked
+                                ? `Finish this proof first: ${issues.join(", ")}.`
+                                : `${p.skills.slice(0, 3).map(s => s.name).join(", ")} · ${p.files.length} evidence file(s)`}
+                            </p>
+                          </div>
+                          {selectedProofId === p.id && <CheckCircle2 size={20} color="#2563eb" />}
                         </div>
-                        {selectedProofId === p.id && <CheckCircle2 size={20} color="#2563eb" />}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {!userProofs.length && (
@@ -772,11 +783,6 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
                       <p style={{ margin: "0 0 10px", fontSize: 14, color: "#334155" }}>
                         Proof: <strong>{w.proofTitle}</strong>
                       </p>
-                      {w.note && (
-                        <p className="subtle" style={{ fontSize: 13, borderTop: "1px solid #f1f5f9", paddingTop: 8, margin: 0 }}>
-                          &ldquo;{w.note}&rdquo;
-                        </p>
-                      )}
                     </div>
                   ))}
                   {!selectedChallenge.winners?.length && (
