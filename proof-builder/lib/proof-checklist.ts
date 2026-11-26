@@ -40,6 +40,17 @@ export const MAX_PROOF_SKILLS = 10;
 
 const length = (text?: string | null) => text?.trim().length ?? 0;
 
+/**
+ * The skills offered for a proof's category. A field a builder typed in at signup ("Other")
+ * starts with no skills of its own, and the checklist needs at least one, so such a field
+ * offers every skill instead of none.
+ */
+export function skillsForCategory<T extends { categoryId: string }>(skills: readonly T[], categoryId?: string | null): readonly T[] {
+  if (!categoryId) return skills;
+  const own = skills.filter(skill => skill.categoryId === categoryId);
+  return own.length > 0 ? own : skills;
+}
+
 export function proofChecklist(input: ChecklistInput) {
   const items: ChecklistItem[] = [
     { id: "title", label: "Descriptive title (5+ chars)", done: length(input.title) >= 5 },
