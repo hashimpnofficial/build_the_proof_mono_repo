@@ -652,9 +652,17 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
   });
 
   const PRESENCE_WINDOW_MS = 2 * 60_000, MESSAGES_PER_MINUTE = 20;
-  /** Records that the user is active; throttled to one write a minute per user. */
+  /**
+   * Records that the user is active; throttled to one write a minute per user.
+   * Called fire-and-forget (`void touchPresence(...)`), so it must never reject: a try/catch also
+   * covers errors thrown before the query promise exists, which a chained `.catch()` would miss.
+   */
   async function touchPresence(userId: string) {
-    await prisma.user.updateMany({ where: { id: userId, OR: [{ lastSeenAt: null }, { lastSeenAt: { lt: new Date(Date.now() - 60_000) } }] }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
+    try {
+      await prisma.user.updateMany({ where: { id: userId, OR: [{ lastSeenAt: null }, { lastSeenAt: { lt: new Date(Date.now() - 60_000) } }] }, data: { lastSeenAt: new Date() } });
+    } catch {
+      /* Presence is best effort; never fail or crash the request over it. */
+    }
   }
   async function withAttachmentUrls<T extends { attachments: { objectId: string }[] }>(message: T) {
     return { ...message, attachments: await Promise.all(message.attachments.map(async a => ({ ...a, url: await files.resolveUrl(a.objectId) }))) };
