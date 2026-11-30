@@ -81,8 +81,8 @@ test('connect GitHub, pick a repository and review what was extracted', async ({
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   const tools = await page.getByLabel(/Tools & Frameworks/).inputValue();
   for (const tool of ['TypeScript', 'CSS', 'Next.js', 'React', 'Prisma']) expect(tools).toContain(tool);
-  await expect(page.getByRole('button', { name: /✓ TypeScript/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /✓ React/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove TypeScript' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove React' })).toBeVisible();
   await expect(page.getByLabel(/Primary Category/)).not.toHaveValue('');
 
   // Saving creates the proof and attaches the repository and live demo as evidence.
