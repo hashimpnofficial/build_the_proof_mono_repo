@@ -156,7 +156,7 @@ export function BlockEditor({ blocks, onChange, proofId }: { proofId?: string; b
         </button>
         <label className="btn btn-secondary" style={{ cursor: busy ? "not-allowed" : "pointer", justifyContent: "flex-start" }}>
           {busy ? "Uploading..." : <><ImageIcon size={16} /> Image</>}
-          <input type="file" accept="image/*" hidden onChange={handleImageUpload} disabled={busy || !proofId} ref={fileInputRef} />
+          <input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden onChange={handleImageUpload} disabled={busy || !proofId} ref={fileInputRef} />
         </label>
       </div>
     </div>

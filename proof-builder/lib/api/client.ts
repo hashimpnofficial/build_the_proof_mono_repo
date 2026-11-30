@@ -136,6 +136,8 @@ export async function apiClient(endpoint: string, options: RequestInit = {}) {
   if (cached && cached.expires > Date.now()) return cached.value as Awaited<ReturnType<typeof requestApi>>;
   const generation = sessionGeneration;
   const result = await requestApi(endpoint, options);
+  // A skill was just added: every cached skills page is now stale.
+  if (!cacheable && /^\/skills(\?|$)/.test(endpoint)) taxonomyCache.clear();
   if (cacheable && generation === sessionGeneration) taxonomyCache.set(endpoint, {expires: Date.now()+300000, value: result});
   return result;
 }

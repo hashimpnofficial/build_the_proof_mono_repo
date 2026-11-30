@@ -179,7 +179,7 @@ export function useAppData(uid: string | null) {
         setLoading(true);
         const [categoriesRes, skillsRes, templatesRes, proofsRes, applicationsRes] = await Promise.all([
           apiClient('/skill-categories'),
-          apiClient('/skills?limit=100'),
+          listAllSkills().then(data => ({ data })),
           // GET /proof-templates responds with a bare array, not the {data:...} envelope every other endpoint uses.
           apiClient('/proof-templates'),
           recent ? apiClient('/proofs?limit=6') : Promise.resolve({data:[]}),
@@ -214,6 +214,27 @@ export function useAppData(uid: string | null) {
   }, [uid,recent]);
 
   return useMemo(() => ({ data, loading, error }), [data, loading, error]);
+}
+
+// --- Skills ---
+
+/** Every active skill. Builders add their own, so the list outgrows one 100-row page. */
+export async function listAllSkills(): Promise<SkillDto[]> {
+  const skills: SkillDto[] = [];
+  let cursor: string | null = null;
+  do {
+    const res: { data: SkillDto[]; meta?: { nextCursor?: string | null } } =
+      await apiClient('/skills?limit=100' + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''));
+    skills.push(...res.data);
+    cursor = res.meta?.nextCursor ?? null;
+  } while (cursor);
+  return skills;
+}
+
+/** Adds a skill the list lacks, or returns the existing one with that name (any case). */
+export async function createSkill(name: string, categoryId: string): Promise<SkillDto> {
+  const res = await apiClient('/skills', { method: 'POST', body: JSON.stringify({ name, categoryId }) });
+  return res.data;
 }
 
 // --- Proofs ---

@@ -81,8 +81,8 @@ test('connect GitHub, pick a repository and review what was extracted', async ({
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   const tools = await page.getByLabel(/Tools & Frameworks/).inputValue();
   for (const tool of ['TypeScript', 'CSS', 'Next.js', 'React', 'Prisma']) expect(tools).toContain(tool);
-  await expect(page.getByRole('button', { name: /✓ TypeScript/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /✓ React/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove TypeScript' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove React' })).toBeVisible();
   await expect(page.getByLabel(/Primary Category/)).not.toHaveValue('');
 
   // Saving creates the proof and attaches the repository and live demo as evidence.
@@ -132,8 +132,8 @@ test('a sparse repository asks for exactly what it could not supply', async ({ p
   await page.getByRole('button', { name: /Skills and tools/i }).click();
   const category = page.getByLabel(/Primary Category/);
   if (await category.inputValue() === '') await category.selectOption({ index: 1 });
-  if (await page.locator('.tag-active').count() === 0) {
-    await page.locator('.tag-row button.tag').first().click();
+  if (await page.locator('.skill-chip-on').count() === 0) {
+    await page.locator('.skill-suggestions button.skill-chip').first().click();
   }
   await expect(panel).not.toContainText('We could not find these');
   await expect(publish).toBeEnabled();

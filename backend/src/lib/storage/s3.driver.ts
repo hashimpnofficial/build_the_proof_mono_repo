@@ -44,6 +44,11 @@ export function createS3Driver(config: S3DriverConfig): StorageService {
     endpoint: config.endpoint,
     region: config.region,
     forcePathStyle: config.forcePathStyle,
+    // SDK v3.729+ adds a CRC32 checksum to every PutObject by default. In a presigned URL that
+    // checksum is computed over an empty body (x-amz-checksum-crc32=AAAAAA==), so S3 rejects
+    // every real file the browser PUTs. Only add checksums where the S3 API requires them.
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
     // Omitting credentials enables the SDK chain, including renewable EC2 role
     // credentials. Explicit credentials remain available for local MinIO.
     ...(config.accessKeyId && config.secretAccessKey ? {

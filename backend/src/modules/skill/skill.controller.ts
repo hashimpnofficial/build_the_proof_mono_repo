@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
-import { okList } from '@/lib/response.js';
+import { ok, okList } from '@/lib/response.js';
 import * as service from './skill.service.js';
-import type { listSkillsQuery } from './skill.schema.js';
+import type { createSkillBody, listSkillsQuery } from './skill.schema.js';
 import type { z } from 'zod';
 
 export function createSkillController() {
@@ -20,6 +20,12 @@ export function createSkillController() {
         ...(query.cursor ? { cursor: query.cursor } : {}),
       });
       res.status(200).json(okList(page.skills, { nextCursor: page.nextCursor, hasMore: page.hasMore }));
+    },
+
+    async createSkill(req: Request, res: Response): Promise<void> {
+      const body = req.body as z.infer<typeof createSkillBody>;
+      const result = await service.createSkill(body);
+      res.status(result.created ? 201 : 200).json(ok(result.skill));
     },
   };
 }

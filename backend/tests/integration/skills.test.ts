@@ -180,3 +180,68 @@ describe('AC-5: seed idempotency observed at the HTTP layer', () => {
     expect(skills.body.data).toHaveLength(21);
   });
 });
+
+describe('POST /api/v1/skills (add a skill the list lacks)', () => {
+  let token: string;
+  let programmingId: string;
+
+  beforeEach(async () => {
+    const { signAccessToken } = await import('@/lib/jwt.js');
+    token = signAccessToken({ sub: 'builder-1', role: 'BUILDER', tv: 0 }, 'a'.repeat(32), 900);
+    const categories = await request(app).get('/api/v1/skill-categories');
+    programmingId = categories.body.data.find((c: { slug: string }) => c.slug === 'programming').id;
+  });
+
+  const post = (body: unknown) =>
+    request(app).post('/api/v1/skills').set('Authorization', `Bearer ${token}`).send(body as object);
+
+  it('creates a new skill in the given category, then lists it', async () => {
+    const res = await post({ name: '  Docker   Compose ', categoryId: programmingId });
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({ name: 'Docker Compose', slug: 'docker-compose', categoryId: programmingId });
+
+    const listed = await request(app).get('/api/v1/skills').query({ q: 'docker' });
+    expect(listed.body.data.map((s: { name: string }) => s.name)).toEqual(['Docker Compose']);
+  });
+
+  it('returns the existing skill for the same name in another case, never a duplicate', async () => {
+    const res = await post({ name: 'react', categoryId: programmingId });
+    expect(res.status).toBe(200);
+    expect(res.body.data.name).toBe('React');
+    expect(await prisma.skill.count({ where: { name: { equals: 'react', mode: 'insensitive' } } })).toBe(1);
+  });
+
+  it('keeps C, C++ and C# apart', async () => {
+    const slugs: string[] = [];
+    for (const name of ['C', 'C++', 'C#']) {
+      const res = await post({ name, categoryId: programmingId });
+      expect(res.status).toBe(201);
+      slugs.push(res.body.data.slug);
+    }
+    expect(slugs).toEqual(['c', 'c-plus-plus', 'c-sharp']);
+  });
+
+  it('409 SKILL_NOT_AVAILABLE for a retired skill', async () => {
+    const nextJs = await prisma.skill.findFirstOrThrow({ where: { name: 'Next.js' } });
+    await deactivateSkill(nextJs.id, prisma);
+    const res = await post({ name: 'next.js', categoryId: programmingId });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('SKILL_NOT_AVAILABLE');
+  });
+
+  it('422 INVALID_SKILL_CATEGORY for an unknown category', async () => {
+    const res = await post({ name: 'Kubernetes', categoryId: '00000000-0000-4000-8000-000000000000' });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('INVALID_SKILL_CATEGORY');
+  });
+
+  it('422 for a blank or over-long name', async () => {
+    expect((await post({ name: '   ', categoryId: programmingId })).status).toBe(422);
+    expect((await post({ name: 'x'.repeat(61), categoryId: programmingId })).status).toBe(422);
+  });
+
+  it('401 without a signed-in user', async () => {
+    const res = await request(app).post('/api/v1/skills').send({ name: 'Kubernetes', categoryId: programmingId });
+    expect(res.status).toBe(401);
+  });
+});

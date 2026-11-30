@@ -26,10 +26,11 @@ import {
   type AppData,
   type ProofFormInput
 } from "@/lib/data";
-import type { ProofDto } from "@/types";
+import type { ProofDto, SkillDto } from "@/types";
 import { BlockEditor, type Block } from "./block-editor";
 import { ProofMediaEditor } from "./proof-media-editor";
-import { proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS, skillsForCategory } from "@/lib/proof-checklist";
+import { SkillPicker } from "./skill-picker";
+import { proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS } from "@/lib/proof-checklist";
 import { PageHeader } from "@/components/common";
 import type { GithubImport } from "@/lib/github";
 import { GithubMissingPanel, missingSteps } from "./github-missing-panel";
@@ -38,6 +39,14 @@ type EditorStep = 1 | 2 | 3 | 4 | 5;
 
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
+}
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 /** Form values taken from a GitHub import; only fields the repository actually supplied are overridden. */
@@ -93,6 +102,16 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
   const [pendingLinks, setPendingLinks] = useState(() => (!initial && prefill ? prefill.draft.links : []));
 
   const [blocks, setBlocks] = useState<Block[]>(initial?.contentBlocks ?? []);
+
+  // Every known skill: the loaded list, this proof's own skills, and any the builder adds here.
+  const [addedSkills, setAddedSkills] = useState<SkillDto[]>([]);
+  const allSkills = useMemo(() => {
+    const byId = new Map<string, SkillDto>();
+    for (const skill of data.skills) byId.set(skill.id, skill);
+    for (const skill of initial?.skills ?? []) if (!byId.has(skill.id)) byId.set(skill.id, { ...skill, slug: "", categoryId: initial?.skillCategory?.id ?? "" });
+    for (const skill of addedSkills) byId.set(skill.id, skill);
+    return [...byId.values()];
+  }, [data.skills, initial, addedSkills]);
   const [toolsString, setToolsString] = useState(initial?.tools?.join(", ") ?? (prefill ? prefill.draft.tools.join(", ") : ""));
 
   // Evidence upload form state
@@ -138,24 +157,36 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
     setBusy(true);
     setError("");
     try {
-      const contentBlocks = blocks.filter(block => block.type !== "video" || Boolean(block.url)).map(block => {
+      // The API rejects the whole save for one bad video link, so say which block is wrong instead.
+      if (blocks.some(block => block.type === "video" && block.url?.trim() && !isHttpsUrl(block.url.trim()))) {
+        setCurrentStep(2);
+        throw new Error("Video links must be full https:// links (e.g. https://youtube.com/watch?v=...). Fix or remove the video block, then save again.");
+      }
+      const contentBlocks = blocks.filter(block => block.type !== "video" || Boolean(block.url?.trim())).map(block => {
         if (block.type === "image") {
           return { id: block.id, type: block.type, objectId: block.objectId, ...(block.caption ? { caption: block.caption } : {}) };
         }
         if (block.type === "video") {
-          return { id: block.id, type: block.type, url: block.url ?? "", ...(block.caption ? { caption: block.caption } : {}) };
+          return { id: block.id, type: block.type, url: block.url?.trim() ?? "", ...(block.caption ? { caption: block.caption } : {}) };
         }
         return { id: block.id, type: block.type, value: block.value ?? "" };
       });
       const tools = toolsString.split(",").map(t => t.trim()).filter(Boolean);
       const payload: ProofFormInput = {
         ...values,
-        skillCategoryId: values.skillCategoryId || undefined,
+        // On an existing proof, null clears the category; undefined would leave the old one.
+        skillCategoryId: values.skillCategoryId || (proof ? null : undefined),
         tools,
         contentBlocks,
       };
 
+      const isNew = !proof;
       let saved = proof ? await updateProof(proof.id, payload) : await createProof(payload);
+      if (isNew) {
+        // Move the address to the saved draft, so a refresh reopens it instead of a blank form
+        // (and saving again cannot create a second copy). No navigation, so nothing remounts.
+        window.history.replaceState(null, "", `/user/proofs/${saved.id}?edit=1`);
+      }
       if (pendingLinks.length) {
         // The proof now exists, so a failed link must never lose it (a retry would create a duplicate).
         const remaining = [...pendingLinks];
@@ -513,36 +544,16 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
               </select>
             </label>
 
-            <div>
-              <label className="field" style={{ marginBottom: 8 }}>
-                <span>Select Relevant Skills ({values.skillIds.length}/{MAX_PROOF_SKILLS}) *</span>
-              </label>
-              <div className="tag-row" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {skillsForCategory(data.skills, values.skillCategoryId)
-                  .map(s => {
-                    const isChecked = values.skillIds.includes(s.id);
-                    return (
-                      <button
-                        type="button"
-                        key={s.id}
-                        className={`tag ${isChecked ? "tag-active" : ""}`}
-                        style={{ cursor: "pointer", padding: "6px 12px", fontSize: 13 }}
-                        onClick={() => {
-                          if (!isChecked && values.skillIds.length >= MAX_PROOF_SKILLS) {
-                            setError(`You can choose up to ${MAX_PROOF_SKILLS} skills. Remove one to add another.`);
-                            return;
-                          }
-                          const next = isChecked ? values.skillIds.filter(id => id !== s.id) : [...values.skillIds, s.id];
-                          change("skillIds", next);
-                        }}
-                      >
-                        {isChecked && "✓ "}
-                        {s.name}
-                      </button>
-                    );
-                  })}
-              </div>
-            </div>
+            <SkillPicker
+              skills={allSkills}
+              categoryId={values.skillCategoryId}
+              selectedIds={values.skillIds}
+              onChange={ids => change("skillIds", ids)}
+              onSkillCreated={skill => setAddedSkills(old => [...old.filter(item => item.id !== skill.id), skill])}
+              max={MAX_PROOF_SKILLS}
+              label="Relevant skills"
+              required
+            />
 
             <label className="field" style={{ marginTop: 12 }}>
               <span>Tools & Frameworks (comma separated)</span>
@@ -702,7 +713,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
           )}
           <div className="tag-row" style={{ marginTop: 12 }}>
             {values.skillIds.map(id => {
-              const skill = data.skills.find(item => item.id === id);
+              const skill = allSkills.find(item => item.id === id);
               return skill ? <span className="tag" key={id}>{skill.name}</span> : null;
             })}
           </div>
