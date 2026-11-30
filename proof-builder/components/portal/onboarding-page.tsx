@@ -1,12 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Code, DollarSign, Megaphone, Sparkles } from "lucide-react";
 import { createBuilderProfile, setBuilderSkills, updateUserProfile, type AppData } from "@/lib/data";
 import { ApiError, apiClient } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
 import { buttonLikeProps } from "@/lib/keyboard";
-import type { User } from "@/types";
+import type { SkillDto, User } from "@/types";
+import { SkillPicker } from "./skill-picker";
 
 interface BuilderOnboardingProps {
   profile: User | null;
@@ -32,16 +33,13 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
   const [headline, setHeadline] = useState(profile?.headline || "");
   const [bio, setBio] = useState(profile?.bio || "");
   const [location, setLocation] = useState(profile?.location || "");
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([]);
+  const [addedSkills, setAddedSkills] = useState<SkillDto[]>([]);
+  const allSkills = useMemo(() => [...data.skills.filter(skill => !addedSkills.some(added => added.id === skill.id)), ...addedSkills], [data.skills, addedSkills]);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  function toggleSkill(skill: string) {
-    setSelectedSkills(prev => 
-      prev.includes(skill) ? prev.filter(s => s !== skill) : [...prev, skill]
-    );
-  }
 
   async function handleFinish(destination: "/user/proofs/new" | "/user/dashboard") {
     setBusy(true);
@@ -51,9 +49,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
       if (!category) {
         throw new Error("Skill categories are still loading. Please try again.");
       }
-      const skillIds = data.skills
-        .filter(skill => selectedSkills.some(name => name.toLowerCase() === skill.name.toLowerCase()))
-        .map(skill => skill.id);
+      const skillIds = selectedSkillIds;
 
       // 1. Create or update builder profile
       await createBuilderProfile({
@@ -100,9 +96,6 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
   }
 
   const selectedCategory = data.skillCategories.find(category => category.slug === selectedDomain);
-  const domainSkills = selectedCategory
-    ? data.skills.filter(skill => skill.categoryId === selectedCategory.id)
-    : [];
 
   return (
     <div className="live-workspace" style={{ maxWidth: 720, margin: "40px auto", padding: "0 20px" }}>
@@ -290,35 +283,15 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
               />
             </div>
 
-            <div>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                Key Skills
-              </label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-                {domainSkills.map(skill => {
-                  const active = selectedSkills.includes(skill.name);
-                  return (
-                    <button
-                      type="button"
-                      key={skill.id}
-                      onClick={() => toggleSkill(skill.name)}
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: 20,
-                        border: `1px solid ${active ? "#0f172a" : "#cbd5e1"}`,
-                        background: active ? "#0f172a" : "#f8fafc",
-                        color: active ? "#fff" : "#334155",
-                        fontSize: 13,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {active ? `Selected: ${skill.name}` : `+ ${skill.name}`}
-                    </button>
-                  );
-                })}
-              </div>
-              {!domainSkills.length && <p className="tiny">Skills for this domain are still loading.</p>}
-            </div>
+            <SkillPicker
+              skills={allSkills}
+              categoryId={selectedCategory?.id}
+              selectedIds={selectedSkillIds}
+              onChange={setSelectedSkillIds}
+              onSkillCreated={skill => setAddedSkills(old => [...old.filter(item => item.id !== skill.id), skill])}
+              max={30}
+              label="Key skills"
+            />
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 28 }}>

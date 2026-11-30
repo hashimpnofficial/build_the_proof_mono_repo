@@ -58,3 +58,20 @@ export function deactivateSkill(id: string, tx: Tx = prisma): Promise<Skill> {
 export function deactivateCategory(id: string, tx: Tx = prisma): Promise<SkillCategory> {
   return tx.skillCategory.update({ where: { id }, data: { isActive: false } });
 }
+
+/** Exact name match, ignoring case, across every category (active or not). */
+export function findByNameInsensitive(name: string, tx: Tx = prisma): Promise<Skill | null> {
+  return tx.skill.findFirst({ where: { name: { equals: name, mode: 'insensitive' } }, orderBy: { isActive: 'desc' } });
+}
+
+export function findBySlug(slug: string, tx: Tx = prisma): Promise<Skill | null> {
+  return tx.skill.findUnique({ where: { slug } });
+}
+
+export function findActiveCategoryById(id: string, tx: Tx = prisma): Promise<SkillCategory | null> {
+  return tx.skillCategory.findFirst({ where: { id, isActive: true } });
+}
+
+export function createSkill(data: { slug: string; name: string; categoryId: string }, tx: Tx = prisma): Promise<Skill> {
+  return tx.skill.create({ data });
+}

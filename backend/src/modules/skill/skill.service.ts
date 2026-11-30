@@ -1,5 +1,8 @@
 import { decodeCursor, encodeCursor } from '@/lib/cursor.js';
-import { ValidationError } from '@/lib/errors.js';
+import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
+import { ConflictError, ValidationError } from '@/lib/errors.js';
+import { slugify } from '@/lib/slug.js';
 import * as repo from './skill.repository.js';
 import { toCategoryDto, toSkillDto, type CategoryDto, type SkillDto } from './skill.mapper.js';
 import type { SkillCursor } from './skill.repository.js';
@@ -55,5 +58,57 @@ export async function validateSkillIds(ids: string[]): Promise<void> {
 
   if (unknownIds.length > 0) {
     throw new ValidationError('REFERENCED_ENTITY_NOT_FOUND', { unknownIds });
+  }
+}
+
+/**
+ * Slug for a skill a user typed. "+" and "#" carry meaning in skill names, so they are spelled
+ * out ("C++" → c-plus-plus, "C#" → c-sharp) instead of being stripped to the same "c".
+ * Other punctuation and case still collapse ("node js" and "Node.js" are both node-js).
+ */
+export function customSkillSlug(name: string): string {
+  return slugify(name.replace(/\+/g, ' plus ').replace(/#/g, ' sharp '));
+}
+
+export interface CreateSkillResult {
+  skill: SkillDto;
+  /** False when a skill with the same name (or slug) already existed and was returned instead. */
+  created: boolean;
+}
+
+async function findExisting(name: string, slug: string) {
+  return (await repo.findByNameInsensitive(name)) ?? (slug ? await repo.findBySlug(slug) : null);
+}
+
+/**
+ * Find-or-create, so "react", "React" and "REACT" all resolve to the one React skill
+ * wherever it lives. A new skill joins the category the user is working in.
+ */
+export async function createSkill(input: { name: string; categoryId: string }): Promise<CreateSkillResult> {
+  const name = input.name.trim().replace(/\s+/g, ' ');
+  const baseSlug = customSkillSlug(name);
+
+  const existing = await findExisting(name, baseSlug);
+  if (existing) {
+    if (!existing.isActive) throw new ConflictError('SKILL_NOT_AVAILABLE');
+    return { skill: toSkillDto(existing), created: false };
+  }
+
+  const category = await repo.findActiveCategoryById(input.categoryId);
+  if (!category) throw new ValidationError('INVALID_SKILL_CATEGORY');
+
+  // A name with no Latin letters or digits slugifies to "", so it gets a unique slug of its own.
+  const slug = baseSlug || `skill-${randomUUID().slice(0, 8)}`;
+  try {
+    const skill = await repo.createSkill({ slug, name, categoryId: category.id });
+    return { skill: toSkillDto(skill), created: true };
+  } catch (err) {
+    // Two people added the same skill at once: the loser returns the winner's row.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      const winner = await findExisting(name, baseSlug);
+      if (winner?.isActive) return { skill: toSkillDto(winner), created: false };
+      if (winner) throw new ConflictError('SKILL_NOT_AVAILABLE');
+    }
+    throw err;
   }
 }
