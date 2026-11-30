@@ -132,8 +132,8 @@ test('a sparse repository asks for exactly what it could not supply', async ({ p
   await page.getByRole('button', { name: /Skills and tools/i }).click();
   const category = page.getByLabel(/Primary Category/);
   if (await category.inputValue() === '') await category.selectOption({ index: 1 });
-  if (await page.locator('.tag-active').count() === 0) {
-    await page.locator('.tag-row button.tag').first().click();
+  if (await page.locator('.skill-chip-on').count() === 0) {
+    await page.locator('.skill-suggestions button.skill-chip').first().click();
   }
   await expect(panel).not.toContainText('We could not find these');
   await expect(publish).toBeEnabled();
