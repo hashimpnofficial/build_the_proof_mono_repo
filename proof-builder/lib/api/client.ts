@@ -12,6 +12,18 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The API's `error.message` is a generic line per code ("The request contains invalid fields.");
+ * the actionable reason, when there is one, is in `details.message` or `details.failures`.
+ */
+export function specificReason(details: unknown): string | undefined {
+  if (!details || typeof details !== 'object') return undefined;
+  const { message, failures } = details as { message?: unknown; failures?: unknown };
+  if (typeof message === 'string' && message.trim()) return message;
+  if (Array.isArray(failures) && failures.length && failures.every(f => typeof f === 'string')) return failures.join('. ') + '.';
+  return undefined;
+}
+
 // The access token only ever lives in memory (never localStorage) — it's
 // short-lived and re-derived from the refresh token on every page load.
 let accessToken: string | null = null;
@@ -118,7 +130,7 @@ async function requestApi(endpoint: string, options: RequestInit = {}) {
 
   if (!response.ok) {
     const errorBody = isJson ? await response.json() : await response.text();
-    const errorMessage = errorBody?.error?.message || 'API Request failed';
+    const errorMessage = specificReason(errorBody?.error?.details) || errorBody?.error?.message || 'API Request failed';
     throw new ApiError(response.status, errorMessage, errorBody);
   }
 
