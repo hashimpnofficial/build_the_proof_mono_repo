@@ -4,6 +4,7 @@ import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton"
 import { useCollection, LiveDashboard,LiveProofs,LiveOpportunities,LiveApplications,LiveApplication,LiveBookmarks,LiveNotifications } from "./live-pages";
 import { ConversationWorkspace } from "./conversation-workspace";
 import { LiveChallenges } from "./live-challenges";
+import { BuilderProfilePage, ExplorePage, ExploreProofPage } from "./social-pages";
 import { BuilderOnboarding } from "./onboarding-page";
 import { ProofMediaEditor } from "./proof-media-editor";
 import { MediaGallery } from "@/components/media-gallery";
@@ -106,6 +107,10 @@ export function PortalPage({ segments }: { segments: string[] }) {
     );
   if (page === "challenges")
     return <LiveChallenges challengeId={segments[1]} />;
+  if (page === "explore" && segments[1]) return <ExploreProofPage slug={decodeURIComponent(segments[1])} viewer={profile} />;
+  if (page === "explore") return <ExplorePage data={data} />;
+  if (page === "profile") return <BuilderProfilePage username={profile.username} viewer={profile} />;
+  if (page === "builders" && segments[1]) return <BuilderProfilePage username={decodeURIComponent(segments[1])} viewer={profile} />;
   if (page === "messages") return <ConversationWorkspace userId={profile.id} profileBase="/user/messages" />;
   if (page === "notifications") return <LiveNotifications />;
   if (page === "applications" && segments[1]) return <LiveApplication id={segments[1]} />;

@@ -5,6 +5,8 @@ const TITLES: Record<string, string> = {
   proofs: "My proofs",
   opportunities: "Opportunities",
   challenges: "Challenges",
+  explore: "Explore proofs",
+  profile: "My profile",
   applications: "My applications",
   bookmarks: "Bookmarks",
   messages: "Messages",
@@ -19,6 +21,8 @@ export function portalTitle(segments: string[]): string {
   if (section === "proofs" && second) return "Proof";
   if (section === "opportunities" && second) return "Opportunity";
   if (section === "challenges" && second) return "Challenge";
+  if (section === "explore" && second) return "Proof";
+  if (section === "builders" && second) return "Builder profile";
   if (section === "applications" && second) return "Application";
   return TITLES[section] ?? "Workspace";
 }

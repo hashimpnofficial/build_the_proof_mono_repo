@@ -8,7 +8,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     where: { username },
     include: {
       user: {
-        select: { status: true, email: true, id: true }
+        select: { status: true, email: true, id: true, displayName: true }
       },
       skills: { include: { skill: true } },
       experience: { orderBy: [{ isCurrent: 'desc' }, { startDate: 'desc' }] },
@@ -34,7 +34,9 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     }
   }
 
-  const [skillCounts, badges, challengeHistory, domain] = await Promise.all([
+  // The same proof set the public grid shows: visible, published and not archived.
+  const shownProofs = { ownerId: profile.userId, visibility: 'PUBLIC' as const, archivedAt: null, status: { in: ['PUBLISHED' as const, 'FEATURED' as const] } };
+  const [skillCounts, badges, challengeHistory, domain, proofCount, views, badgeCount, wins] = await Promise.all([
     repo.getBuilderPublishedProofCountsBySkill(profile.userId),
     prisma.builderBadge.findMany({
       where: { builderId: profile.userId },
@@ -49,6 +51,10 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
       take: 20,
     }),
     profile.primarySkillCategoryId ? prisma.skillCategory.findUnique({ where: { id: profile.primarySkillCategoryId }, select: { name: true } }) : null,
+    prisma.proof.count({ where: shownProofs }),
+    prisma.proofMetric.aggregate({ where: { proof: shownProofs }, _sum: { views: true } }),
+    prisma.builderBadge.count({ where: { builderId: profile.userId } }),
+    prisma.builderBadge.count({ where: { builderId: profile.userId, type: 'CHALLENGE_WINNER' } }),
   ]);
   const skillCountMap = Object.fromEntries(skillCounts.map(s => [s.slug, s.count]));
 
@@ -57,6 +63,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     id: profile.id,
     builderId: profile.userId,
     username: profile.username,
+    displayName: profile.user.displayName,
     headline: profile.headline,
     bio: profile.bio,
     avatarObjectId: profile.avatarObjectId,
@@ -68,6 +75,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     email: profile.showEmail ? profile.user.email : null,
     phone: profile.showPhone ? profile.phone : null,
     visibility: profile.visibility,
+    stats: { proofCount, totalViews: views._sum.views ?? 0, badgeCount, wins },
     badges: badges.map(badge => ({ id: badge.id, type: badge.type, label: badge.label, awardedAt: badge.awardedAt, challenge: badge.challenge })),
     challengeHistory: challengeHistory.map(submission => ({
       id: submission.id,

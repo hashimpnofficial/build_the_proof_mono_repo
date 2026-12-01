@@ -309,3 +309,39 @@ export interface ChallengeSubmissionDto {
   updatedAt: string;
 }
 
+
+/** A proof from the public feed (`GET /public/proofs`), as other builders see it in Explore. */
+export interface PublicProofDto {
+  id: string; slug: string; title: string; summary: string; description: string;
+  status: RealProofStatus; visibility: "PUBLIC" | "UNLISTED" | "PRIVATE";
+  proofType: string | null; roleTitle: string | null; durationText: string | null;
+  challenge: string | null; contribution: string | null; approach: string | null; solution: string | null;
+  keyOutcomes: string | null; outcome: string | null;
+  tools: string[]; contentBlocks?: ProofBlock[] | null;
+  publishedAt: string | null; thumbnailUrl?: string | null;
+  skillCategory: { id: string; name: string; slug: string } | null;
+  skills: { id: string; slug: string; name: string }[];
+  files: ProofFileDto[];
+  owner: { displayName: string; username: string | null; avatarUrl?: string | null };
+  metrics: { views: number; bookmarks: number; shares: number };
+}
+
+export interface PublicBadgeDto {
+  id: string; type: "CHALLENGE_WINNER" | "CHALLENGE_FINALIST" | "CHALLENGE_PARTICIPANT"; label: string; awardedAt: string;
+  challenge: { id: string; title: string; company: { displayName: string; slug: string } } | null;
+}
+
+/** A builder's profile (`GET /public/builders/:username`). */
+export interface PublicBuilderProfileDto {
+  id: string; builderId: string; username: string; displayName: string;
+  headline: string | null; bio: string | null; location: string | null; domain: string | null;
+  avatarUrl: string | null; visibility: "PUBLIC" | "COMPANY_ONLY" | "PRIVATE";
+  email: string | null; phone: string | null;
+  stats: { proofCount: number; totalViews: number; badgeCount: number; wins: number };
+  badges: PublicBadgeDto[];
+  challengeHistory: { id: string; status: string; winnerRank: number | null; submittedAt: string; proofTitle: string; challenge: { id: string; title: string; resultsPublishedAt: string | null; company: { displayName: string; slug: string } } }[];
+  skills: { slug: string; name: string; publishedProofCount: number }[];
+  experience: { id: string; role: string; company: string; startDate: string; endDate: string | null; isCurrent: boolean; description: string | null }[];
+  education: { id: string; institution: string; degree: string | null; field: string | null; startDate: string | null; endDate: string | null; isCurrent: boolean }[];
+  socialLinks: { id: string; label: string; url: string }[];
+}

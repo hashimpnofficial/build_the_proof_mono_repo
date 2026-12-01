@@ -34,6 +34,7 @@ import { proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS } from "@/lib/proof-ch
 import { PageHeader } from "@/components/common";
 import type { GithubImport } from "@/lib/github";
 import { GithubMissingPanel, missingSteps } from "./github-missing-panel";
+import { ProofLivePreview } from "./proof-live-preview";
 
 type EditorStep = 1 | 2 | 3 | 4 | 5;
 
@@ -271,7 +272,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
   ];
 
   return (
-    <div className="page-stack" style={{ maxWidth: 1040, margin: "0 auto" }}>
+    <div className="page-stack" style={{ maxWidth: 1320, margin: "0 auto" }}>
       <PageHeader
         eyebrow={proof?.status === "PUBLISHED" ? "Published Proof" : "Draft Proof"}
         title={initial ? `Edit: ${initial.title || "Untitled"}` : "Create a new proof"}
@@ -340,8 +341,9 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
       {error && <p role="alert" className="notice notice-danger">{error}</p>}
       {message && <p role="status" className="notice notice-success">{message}</p>}
 
-      {/* Step Form Container */}
-      <div className="card card-pad" style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14 }}>
+      {/* Step form on the left; the live preview sits beside it and follows every keystroke. */}
+      <div className="editor-layout">
+      <div className="card card-pad editor-main" style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14 }}>
         {/* STEP 1: BASICS & CONTEXT */}
         {currentStep === 1 && (
           <div className="form-stack">
@@ -697,31 +699,6 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
           </div>
         )}
 
-        <div className="card card-pad" style={{ marginTop: 18, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
-            <div>
-              <div className="eyebrow">Live preview</div>
-              <h2 style={{ margin: "6px 0 4px" }}>{values.title || "Your proof title"}</h2>
-              <p className="subtle" style={{ margin: 0 }}>{values.summary || "Your summary will appear here."}</p>
-            </div>
-            <span className="badge">{values.visibility}</span>
-          </div>
-          {(values.challenge || values.approach || values.solution) && (
-            <p style={{ margin: "14px 0 0", whiteSpace: "pre-wrap" }}>
-              {[values.challenge, values.approach, values.solution].filter(Boolean).join("\n\n")}
-            </p>
-          )}
-          <div className="tag-row" style={{ marginTop: 12 }}>
-            {values.skillIds.map(id => {
-              const skill = allSkills.find(item => item.id === id);
-              return skill ? <span className="tag" key={id}>{skill.name}</span> : null;
-            })}
-          </div>
-          <p className="tiny" style={{ marginTop: 12 }}>
-            {proof?.files.length ?? 0} evidence item{(proof?.files.length ?? 0) === 1 ? "" : "s"} · {blocks.length} content block{blocks.length === 1 ? "" : "s"}
-          </p>
-        </div>
-
         {/* Persistent bottom action bar: Exit on the left; save and step controls on the right.
             Next is the main action until the last step, where publishing takes over. */}
         <div className="editor-actions">
@@ -753,6 +730,17 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
             )}
           </div>
         </div>
+      </div>
+      <ProofLivePreview
+        values={values}
+        blocks={blocks}
+        files={proof?.files ?? []}
+        thumbnailUrl={proof?.thumbnailUrl}
+        skills={values.skillIds.map(id => allSkills.find(item => item.id === id)).filter((s): s is SkillDto => Boolean(s))}
+        categoryName={data.skillCategories.find(c => c.id === values.skillCategoryId)?.name ?? proof?.skillCategory?.name ?? null}
+        tools={toolsString.split(",").map(t => t.trim()).filter(Boolean)}
+        checklist={checklist}
+      />
       </div>
     </div>
   );

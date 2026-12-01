@@ -23,3 +23,9 @@ test('detail and create pages are distinguished from their list', () => {
   assert.notEqual(portalTitle(['opportunities']), portalTitle(['opportunities', 'new']));
   assert.notEqual(portalTitle(['opportunities']), portalTitle(['opportunities', 'abc']));
 });
+test('explore, profile and builder pages have their own titles', () => {
+  assert.equal(portalTitle(['explore']), 'Explore proofs');
+  assert.equal(portalTitle(['explore', 'slug']), 'Proof');
+  assert.equal(portalTitle(['profile']), 'My profile');
+  assert.equal(portalTitle(['builders', 'aisha']), 'Builder profile');
+});

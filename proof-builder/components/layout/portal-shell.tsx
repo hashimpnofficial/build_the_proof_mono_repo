@@ -4,7 +4,7 @@ import { ShellSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, FileText, HelpCircle, LogOut, Menu, PanelLeft, Search, Settings, X } from "lucide-react";
+import { Bell, CircleUserRound, FileText, HelpCircle, LogOut, Menu, PanelLeft, Search, Settings, X } from "lucide-react";
 import { publicAppHref } from "@/lib/role-apps";
 import { isNavActive as isActive, portalConfig } from "@/lib/navigation";
 import { readSidebarMode, writeSidebarMode, type SidebarMode } from "@/lib/sidebar-pref";
@@ -121,6 +121,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       <summary aria-label="Account menu"><span className="avatar avatar-md avatar-accent">{profile.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : initials}</span></summary>
       <div className="account-pop-panel">
         <strong>{name}</strong>
+        <Link href="/user/profile"><CircleUserRound size={16} /> View profile</Link>
         <Link href="/user/settings"><Settings size={16} /> Profile and settings</Link>
         <Link href={publicAppHref("/contact")}><HelpCircle size={16} /> Help and support</Link>
         <button type="button" disabled={signingOut} onClick={() => void signOut()}><LogOut size={16} /> {signingOut ? "Signing out…" : "Sign out"}</button>
