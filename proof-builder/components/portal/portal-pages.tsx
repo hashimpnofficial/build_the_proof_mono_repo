@@ -8,6 +8,7 @@ import { BuilderOnboarding } from "./onboarding-page";
 import { ProofMediaEditor } from "./proof-media-editor";
 import { MediaGallery } from "@/components/media-gallery";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Fragment } from "react";
 import {
   Send,
@@ -122,13 +123,15 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingLink, setPendingLink] = useState("");
-  const [editing, setEditing] = useState(false);
+  // The editor is open exactly when the URL says ?edit=1, so the editor's Exit link (same path,
+  // no query) closes it, and a reload or a shared link reopens the same view.
+  const editing = useSearchParams().get("edit") === "1";
   const [proof, setProof] = useState<ProofDto | undefined>(
     data.proofs.find((item) => item.id === id)
   );
 
-  useEffect(() => { getProof(id).then(p => setProof(p)).catch(e => setFailure(e.message)); }, [id]);
-  useEffect(() => { if (new URLSearchParams(window.location.search).get("edit") === "1") setEditing(true); }, [id]);
+  // Refetch on leaving the editor, so the owner view shows what was just saved.
+  useEffect(() => { getProof(id).then(p => setProof(p)).catch(e => setFailure(e.message)); }, [id, editing]);
   if (!proof) return message ? <p role="alert">{message}</p> : <DetailSkeleton label="Loading proof" />;
   if (editing) return <ProofEditor data={data} initial={proof}/>;
   const editable = ["DRAFT","PUBLISHED","FEATURED"].includes(proof.status);
@@ -218,13 +221,9 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
               </Link>
             )}
             {editable && (
-              <button
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={() => setEditing(true)}
-              >
+              <Link className="btn btn-secondary" href={`/user/proofs/${proof.id}?edit=1`}>
                 Edit
-              </button>
+              </Link>
             )}
             {proof.status === "DRAFT" && (
               <button className="btn" disabled={busy} onClick={submit}>
