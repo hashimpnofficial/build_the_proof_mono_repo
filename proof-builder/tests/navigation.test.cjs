@@ -11,8 +11,8 @@ const icons = new Proxy({}, {get: (_, name) => ({icon: String(name)})});
 new Function('exports', 'module', 'require', code)(mod.exports, mod, id => { if (id === 'lucide-react') return icons; throw new Error('unexpected import ' + id); });
 const {portalConfig} = mod.exports;
 
-test('the rail lists the seven everyday destinations, Home first', () => {
-  assert.deepEqual(portalConfig.nav.map(n => n[0]), ['Home', 'My proofs', 'Challenges', 'Opportunities', 'Applications', 'Bookmarks', 'Messages']);
+test('the rail lists the everyday destinations, Home first, Explore after Challenges', () => {
+  assert.deepEqual(portalConfig.nav.map(n => n[0]), ['Home', 'My proofs', 'Challenges', 'Explore', 'Opportunities', 'Applications', 'Bookmarks', 'Messages', 'Profile']);
 });
 test('creating a proof is the Create button, not a nav item', () => {
   assert.equal(portalConfig.nav.some(n => n[1] === 'proofs/new'), false);
@@ -33,4 +33,13 @@ test('active link rules: detail pages light their section; the new-proof page li
   assert.equal(isNavActive('/user/proofs/new', 'proofs/new'), true);
   assert.equal(isNavActive('/user/challenges/xyz', 'challenges'), true);
   assert.equal(isNavActive('/user/challenges', 'opportunities'), false);
+});
+test('Explore lights for the feed, a proof in it and other builder profiles; Profile lights for your own', () => {
+  const {isNavActive} = mod.exports;
+  assert.equal(isNavActive('/user/explore', 'explore'), true);
+  assert.equal(isNavActive('/user/explore/some-proof', 'explore'), true);
+  assert.equal(isNavActive('/user/builders/aisha', 'explore'), true);
+  assert.equal(isNavActive('/user/builders/aisha', 'profile'), false);
+  assert.equal(isNavActive('/user/profile', 'profile'), true);
+  assert.equal(isNavActive('/user/profile', 'explore'), false);
 });

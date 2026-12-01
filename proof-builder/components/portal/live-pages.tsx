@@ -4,21 +4,23 @@ import { ListSkeleton, DetailSkeleton } from "@/components/common/skeleton";
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
-import { Bookmark, ArrowRight, FileText, Plus, Briefcase, Zap, Bell, Search, MoreVertical, Building2, UserRound } from 'lucide-react';
+import { Bookmark, ArrowRight, FileText, Plus, Briefcase, Zap, Bell, Search, MoreVertical, Building2, UserRound, FolderOpen, MessageSquare, CircleUserRound } from 'lucide-react';
 import { apiClient } from '@/lib/api/client';
 import { publicAppHref } from '@/lib/role-apps';
 import { formatEnumLabel } from '@/lib/utils';
 import type { ProofDto, PublicOpportunityDto, BuilderApplicationDto, User } from '@/types';
 import { type AppData, getProfileStrength, updateProof, deleteProof } from '@/lib/data';
 import { StatusBadge } from '@/components/common';
-import { builderShortcuts, numbers, profileNudge, showNumbers, type Stats } from '@/lib/dashboard';
+import { builderShortcuts, profileNudge } from '@/lib/dashboard';
+import { ExploreStrip } from './social-pages';
 
 type Page<T>={data:T[];meta:{hasMore:boolean;nextCursor:string|null}};
 export type BookmarkItem={type:'proof'|'opportunity'|'challenge';id:string;title:string;description:string|null;author:string;href:string;imageUrl:string|null;savedAt:string;skills:string[];status:string};
+/** Paginated list loader. An empty url loads nothing, for lists a page only sometimes needs. */
 export function useCollection<T>(url:string){
  const [items,setItems]=useState<T[]>([]),[cursor,setCursor]=useState<string|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,setVersion]=useState(0);
  const active=useRef<AbortController|null>(null);
- useEffect(()=>{const controller=new AbortController();active.current=controller;setItems([]);setCursor(null);setBusy(false);setLoading(true);setError('');apiClient(url,{signal:controller.signal}).then((r:Page<T>)=>{if(!controller.signal.aborted){setItems(r.data);setCursor(r.meta?.nextCursor??null);}}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[url,version]);
+ useEffect(()=>{const controller=new AbortController();active.current=controller;setItems([]);setCursor(null);setBusy(false);setError('');if(!url){setLoading(false);return;}setLoading(true);apiClient(url,{signal:controller.signal}).then((r:Page<T>)=>{if(!controller.signal.aborted){setItems(r.data);setCursor(r.meta?.nextCursor??null);}}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[url,version]);
  async function more(){const controller=active.current;if(!cursor||busy||!controller)return;setBusy(true);try{const r:Page<T>=await apiClient(url+(url.includes('?')?'&':'?')+'cursor='+encodeURIComponent(cursor),{signal:controller.signal});if(!controller.signal.aborted){setItems(old=>[...old,...r.data]);setCursor(r.meta.nextCursor);}}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not load more results.');}finally{if(!controller.signal.aborted)setBusy(false);}}
  return {items,cursor,loading,error,busy,more,reload:()=>setVersion(v=>v+1)};
 }
@@ -29,9 +31,9 @@ export function useBookmarks(type:BookmarkItem['type']){
  async function toggle(id:string,href:string){setBusy(id);setError('');const saved=items.some(s=>s.id===id);try{await apiClient('/bookmarks/'+type+'/'+id,{method:saved?'DELETE':'PUT'});if(saved)setItems(old=>old.filter(s=>s.id!==id));else setItems(old=>[...old,{id,type,href,title:'',description:null,author:'',imageUrl:null,savedAt:new Date().toISOString(),skills:[],status:''}]);}catch(e){setError(e instanceof Error?e.message:'Could not update bookmark.');}finally{setBusy('');}}
  return {items,error,busy,toggle};
 }
-function Banner({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <header className="live-banner"><div><span className="live-eyebrow">Your proof workspace</span><h1>{title}</h1><p>{text}</p></div>{action}</header>;}
-function State({loading,error,empty,onRetry}:{loading:boolean;error:string;empty:boolean;onRetry:()=>void}){if(loading)return <ListSkeleton label="Loading your records"/>;if(error)return <div className="live-state" role="alert"><h2>Could not load this view</h2><p>{error}</p><button className="btn btn-secondary" onClick={onRetry}>Try again</button></div>;if(empty)return <div className="live-state"><FileText size={32}/><h2>Nothing here yet</h2><p>Your work and activity will appear here as you get started.</p></div>;return null;}
-function More({collection}:{collection:{cursor:string|null;busy:boolean;more:()=>void}}){return collection.cursor?<button className="btn btn-secondary live-more" onClick={collection.more} disabled={collection.busy}>{collection.busy?'Loading…':'Load more'}</button>:null;}
+export function Banner({title,text,action,eyebrow="Your proof workspace"}:{title:string;text:string;action?:React.ReactNode;eyebrow?:string}){return <header className="live-banner"><div><span className="live-eyebrow">{eyebrow}</span><h1>{title}</h1><p>{text}</p></div>{action}</header>;}
+export function State({loading,error,empty,onRetry}:{loading:boolean;error:string;empty:boolean;onRetry:()=>void}){if(loading)return <ListSkeleton label="Loading your records"/>;if(error)return <div className="live-state" role="alert"><h2>Could not load this view</h2><p>{error}</p><button className="btn btn-secondary" onClick={onRetry}>Try again</button></div>;if(empty)return <div className="live-state"><FileText size={32}/><h2>Nothing here yet</h2><p>Your work and activity will appear here as you get started.</p></div>;return null;}
+export function More({collection}:{collection:{cursor:string|null;busy:boolean;more:()=>void}}){return collection.cursor?<button className="btn btn-secondary live-more" onClick={collection.more} disabled={collection.busy}>{collection.busy?'Loading…':'Load more'}</button>:null;}
 function ProofCardMenu({proof,onChanged}:{proof:ProofDto;onChanged:()=>void}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[confirming,setConfirming]=useState(false);
  async function run(action:()=>Promise<unknown>){setBusy(true);setError('');try{await action();setConfirming(false);onChanged();}catch(e){setError(e instanceof Error?e.message:'Could not update this proof.');}finally{setBusy(false);}}
@@ -44,7 +46,7 @@ function ProofCardMenu({proof,onChanged}:{proof:ProofDto;onChanged:()=>void}){
  </div></details>;
 }
 function ProofCard({proof,onChanged}:{proof:ProofDto;onChanged?:()=>void}){return <article className="live-card"><Link className="live-cover" href={'/user/proofs/'+proof.id}>{proof.thumbnailUrl?<img src={proof.thumbnailUrl} alt={proof.title} loading="lazy"/>:<div className="live-image-empty"><FileText size={36}/></div>}</Link><div className="live-card-body"><div className="live-row"><span className="live-eyebrow">{proof.skillCategory?.name ?? "Uncategorized"}</span><span className="proof-card-flags"><StatusBadge value={proof.status}/>{onChanged&&<ProofCardMenu proof={proof} onChanged={onChanged}/>}</span></div><h2><Link href={'/user/proofs/'+proof.id}>{proof.title}</Link></h2><p>{proof.summary}</p><div className="tag-row">{proof.skills.slice(0,3).map(s=><span className="tag" key={s.id}>{s.name}</span>)}</div><div className="live-row"><small>Updated {new Date(proof.updatedAt).toLocaleDateString()}</small><Link className="text-link" href={'/user/proofs/'+proof.id}>View project <ArrowRight size={14}/></Link></div></div></article>;}
-const SHORTCUT_ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>> = { create: Plus, challenge: Zap, opportunities: Briefcase, companies: Building2, bookmarks: Bookmark, profile: UserRound };
+const SHORTCUT_ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>> = { create: Plus, proofs: FolderOpen, challenge: Zap, messages: MessageSquare, myprofile: CircleUserRound, opportunities: Briefcase, companies: Building2, bookmarks: Bookmark, profile: UserRound };
 const shortDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 /** Canva-style card: the thumbnail sits in a grey tile; title and one meta line sit below it. */
 function ProofTile({ proof }: { proof: ProofDto }) {
@@ -55,14 +57,12 @@ function ProofTile({ proof }: { proof: ProofDto }) {
  </Link>;
 }
 export function LiveDashboard({ data, profile }: { data: AppData; profile: User }) {
- const [stats, setStats] = useState<Stats>(null), [error, setError] = useState('');
  const [strength, setStrength] = useState<{ score: number; unmet: string[] } | null>(null);
  const [liveNow, setLiveNow] = useState<{ id: string; title: string; deadline: string | null; company: { displayName: string } }[]>([]);
  const [q, setQ] = useState('');
  const router = useRouter();
  useEffect(() => {
   apiClient('/public/challenges?limit=24').then(r => setLiveNow((r.data as { id: string; title: string; status: string; deadline: string | null; company: { displayName: string } }[]).filter(c => c.status === 'LIVE').slice(0, 3))).catch(() => setLiveNow([]));
-  apiClient('/proofs/analytics/summary').then(r => setStats(r.data)).catch(e => setError(e.message));
   getProfileStrength().then(s => setStrength(s)).catch(() => {});
  }, []);
  const shortcuts = builderShortcuts({ live: liveNow.length > 0, strength: strength?.score ?? null });
@@ -89,21 +89,17 @@ export function LiveDashboard({ data, profile }: { data: AppData; profile: User 
    <div className="nudge-chips">{profileNudge(strength.unmet ?? []).map(c => <Link key={c.label} href={c.href} className="chip">{c.label}</Link>)}</div>
    <Link className="text-link nudge-link" href="/user/settings">Finish profile <ArrowRight size={14} /></Link>
   </section>}
-  {error && <p role="alert" className="home-error">Your numbers could not be loaded. {error}</p>}
   <section aria-labelledby="continue-title">
    <div className="home-head"><h2 id="continue-title">Continue working</h2><Link href="/user/proofs">See all</Link></div>
    {data.proofs.length
     ? <div className="tile-grid">{data.proofs.slice(0, 6).map(p => <ProofTile proof={p} key={p.id} />)}</div>
     : <div className="tile-grid"><Link className="tile tile-create" href="/user/proofs/new"><span className="tile-thumb"><Plus size={30} aria-hidden="true" /></span><span className="tile-title">Create your first proof</span><span className="tile-meta">It takes a few minutes</span></Link></div>}
   </section>
-  {stats && showNumbers(stats) && <section aria-labelledby="numbers-title">
-   <h2 id="numbers-title" className="visually-hidden">Your numbers</h2>
-   <dl className="stat-strip">{numbers(stats).map(n => <div key={n.label}><dt>{n.label}</dt><dd>{n.value.toLocaleString()}</dd></div>)}</dl>
-  </section>}
   {liveNow.length > 0 && <section aria-labelledby="live-title">
    <div className="home-head"><h2 id="live-title">Live challenges</h2><Link href="/user/challenges">See all</Link></div>
    <ul className="live-cards">{liveNow.map(c => <li key={c.id}><Link href={'/user/challenges/' + c.id}><span className="badge badge-success">Live</span><strong>{c.title}</strong><small>{c.company.displayName}{c.deadline ? ' · closes ' + shortDay(c.deadline) : ''}</small></Link></li>)}</ul>
   </section>}
+  <ExploreStrip username={profile.username} />
  </div>;
 }
 export function LiveProofs(){const [q,setQ]=useState(''),[status,setStatus]=useState(''),[sort,setSort]=useState('updatedAt:desc'),search=useDebounced(q);const params=new URLSearchParams({limit:'12'});if(search.trim().length>=2)params.set('q',search.trim());if(status)params.set('status',status);{const [by,order]=sort.split(':');params.set('sort',by!);params.set('order',order!);}const result=useCollection<ProofDto>('/proofs?'+params);
