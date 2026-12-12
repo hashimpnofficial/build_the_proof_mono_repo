@@ -2,20 +2,9 @@
 "use client";
 import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton";
 import { useCollection } from "./collections";
-import { HomePage } from "./home-page";
-import { ProofsPage } from "./proofs-page";
-import { OpportunitiesPage } from "./opportunities-page";
-import { ApplicationsPage } from "./applications-page";
-import { ApplicationDetail } from "./application-detail";
-import { BookmarksPage } from "./bookmarks-page";
-import { NotificationsPage } from "./notifications-page";
-import { ConversationWorkspace } from "./conversation-workspace";
-import { ChallengesPage } from "./challenges-page";
-import { ChallengeDetail } from "./challenge-detail";
-import { BuilderProfilePage, ExplorePage, ExploreProofPage } from "./social-pages";
-import { BuilderOnboarding } from "./onboarding-page";
 import { ProofMediaEditor } from "./proof-media-editor";
 import { MediaGallery } from "@/components/media-gallery";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Fragment } from "react";
@@ -61,10 +50,27 @@ import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { formatEnumLabel } from "@/lib/utils";
 import { proofAttachIssues } from "@/lib/proof-readiness";
 import { buttonLikeProps } from "@/lib/keyboard";
-import { ProofEditor } from "./proof-editor";
-import { ProofStart } from "./github-import";
-import { SettingsWorkspace } from "./settings-workspace";
 import type { Block } from "./block-editor";
+
+// Every workspace URL shares one route, so each page is loaded on its own; otherwise all of them ship with the first.
+const loading = () => <DetailSkeleton label="Loading page" />;
+const HomePage = dynamic(() => import("./home-page").then(m => m.HomePage), { loading });
+const ProofsPage = dynamic(() => import("./proofs-page").then(m => m.ProofsPage), { loading });
+const OpportunitiesPage = dynamic(() => import("./opportunities-page").then(m => m.OpportunitiesPage), { loading });
+const ApplicationsPage = dynamic(() => import("./applications-page").then(m => m.ApplicationsPage), { loading });
+const ApplicationDetail = dynamic(() => import("./application-detail").then(m => m.ApplicationDetail), { loading });
+const BookmarksPage = dynamic(() => import("./bookmarks-page").then(m => m.BookmarksPage), { loading });
+const NotificationsPage = dynamic(() => import("./notifications-page").then(m => m.NotificationsPage), { loading });
+const ConversationWorkspace = dynamic(() => import("./conversation-workspace").then(m => m.ConversationWorkspace), { loading });
+const ChallengesPage = dynamic(() => import("./challenges-page").then(m => m.ChallengesPage), { loading });
+const ChallengeDetail = dynamic(() => import("./challenge-detail").then(m => m.ChallengeDetail), { loading });
+const BuilderOnboarding = dynamic(() => import("./onboarding-page").then(m => m.BuilderOnboarding), { loading });
+const ProofEditor = dynamic(() => import("./proof-editor").then(m => m.ProofEditor), { loading });
+const ProofStart = dynamic(() => import("./github-import").then(m => m.ProofStart), { loading });
+const SettingsWorkspace = dynamic(() => import("./settings-workspace").then(m => m.SettingsWorkspace), { loading });
+const BuilderProfilePage = dynamic(() => import("./social-pages").then(m => m.BuilderProfilePage), { loading });
+const ExplorePage = dynamic(() => import("./social-pages").then(m => m.ExplorePage), { loading });
+const ExploreProofPage = dynamic(() => import("./social-pages").then(m => m.ExploreProofPage), { loading });
 
 export function PortalPage({ segments }: { segments: string[] }) {
   const authProfile = useAuthProfile();

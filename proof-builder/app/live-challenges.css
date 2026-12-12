@@ -13,23 +13,6 @@
 }
 
 /* Tabs Toolbar (B4) */
-.challenge-tabs-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--border, #e2e8f0);
-  padding-bottom: 12px;
-}
-
-.challenge-status-tabs {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  min-width: 0;
-  max-width: 100%;
-}
 
 .challenge-tab-btn {
   background: none;
@@ -54,51 +37,7 @@
   background: #0f172a;
 }
 
-.challenge-filters-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.challenge-search-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--surface, #fff);
-  border: 1px solid var(--border, #cbd5e1);
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 14px;
-  min-width: 240px;
-}
-
-.challenge-search-box input {
-  border: none;
-  outline: none;
-  background: transparent;
-  width: 100%;
-  color: inherit;
-  font-size: 14px;
-}
-
-.challenge-select {
-  padding: 8px 12px;
-  font-size: 13px;
-  font-weight: 500;
-  border-radius: 8px;
-  border: 1px solid var(--border, #cbd5e1);
-  background: var(--surface, #fff);
-  color: var(--text, #1e293b);
-  cursor: pointer;
-}
-
 /* Challenge Cards Grid (B4) */
-.challenges-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-  gap: 24px;
-}
 
 .challenge-card {
   background: var(--surface, #fff);
@@ -119,75 +58,6 @@
   border-color: #cbd5e1;
 }
 
-.challenge-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.challenge-company-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.challenge-company-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
-  background: #f1f5f9;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  color: #334155;
-  font-size: 14px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.challenge-company-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.challenge-card-title {
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.35;
-  margin: 10px 0 6px;
-  color: #0f172a;
-}
-
-.challenge-card-title a {
-  text-decoration: none;
-  color: inherit;
-}
-
-.challenge-card-title a:hover {
-  color: #2563eb;
-}
-
-.challenge-objective {
-  font-size: 14px;
-  line-height: 1.55;
-  color: #64748b;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-
-.challenge-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 .challenge-format-tag {
   font-size: 11px;
   font-weight: 700;
@@ -204,39 +74,10 @@
   color: #dc2626;
 }
 
-.challenge-timer-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #047857;
-  background: #ecfdf5;
-  padding: 3px 10px;
-  border-radius: 9999px;
-}
-
-.challenge-timer-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #10b981;
-  animation: pulse-dot 2s infinite;
-}
-
 @keyframes pulse-dot {
   0% { transform: scale(0.95); opacity: 0.8; }
   50% { transform: scale(1.3); opacity: 1; }
   100% { transform: scale(0.95); opacity: 0.8; }
-}
-
-.challenge-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 14px;
-  border-top: 1px solid #f1f5f9;
 }
 
 /* Challenge Detail View (B5) */
@@ -514,9 +355,6 @@
 }
 
 /* Challenges: closing-soon spotlight (B4) */
-.challenge-spotlight { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 14px; text-decoration: none; color: #14213c; }
-.challenge-spotlight strong { font-size: 17px; }
-.challenge-spotlight .text-link { margin-left: auto; }
 .live-challenges, .live-challenges > * { min-width: 0; max-width: 100%; }
 .challenge-card { min-width: 0; overflow-wrap: anywhere; }
 .challenge-nav-tabs { overflow-x: auto; max-width: 100%; }

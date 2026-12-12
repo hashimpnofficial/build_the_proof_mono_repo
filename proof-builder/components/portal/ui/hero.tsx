@@ -29,7 +29,7 @@ export function PageHero({ eyebrow, title, text, action, art, note, wash = "wash
       <VStack gap={2} className={`z-10 ${art ? "md:max-w-[58%]" : "max-w-2xl"}`}>
         {eyebrow && <Text weight="semibold">{eyebrow}</Text>}
         <Heading level={1} type="display-1" weight="bold" textWrap="balance">{title}</Heading>
-        <Text as="p" type="large" color="secondary" className="max-w-xl">{text}</Text>
+        <Text as="p" type="large" color="secondary" textWrap="pretty" className="max-w-xl">{text}</Text>
       </VStack>
       {art && <HStack aria-hidden="true" className={`pointer-events-none absolute inset-y-0 -z-10 hidden items-end md:flex ${note ? "end-4 xl:end-52" : "end-4"}`}>{art}</HStack>}
       {note && <Note lines={note} />}

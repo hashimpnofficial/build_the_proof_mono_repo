@@ -26,8 +26,11 @@
 }
 .workspace :is(h1, h2, h3) { color: inherit; }
 .workspace :is(.text-link, .btn-accent, .stepper button.active) { color: var(--color-text-accent); }
-.workspace .portal-content { --page-x: 24px; --page-y: 8px; padding: var(--page-y) var(--page-x) 40px; max-width: 1480px; gap: 0; }
-@media (max-width: 1023px) { .workspace .portal-content { --page-x: 16px; } }
+/* Content and top bar share one gutter: 24px, growing on very wide windows so lines stay a readable length. */
+.workspace-panel { --gutter: 24px; --page-y: 8px; --page-x: max(var(--gutter), calc((100cqw - 1480px) / 2 + var(--gutter))); container-type: inline-size; }
+@media (max-width: 1023px) { .workspace-panel { --gutter: 16px; } }
+.workspace .portal-content { padding: var(--page-y) var(--page-x) 40px; max-width: none; gap: 0; }
+.workspace .workspace-topbar { padding-inline: var(--page-x); }
 /* A hero that touches the panel edges, as on Home. */
 .bleed { margin: calc(var(--page-y) * -1) calc(var(--page-x) * -1) 0; }
 
@@ -43,3 +46,6 @@
 /* Home shortcut circles, in the brighter mockup colours. */
 .workspace .tone-blue { background: #0062ff; } .workspace .tone-violet { background: #8b2cf5; } .workspace .tone-amber { background: #ffb800; }
 .workspace .tone-cyan { background: #07a9c8; } .workspace .tone-red { background: #ff4a1f; } .workspace .tone-green { background: #07a63f; }
+
+/* The session-restore placeholder matches the slim sidebar. */
+.sk-shell .sk-rail { width: 64px; }

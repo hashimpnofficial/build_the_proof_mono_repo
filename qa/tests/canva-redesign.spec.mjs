@@ -2,30 +2,11 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { login, ready, inspect, startFromScratch } from './helpers.mjs';
 
-// Canva-style workspace redesign: rail + side panel shell, dashboards and forms.
+// Canva-style company workspace: rail + side panel shell, dashboard and forms, plus the builder's proof form.
+// The builder shell and pages moved to a newer design; see builder-mockup.spec.mjs.
 // Spec: docs/superpowers/specs/2026-11-20-canva-dashboard-redesign-design.md
 
-test('builder sidebar toggles, persists, and is keyboard reachable', async ({ page }) => {
-  await login(page, 5002, 'builder1@demo.test');
-  await page.evaluate(() => localStorage.removeItem('btp.sidebar'));
-  await page.reload(); await ready(page);
-  const toggle = page.locator('.rail-toggle');
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('#side-panel')).toBeHidden();
-  await toggle.click();
-  await expect(page.locator('#side-panel')).toBeVisible();
-  await page.reload(); await ready(page);
-  await expect(page.locator('.rail-toggle')).toHaveAttribute('aria-expanded', 'true');
-  await page.locator('.rail-toggle').click();
-  await page.reload(); await ready(page);
-  await page.keyboard.press('Tab'); // skip link
-  await page.keyboard.press('Tab');
-  const focused = page.locator('.rail-toggle');
-  await expect(focused).toBeFocused();
-  expect(await focused.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
-});
-
-for (const [port, email] of [[5002, 'builder1@demo.test'], [5005, 'orbit-commerce-owner@demo.test']]) {
+for (const [port, email] of [[5005, 'orbit-commerce-owner@demo.test']]) {
   test(`desktop account menu is fully visible and Sign out is clickable: ${port}`, async ({ page }) => {
     await login(page, port, email);
     await ready(page);
@@ -41,16 +22,6 @@ for (const [port, email] of [[5002, 'builder1@demo.test'], [5005, 'orbit-commerc
   });
 }
 
-test('side panel passes contrast checks when open', async ({ page }) => {
-  await login(page, 5002, 'builder1@demo.test');
-  await ready(page);
-  await page.locator('.rail-toggle').click();
-  await expect(page.locator('#side-panel .recent-list, #side-panel .side-panel-note').first()).toBeVisible();
-  const result = await new AxeBuilder({ page }).include('#side-panel').withTags(['wcag2a', 'wcag2aa']).analyze();
-  await page.locator('.rail-toggle').click();
-  expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
-});
-
 test('required proof fields are announced as required', async ({ page }) => {
   await login(page, 5002, 'builder1@demo.test');
   await page.goto('http://localhost:5002/user/proofs/new');
@@ -62,7 +33,7 @@ test('required proof fields are announced as required', async ({ page }) => {
   }
 });
 
-for (const [port, email] of [[5002, 'builder1@demo.test'], [5005, 'orbit-commerce-owner@demo.test']]) {
+for (const [port, email] of [[5005, 'orbit-commerce-owner@demo.test']]) {
   test(`mobile drawer: taps inside stay open, the backdrop closes it, and the menu icon is centred: ${port}`, async ({ page }) => {
     await login(page, port, email);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -81,42 +52,6 @@ for (const [port, email] of [[5002, 'builder1@demo.test'], [5005, 'orbit-commerc
   });
 }
 
-test('side panel says recent proofs failed to load instead of showing the empty state', async ({ page }) => {
-  await login(page, 5002, 'builder1@demo.test');
-  await ready(page);
-  await page.route('**/api/v1/proofs?limit=6**', route => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"message":"boom"}}' }));
-  await page.locator('.rail-toggle').click();
-  await expect(page.locator('#side-panel')).toContainText(/couldn.t load/i);
-  await expect(page.locator('#side-panel')).not.toContainText('Your proofs will appear here');
-  await page.locator('.rail-toggle').click();
-});
-
-test('the new-proof page marks the Create button as current', async ({ page }) => {
-  await login(page, 5002, 'builder1@demo.test');
-  await page.goto('http://localhost:5002/user/proofs/new');
-  await startFromScratch(page);
-  await expect(page.locator('.rail-create')).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.rail-link[aria-current=page]')).toHaveCount(0);
-});
-
-test('storage blocked still renders the rail', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
-  });
-  await login(page, 5002, 'builder1@demo.test');
-  await expect(page.locator('.app-frame')).toHaveAttribute('data-sidebar', 'rail');
-  await page.locator('.rail-toggle').click();
-  await expect(page.locator('#side-panel')).toBeVisible();
-});
-
-test('empty builder sees the profile nudge and create tile, but no numbers', async ({ page }) => {
-  await login(page, 5002, 'builder30@demo.test');
-  await ready(page);
-  await expect(page.locator('.stat-strip')).toHaveCount(0);
-  await expect(page.locator('.nudge')).toBeVisible();
-  await expect(page.locator('.tile-create')).toBeVisible();
-});
-
 test('company viewer has no create button and no recruiting shortcuts', async ({ page }) => {
   await login(page, 5005, 'orbit-commerce-viewer@demo.test');
   await ready(page);
@@ -130,18 +65,7 @@ test('company owner gets Post a job as the Create button', async ({ page }) => {
   await expect(page.locator('.rail-create')).toHaveAttribute('href', '/company/opportunities/new');
 });
 
-test('mobile drawer opens from the menu and closes on Escape', async ({ page }) => {
-  await login(page, 5002, 'builder1@demo.test');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await ready(page);
-  await page.getByRole('button', { name: 'Open navigation' }).click();
-  await expect(page.locator('.mobile-nav-dialog')).toHaveAttribute('open', '');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.mobile-nav-dialog')).not.toHaveAttribute('open', '');
-});
-
 for (const [port, email, paths] of [
-  [5002, 'builder1@demo.test', ['/user/dashboard', '/user/settings', '/user/proofs/new']],
   [5005, 'orbit-commerce-owner@demo.test', ['/company/dashboard', '/company/settings']],
 ]) {
   test(`no overflow and no axe violations: ${email}`, async ({ page }) => {

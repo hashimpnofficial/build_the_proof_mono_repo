@@ -1,27 +1,42 @@
 "use client";
-import { FormSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, Bell, CircleHelp, Eye, EyeOff, Link2, Lock, Mail, MessageSquare, Phone, SlidersHorizontal, UserRound, UserRoundPen, type LucideIcon } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Card as Surface } from "@astryxdesign/core/Card";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
+import { FormSkeleton } from "@/components/common/skeleton";
 import { ApiError, apiClient, logout } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
-import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, passwordProblem } from "@/lib/password-rule";
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password-rule";
 import { getProfileStrength, uploadResume } from "@/lib/data";
-import { PageHeader, ProgressBar } from "@/components/common";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import type { User } from "@/types";
 import { connectGithub, disconnectGithub, getGithubStatus, type GithubStatus } from "@/lib/github";
 import { AvatarUploader } from "./avatar-uploader";
 import { TwoFactorCard } from "./two-factor-card";
 import { EmailChangeCard } from "./email-change-card";
+import { Pick } from "./ui/controls";
+import { SheetsArt } from "./ui/art";
+import { CtaBanner, PageHero } from "./ui/hero";
 
 type SectionId = "account" | "profile" | "notifications" | "privacy" | "preferences" | "connected" | "help";
-const SECTIONS: { id: SectionId; label: string }[] = [
-  { id: "account", label: "Account" },
-  { id: "profile", label: "Profile" },
-  { id: "notifications", label: "Notifications" },
-  { id: "privacy", label: "Privacy and visibility" },
-  { id: "preferences", label: "Preferences" },
-  { id: "connected", label: "Connected accounts" },
-  { id: "help", label: "Help and support" },
+const SECTIONS: { id: SectionId; label: string; hint: string; Icon: LucideIcon }[] = [
+  { id: "account", label: "Account", hint: "Personal information, email, password", Icon: UserRound },
+  { id: "profile", label: "Profile", hint: "Public profile and resume", Icon: UserRoundPen },
+  { id: "notifications", label: "Notifications", hint: "Email and in-app notifications", Icon: Bell },
+  { id: "privacy", label: "Privacy and visibility", hint: "Control who can see your information", Icon: Lock },
+  { id: "preferences", label: "Preferences", hint: "Your primary domain", Icon: SlidersHorizontal },
+  { id: "connected", label: "Connected accounts", hint: "Google and GitHub", Icon: Link2 },
+  { id: "help", label: "Help and support", hint: "Get support or give feedback", Icon: CircleHelp },
 ];
 
 type Visibility = "PUBLIC" | "COMPANY_ONLY" | "PRIVATE";
@@ -66,8 +81,18 @@ function Status({ message, error }: { message: string; error: string }) {
   return <>{error && <p role="alert" className="settings-error">{error}</p>}{message && <p role="status" className="settings-ok">{message}</p>}</>;
 }
 
-function Card({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
-  return <section className="card card-pad settings-card"><h2>{title}</h2>{description && <p className="subtle">{description}</p>}{children}</section>;
+function Card({ title, description, action, children }: { title: string; description?: string; action?: ReactNode; children?: ReactNode }) {
+  return (
+    <Surface padding={5}>
+      <VStack gap={4}>
+        <HStack gap={3} justify="between" align="start" wrap="wrap">
+          <VStack gap={0.5} className="min-w-52 flex-1"><Heading level={2} weight="bold">{title}</Heading>{description && <Text as="p" color="secondary">{description}</Text>}</VStack>
+          {action}
+        </HStack>
+        {children}
+      </VStack>
+    </Surface>
+  );
 }
 
 async function endSession(to: string) {
@@ -103,47 +128,107 @@ export function SettingsWorkspace({ profile }: { profile: User }) {
   }
 
   return (
-    <div className="page-stack settings-page">
-      <PageHeader eyebrow="Settings" title="Your account and preferences" description="Manage how you sign in, what people can see and how we contact you." />
+    <VStack gap={5} className="settings-page">
+      <PageHero title="Settings" text="Manage your account, profile and preferences." art={<SheetsArt className="h-full w-auto" />} note={["Your settings,", "your journey"]} />
       {error && <p role="alert" className="settings-error">{error} <button type="button" className="btn btn-secondary" onClick={reload}>Try again</button></p>}
-      <div className="settings-layout">
-        <nav aria-label="Settings sections" className="settings-nav">
-          {SECTIONS.map(s => (
-            <button key={s.id} type="button" aria-current={section === s.id ? "page" : undefined} onClick={() => choose(s.id)}>{s.label}</button>
-          ))}
-        </nav>
-        <div className="settings-content">
+      <HStack gap={5} align="start" className="flex-col lg:flex-row">
+        <HStack as="nav" aria-label="Settings sections" gap={1} className="w-full shrink-0 overflow-x-auto p-1 lg:sticky lg:top-20 lg:w-72 lg:flex-col">
+          {SECTIONS.map(({ id, label, hint, Icon }) => {
+            const active = section === id;
+            return (
+              <button key={id} type="button" aria-label={label} aria-current={active ? "page" : undefined} onClick={() => choose(id)} className={`shrink-0 rounded-lg px-4 py-2.5 text-start lg:w-full lg:py-3.5 ${active ? "bg-accent-muted text-accent" : "hover:bg-muted"}`}>
+                <HStack gap={4} align="center"><Icon size={22} strokeWidth={1.8} aria-hidden="true" className="hidden shrink-0 lg:block" /><VStack><Text weight="semibold" color="inherit" textWrap="nowrap">{label}</Text><Text size="sm" color="secondary" className="hidden lg:block">{hint}</Text></VStack></HStack>
+              </button>
+            );
+          })}
+        </HStack>
+        <VStack gap={4} className="w-full min-w-0 flex-1">
           {!me || !raw ? (!error && <FormSkeleton fields={5} label="Loading your settings" />) : (
             <>
-              {section === "account" && <AccountSection me={me} raw={raw} profile={profile} onChanged={reload} />}
+              {section === "account" && <AccountSection me={me} raw={raw} profile={profile} onChanged={reload} onEditProfile={() => choose("profile")} />}
               {section === "profile" && <ProfileSection raw={raw} onChanged={reload} />}
               {section === "notifications" && <NotificationsSection />}
-              {section === "privacy" && <PrivacySection raw={raw} onEdit={() => choose("profile")} />}
+              {section === "privacy" && <PrivacySection raw={raw} onChanged={reload} />}
               {section === "preferences" && <PreferencesSection raw={raw} onChanged={reload} />}
               {section === "connected" && <ConnectedSection me={me} />}
               {section === "help" && <HelpSection />}
             </>
           )}
-        </div>
-      </div>
-    </div>
+        </VStack>
+      </HStack>
+      <CtaBanner icon={<SheetsArt className="h-20 w-auto" />} title="Build. Showcase. Grow." text="Keep your settings up to date for a better experience." action={<Button variant="primary" size="lg" label="Back to dashboard" href="/user/dashboard" className="px-6"><HStack as="span" gap={2} align="center">Back to dashboard <ArrowRight size={16} aria-hidden="true" /></HStack></Button>} />
+    </VStack>
   );
 }
 
-function AccountSection({ me, raw, profile, onChanged }: { me: Me; raw: RawProfile; profile: User; onChanged: () => void }) {
-  const name = useSaver();
-  const phone = useSaver();
+/** Password box with its own show/hide button. */
+function PasswordInput({ label, placeholder, value, onChange, autoComplete }: { label: string; placeholder: string; value: string; onChange: (v: string) => void; autoComplete: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <HStack align="end" className="relative min-w-0">
+      <TextInput type={shown ? "text" : "password"} size="lg" width="100%" label={label} placeholder={placeholder} value={value} onChange={onChange} autoComplete={autoComplete} autoCapitalize="none" hasAutoCorrect={false} hasSpellCheck={false} controlClassName="pe-10" />
+      <IconButton variant="ghost" size="sm" label={(shown ? "Hide " : "Show ") + label.toLowerCase()} icon={shown ? <EyeOff size={17} /> : <Eye size={17} />} onClick={() => setShown(v => !v)} className="absolute end-1 bottom-1" />
+    </HStack>
+  );
+}
+
+/** Who can see the profile. Each choice saves as soon as it changes, and goes back if saving fails. */
+function VisibilityCard({ raw, onChanged, action }: { raw: RawProfile; onChanged: () => void; action?: ReactNode }) {
+  const saver = useSaver();
+  const [view, setView] = useState({ visibility: raw.visibility, showEmail: raw.showEmail, showPhone: raw.showPhone, allowMessages: raw.allowMessages });
+  async function change(patch: Partial<typeof view>) {
+    const before = view;
+    setView({ ...view, ...patch });
+    const ok = await saver.run(() => apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify(patch) }), "Saved.");
+    if (ok) onChanged(); else setView(before);
+  }
+  const row = "border-t border-border pt-4";
+  const toggle = (key: "showEmail" | "showPhone" | "allowMessages", label: string, hint: string, Icon: LucideIcon) => (
+    <HStack gap={4} align="center" className={row}><Icon size={19} strokeWidth={1.8} aria-hidden="true" className="shrink-0" /><Switch width="100%" label={label} description={hint} labelPosition="start" labelSpacing="spread" value={view[key]} isDisabled={saver.busy} onChange={checked => void change({ [key]: checked })} /></HStack>
+  );
+  return (
+    <Card title="Profile settings" description="Manage how your profile appears to others." action={action}>
+      <HStack gap={4} align="center" wrap="wrap">
+        <Lock size={19} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+        <VStack className="min-w-48 flex-1"><Text weight="semibold">Profile visibility</Text><Text color="secondary" size="sm">{VISIBILITY_TEXT[view.visibility]}</Text></VStack>
+        <Pick label="Profile visibility" width={180} value={view.visibility} onChange={v => void change({ visibility: (v || "PUBLIC") as Visibility })} options={[{ value: "PUBLIC", label: "Public" }, { value: "COMPANY_ONLY", label: "Companies only" }, { value: "PRIVATE", label: "Private" }]} />
+      </HStack>
+      {toggle("showEmail", "Show email address", "Display your email on your profile.", Mail)}
+      {toggle("showPhone", "Show phone number", "Display your phone number on your profile.", Phone)}
+      {toggle("allowMessages", "Allow messages", "Let companies start a conversation with you about roles and challenges.", MessageSquare)}
+      <Status message={saver.message} error={saver.error} />
+    </Card>
+  );
+}
+const VISIBILITY_TEXT: Record<Visibility, string> = {
+  PUBLIC: "Anyone can find your profile and your public proofs.",
+  COMPANY_ONLY: "Only signed-in company recruiters can find your profile.",
+  PRIVATE: "Your profile is hidden from search and talent lists.",
+};
+
+function AccountSection({ me, raw, profile, onChanged, onEditProfile }: { me: Me; raw: RawProfile; profile: User; onChanged: () => void; onEditProfile: () => void }) {
+  const details = useSaver();
   const password = useSaver();
   const [displayName, setDisplayName] = useState(me.displayName);
-  const [phoneValue, setPhoneValue] = useState(raw.phone ?? "");
+  const [phone, setPhone] = useState(raw.phone ?? "");
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
+  const nameChanged = displayName.trim() !== me.displayName, phoneChanged = phone.trim() !== (raw.phone ?? "");
 
+  // Name and phone live in two places, so one Save sends whichever changed.
+  async function saveDetails(event: React.FormEvent) {
+    event.preventDefault();
+    if (displayName.trim().length < 2) { details.setError("Enter your full name, at least 2 characters."); details.setMessage(""); return; }
+    await details.run(async () => {
+      if (nameChanged) await apiClient("/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: displayName.trim() }) });
+      if (phoneChanged) await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ phone: phone.trim() }) });
+    }, nameChanged ? "Changes saved. Your new name appears across the app on your next page load." : "Changes saved.");
+    onChanged();
+  }
   async function changePassword(event: React.FormEvent) {
     event.preventDefault();
-    if (next !== confirm) { password.setError("The new passwords do not match."); password.setMessage(""); return; }
-    const problem = passwordProblem(next);
+    const problem = !current ? "Enter your current password." : next !== confirm ? "The new passwords do not match." : passwordProblem(next);
     if (problem) { password.setError(problem); password.setMessage(""); return; }
     const done = await password.run(() => apiClient("/auth/change-password", { method: "POST", body: JSON.stringify({ currentPassword: current, newPassword: next }) }), "Password changed. Signing you out so you can sign in again…");
     if (done) window.setTimeout(() => void endSession("/login"), 1200);
@@ -151,95 +236,102 @@ function AccountSection({ me, raw, profile, onChanged }: { me: Me; raw: RawProfi
 
   return (
     <>
-      <Card title="Photo">
-        <AvatarUploader initials={profile.initials} avatarUrl={profile.avatarUrl ?? null} />
+      <Card title="Account information" description="Update your basic account details." action={<Button variant="primary" size="lg" type="submit" form="account-details" label="Save changes" isLoading={details.busy} isDisabled={!nameChanged && !phoneChanged} />}>
+        <HStack gap={6} align="start" className="flex-col md:flex-row">
+          <VStack className="md:w-52 md:shrink-0"><AvatarUploader initials={profile.initials} avatarUrl={profile.avatarUrl ?? null} /></VStack>
+          <VStack gap={4} className="w-full min-w-0 flex-1">
+            <VStack as="form" id="account-details" gap={4} onSubmit={(e: React.FormEvent) => void saveDetails(e)}>
+              <TextInput size="lg" width="100%" label="Full name" autoComplete="name" value={displayName} onChange={setDisplayName} />
+              <TextInput type="tel" size="lg" width="100%" label="Phone number" autoComplete="tel" placeholder="+91 98765 43210" value={phone} onChange={v => setPhone(v.slice(0, 20))} />
+              <Status message={details.message} error={details.error} />
+            </VStack>
+            <EmailChangeCard email={me.email} hasPassword={me.signInMethods.password} />
+          </VStack>
+        </HStack>
       </Card>
 
-      <Card title="Name and contact">
-        <form className="settings-form" onSubmit={e => { e.preventDefault(); void name.run(async () => { await apiClient("/auth/me", { method: "PATCH", body: JSON.stringify({ displayName }) }); onChanged(); }, "Name saved. It will update across the app on your next page load."); }}>
-          <label className="field"><span>Full name</span><input className="input" value={displayName} minLength={2} maxLength={80} required onChange={e => setDisplayName(e.target.value)} /></label>
-          <button className="btn btn-secondary btn-sm" type="submit" disabled={name.busy || displayName.trim() === me.displayName}>{name.busy ? "Saving…" : "Save name"}</button>
-          <Status message={name.message} error={name.error} />
-        </form>
-        <EmailChangeCard email={me.email} hasPassword={me.signInMethods.password} />
-        <form className="settings-form" onSubmit={e => { e.preventDefault(); void phone.run(async () => { await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ phone: phoneValue.trim() }) }); onChanged(); }, "Phone number saved."); }}>
-          <label className="field"><span>Phone number</span><input className="input" type="tel" value={phoneValue} maxLength={20} onChange={e => setPhoneValue(e.target.value)} /></label>
-          <button className="btn btn-secondary btn-sm" type="submit" disabled={phone.busy || phoneValue.trim() === (raw.phone ?? "")}>{phone.busy ? "Saving…" : "Save phone"}</button>
-          <Status message={phone.message} error={phone.error} />
-        </form>
-      </Card>
-
-      <Card title="Password">
-        {me.signInMethods.password ? (
-          <form className="settings-form" onSubmit={e => void changePassword(e)}>
-            <label className="field"><span>Current password</span><input className="input" type="password" autoComplete="current-password" required value={current} onChange={e => setCurrent(e.target.value)} /></label>
-            <label className="field"><span>New password</span><input className="input" type="password" autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} required value={next} onChange={e => setNext(e.target.value)} /></label>
-            <label className="field"><span>Confirm new password</span><input className="input" type="password" autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} required value={confirm} onChange={e => setConfirm(e.target.value)} /></label>
-            <small>{PASSWORD_HINT} Changing your password signs you out on every device.</small>
-            <button className="btn" type="submit" disabled={password.busy}>{password.busy ? "Changing…" : "Change password"}</button>
+      <Card title="Change password" description={me.signInMethods.password ? "Keep your account secure with a strong password." : "You sign in with Google, so there is no password to change here."}
+        action={me.signInMethods.password ? <Button size="lg" type="submit" form="change-password" label="Update password" isLoading={password.busy} className="text-accent!" /> : undefined}>
+        {me.signInMethods.password && (
+          <VStack as="form" id="change-password" gap={3} onSubmit={(e: React.FormEvent) => void changePassword(e)}>
+            <Grid columns={{ minWidth: 168, max: 3 }} gap={3}>
+              <PasswordInput label="Current password" placeholder="Enter current password" autoComplete="current-password" value={current} onChange={setCurrent} />
+              <PasswordInput label="New password" placeholder="Enter new password" autoComplete="new-password" value={next} onChange={setNext} />
+              <PasswordInput label="Confirm new password" placeholder="Confirm new password" autoComplete="new-password" value={confirm} onChange={setConfirm} />
+            </Grid>
+            <Text as="p" size="sm" color="secondary">{PASSWORD_HINT} Changing your password signs you out on every device.</Text>
             <Status message={password.message} error={password.error} />
-          </form>
-        ) : <p className="subtle">You sign in with Google, so there is no password to change here.</p>}
+          </VStack>
+        )}
       </Card>
 
+      <VisibilityCard raw={raw} onChanged={onChanged} action={<Button size="lg" label="Edit profile" onClick={onEditProfile} className="text-accent!" />} />
       <TwoFactorCard enabled={Boolean(me.twoFactorEnabled)} hasPassword={me.signInMethods.password} onChanged={onChanged} />
-
-      <DangerZone hasPassword={me.signInMethods.password} />
+      <AccountActions hasPassword={me.signInMethods.password} />
     </>
   );
 }
 
-function DangerZone({ hasPassword }: { hasPassword: boolean }) {
+const EXITS = {
+  DEACTIVATE: { title: "Deactivate account", explain: "Your profile and proofs are hidden and you are signed out everywhere. Nothing is deleted: signing in again brings everything back.", action: "Deactivate my account" },
+  DELETE: { title: "Delete account permanently", explain: "Your name, contact details and every way to sign in are erased and your profile is removed. This cannot be undone. Company owners must transfer ownership first.", action: "Delete my account forever" },
+};
+type ExitKind = keyof typeof EXITS;
+
+function AccountActions({ hasPassword }: { hasPassword: boolean }) {
+  const [open, setOpen] = useState<ExitKind | null>(null);
   return (
-    <Card title="Leave the platform" description="Pause your account, or remove it for good.">
-      <AccountExit kind="DEACTIVATE" hasPassword={hasPassword} title="Deactivate account"
-        explain="Your profile and proofs are hidden and you are signed out everywhere. Nothing is deleted: signing in again brings everything back."
-        action="Deactivate my account" done="/login" />
-      <AccountExit kind="DELETE" hasPassword={hasPassword} title="Delete account permanently"
-        explain="Your name, contact details and every way to sign in are erased and your profile is removed. This cannot be undone. Company owners must transfer ownership first."
-        action="Delete my account forever" done={publicAppHref("/")} danger />
+    <Card title="Account actions" description="Pause your account, or remove it for good." action={
+      <HStack gap={2} wrap="wrap">
+        <Button size="lg" label="Deactivate account" onClick={() => setOpen("DEACTIVATE")} className="border-error text-error!" />
+        <Button size="lg" variant="destructive" label="Delete account" onClick={() => setOpen("DELETE")} className="bg-error! text-on-error!" />
+      </HStack>
+    }>
+      <Dialog isOpen={open !== null} onOpenChange={isOpen => { if (!isOpen) setOpen(null); }} purpose="form" width={460} padding={5}>
+        {open && <AccountExit key={open} kind={open} hasPassword={hasPassword} onClose={() => setOpen(null)} />}
+      </Dialog>
     </Card>
   );
 }
 
-function AccountExit({ kind, hasPassword, title, explain, action, done, danger }: { kind: "DEACTIVATE" | "DELETE"; hasPassword: boolean; title: string; explain: string; action: string; done: string; danger?: boolean }) {
+/** Typing the word and the password are both needed before either action can be sent. */
+function AccountExit({ kind, hasPassword, onClose }: { kind: ExitKind; hasPassword: boolean; onClose: () => void }) {
   const saver = useSaver();
   const [typed, setTyped] = useState("");
   const [password, setPassword] = useState("");
+  const { title, explain, action } = EXITS[kind];
   const ready = typed === kind && (!hasPassword || password.length > 0);
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const request = kind === "DEACTIVATE"
-      ? () => apiClient("/auth/deactivate", { method: "POST", body: JSON.stringify({ confirmation: kind, ...(hasPassword ? { currentPassword: password } : {}) }) })
-      : () => apiClient("/auth/me", { method: "DELETE", body: JSON.stringify({ confirmation: kind, ...(hasPassword ? { currentPassword: password } : {}) }) });
+    if (!ready) return;
+    const body = JSON.stringify({ confirmation: kind, ...(hasPassword ? { currentPassword: password } : {}) });
+    const request = kind === "DEACTIVATE" ? () => apiClient("/auth/deactivate", { method: "POST", body }) : () => apiClient("/auth/me", { method: "DELETE", body });
     const ok = await saver.run(request, kind === "DELETE" ? "Your account has been deleted." : "Your account is deactivated.");
-    if (ok) window.setTimeout(() => void endSession(done), 1200);
+    if (ok) window.setTimeout(() => void endSession(kind === "DELETE" ? publicAppHref("/") : "/login"), 1200);
   }
   return (
-    <details className={"settings-exit" + (danger ? " danger" : "")}>
-      <summary>{title}</summary>
-      <form className="settings-form" onSubmit={e => void submit(e)}>
-        <p className="subtle">{explain}</p>
-        <label className="field"><span>Type <strong>{kind}</strong> to confirm</span><input className="input" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} /></label>
-        {hasPassword && <label className="field"><span>Your password</span><input className="input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>}
-        <button type="submit" className={"btn" + (danger ? " btn-danger" : " btn-secondary")} disabled={!ready || saver.busy}>{saver.busy ? "Working…" : action}</button>
-        <Status message={saver.message} error={saver.error} />
-      </form>
-    </details>
+    <VStack as="form" gap={4} onSubmit={(e: React.FormEvent) => void submit(e)}>
+      <DialogHeader title={title} onOpenChange={onClose} hasDivider={false} />
+      <Text as="p" color="secondary">{explain}</Text>
+      <TextInput size="lg" width="100%" label={`Type ${kind} to confirm`} autoComplete="off" autoCapitalize="characters" value={typed} onChange={setTyped} />
+      {hasPassword && <PasswordInput label="Your password" placeholder="Enter your password" autoComplete="current-password" value={password} onChange={setPassword} />}
+      <Status message={saver.message} error={saver.error} />
+      <HStack gap={2} justify="end"><Button size="lg" label="Cancel" onClick={onClose} /><Button size="lg" type="submit" variant="destructive" label={action} isDisabled={!ready} isLoading={saver.busy} /></HStack>
+    </VStack>
   );
 }
 
 function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => void }) {
   const saver = useSaver();
   const resume = useSaver();
-  const [form, setForm] = useState({ username: raw.username, headline: raw.headline ?? "", bio: raw.bio ?? "", location: raw.location ?? "", visibility: raw.visibility, showEmail: raw.showEmail, showPhone: raw.showPhone, allowMessages: raw.allowMessages, availability: raw.availability ?? "" });
+  const [form, setForm] = useState({ username: raw.username, headline: raw.headline ?? "", bio: raw.bio ?? "", location: raw.location ?? "", availability: raw.availability ?? "" });
   const [strength, setStrength] = useState<{ score: number; unmet: string[] } | null>(null);
   useEffect(() => { void getProfileStrength().then(setStrength).catch(() => setStrength(null)); }, [raw]);
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm(old => ({ ...old, [key]: value }));
   return (
     <>
       <Card title="Public profile">
-        <form className="settings-form" onSubmit={e => { e.preventDefault(); void saver.run(async () => { await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ username: form.username, headline: form.headline, bio: form.bio, location: form.location, visibility: form.visibility, showEmail: form.showEmail, showPhone: form.showPhone, allowMessages: form.allowMessages, availability: form.availability || null }) }); onChanged(); }, "Profile saved."); }}>
+        <form className="settings-form" onSubmit={e => { e.preventDefault(); void saver.run(async () => { await apiClient("/builder-profile", { method: "PATCH", body: JSON.stringify({ username: form.username, headline: form.headline, bio: form.bio, location: form.location, availability: form.availability || null }) }); onChanged(); }, "Profile saved."); }}>
           <label className="field"><span>Username</span><input className="input" required minLength={3} maxLength={30} pattern="[a-zA-Z0-9_-]+" value={form.username} onChange={e => set("username", e.target.value)} /></label>
           <label className="field"><span>Headline</span><input className="input" maxLength={100} value={form.headline} onChange={e => set("headline", e.target.value)} /></label>
           <label className="field"><span>About you</span><textarea className="textarea" maxLength={1000} value={form.bio} onChange={e => set("bio", e.target.value)} /></label>
@@ -257,19 +349,6 @@ function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => 
             </label>
           </fieldset>
 
-          <fieldset className="settings-fieldset">
-            <legend>Who can see your profile</legend>
-            <label className="field"><span>Profile visibility</span>
-              <select className="input" value={form.visibility} onChange={e => set("visibility", e.target.value as Visibility)}>
-                <option value="PUBLIC">Public: anyone can find your profile and public proofs</option>
-                <option value="COMPANY_ONLY">Companies only: visible to signed-in company recruiters</option>
-                <option value="PRIVATE">Private: hidden from search and talent lists</option>
-              </select>
-            </label>
-            <label className="settings-check"><input type="checkbox" checked={form.showEmail} onChange={e => set("showEmail", e.target.checked)} /><span><strong>Show my email</strong><small>Visible on your profile to people who can see it.</small></span></label>
-            <label className="settings-check"><input type="checkbox" checked={form.showPhone} onChange={e => set("showPhone", e.target.checked)} /><span><strong>Show my phone number</strong><small>Visible on your profile to people who can see it.</small></span></label>
-            <label className="settings-check"><input type="checkbox" checked={form.allowMessages} onChange={e => set("allowMessages", e.target.checked)} /><span><strong>Allow messages</strong><small>Companies can start a conversation with you about roles and challenges. Turn it off and no one new can message you.</small></span></label>
-          </fieldset>
           <button className="btn" type="submit" disabled={saver.busy}>{saver.busy ? "Saving…" : "Save profile"}</button>
           <Status message={saver.message} error={saver.error} />
         </form>
@@ -278,7 +357,7 @@ function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => 
         <input type="file" aria-label="Upload resume" accept=".pdf,.doc,.docx" disabled={resume.busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void resume.run(async () => { await uploadResume(file); onChanged(); }, "Resume uploaded."); }} />
         <Status message={resume.message} error={resume.error} />
       </Card>
-      {strength && <Card title="Profile strength"><ProgressBar value={strength.score} label="Profile complete" /></Card>}
+      {strength && <Card title="Profile strength"><ProgressBar value={strength.score} label="Profile complete" hasValueLabel /></Card>}
     </>
   );
 }
@@ -307,27 +386,14 @@ function NotificationsSection() {
   );
 }
 
-function PrivacySection({ raw, onEdit }: { raw: RawProfile; onEdit: () => void }) {
+function PrivacySection({ raw, onChanged }: { raw: RawProfile; onChanged: () => void }) {
   const saver = useSaver();
-  const visibilityText: Record<Visibility, string> = {
-    PUBLIC: "Anyone can find your profile and your public proofs.",
-    COMPANY_ONLY: "Only signed-in company recruiters can find your profile.",
-    PRIVATE: "Your profile is hidden from search and talent lists.",
-  };
   return (
     <>
-      <Card title="Who can see what" description="A summary of your current choices.">
-        <ul className="settings-summary">
-          <li><strong>Profile</strong><span>{visibilityText[raw.visibility]}</span></li>
-          <li><strong>Email</strong><span>{raw.showEmail ? "Shown on your profile." : "Hidden."}</span></li>
-          <li><strong>Phone</strong><span>{raw.showPhone ? "Shown on your profile." : "Hidden."}</span></li>
-          <li><strong>Messages</strong><span>{raw.allowMessages ? "Companies can message you." : "Nobody new can message you."}</span></li>
-          <li><strong>Proofs</strong><span>Each proof has its own setting: Public, Unlisted (link only) or Private. <Link href="/user/proofs">Review your proofs</Link>.</span></li>
-        </ul>
-        <button type="button" className="btn btn-secondary" onClick={onEdit}>Change these settings</button>
-      </Card>
-      <Card title="Devices" description="If you used a shared computer, end every session.">
-        <button type="button" className="btn btn-secondary" disabled={saver.busy} onClick={() => void saver.run(async () => { await apiClient("/auth/logout-all", { method: "POST" }); window.setTimeout(() => void endSession("/login"), 800); }, "Signed out everywhere. Redirecting…")}>Sign out on all devices</button>
+      <VisibilityCard raw={raw} onChanged={onChanged} />
+      <Card title="Your proofs" description="Each proof has its own setting: Public, Unlisted (link only) or Private." action={<Button size="lg" label="Review your proofs" href="/user/proofs" />} />
+      <Card title="Devices" description="If you used a shared computer, end every session."
+        action={<Button size="lg" label="Sign out on all devices" isLoading={saver.busy} onClick={() => void saver.run(async () => { await apiClient("/auth/logout-all", { method: "POST" }); window.setTimeout(() => void endSession("/login"), 800); }, "Signed out everywhere. Redirecting…")} />}>
         <Status message={saver.message} error={saver.error} />
       </Card>
     </>

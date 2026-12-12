@@ -105,7 +105,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       alignment={showName ? "end" : "start"}
       menuWidth={230}
       header={<VStack padding={2}><Text weight="semibold">{name}</Text>{logoutError && <Text className="text-error" as="p"><span role="alert">{logoutError}</span></Text>}</VStack>}
-      button={{ label: "Account menu", variant: "ghost", size: "lg", className: showName ? "px-1" : "rounded-full p-0", children: <HStack gap={2} align="center">{photo}{showName && <Text weight="semibold" maxLines={1} className="max-w-44" hasTruncateTooltip={false}>{name}</Text>}</HStack> }}
+      button={{ label: "Account menu", variant: "ghost", size: "lg", className: showName ? "px-1" : "rounded-full p-0", children: <HStack gap={2} align="center">{photo}{showName && <Text weight="semibold" maxLines={1} className="hidden max-w-44 sm:inline" hasTruncateTooltip={false}>{name}</Text>}</HStack> }}
       hasChevron={showName}
     >
       <DropdownMenuItem label="View profile" icon={<CircleUserRound size={16} />} onClick={() => router.push("/user/profile")} />
@@ -167,9 +167,9 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       sideNav={sideNav}
       mobileNav={{ hasToggle: false, breakpoint: "lg", isOpen: drawer, onOpenChange: setDrawer, content: drawerContent }}
     >
-      <VStack className="min-h-dvh bg-surface lg:my-2 lg:me-2 lg:min-h-[calc(100dvh-16px)] lg:rounded-[20px] lg:border lg:border-border">
+      <VStack className="workspace-panel min-h-dvh bg-surface lg:my-2 lg:me-2 lg:min-h-[calc(100dvh-16px)] lg:rounded-[20px] lg:border lg:border-border">
         {/* Slim: the rail carries the bell and account. Wide: they move up here, as in the designs. */}
-        <HStack as="header" data-testid="topbar" align="center" gap={3} paddingInline={4} className={`sticky top-0 z-20 min-h-16 bg-surface/90 backdrop-blur lg:rounded-t-[20px] lg:px-6 ${searchHere || wide ? "" : "lg:hidden"}`}>
+        <HStack as="header" data-testid="topbar" align="center" gap={3} className={`workspace-topbar sticky top-0 z-20 min-h-16 bg-surface/90 backdrop-blur lg:rounded-t-[20px] ${searchHere || wide ? "" : "lg:hidden"}`}>
           <HStack className="lg:hidden"><MobileNavToggle /></HStack>
           {searchHere && (
             <HStack className="min-w-0 max-w-[560px] flex-1" role="search">

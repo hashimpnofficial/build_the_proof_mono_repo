@@ -46,7 +46,7 @@ test('profile photo: pick a large photo, see it right away, header updates witho
   await login(page, 5002, 'builder30@demo.test');
   await page.goto('http://localhost:5002/user/settings');
   await ready(page);
-  const header = page.locator('.rail .account-pop .avatar');
+  const header = page.getByRole('button', { name: 'Account menu' }).first();
 
   // Start from a known state: no photo.
   const remove = page.getByRole('button', { name: 'Remove', exact: true });
