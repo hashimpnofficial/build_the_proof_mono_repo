@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login, ready, assets, screenshots } from './helpers.mjs';
+import { login, ready, assets, screenshots, photoStatus } from './helpers.mjs';
 import { resolve } from 'node:path';
 
 test('hourly rate is gone from builder settings, company Find Talent and the API', async ({ page }) => {
@@ -50,7 +50,7 @@ test('profile photo: pick a large photo, see it right away, header updates witho
 
   // Start from a known state: no photo.
   const remove = page.getByRole('button', { name: 'Remove', exact: true });
-  if (await remove.isVisible()) { await remove.click(); await expect(page.getByRole('status')).toContainText('Photo removed'); }
+  if (await remove.isVisible()) { await remove.click(); await expect(photoStatus(page)).toContainText('Photo removed'); }
   await expect(page.getByRole('button', { name: 'Upload photo' })).toBeVisible();
   await expect(header.locator('img')).toHaveCount(0);
 
@@ -62,7 +62,7 @@ test('profile photo: pick a large photo, see it right away, header updates witho
   page.on('request', request => { if (['PUT', 'POST'].includes(request.method()) && /__local-storage|amazonaws|s3/.test(request.url())) uploads.push(request.postDataBuffer()?.length ?? 0); });
 
   await page.getByLabel('Upload profile photo').setInputFiles({ name: 'holiday.jpg', mimeType: 'image/jpeg', buffer: photo });
-  await expect(page.getByRole('status')).toContainText('Photo updated', { timeout: 60000 });
+  await expect(photoStatus(page)).toContainText('Photo updated', { timeout: 60000 });
   expect(uploads.length).toBeGreaterThan(0);
   expect(Math.max(...uploads)).toBeLessThan(2 * 1024 * 1024);
 
@@ -82,7 +82,7 @@ test('profile photo: pick a large photo, see it right away, header updates witho
   await expect(page.getByRole('button', { name: 'Change photo' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Photo removed');
+  await expect(photoStatus(page)).toContainText('Photo removed');
   await expect(page.locator('.avatar-uploader .avatar img')).toHaveCount(0);
   await expect(header.locator('img')).toHaveCount(0);
 });
@@ -93,7 +93,7 @@ test('profile photo: a file that is not an image is refused with a clear message
   await ready(page);
   await page.getByLabel('Upload profile photo').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 not an image') });
   await expect(page.locator('.settings-error')).toContainText('PNG, JPEG or WebP');
-  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(photoStatus(page)).toHaveCount(0);
 });
 
 test('profile photo: dropping an image on the avatar uploads it', async ({ page }) => {
@@ -104,7 +104,7 @@ test('profile photo: dropping an image on the avatar uploads it', async ({ page 
   const png = (await import('node:fs')).readFileSync(assets[0]);
   const data = await page.evaluateHandle(bytes => { const transfer = new DataTransfer(); transfer.items.add(new File([new Uint8Array(bytes)], 'dropped.png', { type: 'image/png' })); return transfer; }, [...png]);
   await page.locator('.avatar-uploader-drop').dispatchEvent('drop', { dataTransfer: data });
-  await expect(page.getByRole('status')).toContainText('Photo updated', { timeout: 60000 });
+  await expect(photoStatus(page)).toContainText('Photo updated', { timeout: 60000 });
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Photo removed');
+  await expect(photoStatus(page)).toContainText('Photo removed');
 });

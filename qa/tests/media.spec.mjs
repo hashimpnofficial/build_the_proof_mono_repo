@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {login,ready,inspect,assets,uid,startFromScratch} from './helpers.mjs';
+import {login,ready,inspect,assets,uid,startFromScratch,photoStatus} from './helpers.mjs';
 test('multiple proof uploads, retry, captions, cover and company portfolio review',async({page})=>{
   test.setTimeout(240000);
   await login(page,5002,'builder1@demo.test');await page.goto('http://localhost:5002/user/proofs/new');await startFromScratch(page);
@@ -24,6 +24,6 @@ test('challenge image references, cover persistence and builder submission revie
 });
 
 test('builder avatar and company gallery uploads',async({page})=>{
-  test.setTimeout(180000);await login(page,5002,'builder1@demo.test');await page.goto('http://localhost:5002/user/settings');await page.getByLabel('Upload profile photo').setInputFiles(assets[0]);await expect(page.getByRole('status')).toContainText('Photo updated');await expect(page.getByRole('img',{name:'Your profile'})).toBeVisible();await page.reload();await expect(page.getByRole('img',{name:'Your profile'})).toBeVisible();await inspect(page,'builder-avatar-settings',390);
+  test.setTimeout(180000);await login(page,5002,'builder1@demo.test');await page.goto('http://localhost:5002/user/settings');await page.getByLabel('Upload profile photo').setInputFiles(assets[0]);await expect(photoStatus(page)).toContainText('Photo updated');await expect(page.getByRole('img',{name:'Your profile'})).toBeVisible();await page.reload();await expect(page.getByRole('img',{name:'Your profile'})).toBeVisible();await inspect(page,'builder-avatar-settings',390);
   await login(page,5005,'orbit-commerce-owner@demo.test');await page.goto('http://localhost:5005/company/profile');await ready(page);await page.getByLabel('Upload company logo').setInputFiles(assets[0]);await expect(page.locator('.feedback')).toContainText('Image uploaded');await page.getByRole('button',{name:'Company media',exact:true}).click();await page.reload();await page.waitForLoadState('networkidle');await page.getByRole('button',{name:'Company media',exact:true}).click();let previous=await page.locator('form .company-gallery img').count();while(previous>6){await page.locator('form .company-gallery').getByRole('button',{name:'Remove',exact:true}).last().click();previous--;await expect(page.locator('form .company-gallery img')).toHaveCount(previous);}await page.getByLabel('Upload company gallery images').setInputFiles(assets);await expect(page.locator('form .company-gallery img')).toHaveCount(previous+2);await expect(page.locator('.feedback')).toContainText('Gallery images uploaded');await inspect(page,'company-multiple-gallery',390);
 });
