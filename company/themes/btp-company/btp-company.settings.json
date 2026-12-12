@@ -1,0 +1,258 @@
+{
+  "name": "btp-company",
+  "like": "neutral",
+  "mode": "light-only",
+  "settings": [
+    {
+      "thing": "corners",
+      "value": "large",
+      "source": "dial"
+    },
+    {
+      "thing": "accent",
+      "value": "#0f1b3d",
+      "source": "dial"
+    },
+    {
+      "thing": "font",
+      "value": "figtree",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-text-primary",
+      "value": "#0b0b45",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-text-secondary",
+      "value": "#555a8a",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-border",
+      "value": "#e4ebf8",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-border-emphasized",
+      "value": "#cfdcf3",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#f6f8fe",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "corners",
+      "value": "pill",
+      "source": "dial",
+      "on": "badge"
+    },
+    {
+      "thing": "corners",
+      "value": "pill",
+      "source": "dial",
+      "on": "token"
+    },
+    {
+      "thing": "headings",
+      "value": "tight",
+      "source": "dial",
+      "axis": "tracking"
+    },
+    {
+      "thing": "--radius-container",
+      "value": "16px",
+      "source": "token"
+    },
+    {
+      "thing": "--radius-element",
+      "value": "10px",
+      "source": "token"
+    },
+    {
+      "thing": "--shadow-low",
+      "value": "0 2px 10px rgba(24, 56, 140, .07)",
+      "source": "token"
+    },
+    {
+      "thing": "--shadow-med",
+      "value": "0 8px 24px rgba(24, 56, 140, .10)",
+      "source": "token"
+    },
+    {
+      "thing": "--color-accent-muted",
+      "value": "#e9edf6",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-background-muted",
+      "value": "#f1f5fe",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--radius-page",
+      "value": "20px",
+      "source": "token"
+    },
+    {
+      "thing": "background-color",
+      "value": "#e4efff",
+      "source": "property",
+      "on": "token",
+      "when": "color:blue",
+      "mode": "light"
+    },
+    {
+      "thing": "color",
+      "value": "#0050d6",
+      "source": "property",
+      "on": "token",
+      "when": "color:blue",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#d5f6e4",
+      "source": "property",
+      "on": "token",
+      "when": "color:green",
+      "mode": "light"
+    },
+    {
+      "thing": "color",
+      "value": "#08693f",
+      "source": "property",
+      "on": "token",
+      "when": "color:green",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#ecebfe",
+      "source": "property",
+      "on": "token",
+      "when": "color:purple",
+      "mode": "light"
+    },
+    {
+      "thing": "color",
+      "value": "#4d3fb8",
+      "source": "property",
+      "on": "token",
+      "when": "color:purple",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#ffedd1",
+      "source": "property",
+      "on": "token",
+      "when": "color:orange",
+      "mode": "light"
+    },
+    {
+      "thing": "color",
+      "value": "#8a4b00",
+      "source": "property",
+      "on": "token",
+      "when": "color:orange",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#fff0cb",
+      "source": "property",
+      "on": "token",
+      "when": "color:yellow",
+      "mode": "light"
+    },
+    {
+      "thing": "color",
+      "value": "#7a4a00",
+      "source": "property",
+      "on": "token",
+      "when": "color:yellow",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#ffe1e3",
+      "source": "property",
+      "on": "token",
+      "when": "color:red",
+      "mode": "light"
+    },
+    {
+      "thing": "color",
+      "value": "#b3131f",
+      "source": "property",
+      "on": "token",
+      "when": "color:red",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#eceef6",
+      "source": "property",
+      "on": "token",
+      "when": "color:gray",
+      "mode": "light"
+    },
+    {
+      "thing": "color",
+      "value": "#4d5273",
+      "source": "property",
+      "on": "token",
+      "when": "color:gray",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#ecebfd",
+      "source": "property",
+      "on": "token",
+      "when": "color:default",
+      "mode": "light"
+    },
+    {
+      "thing": "color",
+      "value": "#4f5486",
+      "source": "property",
+      "on": "token",
+      "when": "color:default",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#ffffff",
+      "source": "property",
+      "on": "button",
+      "when": "variant:secondary",
+      "mode": "light"
+    },
+    {
+      "thing": "border",
+      "value": "1px solid #cfdcf3",
+      "source": "property",
+      "on": "button",
+      "when": "variant:secondary"
+    },
+    {
+      "thing": "border-radius",
+      "value": "9999px",
+      "source": "property",
+      "on": "token"
+    }
+  ],
+  "lifted": [],
+  "palette": "c014f0bcd0f7dbf813be8da6a07ac9c87a5542d8a91bb9284de35a47f074334a"
+}

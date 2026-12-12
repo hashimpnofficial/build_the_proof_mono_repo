@@ -1,8 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { GoogleSignIn } from "@/components/auth/google-signin";
-import { ArrowRight, BriefcaseBusiness, Check, FileCheck2, GraduationCap, UploadCloud, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Check, FileCheck2, GraduationCap } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { FileInput } from "@astryxdesign/core/FileInput";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Link } from "@astryxdesign/core/Link";
+import { Text } from "@astryxdesign/core/Text";
+import { Theme } from "@astryxdesign/core/theme";
+import { VStack } from "@astryxdesign/core/VStack";
+import { CandidatesArt, PortfolioArt } from "@/components/auth/auth-art";
+import { JoinControl, JoinField, JoinPassword, Points, Tile } from "@/components/auth/auth-ui";
+import { themes } from "@/src/astryx-themes";
 import { roleAppHref } from "@/lib/role-apps";
 import { PASSWORD_HINT, passwordProblem } from "@/lib/password-rule";
 import { formatEnumLabel } from "@/lib/utils";
@@ -65,6 +77,7 @@ export function SignupWizard() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [highlight, setHighlight] = useState<Role>("BUILDER");
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
@@ -76,8 +89,6 @@ export function SignupWizard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [displayName, setDisplayName] = useState("");
 
   // Survey
@@ -231,272 +242,193 @@ export function SignupWizard() {
 
   if (step === "done") {
     const dashboardHref = roleAppHref(role === "COMPANY_USER" ? "company" : "user", "/dashboard");
-    return <main id="main-content" className="container page-section" style={{ maxWidth: 520 }}>
-      <div className="card card-pad" style={{ textAlign: "center" }}>
-        <span className="icon-box" style={{ margin: "0 auto" }}><Check size={22}/></span>
-        <h1 style={{ fontSize: 24, marginTop: 16 }}>You&apos;re all set.</h1>
-        <p className="subtle">Your account is ready and you are signed in. If you are asked to sign in again, {viaGoogle ? "use Continue with Google." : "use the email and password you just created."}</p>
-        <a className="btn btn-accent" style={{ marginTop: 10 }} href={dashboardHref}>Go to your dashboard <ArrowRight size={16}/></a>
-      </div>
-    </main>;
+    return <VStack as="main" id="main-content" justify="center" className="join-page max-w-xl">
+      <Card padding={8} className="join-form">
+        <VStack align="center" className="gap-3 text-center">
+          <Tile icon={<Check size={30} strokeWidth={3} />} />
+          <Heading level={1} weight="bold" justify="center" className="pt-1 text-3xl">You&apos;re all set.</Heading>
+          <Text as="p" color="secondary" justify="center">Your account is ready and you are signed in. If you are asked to sign in again, {viaGoogle ? "use Continue with Google." : "use the email and password you just created."}</Text>
+          <Button href={dashboardHref} variant="primary" size="lg" label="Go to your dashboard" className="auth-primary mt-2 h-(--auth-control) rounded-full px-7"><HStack as="span" gap={2} align="center">Go to your dashboard <ArrowRight size={17} aria-hidden="true" /></HStack></Button>
+        </VStack>
+      </Card>
+    </VStack>;
   }
 
-  return <main id="main-content" className="container page-section" style={{ maxWidth: 620 }}>
+  const choose = (next: Role) => { setRole(next); setStep("account"); };
+
+  return <VStack as="main" id="main-content" className={`join-page gap-7 ${step === "role" ? "max-w-[1120px]" : "max-w-2xl"}`}>
     <Stepper step={step}/>
-    {error && <p className="badge badge-danger" style={{ marginBottom: 16 }}>{error}</p>}
+    {error && <Banner role="alert" status="error" title={error} />}
 
-    {step === "role" && <div className="card card-pad">
-      <h1 style={{ fontSize: 24 }}>Join Build The Proof</h1>
-      <p className="subtle">Choose the account that fits you.</p>
-      <div className="grid grid-2" style={{ marginTop: 18 }}>
-        <button className="card card-pad card-hover" style={{ textAlign: "left" }} onClick={() => { setRole("BUILDER"); setStep("account"); }}>
-          <span className="icon-box"><FileCheck2 size={19}/></span>
-          <h3 style={{ fontSize: 20, marginTop: 16 }}>Proof Builder</h3>
-          <p className="subtle" style={{ marginBottom: 0 }}>Publish real work and build a portfolio companies can trust.</p>
-        </button>
-        <button className="card card-pad card-hover" style={{ textAlign: "left" }} onClick={() => { setRole("COMPANY_USER"); setStep("account"); }}>
-          <span className="icon-box"><BriefcaseBusiness size={19}/></span>
-          <h3 style={{ fontSize: 20, marginTop: 16 }}>Company</h3>
-          <p className="subtle" style={{ marginBottom: 0 }}>Post roles and hire people through evidence, not claims.</p>
-        </button>
+    {step === "role" && <>
+      <VStack align="center" className="gap-2 text-center">
+        <Heading level={1} weight="bold" justify="center" className="join-title">Join <Text type="inherit" weight="bold" className="join-blue">Build The Proof</Text></Heading>
+        <Text as="p" color="secondary" justify="center" className="join-lead">Choose the account that fits your purpose.</Text>
+      </VStack>
+      <div className="join-panel grid gap-4 p-3 md:grid-cols-2 md:gap-6 md:p-6">
+        <RoleCard active={highlight === "BUILDER"} onHighlight={() => setHighlight("BUILDER")} onChoose={() => choose("BUILDER")} icon={<FileCheck2 size={32}/>} art={<PortfolioArt/>} name="Proof Builder" action="Continue as Proof Builder"
+          text="Publish real work and build a portfolio companies can trust." points={["Create your portfolio", "Add projects & submissions", "Showcase your skills"]}/>
+        <Theme theme={themes["btp-company"]} mode="light">
+          <RoleCard navy active={highlight === "COMPANY_USER"} onHighlight={() => setHighlight("COMPANY_USER")} onChoose={() => choose("COMPANY_USER")} icon={<BriefcaseBusiness size={32}/>} art={<CandidatesArt/>} name="Company" action="Continue as Company"
+            text="Post roles and hire people through evidence, not claims." points={["Create company profile", "Post job openings", "Review candidates"]}/>
+        </Theme>
       </div>
-      <p className="subtle" style={{ marginTop: 18, fontSize: 13 }}>Already have an account? <Link href="/login">Sign in</Link></p>
-    </div>}
+      <HStack align="center" justify="center" className="gap-6"><span aria-hidden="true" className="join-rule"/><Text as="p" color="secondary">Already have an account? <Link href="/login" weight="semibold">Sign in</Link></Text><span aria-hidden="true" className="join-rule join-rule-end"/></HStack>
+    </>}
 
-    {step === "account" && <form className="card card-pad form-grid" onSubmit={handleAccountSubmit}>
-      <h1 style={{ fontSize: 22, gridColumn: "1 / -1" }}>Create your account</h1>
-      <p className="subtle field-full">{role === "COMPANY_USER" ? "Company" : "Proof Builder"} account &middot; <button type="button" className="link-btn" onClick={() => setStep("role")} style={{ background: "none", border: "none", padding: 0, color: "inherit", textDecoration: "underline", cursor: "pointer" }}>change</button></p>
-      <div className="field field-full">
-        <label htmlFor="displayName">Full name</label>
-        <input id="displayName" className="input" required value={displayName} onChange={(e) => setDisplayName(e.target.value)}/>
-      </div>
-      <div className="field field-full">
-        <label htmlFor="email">Email</label>
-        <input id="email" type="email" className="input" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)}/>
-      </div>
-      <div className="field field-full">
-        <label htmlFor="password">Password</label>
-        <div style={{ position: "relative" }}>
-          <input id="password" type={showPassword ? "text" : "password"} className="input" style={{ width: "100%", paddingRight: "40px" }} required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}/>
-          <button type="button" aria-label="Toggle password visibility" onClick={() => setShowPassword(!showPassword)} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#666" }}>
-            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-          </button>
-        </div>
-        <small>{PASSWORD_HINT}</small>
-      </div>
-      <div className="field field-full">
-        <label htmlFor="confirmPassword">Confirm Password</label>
-        <div style={{ position: "relative" }}>
-          <input id="confirmPassword" type={showConfirmPassword ? "text" : "password"} className="input" style={{ width: "100%", paddingRight: "40px" }} required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}/>
-          <button type="button" aria-label="Toggle confirm password visibility" onClick={() => setShowConfirmPassword(!showConfirmPassword)} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#666" }}>
-            {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-          </button>
-        </div>
-      </div>
-      <div className="field-full actions">
-        <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account…" : "Continue"}</button>
-        <GoogleSignIn app={role==='COMPANY_USER'?'company':'builder'} onSuccess={result=>{setViaGoogle(true);setAccessToken(result.accessToken);setDisplayName(result.user.displayName);setEmail(result.user.email);resumeSignupSession().then(session=>{if(!session)throw new Error('Please sign in again.');const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))throw new Error('This account uses a different portal.');if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setStep(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length?'done':me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));}}/>
-      </div>
-    </form>}
+    {step === "account" && <StepCard title="Create your account" text={<>{role === "COMPANY_USER" ? "Company" : "Proof Builder"} account &middot; <button type="button" className="text-accent underline" onClick={() => setStep("role")}>change</button></>}>
+      <form className="flex flex-col gap-4" onSubmit={handleAccountSubmit}>
+        <JoinField id="displayName" label="Full name" required autoComplete="name" value={displayName} onChange={setDisplayName}/>
+        <JoinField id="email" type="email" label="Email" required autoComplete="username" value={email} onChange={setEmail}/>
+        <JoinPassword id="password" label="Password" required minLength={8} value={password} onChange={setPassword} hint={PASSWORD_HINT}/>
+        <JoinPassword id="confirmPassword" label="Confirm Password" required minLength={8} value={confirmPassword} onChange={setConfirmPassword} toggleName="confirm password"/>
+        <VStack className="gap-3 pt-1">
+          <SubmitButton busy={busy} label="Continue" busyLabel="Creating account…"/>
+          <GoogleSignIn app={role==='COMPANY_USER'?'company':'builder'} onSuccess={result=>{setViaGoogle(true);setAccessToken(result.accessToken);setDisplayName(result.user.displayName);setEmail(result.user.email);resumeSignupSession().then(session=>{if(!session)throw new Error('Please sign in again.');const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))throw new Error('This account uses a different portal.');if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setStep(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length?'done':me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));}}/>
+        </VStack>
+      </form>
+    </StepCard>}
 
-    {step === "survey" && <form className="card card-pad form-grid" onSubmit={handleSurveySubmit}>
-      <h1 style={{ fontSize: 22, gridColumn: "1 / -1" }}>A couple of quick questions</h1>
-      <div className="field field-full">
-        <label htmlFor="heardAbout">How did you hear about us?</label>
-        <select id="heardAbout" className="select" style={{ width: "100%" }} required value={heardAboutSource} onChange={(e) => setHeardAboutSource(e.target.value)}>
-          <option value="" disabled>Choose one</option>
-          {HEARD_ABOUT_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-        </select>
-      </div>
-      {heardAboutSource === "OTHER" && <div className="field field-full">
-        <label htmlFor="heardAboutOther">Tell us more</label>
-        <input id="heardAboutOther" className="input" required value={heardAboutOther} onChange={(e) => setHeardAboutOther(e.target.value)}/>
-      </div>}
-      <div className="field-full actions">
-        <button className="btn" type="submit" disabled={busy || !heardAboutSource}>{busy ? "Saving…" : "Continue"}</button>
-      </div>
-    </form>}
+    {step === "survey" && <StepCard title="A couple of quick questions">
+      <form className="flex flex-col gap-4" onSubmit={handleSurveySubmit}>
+        <JoinControl id="heardAbout" label="How did you hear about us?">
+          <select id="heardAbout" className="join-control" required value={heardAboutSource} onChange={(e) => setHeardAboutSource(e.target.value)}>
+            <option value="" disabled>Choose one</option>
+            {HEARD_ABOUT_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+          </select>
+        </JoinControl>
+        {heardAboutSource === "OTHER" && <JoinField id="heardAboutOther" label="Tell us more" required value={heardAboutOther} onChange={setHeardAboutOther}/>}
+        <SubmitButton busy={busy} disabled={!heardAboutSource} label="Continue" busyLabel="Saving…"/>
+      </form>
+    </StepCard>}
 
-    {step === "details" && role === "BUILDER" && <form className="card card-pad form-grid" onSubmit={handleBuilderDetailsSubmit}>
-      <h1 style={{ fontSize: 22, gridColumn: "1 / -1" }}>Tell us about yourself</h1>
-      <div className="field field-full">
-        <label>Are you a student or already working?</label>
-        <div className="grid grid-2">
-          <button type="button" className={`card card-pad card-hover ${builderType === "STUDENT" ? "active-choice" : ""}`} style={{ textAlign: "left", borderColor: builderType === "STUDENT" ? "var(--primary)" : undefined }} onClick={() => setBuilderType("STUDENT")}>
-            <GraduationCap size={18}/><strong style={{ display: "block", marginTop: 8 }}>Student</strong>
-          </button>
-          <button type="button" className={`card card-pad card-hover ${builderType === "EXPERIENCED" ? "active-choice" : ""}`} style={{ textAlign: "left", borderColor: builderType === "EXPERIENCED" ? "var(--primary)" : undefined }} onClick={() => setBuilderType("EXPERIENCED")}>
-            <BriefcaseBusiness size={18}/><strong style={{ display: "block", marginTop: 8 }}>Experienced</strong>
-          </button>
-        </div>
-      </div>
+    {step === "details" && role === "BUILDER" && <StepCard title="Tell us about yourself">
+      <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleBuilderDetailsSubmit}>
+        <VStack role="group" aria-labelledby="builderTypeLabel" className="gap-1.5 sm:col-span-2">
+          <Text id="builderTypeLabel" weight="medium">Are you a student or already working?</Text>
+          <div className="grid grid-cols-2 gap-3">
+            {([["STUDENT", "Student", GraduationCap], ["EXPERIENCED", "Experienced", BriefcaseBusiness]] as const).map(([value, label, Icon]) => (
+              <button key={value} type="button" aria-pressed={builderType === value} className="join-toggle flex items-center gap-2.5 rounded-lg px-4 py-3.5 font-semibold" onClick={() => setBuilderType(value)}><Icon size={19} aria-hidden="true"/>{label}</button>
+            ))}
+          </div>
+        </VStack>
 
-      <div className="field">
-        <label htmlFor="username">Username</label>
-        <input id="username" className="input" required minLength={3} maxLength={30} pattern="[a-zA-Z0-9_\-]+" value={username} onChange={(e) => setUsername(e.target.value)}/>
-      </div>
-      <div className="field">
-        <label htmlFor="headline">Headline</label>
-        <input id="headline" className="input" placeholder="e.g. Frontend Engineer" value={headline} onChange={(e) => setHeadline(e.target.value)}/>
-      </div>
-      <div className="field field-full">
-        <label htmlFor="location">Location</label>
-        <input id="location" className="input" placeholder="City, Country" value={location} onChange={(e) => setLocation(e.target.value)}/>
-      </div>
+        <JoinField id="username" label="Username" required minLength={3} maxLength={30} pattern="[a-zA-Z0-9_\-]+" value={username} onChange={setUsername}/>
+        <JoinField id="headline" label="Headline" placeholder="e.g. Frontend Engineer" value={headline} onChange={setHeadline}/>
+        <JoinField id="location" label="Location" placeholder="City, Country" value={location} onChange={setLocation} className="sm:col-span-2"/>
 
-      {builderType === "STUDENT" ? <>
-        <div className="field">
-          <label htmlFor="institution">College / University</label>
-          <input id="institution" className="input" required value={institution} onChange={(e) => setInstitution(e.target.value)}/>
-        </div>
-        <div className="field">
-          <label htmlFor="degree">Degree</label>
-          <input id="degree" className="input" placeholder="e.g. B.Sc Computer Science" value={degree} onChange={(e) => setDegree(e.target.value)}/>
-        </div>
-      </> : <>
-        <div className="field">
-          <label htmlFor="company">Current or most recent company</label>
-          <input id="company" className="input" required value={company} onChange={(e) => setCompany(e.target.value)}/>
-        </div>
-        <div className="field">
-          <label htmlFor="jobRole">Role / title</label>
-          <input id="jobRole" className="input" required value={role_} onChange={(e) => setRole_(e.target.value)}/>
-        </div>
-        <div className="field field-full">
-          <label htmlFor="startDate">Start date</label>
-          <input id="startDate" type="date" className="input" required value={startDate} onChange={(e) => setStartDate(e.target.value)}/>
-        </div>
-      </>}
+        {builderType === "STUDENT" ? <>
+          <JoinField id="institution" label="College / University" required value={institution} onChange={setInstitution}/>
+          <JoinField id="degree" label="Degree" placeholder="e.g. B.Sc Computer Science" value={degree} onChange={setDegree}/>
+        </> : <>
+          <JoinField id="company" label="Current or most recent company" required value={company} onChange={setCompany}/>
+          <JoinField id="jobRole" label="Role / title" required value={role_} onChange={setRole_}/>
+          <JoinControl id="startDate" label="Start date" className="sm:col-span-2"><input id="startDate" type="date" className="join-control" required value={startDate} onChange={(e) => setStartDate(e.target.value)}/></JoinControl>
+        </>}
 
-      <div className="field">
-        <label htmlFor="primarySkillCategory">What field are you working in?</label>
-        <select id="primarySkillCategory" className="select" style={{ width: "100%" }} required value={primarySkillCategoryId} onChange={(e) => { setPrimarySkillCategoryId(e.target.value); setSkillIds([]); }}>
-          <option value="" disabled>Choose one</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          <option value={OTHER_FIELD}>Other</option>
-        </select>
-      </div>
-      {otherField && <div className="field">
-        <label htmlFor="customSkillCategory">Your field</label>
-        <input id="customSkillCategory" className="input" required minLength={2} maxLength={60} autoFocus placeholder="e.g. Data Science, Mechanical Engineering" value={customSkillCategory} onChange={(e) => setCustomSkillCategory(e.target.value)}/>
-        <small>It will be added to the list for other builders.</small>
-      </div>}
-      {skills.length > 0 && <div className="field field-full">
-        <label>Skills (optional)</label>
-        <div className="tag-row">{skills.map((s) => <button type="button" key={s.id} className="tag" style={{ cursor: "pointer", background: skillIds.includes(s.id) ? "var(--primary)" : undefined, color: skillIds.includes(s.id) ? "white" : undefined }} onClick={() => toggleSkill(s.id)}>{s.name}</button>)}</div>
-      </div>}
+        <JoinControl id="primarySkillCategory" label="What field are you working in?" className={otherField ? "" : "sm:col-span-2"}>
+          <select id="primarySkillCategory" className="join-control" required value={primarySkillCategoryId} onChange={(e) => { setPrimarySkillCategoryId(e.target.value); setSkillIds([]); }}>
+            <option value="" disabled>Choose one</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value={OTHER_FIELD}>Other</option>
+          </select>
+        </JoinControl>
+        {otherField && <JoinField id="customSkillCategory" label="Your field" required minLength={2} maxLength={60} autoFocus placeholder="e.g. Data Science, Mechanical Engineering" value={customSkillCategory} onChange={setCustomSkillCategory} hint="It will be added to the list for other builders."/>}
+        {skills.length > 0 && <VStack role="group" aria-labelledby="skillsLabel" className="gap-1.5 sm:col-span-2">
+          <Text id="skillsLabel" weight="medium">Skills (optional)</Text>
+          <HStack gap={2} wrap="wrap">{skills.map((s) => <button type="button" key={s.id} aria-pressed={skillIds.includes(s.id)} className="join-toggle rounded-full px-3.5 py-1.5 text-sm font-medium" onClick={() => toggleSkill(s.id)}>{s.name}</button>)}</HStack>
+        </VStack>}
 
-      {primarySkillCategoryId && <div className="field field-full">
-        <label htmlFor="customSkill">Add a custom skill (optional)</label>
-        <input id="customSkill" className="input" placeholder="e.g. Next.js, Figma, Rust" value={customSkill} onChange={(e) => setCustomSkill(e.target.value)}/>
-        <small>If you don&apos;t see your skill above, you can add one here. It will be saved as a suggested skill.</small>
-      </div>}
+        {primarySkillCategoryId && <JoinField id="customSkill" label="Add a custom skill (optional)" placeholder="e.g. Next.js, Figma, Rust" value={customSkill} onChange={setCustomSkill} className="sm:col-span-2" hint="If you don't see your skill above, you can add one here. It will be saved as a suggested skill."/>}
 
-      <div className="field field-full">
-        <label htmlFor="resume">Resume (optional)</label>
-        <label className="file-card" style={{ cursor: "pointer" }} htmlFor="resume">
-          <span className="icon-box"><UploadCloud size={18}/></span>
-          <div style={{ flex: 1 }}>{resumeFile ? resumeFile.name : "Upload a PDF, DOC, or DOCX"}</div>
-        </label>
-        <input id="resume" type="file" accept=".pdf,.doc,.docx" style={{ display: "none" }} onChange={(e) => setResumeFile(e.target.files?.[0] ?? null)}/>
-      </div>
+        <VStack className="sm:col-span-2"><FileInput label="Resume (optional)" accept=".pdf,.doc,.docx" mode="dropzone" width="100%" placeholder="Upload a PDF, DOC, or DOCX" value={resumeFile} onChange={(file) => setResumeFile(Array.isArray(file) ? file[0] ?? null : file)}/></VStack>
 
-      <div className="field-full actions">
-        <button className="btn" type="submit" disabled={busy}>{busy ? "Setting up your profile…" : "Finish setting up"}</button>
-      </div>
-    </form>}
+        <VStack className="sm:col-span-2"><SubmitButton busy={busy} label="Finish setting up" busyLabel="Setting up your profile…"/></VStack>
+      </form>
+    </StepCard>}
 
-    {step === "details" && role === "COMPANY_USER" && <form className="card card-pad form-grid" onSubmit={handleCompanyDetailsSubmit}>
-      <h1 style={{ fontSize: 22, gridColumn: "1 / -1" }}>Tell us about your company</h1>
-      <div className="field field-full">
-        <label htmlFor="companyDisplayName">Company name</label>
-        <input id="companyDisplayName" className="input" required value={companyDisplayName} onChange={(e) => setCompanyDisplayName(e.target.value)}/>
-      </div>
-      <div className="field field-full">
-        <label htmlFor="legalName">Legal name</label>
-        <input id="legalName" className="input" required value={legalName} onChange={(e) => setLegalName(e.target.value)}/>
-      </div>
-      <div className="field">
-        <label htmlFor="industry">Industry (optional)</label>
-        <select id="industry" className="select" style={{ width: "100%" }} value={industry} onChange={(e) => setIndustry(e.target.value)}>
-          <option value="">Not specified</option>
-          {INDUSTRIES.map((i) => <option key={i} value={i}>{formatEnumLabel(i)}</option>)}
-        </select>
-      </div>
-      <div className="field">
-        <label htmlFor="sizeBand">Company size (optional)</label>
-        <select id="sizeBand" className="select" style={{ width: "100%" }} value={sizeBand} onChange={(e) => setSizeBand(e.target.value)}>
-          <option value="">Not specified</option>
-          {SIZE_BANDS.map((s) => <option key={s} value={s}>{s === "SIZE_5000_PLUS" ? "5000+" : s.replace("SIZE_", "").replace(/_/g, "–")} people</option>)}
-        </select>
-      </div>
-      <div className="field-full actions">
-        <button className="btn" type="submit" disabled={busy}>{busy ? "Creating company…" : "Finish setting up"}</button>
-      </div>
-    </form>}
-  </main>;
+    {step === "details" && role === "COMPANY_USER" && <StepCard title="Tell us about your company">
+      <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleCompanyDetailsSubmit}>
+        <JoinField id="companyDisplayName" label="Company name" required value={companyDisplayName} onChange={setCompanyDisplayName} className="sm:col-span-2"/>
+        <JoinField id="legalName" label="Legal name" required value={legalName} onChange={setLegalName} className="sm:col-span-2"/>
+        <JoinControl id="industry" label="Industry (optional)">
+          <select id="industry" className="join-control" value={industry} onChange={(e) => setIndustry(e.target.value)}>
+            <option value="">Not specified</option>
+            {INDUSTRIES.map((i) => <option key={i} value={i}>{formatEnumLabel(i)}</option>)}
+          </select>
+        </JoinControl>
+        <JoinControl id="sizeBand" label="Company size (optional)">
+          <select id="sizeBand" className="join-control" value={sizeBand} onChange={(e) => setSizeBand(e.target.value)}>
+            <option value="">Not specified</option>
+            {SIZE_BANDS.map((s) => <option key={s} value={s}>{s === "SIZE_5000_PLUS" ? "5000+" : s.replace("SIZE_", "").replace(/_/g, "–")} people</option>)}
+          </select>
+        </JoinControl>
+        <VStack className="sm:col-span-2"><SubmitButton busy={busy} label="Finish setting up" busyLabel="Creating company…"/></VStack>
+      </form>
+    </StepCard>}
+  </VStack>;
 }
 
-function Stepper({ step }: { step: Step }) {
-  const steps: { key: Step; label: string }[] = [
-    { key: "role", label: "Account Type" },
-    { key: "account", label: "Account" },
-    { key: "survey", label: "About You" },
-    { key: "details", label: "Details" },
-  ];
-  const activeIndex = steps.findIndex((s) => s.key === step);
+function SubmitButton({ busy, disabled, label, busyLabel }: { busy: boolean; disabled?: boolean; label: string; busyLabel: string }) {
+  return <Button type="submit" variant="primary" size="lg" label={busy ? busyLabel : label} isLoading={busy} isDisabled={disabled} className="auth-primary h-(--auth-control) w-full rounded-full"/>;
+}
+
+function StepCard({ title, text, children }: { title: string; text?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        flexWrap: "wrap",
-        marginBottom: 28,
-      }}
-    >
-      {steps.map((s, index) => {
-        const isCurrent = index === activeIndex;
-        const isCompleted = index < activeIndex;
+    <Card padding={0} className="join-form">
+      <VStack className="gap-5 p-5 sm:p-9">
+        <VStack className="gap-1"><Heading level={1} weight="bold" className="text-3xl tracking-tight">{title}</Heading>{text && <Text as="p" color="secondary">{text}</Text>}</VStack>
+        {children}
+      </VStack>
+    </Card>
+  );
+}
+
+/** One account type. The highlight follows the pointer and keyboard focus; one click on the card or its button continues. */
+function RoleCard({ active, navy, onHighlight, onChoose, icon, art, name, text, points, action }: {
+  active: boolean; navy?: boolean; onHighlight: () => void; onChoose: () => void; icon: React.ReactNode; art: React.ReactNode; name: string; text: string; points: string[]; action: string;
+}) {
+  return (
+    <VStack className="join-choice" data-active={active ? "true" : undefined} onMouseEnter={onHighlight} onFocus={onHighlight}>
+      {/* Mouse shortcut: keyboard and screen readers use the button below. */}
+      <button type="button" aria-hidden="true" tabIndex={-1} className="absolute inset-0 z-10" onClick={onChoose}/>
+      {active && <HStack as="span" aria-hidden="true" align="center" justify="center" className="absolute end-4 top-3 size-8 rounded-full bg-[#0062ff] text-white"><Check size={18} strokeWidth={3}/></HStack>}
+      <HStack aria-hidden="true" className="join-choice-art hidden lg:flex">{art}</HStack>
+      <VStack className="relative h-full gap-4 p-5 sm:p-7">
+        <Tile icon={icon} navy={navy}/>
+        <VStack className="gap-1.5 lg:max-w-[58%]"><Heading level={2} weight="bold" className="join-card-name">{name}</Heading><Text as="p" color="secondary" textWrap="pretty" className="join-card-text">{text}</Text></VStack>
+        <Points items={points}/>
+        <HStack className="relative z-20 mt-auto pt-2">
+          <Button type="button" variant={active ? "primary" : "secondary"} size="lg" label={action} onClick={onChoose} className={`h-13 w-full rounded-full ${active ? navy ? "auth-navy" : "auth-violet" : ""}`}><HStack as="span" gap={3} align="center" className="text-base font-semibold">{action}<ArrowRight size={18} aria-hidden="true"/></HStack></Button>
+        </HStack>
+      </VStack>
+    </VStack>
+  );
+}
+
+const STEPS: { key: Step; label: string }[] = [
+  { key: "role", label: "Account Type" },
+  { key: "account", label: "Account" },
+  { key: "survey", label: "About You" },
+  { key: "details", label: "Details" },
+];
+
+function Stepper({ step }: { step: Step }) {
+  const current = STEPS.findIndex((s) => s.key === step);
+  return (
+    <HStack as="ol" aria-label="Sign-up steps" align="center" justify="center" className="m-0 list-none p-0">
+      {STEPS.map((s, index) => {
+        const state = index === current ? "current" : index < current ? "done" : "next";
         return (
-          <div
-            key={s.key}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "6px 14px",
-              borderRadius: 9999,
-              fontSize: 13,
-              fontWeight: 600,
-              background: isCurrent ? "#0066FF" : isCompleted ? "#e8f0fe" : "#ffffff",
-              color: isCurrent ? "#ffffff" : isCompleted ? "#0066FF" : "#64748b",
-              border: isCurrent ? "1px solid #0066FF" : "1px solid #e2e8f0",
-              boxShadow: isCurrent ? "0 2px 8px rgba(0, 102, 255, 0.25)" : "none",
-              transition: "all 0.18s ease",
-            }}
-          >
-            <span
-              style={{
-                width: 18,
-                height: 18,
-                borderRadius: "50%",
-                background: isCurrent ? "#ffffff" : isCompleted ? "#0066FF" : "#f1f5f9",
-                color: isCurrent ? "#0066FF" : isCompleted ? "#ffffff" : "#64748b",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 11,
-                fontWeight: 700,
-              }}
-            >
-              {isCompleted ? "✓" : index + 1}
-            </span>
-            <span>{s.label}</span>
-          </div>
+          <HStack as="li" key={s.key} align="center" aria-current={state === "current" ? "step" : undefined}>
+            {index > 0 && <span aria-hidden="true" className="h-px w-4 bg-border-strong sm:w-6"/>}
+            <HStack as="span" align="center" data-state={state} className="join-step gap-2 rounded-full py-1.5 ps-1.5 pe-1.5 text-sm font-semibold sm:ps-2.5 sm:pe-4 data-[state=current]:pe-4">
+              <HStack as="span" align="center" justify="center" aria-hidden={state === "done" || undefined} className="join-step-number size-6.5 rounded-full text-sm font-bold">{state === "done" ? <Check size={14} strokeWidth={3.2}/> : index + 1}</HStack>
+              <span className={state === "current" ? "" : "sr-only sm:not-sr-only"}>{s.label}{state === "done" && <span className="sr-only"> (done)</span>}</span>
+            </HStack>
+          </HStack>
         );
       })}
-    </div>
+    </HStack>
   );
 }

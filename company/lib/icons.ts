@@ -18,6 +18,7 @@ export {
   ImageIcon as ImageIcon, DotsThreeVerticalIcon as MoreVertical, PaperPlaneTiltIcon as Send,
   PaperclipIcon as Paperclip, ArrowsClockwiseIcon as RefreshCw, ClockIcon as Clock,
   EnvelopeIcon as Mail, InfoIcon as Info, LinkIcon as Link2, UserIcon as User,
+  CodeIcon as Code2, StackIcon as Layers, DatabaseIcon as Database,
   FolderIcon as Folder, ArrowSquareOutIcon as ExternalLink,
   SidebarSimpleIcon as PanelLeft, QuestionIcon as HelpCircle,
 } from "@phosphor-icons/react";

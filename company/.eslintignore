@@ -1,3 +1,7 @@
 next-env.d.ts
 .next
 node_modules
+
+# Written by the Astryx theme generator
+src/themes
+themes
