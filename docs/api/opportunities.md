@@ -288,7 +288,9 @@ The public job board. `status = PUBLISHED`, company `VERIFIED` and not suspended
         "displayName": "Orbit Commerce",
         "logoUrl": "https://s3.…?X-Amz-Signature=…",
         "isVerified": true
-      }
+      },
+      "description": "Own the order service end to end.",
+      "headcount": 2
     }
   ],
   "meta": { "nextCursor": "…", "hasMore": true }

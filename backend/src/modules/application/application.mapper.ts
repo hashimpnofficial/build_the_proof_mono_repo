@@ -7,7 +7,7 @@ type BuilderProfileSnapshot = {
 };
 
 export type ApplicationFull = Application & {
-  opportunity: Opportunity & { company: Company };
+  opportunity: Opportunity & { company: Company; office?: { city: string; region: string | null; country: string } | null };
   builder: User & { builderProfile?: BuilderProfileSnapshot | null };
   stageEvents: ApplicationStageEvent[];
   proofs: (ApplicationProof & { proof: { status: ProofStatus; visibility:ProofVisibility } })[];
@@ -66,7 +66,8 @@ export function toCompanyApplicationDto(app: ApplicationFull) {
   };
 }
 
-export function toBuilderApplicationDto(app: ApplicationFull) {
+export function toBuilderApplicationDto(app: ApplicationFull, logoUrl: string | null = null) {
+  const { office } = app.opportunity;
   return {
     id: app.id,
     opportunityId: app.opportunityId,
@@ -74,12 +75,16 @@ export function toBuilderApplicationDto(app: ApplicationFull) {
       id: app.opportunity.id,
       title: app.opportunity.title,
       slug: app.opportunity.slug,
+      type: app.opportunity.type,
+      workMode: app.opportunity.workMode,
+      location: office ? { city: office.city, region: office.region, country: office.country } : null,
       company: {
         id: app.opportunity.company.id,
         legalName: app.opportunity.company.legalName,
         displayName: app.opportunity.company.displayName,
         slug: app.opportunity.company.slug,
         logoObjectId: app.opportunity.company.logoObjectId,
+        logoUrl,
       },
     },
     coverNote: app.coverNote,

@@ -23,6 +23,8 @@ export interface PublicOpportunityListItemDto {
   applicationDeadline: Date | null;
   publishedAt: Date;
   company: { slug: string; displayName: string; logoUrl: string | null };
+  description: string | null;
+  headcount: number;
 }
 
 function baseFields(opportunity: PublicOpportunity, logoUrl: string | null): PublicOpportunityListItemDto {
@@ -48,6 +50,8 @@ function baseFields(opportunity: PublicOpportunity, logoUrl: string | null): Pub
     // Always true: findManyPublic/findPublicBySlug only ever return opportunities
     // from a company at verificationStatus VERIFIED.
     company: { slug: opportunity.company.slug, displayName: opportunity.company.displayName, logoUrl },
+    description: opportunity.description,
+    headcount: opportunity.headcount,
   };
 }
 
@@ -61,10 +65,8 @@ export interface PublicOpportunityDetailDto extends PublicOpportunityListItemDto
   // and the row is already fully addressable via slug+companySlug, so the
   // UUID adds no new enumeration surface.
   id: string;
-  description: string | null;
   responsibilities: string | null;
   requirements: string | null;
-  headcount: number;
   educationRequirement: string | null;
   category: { slug: string; name: string } | null;
   viewer: ViewerContext | null;
@@ -78,10 +80,8 @@ export function toPublicDetailDto(
   return {
     ...baseFields(opportunity, logoUrl),
     id: opportunity.id,
-    description: opportunity.description,
     responsibilities: opportunity.responsibilities,
     requirements: opportunity.requirements,
-    headcount: opportunity.headcount,
     educationRequirement: opportunity.educationRequirement,
     category: opportunity.skillCategory,
     viewer,

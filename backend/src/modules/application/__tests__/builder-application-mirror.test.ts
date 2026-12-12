@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toBuilderApplicationDto } from '../application.mapper.js';
+import { toBuilderApplicationDto, toCompanyApplicationDto } from '../application.mapper.js';
 import type { ApplicationFull } from '../application.mapper.js';
 
 describe('Builder Application Mirror (Ticket 123)', () => {
@@ -34,6 +34,7 @@ describe('Builder Application Mirror (Ticket 123)', () => {
         status: 'PUBLISHED',
         createdAt: new Date(), updatedAt: new Date(),
         publishedAt: new Date(), closedAt: null, archivedAt: null,
+        office: { city: 'Chennai', region: 'Tamil Nadu', country: 'IN' },
         company: {
           id: 'comp-1', slug: 'comp', legalName: 'Comp', displayName: 'Comp',
           description: null, industry: null, sizeBand: null, website: null, foundedYear: null,
@@ -72,6 +73,14 @@ describe('Builder Application Mirror (Ticket 123)', () => {
     ].sort();
 
     expect(dtoKeys).toEqual(expectedKeys);
+
+    // What the role is and where, for the applications list.
+    expect(dto.opportunity).toMatchObject({ type: mockApp.opportunity.type, workMode: mockApp.opportunity.workMode, location: { city: 'Chennai', region: 'Tamil Nadu', country: 'IN' } });
+    expect(dto.opportunity.company.logoUrl).toBeNull();
+    expect(toBuilderApplicationDto(mockApp, 'https://cdn.example.com/logo.png').opportunity.company.logoUrl).toBe('https://cdn.example.com/logo.png');
+
+    // The company side is unchanged by the builder-only fields.
+    expect(toCompanyApplicationDto(mockApp)).not.toHaveProperty('opportunity');
 
     // Verify no nested data leaked
     expect((dto as Record<string, unknown>).internalNote).toBeUndefined();
