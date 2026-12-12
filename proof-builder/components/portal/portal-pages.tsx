@@ -1,9 +1,17 @@
 /* eslint-disable @next/next/no-img-element -- Private signed profile images. */
 "use client";
 import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton";
-import { useCollection, LiveDashboard,LiveProofs,LiveOpportunities,LiveApplications,LiveApplication,LiveBookmarks,LiveNotifications } from "./live-pages";
+import { useCollection } from "./collections";
+import { HomePage } from "./home-page";
+import { ProofsPage } from "./proofs-page";
+import { OpportunitiesPage } from "./opportunities-page";
+import { ApplicationsPage } from "./applications-page";
+import { ApplicationDetail } from "./application-detail";
+import { BookmarksPage } from "./bookmarks-page";
+import { NotificationsPage } from "./notifications-page";
 import { ConversationWorkspace } from "./conversation-workspace";
-import { LiveChallenges } from "./live-challenges";
+import { ChallengesPage } from "./challenges-page";
+import { ChallengeDetail } from "./challenge-detail";
 import { BuilderProfilePage, ExplorePage, ExploreProofPage } from "./social-pages";
 import { BuilderOnboarding } from "./onboarding-page";
 import { ProofMediaEditor } from "./proof-media-editor";
@@ -88,15 +96,15 @@ export function PortalPage({ segments }: { segments: string[] }) {
     );
   const data = appData.data || emptyAppData;
 
-  if (page === "dashboard") return <LiveDashboard data={data} profile={profile} />;
+  if (page === "dashboard") return <HomePage data={data} profile={profile} />;
   if (page === "proofs" && segments[1] === "new")
     return <ProofForm data={data} profile={profile} />;
   if (page === "proofs" && segments.length === 1)
-    return <LiveProofs />;
+    return <ProofsPage />;
   if (page === "proofs" && segments[1])
     return <OwnerProofPage id={segments[1]} data={data} profile={profile} />;
   if (page === "opportunities" && segments.length === 1)
-    return <LiveOpportunities />;
+    return <OpportunitiesPage />;
   if (page === "opportunities" && segments[1] && segments[2])
     return (
       <OpportunityDetail
@@ -106,16 +114,16 @@ export function PortalPage({ segments }: { segments: string[] }) {
       />
     );
   if (page === "challenges")
-    return <LiveChallenges challengeId={segments[1]} />;
+    return segments[1] ? <ChallengeDetail challengeId={segments[1]} /> : <ChallengesPage />;
   if (page === "explore" && segments[1]) return <ExploreProofPage slug={decodeURIComponent(segments[1])} viewer={profile} />;
   if (page === "explore") return <ExplorePage data={data} />;
   if (page === "profile") return <BuilderProfilePage username={profile.username} viewer={profile} />;
   if (page === "builders" && segments[1]) return <BuilderProfilePage username={decodeURIComponent(segments[1])} viewer={profile} />;
   if (page === "messages") return <ConversationWorkspace userId={profile.id} profileBase="/user/messages" />;
-  if (page === "notifications") return <LiveNotifications />;
-  if (page === "applications" && segments[1]) return <LiveApplication id={segments[1]} />;
-  if (page === "applications") return <LiveApplications />;
-  if (page === "bookmarks") return <LiveBookmarks />;
+  if (page === "notifications") return <NotificationsPage />;
+  if (page === "applications" && segments[1]) return <ApplicationDetail id={segments[1]} />;
+  if (page === "applications") return <ApplicationsPage />;
+  if (page === "bookmarks") return <BookmarksPage />;
   if (page === "settings") return <SettingsWorkspace profile={profile} />;
   return <Unknown />;
 }

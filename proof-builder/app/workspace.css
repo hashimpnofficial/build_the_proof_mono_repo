@@ -1,0 +1,45 @@
+/*
+ * Glue between the Astryx theme and the older page styles, plus the decorative washes used by page heroes.
+ * Colours, corners and fonts belong in themes/btp-builder (see AGENTS.md), not here.
+ */
+
+/* Pages that still use the older classes take their palette from the theme, inside the workspace only. */
+.workspace {
+  --bg: var(--color-background-body);
+  --panel: var(--color-background-surface);
+  --text: var(--color-text-primary);
+  --ink: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --text-muted: var(--color-text-secondary);
+  --muted: var(--color-text-secondary);
+  --border: var(--color-border);
+  --line: var(--color-border);
+  --border-strong: var(--color-border-emphasized);
+  --primary: var(--color-accent);
+  --primary-hover: #004fd1;
+  --primary-text: var(--color-text-accent);
+  --brand: var(--color-accent);
+  --blue: var(--color-accent);
+  --font-sans: var(--font-family-body);
+  font-family: var(--font-family-body);
+  color: var(--color-text-primary);
+}
+.workspace :is(h1, h2, h3) { color: inherit; }
+.workspace :is(.text-link, .btn-accent, .stepper button.active) { color: var(--color-text-accent); }
+.workspace .portal-content { --page-x: 24px; --page-y: 8px; padding: var(--page-y) var(--page-x) 40px; max-width: 1480px; gap: 0; }
+@media (max-width: 1023px) { .workspace .portal-content { --page-x: 16px; } }
+/* A hero that touches the panel edges, as on Home. */
+.bleed { margin: calc(var(--page-y) * -1) calc(var(--page-x) * -1) 0; }
+
+.font-note { font-family: var(--font-handwriting); }
+
+/* Decorative washes. */
+.wash-home { background: linear-gradient(105deg, #d6eaff 0%, #e6f3ff 45%, #f4f9ff 80%, #fbfdff 100%); }
+.wash-hero { background: linear-gradient(100deg, #e1edff 0%, #e6efff 48%, #ece6ff 78%, #f6e3fb 100%); }
+.wash-panel { background: linear-gradient(100deg, #eaf2ff 0%, #edf4ff 60%, #e3eeff 100%); }
+.wash-night { background: radial-gradient(90% 160% at 74% 50%, #0c3b33 0%, #071b24 42%, #050b16 100%); }
+.text-brand-gradient { background: linear-gradient(90deg, #0062ff 0%, #0a86e6 55%, #08a3b8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Home shortcut circles, in the brighter mockup colours. */
+.workspace .tone-blue { background: #0062ff; } .workspace .tone-violet { background: #8b2cf5; } .workspace .tone-amber { background: #ffb800; }
+.workspace .tone-cyan { background: #07a9c8; } .workspace .tone-red { background: #ff4a1f; } .workspace .tone-green { background: #07a63f; }

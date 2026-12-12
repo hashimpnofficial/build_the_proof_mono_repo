@@ -28,3 +28,9 @@ yarn-error.log*
 # os / editor cruft
 .DS_Store
 Thumbs.db
+
+# Theme editor previews (rebuilt by `astryx experimental theme editor show`)
+/themes/*/preview.*
+/themes/*/sheet*
+/themes/*/*.history.json
+/themes/*/*.pictures.json

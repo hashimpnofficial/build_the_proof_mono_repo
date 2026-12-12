@@ -1,24 +1,20 @@
 /* eslint-disable @next/next/no-img-element -- Private signed challenge images. */
 "use client";
 
-import { CardGridSkeleton } from "@/components/common/skeleton";
+import { DetailSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
 import {
   Trophy,
-  Clock,
-  Search,
   CheckCircle2,
-  ChevronRight,
   ArrowLeft,
   Bookmark,
   Zap,
   FileCheck
 } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
-import { useBookmarks } from "./live-pages";
-import { PageHeader } from "@/components/common";
+import { useBookmarks } from "./collections";
+import { EmptyState } from "@/components/common";
 import { MediaGallery } from "@/components/media-gallery";
 import { ReportButton } from "@/components/report-button";
 import type { ChallengeDto, ChallengeSubmissionDto } from "@/types";
@@ -36,19 +32,6 @@ interface AttachableProof {
   skills: { id: string; name: string }[];
   files: { id: string }[];
   contentBlocks?: Array<{ type: string; value?: string; url?: string; objectId?: string }> | null;
-}
-
-interface ChallengeInvitation {
-  id: string;
-  message: string | null;
-  status: string;
-  challenge: {
-    id: string;
-    title: string;
-    status: string;
-    deadline: string | null;
-    company: { displayName: string; slug: string };
-  };
 }
 
 function useCountdown(targetDate: string | null) {
@@ -86,29 +69,20 @@ function useCountdown(targetDate: string | null) {
   return timeLeft;
 }
 
-export function LiveChallenges({ challengeId }: { challengeId?: string }) {
-  const router = useRouter();
+/** One challenge: the brief, joining, and submitting a proof. The list lives in challenges-page.tsx. */
+export function ChallengeDetail({ challengeId }: { challengeId: string }) {
   const bookmarks = useBookmarks("challenge");
-  const [challenges, setChallenges] = useState<ChallengeDto[]>([]);
-  const [invites, setInvites] = useState<ChallengeInvitation[]>([]);
   const [selectedChallenge, setSelectedChallenge] = useState<ChallengeDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
   const [mine, setMine] = useState<{ challengeId: string; participation: string; winnerRank: number | null }[]>([]);
-  const [notifyIds, setNotifyIds] = useState<string[]>([]);
   useEffect(() => {
     let active = true;
     apiClient("/me/challenges").then(r => { if (active) setMine(r.data); }).catch(() => { if (active) setMine([]); });
     return () => { active = false; };
   }, []);
-
-  // B4 Filter states
-  const [activeTab, setActiveTab] = useState<"ALL" | "LIVE" | "UPCOMING" | "RESULTS" | "JOINED">("ALL");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedDomain, setSelectedDomain] = useState<string>("ALL");
-  const [selectedFormat, setSelectedFormat] = useState<string>("ALL");
 
   // B5 Detail states
   const [detailTab, setDetailTab] = useState<"BRIEF" | "RESOURCES" | "EVALUATION" | "WINNERS">("BRIEF");
@@ -131,36 +105,25 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
 
     async function load() {
       try {
-        if (challengeId) {
-          const [res, proofsRes, subRes] = await Promise.all([
-            apiClient(`/challenges/${challengeId}`),
-            loadUserProofs(),
-            apiClient(`/challenges/${challengeId}/submission`).catch(() => ({ data: null }))
-          ]);
-          if (active) {
-            setSelectedChallenge(res.data);
-            setUserProofs(proofsRes);
-            if (subRes.data) {
-              setSubmission(subRes.data);
-              setSelectedProofId(subRes.data.proofId);
-              setSubmissionNote(subRes.data.note || "");
-              setShareConsent(true);
-            } else if (res.data.draft) {
-              const draft = res.data.draft as { proofId: string | null; note: string; checked: number[] };
-              setSelectedProofId(draft.proofId ?? "");
-              setSubmissionNote(draft.note ?? "");
-              setCheckedDeliverables(Object.fromEntries((draft.checked ?? []).map(i => [i, true])));
-              setSuccess("Your saved draft was restored.");
-            }
-          }
-        } else {
-          const [res, inviteRes] = await Promise.all([
-            apiClient("/public/challenges?limit=50"),
-            apiClient("/challenge-invites?limit=20").catch(() => ({ data: [] })),
-          ]);
-          if (active) {
-            setChallenges(res.data || []);
-            setInvites(inviteRes.data || []);
+        const [res, proofsRes, subRes] = await Promise.all([
+          apiClient(`/challenges/${challengeId}`),
+          loadUserProofs(),
+          apiClient(`/challenges/${challengeId}/submission`).catch(() => ({ data: null }))
+        ]);
+        if (active) {
+          setSelectedChallenge(res.data);
+          setUserProofs(proofsRes);
+          if (subRes.data) {
+            setSubmission(subRes.data);
+            setSelectedProofId(subRes.data.proofId);
+            setSubmissionNote(subRes.data.note || "");
+            setShareConsent(true);
+          } else if (res.data.draft) {
+            const draft = res.data.draft as { proofId: string | null; note: string; checked: number[] };
+            setSelectedProofId(draft.proofId ?? "");
+            setSubmissionNote(draft.note ?? "");
+            setCheckedDeliverables(Object.fromEntries((draft.checked ?? []).map(i => [i, true])));
+            setSuccess("Your saved draft was restored.");
           }
         }
       } catch (err: unknown) {
@@ -263,64 +226,6 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
   // Countdown timer for detail view
   const countdown = useCountdown(selectedChallenge?.deadline ?? null);
 
-  async function respondToInvite(invitation: ChallengeInvitation, status: "ACCEPTED" | "DECLINED") {
-    setBusy(true);
-    setError("");
-    try {
-      await apiClient(`/challenges/${invitation.challenge.id}/invites/respond`, {
-        method: "POST",
-        body: JSON.stringify({ status }),
-      });
-      setInvites(old => old.filter(item => item.id !== invitation.id));
-      if (status === "ACCEPTED") {
-        router.push(`/user/challenges/${invitation.challenge.id}`);
-        return;
-      }
-      setSuccess("Invitation declined.");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not respond to this invitation.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // Filtered challenges for B4 list
-  const filteredChallenges = useMemo(() => {
-    return challenges.filter(c => {
-      const isLive = c.status === "LIVE";
-      const isUpcoming = c.status === "UPCOMING";
-      const hasResults = ["RESULTS_ANNOUNCED", "COMPLETED"].includes(c.status);
-      const isJoined = Boolean(c.joined) || mine.some(row => row.challengeId === c.id);
-
-      // Tab match
-      if (activeTab === "LIVE" && !isLive) return false;
-      if (activeTab === "UPCOMING" && !isUpcoming) return false;
-      if (activeTab === "RESULTS" && !hasResults) return false;
-      if (activeTab === "JOINED" && !isJoined) return false;
-
-      // Format match
-      if (selectedFormat !== "ALL" && c.format !== selectedFormat) return false;
-
-      // Domain match
-      if (selectedDomain !== "ALL") {
-        const skills = c.brief?.skills || [];
-        const hasDomainSkill = skills.some(s => s.toLowerCase().includes(selectedDomain.toLowerCase()));
-        if (!hasDomainSkill) return false;
-      }
-
-      // Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesTitle = c.title.toLowerCase().includes(q);
-        const matchesCompany = c.company.displayName.toLowerCase().includes(q);
-        const matchesObjective = (c.brief?.objective || "").toLowerCase().includes(q);
-        if (!matchesTitle && !matchesCompany && !matchesObjective) return false;
-      }
-
-      return true;
-    });
-  }, [challenges, activeTab, selectedFormat, selectedDomain, searchQuery, mine]);
-
   // Parse deliverables list for checklist
   const deliverablesList = useMemo(() => {
     if (!selectedChallenge?.brief?.deliverables) return [];
@@ -361,16 +266,11 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
 
   if (loading) {
     return (
-      <div className="live-challenges">
-        <CardGridSkeleton label="Loading challenges and briefs" />
-      </div>
+      <DetailSkeleton label="Loading challenge" />
     );
   }
 
-  // ==========================================
-  // B5 & B6: CHALLENGE DETAIL / SUBMISSION VIEW
-  // ==========================================
-  if (challengeId && selectedChallenge) {
+  if (selectedChallenge) {
     const statusInfo = getChallengeStatusInfo(selectedChallenge);
     const isLive = statusInfo.isLive;
     const pastDeadline = Boolean(selectedChallenge.deadline && new Date(selectedChallenge.deadline).getTime() <= Date.now());
@@ -797,221 +697,7 @@ export function LiveChallenges({ challengeId }: { challengeId?: string }) {
     );
   }
 
-  // ==========================================
-  // B4: CHALLENGES LIST VIEW
-  // ==========================================
   return (
-    <div className="live-challenges">
-      <PageHeader
-        eyebrow="Challenges & Sprints"
-        title="Solve real briefs. Prove your skills."
-        description="Work on authentic company problems, demonstrate how you think, and get shortlisted directly by hiring teams."
-      />
-
-      {error && <p role="alert" className="notice notice-danger">{error}</p>}
-      {success && <p role="status" className="notice notice-success">{success}</p>}
-
-      {invites.length > 0 && (
-        <section className="card card-pad" style={{ marginBottom: 18 }}>
-          <div className="section-heading">
-            <div>
-              <div className="eyebrow">Private invitations</div>
-              <h2 style={{ margin: "4px 0" }}>You&apos;re invited to {invites.length} challenge{invites.length === 1 ? "" : "s"}</h2>
-            </div>
-          </div>
-          <div style={{ display: "grid", gap: 10 }}>
-            {invites.map(invitation => (
-              <div key={invitation.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "12px 0", borderTop: "1px solid #e2e8f0" }}>
-                <div>
-                  <strong>{invitation.challenge.title}</strong>
-                  <p className="tiny" style={{ margin: "4px 0 0" }}>{invitation.challenge.company.displayName}{invitation.challenge.deadline ? ` · Deadline ${new Date(invitation.challenge.deadline).toLocaleDateString()}` : ""}</p>
-                  {invitation.message && <p className="subtle" style={{ margin: "6px 0 0" }}>{invitation.message}</p>}
-                </div>
-                <div className="actions">
-                  <Link className="btn btn-secondary btn-sm" href={`/user/challenges/${invitation.challenge.id}`}>View</Link>
-                  <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => respondToInvite(invitation, "DECLINED")}>Decline</button>
-                  <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => respondToInvite(invitation, "ACCEPTED")}>Accept</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Tabs and Filters Bar */}
-      <div className="challenge-tabs-bar">
-        <div className="challenge-status-tabs">
-          {(["ALL", "LIVE", "UPCOMING", "RESULTS", "JOINED"] as const).map(tab => (
-            <button
-              key={tab}
-              className={`challenge-tab-btn ${activeTab === tab ? "active" : ""}`}
-              onClick={() => setActiveTab(tab)}
-            >
-              {tab === "ALL" ? "All Challenges" : tab === "LIVE" ? "Live Now" : tab === "UPCOMING" ? "Upcoming" : tab === "RESULTS" ? "Results" : "Saved / Joined"}
-            </button>
-          ))}
-        </div>
-
-        <div className="challenge-filters-row">
-          <div className="challenge-search-box">
-            <Search size={16} color="#94a3b8" />
-            <input
-              placeholder="Search challenges or companies…"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <select
-            className="challenge-select"
-            aria-label="Filter by domain"
-            value={selectedDomain}
-            onChange={e => setSelectedDomain(e.target.value)}
-          >
-            <option value="ALL">All Domains</option>
-            <option value="Marketing">Marketing</option>
-            <option value="Finance">Finance</option>
-            <option value="Programming">Programming</option>
-          </select>
-
-          <select
-            className="challenge-select"
-            aria-label="Filter by format"
-            value={selectedFormat}
-            onChange={e => setSelectedFormat(e.target.value)}
-          >
-            <option value="ALL">All Formats</option>
-            <option value="STANDARD">Standard Challenge</option>
-            <option value="SPRINT">48h Sprint</option>
-          </select>
-        </div>
-      </div>
-
-      {activeTab === "ALL" && !searchQuery && selectedDomain === "ALL" && selectedFormat === "ALL" && (() => {
-        const soon = challenges
-          .filter(c => c.status === "LIVE" && c.deadline && new Date(c.deadline).getTime() > Date.now())
-          .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())[0];
-        if (!soon) return null;
-        const left = Math.ceil((new Date(soon.deadline!).getTime() - Date.now()) / 86400000);
-        return (
-          <Link href={`/user/challenges/${soon.id}`} className="challenge-spotlight">
-            <span className="badge badge-success">Closing soon</span>
-            <strong>{soon.title}</strong>
-            <span>{soon.company.displayName} · {left <= 1 ? "closes within a day" : `${left} days left`}</span>
-            <span className="text-link">View brief →</span>
-          </Link>
-        );
-      })()}
-
-      {/* Challenges Grid */}
-      <div className="challenges-grid">
-        {filteredChallenges.map(c => {
-          const statusInfo = getChallengeStatusInfo(c);
-          const isSaved = bookmarks.items.some(b => b.id === c.id);
-
-          return (
-            <article className="challenge-card" key={c.id}>
-              <div>
-                <div className="challenge-card-header">
-                  <div className="challenge-company-info">
-                    <div className="challenge-company-avatar">
-                      {c.company.displayName.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <strong style={{ fontSize: 13, color: "#475569" }}>{c.company.displayName}</strong>
-                      <div className="challenge-meta-row" style={{ marginTop: 2 }}>
-                        <span className={`challenge-format-tag ${c.format === "SPRINT" ? "challenge-format-sprint" : ""}`}>
-                          {c.format === "SPRINT" ? "48h Sprint" : "Standard"}
-                        </span>
-                        <span className={`badge ${statusInfo.color}`} style={{ padding: "2px 8px", fontSize: 11 }}>
-                          {statusInfo.label}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    className="live-icon"
-                    aria-label={isSaved ? "Unsave challenge" : "Save challenge"}
-                    disabled={!!bookmarks.busy}
-                    onClick={() => bookmarks.toggle(c.id, `/challenges/${c.id}`)}
-                  >
-                    <Bookmark size={18} fill={isSaved ? "currentColor" : "none"} />
-                  </button>
-                </div>
-
-                <h2 className="challenge-card-title">
-                  <Link href={`/user/challenges/${c.id}`}>{c.title}</Link>
-                </h2>
-
-                <p className="challenge-objective">{c.brief?.objective}</p>
-
-                {c.brief?.skills?.length > 0 && (
-                  <div className="tag-row" style={{ marginBottom: 12 }}>
-                    {c.brief.skills.slice(0, 3).map((s, i) => (
-                      <span key={i} className="tag">{s}</span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="challenge-card-footer">
-                <div className="challenge-timer-badge">
-                  {statusInfo.isLive && <span className="challenge-timer-dot" />}
-                  <Clock size={13} /> {statusInfo.timeText}
-                  <span className="tiny" style={{ marginLeft: 8 }}>{(c as { _count?: { participants?: number } })._count?.participants ?? c.participantCount ?? 0} joined</span>
-                </div>
-                {c.status === "UPCOMING" && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={notifyIds.includes(c.id)}
-                    onClick={async () => {
-                      try {
-                        await apiClient(`/challenges/${c.id}/interest`, { method: "PUT" });
-                        setNotifyIds(old => [...old, c.id]);
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : "Could not turn on notifications.");
-                      }
-                    }}
-                  >
-                    {notifyIds.includes(c.id) ? "Notifications on" : "Notify me"}
-                  </button>
-                )}
-
-                <Link className="btn btn-secondary btn-sm" href={`/user/challenges/${c.id}`}>
-                  View brief <ChevronRight size={14} />
-                </Link>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      {!filteredChallenges.length && (
-        <div style={{ textAlign: "center", padding: "60px 20px", background: "#f8fafc", borderRadius: 16 }}>
-          <Trophy size={42} color="#94a3b8" style={{ margin: "0 auto 12px" }} />
-          <h3 style={{ fontSize: 18, color: "#1e293b", margin: "0 0 6px" }}>No challenges found</h3>
-          <p className="subtle" style={{ margin: "0 0 16px" }}>
-            {searchQuery || selectedDomain !== "ALL" || selectedFormat !== "ALL" || activeTab !== "ALL"
-              ? "Try adjusting your filters or search terms."
-              : "No active challenges are live right now. Check back soon for new briefs."}
-          </p>
-          {(searchQuery || selectedDomain !== "ALL" || selectedFormat !== "ALL" || activeTab !== "ALL") && (
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setActiveTab("ALL");
-                setSelectedDomain("ALL");
-                setSelectedFormat("ALL");
-                setSearchQuery("");
-              }}
-            >
-              Reset filters
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+    <EmptyState title="Could not load this challenge" description={error || "It may have been removed."} action={<Link className="btn btn-secondary" href="/user/challenges"><ArrowLeft size={16} /> All challenges</Link>} />
   );
 }
