@@ -1,0 +1,43 @@
+/*
+ * Signed-out pages: sign in, forgot password, reset password. Same file in proof-builder and company.
+ * Colours, corners and fonts come from the app's Astryx theme; this holds the frame, its sizes and the washes.
+ */
+.auth-page {
+  --auth-control: 50px;
+  --auth-gap: 16px;
+  --auth-pad-y: 30px;
+  --auth-pad-x: clamp(20px, 2.6vw, 40px);
+  background: linear-gradient(105deg, #e6effe 0%, #edf3ff 34%, #f6f9ff 68%, #fbfcff 100%);
+  font-family: var(--font-family-body);
+  color: var(--color-text-primary);
+}
+/* Tall windows get the roomier spacing of the design; laptops get a card that fits without scrolling. */
+@media (min-height: 900px) and (min-width: 640px) {
+  .auth-page { --auth-control: 52px; --auth-gap: 20px; --auth-pad-y: 42px; }
+}
+/* Large windows: everything inside the card and the sample cards grows together, as in the design. */
+@media (min-height: 900px) and (min-width: 1440px) {
+  .auth-split:has(.auth-aside) .auth-card > * { zoom: 1.16; }
+  .auth-samples { zoom: 1.08; }
+}
+.auth-page :is(h1, h2) { color: inherit; }
+.auth-split { display: grid; width: 100%; max-width: 1500px; margin-inline: auto; padding: 24px 16px; align-items: center; justify-items: center; }
+.auth-aside { display: none; }
+.auth-card { width: 100%; max-width: 480px; padding: var(--auth-pad-y) var(--auth-pad-x); border-radius: 20px; box-shadow: 0 18px 50px rgba(32, 70, 160, .10), 0 2px 8px rgba(32, 70, 160, .05); }
+@media (min-width: 1024px) {
+  .auth-split:has(.auth-aside) { grid-template-columns: minmax(0, 1fr) minmax(0, clamp(430px, 40.7vw, 625px)); gap: clamp(24px, 2.6vw, 40px); padding: 24px clamp(28px, 3.3vw, 50px); }
+  .auth-split:has(.auth-aside) .auth-card { max-width: none; }
+  .auth-aside { display: flex; width: 100%; }
+}
+.auth-display { font-size: clamp(38px, 4.7vw, 72px); line-height: 1.02; letter-spacing: -0.025em; font-weight: 700; }
+@media (max-height: 899px) { .auth-display { font-size: clamp(38px, 4vw, 60px); } }
+.auth-lead { font-size: clamp(17px, 1.9vw, 29px); line-height: 1.35; }
+.auth-title { font-size: clamp(24px, 2.4vw, 36px); line-height: 1.2; letter-spacing: -0.02em; }
+.auth-tile { border-radius: 14px; background: linear-gradient(135deg, var(--auth-tile-from, #0a74ff), var(--auth-tile-to, #0058ef)); color: #fff; }
+/* Sample-card tints. */
+.auth-note { background: linear-gradient(90deg, #e9fbee, #f4fef6); border-color: #cdf2d8; }
+.auth-tone-check { background: #12a566; color: #fff; }
+.auth-tone-violet { background: #ece6ff; color: #6a35e0; }
+.auth-tone-green { background: #def8e6; color: #0b8f4d; }
+.auth-primary { box-shadow: 0 8px 20px color-mix(in srgb, var(--color-accent) 28%, transparent); }
+[data-astryx-theme="btp-company"] .auth-page { --auth-tile-from: #26365f; --auth-tile-to: #0b1430; }

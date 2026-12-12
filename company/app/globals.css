@@ -1,4 +1,11 @@
+/* This line must stay above every import: it sets the cascade order. Below the Tailwind import,
+   Astryx's reset would outrank every utility class. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/core/tailwind-theme.css";
 @import "./media.css";
 
 :root {
@@ -76,9 +83,12 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-a { color: inherit; text-decoration: none; }
-button, input, textarea, select { font: inherit; }
-button { cursor: pointer; }
+/* Layered, so Astryx components keep their own link and button styles. Page classes still win. */
+@layer base {
+  a { color: inherit; text-decoration: none; }
+  button, input, textarea, select { font: inherit; }
+  button { cursor: pointer; }
+}
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: 3px solid rgba(26, 115, 232, .4);
   outline-offset: 2px;

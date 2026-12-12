@@ -35,6 +35,9 @@ function useDashboardHref(): string | null {
   return href;
 }
 
+/** Sign-in and sign-up draw their own wash behind the header and footer. */
+const isJoinPage = (pathname: string) => pathname === "/login" || pathname === "/signup";
+
 export function PublicHeader() {
   const dashboardHref = useDashboardHref();
   const [open, setOpen] = useState(false);
@@ -42,6 +45,7 @@ export function PublicHeader() {
   const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
   const router = useRouter();
+  const join = isJoinPage(pathname);
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -64,7 +68,7 @@ export function PublicHeader() {
   ];
 
   return (
-    <header className="public-header" style={{ background: "rgba(255, 255, 255, 0.96)", borderBottom: "1px solid #e5e7eb", position: "sticky", top: 0, zIndex: 100 }}>
+    <header className={`public-header ${join ? "is-join" : ""}`} style={{ background: join ? "rgba(248, 250, 255, 0.72)" : "rgba(255, 255, 255, 0.96)", borderBottom: join ? "1px solid #dfe8fa" : "1px solid #e5e7eb", position: "sticky", top: 0, zIndex: 100 }}>
       <div className="container public-nav" style={{ gap: 20 }}>
         {/* Official Brand Logo */}
         <Link href="/" className="brand" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", flexShrink: 0 }}>
@@ -100,7 +104,7 @@ export function PublicHeader() {
               className="nav-link"
               style={{
                 fontWeight: link.active ? 700 : 600,
-                color: link.active ? "#0066FF" : "#374151",
+                color: link.active ? "#0066FF" : join ? "#0b0b45" : "#374151",
                 borderBottom: link.active ? "2px solid #0066FF" : "2px solid transparent",
                 paddingBottom: 4,
                 transition: "color 0.2s, border-color 0.2s",
@@ -230,8 +234,9 @@ export function PublicHeader() {
 export function PublicFooter() {
   const pathname = usePathname();
   const socials = configuredSocials();
+  const join = isJoinPage(pathname);
   return (
-    <footer style={{ background: "#ffffff", borderTop: "1px solid #f1f5f9", padding: "48px 0 36px", marginTop: "auto" }}>
+    <footer style={{ background: join ? "rgba(255, 255, 255, 0.62)" : "#ffffff", borderTop: join ? "1px solid #e1e9f9" : "1px solid #f1f5f9", padding: join ? "26px 0 24px" : "48px 0 36px", marginTop: "auto" }}>
       <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 24 }}>
         {/* Left Brand */}
         <div style={{ maxWidth: 360 }}>

@@ -7,6 +7,7 @@ import "./live-workspace.css";
 import "./canvas.css";
 import "./social.css";
 import "./workspace.css";
+import "./auth.css";
 import { ThemeRoot } from "@/components/layout/theme-root";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 

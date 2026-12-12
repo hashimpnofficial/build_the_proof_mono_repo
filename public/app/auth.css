@@ -1,0 +1,69 @@
+/*
+ * Public sign-in and sign-up pages. Colours, corners and fonts come from the Astryx themes
+ * (btp-builder, and btp-company for the company cards); this holds the frame, its sizes and the washes.
+ */
+.join-page {
+  --auth-control: 50px;
+  font-family: var(--font-family-body);
+  color: var(--color-text-primary);
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(24px, 3.4vw, 44px) 20px clamp(28px, 3.6vw, 48px);
+}
+.join-page :is(h1, h2) { color: inherit; }
+/* The wash runs behind the header and footer, so it belongs to the document, not to <main>. */
+body:has(.join-backdrop) { position: relative; display: flex; flex-direction: column; min-height: 100dvh; background: linear-gradient(180deg, #f3f7ff 0%, #f8faff 42%, #fafcff 70%, #eef4ff 100%); }
+.join-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.join-backdrop svg { position: absolute; }
+@media (max-width: 767px) { .join-backdrop { opacity: .5; } }
+
+.join-title { font-size: clamp(32px, 3.9vw, 60px); line-height: 1.12; letter-spacing: -0.025em; }
+.join-lead { max-width: 30.6em; font-size: clamp(16px, 1.55vw, 24px); line-height: 1.35; }
+/* Text inside the cards grows with the window, as in the design. */
+.join-card-name { font-size: clamp(26px, 2.7vw, 42px); line-height: 1.15; letter-spacing: -0.02em; }
+.join-choice .join-card-name { font-size: clamp(22px, 1.8vw, 28px); }
+.join-card-text { font-size: clamp(15px, 1.14vw, 17.5px); line-height: 1.5; }
+.join-blue { color: #0055ff; }
+.join-rule { display: none; width: 104px; height: 1.5px; background: linear-gradient(90deg, transparent, #7fa6ea); }
+.join-rule-end { background: linear-gradient(90deg, #7fa6ea, transparent); }
+@media (min-width: 1024px) { .join-rule { display: block; } }
+
+.auth-tile { border-radius: 16px; background: linear-gradient(135deg, #1a86ff, #0050f0); color: #fff; box-shadow: 0 8px 18px rgba(0, 80, 240, .22); }
+.auth-tile-navy { background: linear-gradient(135deg, #26365f, #0b1430); box-shadow: 0 8px 18px rgba(11, 20, 48, .24); }
+.auth-primary { background-image: linear-gradient(180deg, #2f84ff 0%, #0062ff 46%, #0050ea 100%); box-shadow: 0 10px 22px rgba(0, 86, 240, .26); }
+.auth-navy { background-image: linear-gradient(180deg, #263354 0%, #0f1b3d 50%, #0a122b 100%); box-shadow: 0 10px 22px rgba(11, 20, 48, .24); }
+.auth-violet { background-image: linear-gradient(90deg, #6b70ff 0%, #1f64ff 24%, #0058ff 100%); box-shadow: 0 10px 22px rgba(0, 86, 240, .24); }
+
+/* Workspace cards on the sign-in page. */
+.gateway-card { position: relative; height: 100%; overflow: hidden; border-radius: 28px; background: linear-gradient(115deg, #fff 30%, #f6f9ff 100%); border-color: #dbe6fb; box-shadow: 0 18px 46px rgba(40, 84, 190, .10); transition: border-color .2s, box-shadow .2s, transform .2s; }
+.gateway-card:hover, .gateway-card:focus-within { border-color: #8fb7ff; box-shadow: 0 24px 56px rgba(40, 84, 190, .16); transform: translateY(-2px); }
+.gateway-art { position: absolute; inset-block: 0; inset-inline-end: 0; width: 43%; pointer-events: none; }
+.gateway-art > svg, .join-choice-art > svg { overflow: visible; }
+.gateway-art > svg { position: absolute; inset-inline-end: 0; bottom: 0; height: 86%; width: auto; }
+
+/* Account-type cards on the first sign-up step. */
+.join-panel { border-radius: 28px; background: rgba(255, 255, 255, .62); box-shadow: 0 20px 60px rgba(60, 96, 200, .13); }
+.join-choice { position: relative; height: 100%; overflow: hidden; border-radius: 28px; border: 2px solid transparent; background: linear-gradient(#fcfdff, #fafcff) padding-box, linear-gradient(#e6ecf8, #e6ecf8) border-box; transition: box-shadow .2s; }
+.join-choice[data-active="true"] { background: linear-gradient(115deg, #fff 40%, #f4f8ff) padding-box, linear-gradient(150deg, #8fd0ff, #1f7bff 45%, #003fd6) border-box; box-shadow: 0 14px 34px rgba(30, 96, 240, .13); }
+.join-choice-art { position: absolute; inset-inline-end: 0; top: 18%; width: 37%; pointer-events: none; }
+
+/* Step pills. */
+.join-step { border: 1px solid #e2e9f8; background: rgba(255, 255, 255, .6); }
+.join-step[data-state="current"] { border-color: transparent; color: #fff; background: linear-gradient(90deg, #17a0ff, #1470ff 55%, #6f72ff); box-shadow: 0 8px 18px rgba(30, 110, 255, .28); }
+.join-step[data-state="done"] { background: #e6f0ff; color: #0050d6; }
+.join-step-number { background: #dbe2f3; }
+.join-step[data-state="current"] .join-step-number { background: #fff; color: #0058e0; }
+.join-step[data-state="done"] .join-step-number { background: #0062ff; color: #fff; }
+
+/* Form card for the later steps. */
+.join-form { border-radius: 24px; box-shadow: 0 18px 50px rgba(40, 84, 190, .11); }
+/* Native controls the theme has no component for, drawn like its text fields. */
+.join-control { width: 100%; height: var(--auth-control); padding-inline: 16px; border: 1px solid var(--color-border-emphasized); border-radius: var(--radius-element); background: var(--color-background-surface); color: var(--color-text-primary); font-size: 14px; }
+select.join-control { appearance: none; padding-inline-end: 44px; background-repeat: no-repeat; background-position: right 16px center; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23555a8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); }
+.join-toggle { border: 1.5px solid var(--color-border-emphasized); background: var(--color-background-surface); color: var(--color-text-primary); transition: border-color .15s, background-color .15s; }
+.join-toggle:hover { border-color: var(--color-accent); }
+.join-toggle[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent-muted); color: var(--color-text-accent); }
+@media (prefers-reduced-motion: reduce) { .gateway-card, .join-choice, .join-toggle { transition: none; } .gateway-card:hover, .gateway-card:focus-within { transform: none; } }
+
+/* Header on these pages. */
+.public-header.is-join .btn-black-pill { background: linear-gradient(180deg, #1b2848, #0a1230); }
