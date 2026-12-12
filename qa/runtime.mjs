@@ -15,7 +15,8 @@ if(task==='prepare'){
   const exists=spawnSync('docker',['inspect',container],{stdio:'ignore',windowsHide:true}).status===0;
   if(!exists)run('docker',['run','--name',container,'-e','POSTGRES_USER=build_proof','-e','POSTGRES_PASSWORD=build_proof','-e','POSTGRES_DB=build_proof_demo','-p','127.0.0.1:5454:5432','-d','postgres:16-alpine']);
   else run('docker',['start',container]);
-  let ready=false;for(let n=0;n<30;n++){if(spawnSync('docker',['exec',container,'pg_isready','-U','build_proof'],{stdio:'ignore',windowsHide:true}).status===0){ready=true;break;}await new Promise(done=>setTimeout(done,500));}if(!ready)throw Error('QA Postgres did not become ready');
+  // Ask over TCP: on first start Postgres runs a temporary socket-only server, then restarts.
+  let ready=false;for(let n=0;n<60;n++){if(spawnSync('docker',['exec',container,'pg_isready','-h','127.0.0.1','-U','build_proof'],{stdio:'ignore',windowsHide:true}).status===0){ready=true;break;}await new Promise(done=>setTimeout(done,500));}if(!ready)throw Error('QA Postgres did not become ready');
   run(process.execPath,['node_modules/prisma/build/index.js','migrate','deploy']);
   run(process.execPath,['node_modules/tsx/dist/cli.mjs',resolve(root,'qa/seed.ts')]);
 }else if(task==='start'){

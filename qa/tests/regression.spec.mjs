@@ -28,7 +28,7 @@ test('builder and company workspaces mention no out-of-scope features', async ({
     for (const route of routes) {
       await page.goto(`http://localhost:${port}${prefix}${route}`);
       await ready(page);
-      const text = await page.locator('main').first().innerText();
+      const text = await page.locator('main, [role=main]').first().innerText();
       expect(text, `${prefix}${route}`).not.toMatch(outOfScope);
     }
   }
@@ -56,8 +56,8 @@ test('builder settings offer two-step verification and account controls', async 
   await page.goto('http://localhost:5002/user/settings');
   await ready(page);
   await expect(page.getByRole('heading', { name: 'Two-step verification' })).toBeVisible();
-  await expect(page.getByText('Deactivate account').first()).toBeVisible();
-  await expect(page.getByText('Delete account permanently').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Deactivate account' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete account' })).toBeVisible();
 });
 
 test('post a job collects a category and keeps deadline and openings for the last step', async ({ page }) => {
@@ -79,5 +79,5 @@ test('submissions and results stay private to the challenge company', async ({ p
   if (res) expect(res.status()).toBeLessThan(500);
   await page.goto('http://localhost:5002/user/challenges/' + uid(19, 2));
   await ready(page);
-  await expect(page.locator('main')).not.toContainText(/rank\s*#?\d+ of/i);
+  await expect(page.locator('main, [role=main]')).not.toContainText(/rank\s*#?\d+ of/i);
 });

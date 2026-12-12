@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import "./globals.css"; // first: declares the cascade-layer order
 import "./fonts.css";
-import "./globals.css";
 import "./chat.css";
 import "./live-challenges.css";
 import "./live-workspace.css";
 import "./canvas.css";
 import "./social.css";
+import "./workspace.css";
+import { ThemeRoot } from "@/components/layout/theme-root";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 
 export const metadata: Metadata = {
@@ -19,10 +21,9 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
   return (
     <html lang="en">
       <body>
-        <a className="skip-link" href="#main-content">
-          Skip to content
-        </a>
-        <RoleLayout>{children}</RoleLayout>
+        <ThemeRoot>
+          <RoleLayout>{children}</RoleLayout>
+        </ThemeRoot>
       </body>
     </html>
   );

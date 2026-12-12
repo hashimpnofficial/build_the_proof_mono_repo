@@ -1,62 +1,124 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.js';
-import { ok, okList } from '@/lib/response.js';
+import { ok } from '@/lib/response.js';
 import { NotFoundError, ForbiddenError, ValidationError } from '@/lib/errors.js';
 import { requireAuth, requirePlatformRole } from '@/middleware/authorize.js';
 import { validate } from '@/middleware/validate.js';
 import type { MediaResolver } from '@/lib/media.js';
 import { saveProof, unsaveProof } from '@/modules/proof/proof-public.service.js';
 
-const kind=z.enum(['proof','opportunity','challenge']);
-const params=z.object({type:kind,id:z.string().guid()});
-const query=z.object({type:kind.optional(),q:z.string().trim().max(100).optional(),limit:z.coerce.number().int().min(1).max(100).default(20),cursor:z.string().max(500).optional()}).strict();
-const company={isSuspended:false};
-const proofVisibility={visibility:'PUBLIC' as const,status:{in:['PUBLISHED','FEATURED'] as ('PUBLISHED'|'FEATURED')[]},archivedAt:null,owner:{status:'ACTIVE' as const,builderProfile:{visibility:'PUBLIC' as const}}};
-type Item={type:z.infer<typeof kind>;id:string;title:string;description:string|null;author:string;href:string;imageUrl:string|null;savedAt:string;skills:string[];status:string};
-export function createBookmarkRoutes(resolve:MediaResolver){
- const router=Router();router.use('/bookmarks',requireAuth,requirePlatformRole('BUILDER'));
- router.get('/bookmarks',validate({query}),async(req,res)=>{
-  const input=query.parse(req.query),userId=req.auth!.userId;
-  let cursor:{date:string;type:z.infer<typeof kind>;id:string}|undefined;
-  if(input.cursor){try{cursor=z.object({date:z.string().datetime(),type:kind,id:z.string().guid()}).parse(JSON.parse(Buffer.from(input.cursor,'base64url').toString()));}catch{throw new ValidationError('INVALID_CURSOR');}}
-  const seek=(type:z.infer<typeof kind>,field:string)=>cursor?{OR:[{createdAt:{lt:new Date(cursor.date)}},...(type<cursor.type?[{createdAt:new Date(cursor.date)}]:type===cursor.type?[{createdAt:new Date(cursor.date),[field]:{lt:cursor.id}}]:[])]}:{};
-  const title=input.q?{contains:input.q,mode:'insensitive' as const}:undefined;
-  const rows:Item[]=[];
-  if(!input.type||input.type==='proof'){
-   const saves=await prisma.proofSave.findMany({where:{userId,...seek('proof','proofId'),proof:{...proofVisibility,...(title?{title}:{} )}},include:{proof:{include:{owner:true,files:true,skills:{include:{skill:true}}}}},orderBy:[{createdAt:'desc'},{proofId:'desc'}],take:input.limit+1});
-   for(const s of saves){const p=s.proof;rows.push({type:'proof',id:p.id,title:p.title,description:p.summary,author:p.owner.displayName,href:'/proofs/'+p.slug,imageUrl:p.files.find(f=>f.objectId)?.objectId?await resolve(p.files.find(f=>f.objectId)!.objectId!):null,savedAt:s.createdAt.toISOString(),skills:p.skills.map(s=>s.skill.name),status:p.status});}
-  }
-  if(!input.type||input.type==='opportunity'){
-   const saves=await prisma.opportunitySave.findMany({where:{userId,...seek('opportunity','opportunityId'),opportunity:{status:'PUBLISHED',company,...(title?{title}:{})}},include:{opportunity:{include:{company:true,skills:{include:{skill:true}}}}},orderBy:[{createdAt:'desc'},{opportunityId:'desc'}],take:input.limit+1});
-   for(const s of saves){const p=s.opportunity;rows.push({type:'opportunity',id:p.id,title:p.title,description:p.description,author:p.company.displayName,href:'/opportunities/'+p.company.slug+'/'+p.slug,imageUrl:p.company.logoObjectId?await resolve(p.company.logoObjectId):null,savedAt:s.createdAt.toISOString(),skills:p.skills.map(s=>s.skill.name),status:p.status});}
-  }
-  if(!input.type||input.type==='challenge'){
-   const saves=await prisma.challengeSave.findMany({where:{userId,...seek('challenge','challengeId'),challenge:{status:{in:['UPCOMING','LIVE','SUBMISSIONS_CLOSED','JUDGING','RESULTS_ANNOUNCED','COMPLETED']},company,...(title?{title}:{})}},include:{challenge:{include:{company:true}}},orderBy:[{createdAt:'desc'},{challengeId:'desc'}],take:input.limit+1});
-   for(const s of saves){const p=s.challenge;rows.push({type:'challenge',id:p.id,title:p.title,description:null,author:p.company.displayName,href:'/challenges/'+p.id,imageUrl:p.company.logoObjectId?await resolve(p.company.logoObjectId):null,savedAt:s.createdAt.toISOString(),skills:[],status:p.status});}
-  }
-  rows.sort((a,b)=>b.savedAt.localeCompare(a.savedAt)||b.type.localeCompare(a.type)||b.id.localeCompare(a.id));
-  const hasMore=rows.length>input.limit,items=rows.slice(0,input.limit),last=items.at(-1);
-  res.json(okList(items,{hasMore,nextCursor:hasMore&&last?Buffer.from(JSON.stringify({date:last.savedAt,type:last.type,id:last.id})).toString('base64url'):null}));
- });
- router.put('/bookmarks/:type/:id',validate({params}),async(req,res)=>{
-  const {type,id}=params.parse(req.params),userId=req.auth!.userId;
-  if(type==='proof')await saveProof(req.auth!,id);
-  else if(type==='opportunity'){
-   if(!await prisma.opportunity.findFirst({where:{id,status:'PUBLISHED',company}}))throw new NotFoundError('OPPORTUNITY_NOT_FOUND');
-   await prisma.opportunitySave.createMany({data:{userId,opportunityId:id},skipDuplicates:true});
-  }else{
-   if(!await prisma.companyChallenge.findFirst({where:{id,status:{in:['UPCOMING','LIVE','SUBMISSIONS_CLOSED','JUDGING','RESULTS_ANNOUNCED','COMPLETED']},company}}))throw new NotFoundError('NOT_FOUND');
-   await prisma.challengeSave.createMany({data:{userId,challengeId:id},skipDuplicates:true});
-  }
-  res.json(ok({saved:true}));
- });
- router.delete('/bookmarks/:type/:id',validate({params}),async(req,res)=>{
-  const {type,id}=params.parse(req.params),userId=req.auth!.userId;
-  if(!userId)throw new ForbiddenError('UNAUTHENTICATED');
-  if(type==='proof')await unsaveProof(req.auth!,id);
-  else if(type==='opportunity')await prisma.opportunitySave.deleteMany({where:{userId,opportunityId:id}});
-  else await prisma.challengeSave.deleteMany({where:{userId,challengeId:id}});
-  res.json(ok({saved:false}));
- });return router;
+const kind = z.enum(['proof', 'opportunity', 'challenge']);
+type Kind = z.infer<typeof kind>;
+const params = z.object({ type: kind, id: z.string().guid() });
+const query = z.object({
+  type: kind.optional(),
+  q: z.string().trim().max(100).optional(),
+  sort: z.enum(['newest', 'oldest']).default('newest'),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cursor: z.string().max(500).optional(),
+}).strict();
+const cursorShape = z.object({ date: z.string().datetime(), type: kind, id: z.string().guid() });
+
+const company = { isSuspended: false };
+const OPEN_CHALLENGES = ['UPCOMING', 'LIVE', 'SUBMISSIONS_CLOSED', 'JUDGING', 'RESULTS_ANNOUNCED', 'COMPLETED'] as const;
+const visibleProof = {
+  visibility: 'PUBLIC', status: { in: ['PUBLISHED', 'FEATURED'] }, archivedAt: null,
+  owner: { status: 'ACTIVE', builderProfile: { visibility: 'PUBLIC' } },
+} satisfies Prisma.ProofWhereInput;
+const visibleOpportunity = { status: 'PUBLISHED', company } satisfies Prisma.OpportunityWhereInput;
+const visibleChallenge = { status: { in: [...OPEN_CHALLENGES] }, company } satisfies Prisma.CompanyChallengeWhereInput;
+
+type Details =
+  | { views: number; saves: number; createdAt: string }
+  | { type: string; workMode: string; location: { city: string; region: string | null; country: string } | null; headcount: number; applicationDeadline: string | null }
+  | { startsAt: string | null; deadline: string | null; participantCount: number; coverUrl: string | null };
+type Item = { type: Kind; id: string; title: string; description: string | null; author: string; href: string; imageUrl: string | null; savedAt: string; skills: string[]; status: string; details: Details };
+
+export function createBookmarkRoutes(resolve: MediaResolver) {
+  const router = Router();
+  const url = async (objectId: string | null | undefined) => (objectId ? await resolve(objectId) : null);
+  router.use('/bookmarks', requireAuth, requirePlatformRole('BUILDER'));
+
+  router.get('/bookmarks', validate({ query }), async (req, res) => {
+    const input = query.parse(req.query), userId = req.auth!.userId;
+    const oldest = input.sort === 'oldest', dir = oldest ? 'asc' as const : 'desc' as const;
+    let cursor: z.infer<typeof cursorShape> | undefined;
+    if (input.cursor) {
+      try { cursor = cursorShape.parse(JSON.parse(Buffer.from(input.cursor, 'base64url').toString())); }
+      catch { throw new ValidationError('INVALID_CURSOR'); }
+    }
+    // Rows strictly after the cursor in (savedAt, type, id) order, in whichever direction the list runs.
+    const seek = (type: Kind, field: string) => {
+      if (!cursor) return {};
+      const after = oldest ? 'gt' : 'lt', at = new Date(cursor.date);
+      const typeAfter = oldest ? type > cursor.type : type < cursor.type;
+      return { OR: [
+        { createdAt: { [after]: at } },
+        ...(typeAfter ? [{ createdAt: at }] : type === cursor.type ? [{ createdAt: at, [field]: { [after]: cursor.id } }] : []),
+      ] };
+    };
+    const title = input.q ? { title: { contains: input.q, mode: 'insensitive' as const } } : {};
+    // One definition per type, shared by the list and its count, so tab numbers always match what is listed.
+    const proofWhere: Prisma.ProofSaveWhereInput = { userId, proof: { ...visibleProof, ...title } };
+    const opportunityWhere: Prisma.OpportunitySaveWhereInput = { userId, opportunity: { ...visibleOpportunity, ...title } };
+    const challengeWhere: Prisma.ChallengeSaveWhereInput = { userId, challenge: { ...visibleChallenge, ...title } };
+    const wants = (type: Kind) => !input.type || input.type === type;
+    const take = input.limit + 1;
+
+    const [proofs, opportunities, challenges, proof, opportunity, challenge] = await Promise.all([
+      wants('proof') ? prisma.proofSave.findMany({ where: { ...proofWhere, ...seek('proof', 'proofId') }, include: { proof: { include: { owner: true, files: true, metric: true, skills: { include: { skill: true } } } } }, orderBy: [{ createdAt: dir }, { proofId: dir }], take }) : [],
+      wants('opportunity') ? prisma.opportunitySave.findMany({ where: { ...opportunityWhere, ...seek('opportunity', 'opportunityId') }, include: { opportunity: { include: { company: true, office: true, skills: { include: { skill: true } } } } }, orderBy: [{ createdAt: dir }, { opportunityId: dir }], take }) : [],
+      wants('challenge') ? prisma.challengeSave.findMany({ where: { ...challengeWhere, ...seek('challenge', 'challengeId') }, include: { challenge: { include: { company: true, _count: { select: { participants: true } } } } }, orderBy: [{ createdAt: dir }, { challengeId: dir }], take }) : [],
+      prisma.proofSave.count({ where: proofWhere }),
+      prisma.opportunitySave.count({ where: opportunityWhere }),
+      prisma.challengeSave.count({ where: challengeWhere }),
+    ]);
+
+    const rows: Item[] = await Promise.all([
+      ...proofs.map(async ({ proof: p, createdAt }): Promise<Item> => ({
+        type: 'proof', id: p.id, title: p.title, description: p.summary, author: p.owner.displayName, href: '/proofs/' + p.slug,
+        imageUrl: await url(p.files.find(f => f.objectId)?.objectId), savedAt: createdAt.toISOString(), skills: p.skills.map(s => s.skill.name), status: p.status,
+        details: { views: p.metric?.views ?? 0, saves: p.metric?.bookmarks ?? 0, createdAt: p.createdAt.toISOString() },
+      })),
+      ...opportunities.map(async ({ opportunity: o, createdAt }): Promise<Item> => ({
+        type: 'opportunity', id: o.id, title: o.title, description: o.description, author: o.company.displayName, href: '/opportunities/' + o.company.slug + '/' + o.slug,
+        imageUrl: await url(o.company.logoObjectId), savedAt: createdAt.toISOString(), skills: o.skills.map(s => s.skill.name), status: o.status,
+        details: { type: o.type, workMode: o.workMode, location: o.office ? { city: o.office.city, region: o.office.region, country: o.office.country } : null, headcount: o.headcount, applicationDeadline: o.applicationDeadline?.toISOString() ?? null },
+      })),
+      ...challenges.map(async ({ challenge: c, createdAt }): Promise<Item> => ({
+        type: 'challenge', id: c.id, title: c.title, description: null, author: c.company.displayName, href: '/challenges/' + c.id,
+        imageUrl: await url(c.company.logoObjectId), savedAt: createdAt.toISOString(), skills: [], status: c.status,
+        details: { startsAt: c.startsAt?.toISOString() ?? null, deadline: c.deadline?.toISOString() ?? null, participantCount: c._count.participants, coverUrl: await url(c.coverObjectId) },
+      })),
+    ]);
+    rows.sort((a, b) => (b.savedAt.localeCompare(a.savedAt) || b.type.localeCompare(a.type) || b.id.localeCompare(a.id)) * (oldest ? -1 : 1));
+
+    const hasMore = rows.length > input.limit, items = rows.slice(0, input.limit), last = items.at(-1);
+    const nextCursor = hasMore && last ? Buffer.from(JSON.stringify({ date: last.savedAt, type: last.type, id: last.id })).toString('base64url') : null;
+    res.json({ data: items, meta: { hasMore, nextCursor, counts: { proof, opportunity, challenge } } });
+  });
+
+  router.put('/bookmarks/:type/:id', validate({ params }), async (req, res) => {
+    const { type, id } = params.parse(req.params), userId = req.auth!.userId;
+    if (type === 'proof') await saveProof(req.auth!, id);
+    else if (type === 'opportunity') {
+      if (!await prisma.opportunity.findFirst({ where: { id, ...visibleOpportunity } })) throw new NotFoundError('OPPORTUNITY_NOT_FOUND');
+      await prisma.opportunitySave.createMany({ data: { userId, opportunityId: id }, skipDuplicates: true });
+    } else {
+      if (!await prisma.companyChallenge.findFirst({ where: { id, ...visibleChallenge } })) throw new NotFoundError('NOT_FOUND');
+      await prisma.challengeSave.createMany({ data: { userId, challengeId: id }, skipDuplicates: true });
+    }
+    res.json(ok({ saved: true }));
+  });
+  router.delete('/bookmarks/:type/:id', validate({ params }), async (req, res) => {
+    const { type, id } = params.parse(req.params), userId = req.auth!.userId;
+    if (!userId) throw new ForbiddenError('UNAUTHENTICATED');
+    if (type === 'proof') await unsaveProof(req.auth!, id);
+    else if (type === 'opportunity') await prisma.opportunitySave.deleteMany({ where: { userId, opportunityId: id } });
+    else await prisma.challengeSave.deleteMany({ where: { userId, challengeId: id } });
+    res.json(ok({ saved: false }));
+  });
+  return router;
 }

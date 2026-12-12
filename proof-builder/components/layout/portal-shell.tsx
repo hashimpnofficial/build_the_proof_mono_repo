@@ -1,65 +1,42 @@
-/* eslint-disable @next/next/no-img-element -- API avatar has a signed URL. */
 "use client";
-import { ShellSkeleton } from "@/components/common/skeleton";
-import Link from "next/link";
+import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Bell, CircleUserRound, FileText, HelpCircle, LogOut, Menu, PanelLeft, Search, Settings, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bell, CircleUserRound, HelpCircle, LogOut, PanelLeft, Plus, Search, Settings } from "lucide-react";
+import { AppShell } from "@astryxdesign/core/AppShell";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Button } from "@astryxdesign/core/Button";
+import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
+import { HStack } from "@astryxdesign/core/HStack";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { MobileNav, MobileNavToggle } from "@astryxdesign/core/MobileNav";
+import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
+import { ShellSkeleton } from "@/components/common/skeleton";
 import { publicAppHref } from "@/lib/role-apps";
-import { isNavActive as isActive, portalConfig } from "@/lib/navigation";
+import { hasOwnSearch, isNavActive as isActive, portalConfig } from "@/lib/navigation";
 import { readSidebarMode, writeSidebarMode, type SidebarMode } from "@/lib/sidebar-pref";
 import { apiClient, logout } from "@/lib/api/client";
 import { useAuthProfile } from "@/lib/data";
-import type { ProofDto } from "@/types";
+import { BrandMark } from "./brand-mark";
 
 const config = portalConfig;
-type NavEntry = readonly [string, string, React.ComponentType<{ size?: number; strokeWidth?: number }>];
 
-
-/** Labelled nav used by the side panel and the mobile drawer. */
-function FullNav({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
-  const entries: NavEntry[] = [...config.nav, ...config.footerNav];
-  return (
-    <ul className="full-nav">
-      {entries.map(([label, path, Icon]) => {
-        const active = isActive(pathname, path);
-        return (
-          <li key={path}>
-            <Link href={`${config.base}/${path}`} className={`full-link${active ? " active" : ""}`} aria-current={active ? "page" : undefined} onClick={onNavigate}>
-              <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
-              <span>{label}</span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
+function NavItems({ pathname, withCreate }: { pathname: string; withCreate: boolean }) {
+  const create = [config.create.label, config.create.path, config.create.Icon] as const;
+  const [home, proofs, ...rest] = config.nav;
+  const entries = withCreate ? [home, proofs, create, ...rest] : config.nav;
+  return entries.map(([label, path, Icon]) => {
+    const active = isActive(pathname, path);
+    return <SideNavItem key={path} label={label} href={`${config.base}/${path}`} icon={<Icon size={20} strokeWidth={active ? 2.2 : 1.8} />} isSelected={active} size="lg" />;
+  });
 }
 
-function RecentProofs() {
-  const [items, setItems] = useState<ProofDto[] | null>(null), [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    apiClient("/proofs?limit=6&sort=updatedAt&order=desc")
-      .then(r => { if (active) setItems(r.data as ProofDto[]); })
-      .catch(() => { if (active) { setFailed(true); setItems([]); } });
-    return () => { active = false; };
-  }, []);
-  if (items === null) return <p className="side-panel-note">Loading recent proofs…</p>;
-  if (failed) return <p className="side-panel-note" role="alert">Couldn’t load recent proofs. Open the panel again to retry.</p>;
-  if (!items.length) return <p className="side-panel-note">Your proofs will appear here.</p>;
-  return (
-    <ul className="recent-list">
-      {items.map(p => (
-        <li key={p.id}>
-          <Link href={`/user/proofs/${p.id}`} className="recent-item">
-            <span className="recent-thumb" aria-hidden="true">{p.thumbnailUrl ? <img src={p.thumbnailUrl} alt="" /> : <FileText size={16} />}</span>
-            <span className="recent-title">{p.title}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+function SettingsItem({ pathname }: { pathname: string }) {
+  const active = isActive(pathname, "settings");
+  return <SideNavItem label="Settings" href={`${config.base}/settings`} icon={<Settings size={20} strokeWidth={active ? 2.2 : 1.8} />} isSelected={active} size="lg" />;
 }
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
@@ -67,16 +44,15 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [mode, setMode] = useState<SidebarMode>("rail");
   const [drawer, setDrawer] = useState(false);
+  const [term, setTerm] = useState("");
   const [logoutError, setLogoutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const { profile, loading, error } = useAuthProfile();
   const [unread, setUnread] = useState(0);
-  const dialog = useRef<HTMLDialogElement>(null);
   const signedIn = Boolean(profile);
 
   useEffect(() => { setMode(readSidebarMode()); }, []);
   useEffect(() => { setDrawer(false); }, [pathname]);
-  useEffect(() => { if (drawer) dialog.current?.showModal(); else dialog.current?.close(); }, [drawer]);
   useEffect(() => {
     if (!signedIn) return;
     let cancelled = false;
@@ -96,12 +72,12 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   if (error) return <main id="main-content"><p role="alert">{error}</p><button className="btn" onClick={() => window.location.reload()}>Try again</button></main>;
   if (!profile) return <div className="fullscreen-login">{children}</div>;
 
-  const initials = profile.initials || "?";
   const name = profile.name || "Your account";
-  const onHome = isActive(pathname, "dashboard");
-  const panelOpen = mode === "open";
+  const wide = mode === "open";
+  const searchHere = !hasOwnSearch(pathname);
+
   function toggle() {
-    const next: SidebarMode = panelOpen ? "rail" : "open";
+    const next: SidebarMode = wide ? "rail" : "open";
     setMode(next);
     writeSidebarMode(next);
   }
@@ -110,113 +86,100 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     try { await logout(); window.location.assign("/login"); }
     catch (e) { setLogoutError(e instanceof Error ? e.message : "Sign out failed. Retry."); setSigningOut(false); }
   }
+  function search() {
+    // The one thing this box can search is opportunities; Enter opens them filtered.
+    const q = term.trim();
+    if (q.length >= 2) router.push(`/user/opportunities?q=${encodeURIComponent(q)}`);
+  }
+
+  const photo = <Avatar src={profile.avatarUrl ?? undefined} name={name} size={36} tooltip={false} />;
   const bell = (
-    <Link className="rail-icon-btn" aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"} href="/user/notifications">
-      <Bell size={20} strokeWidth={1.8} />
-      {unread > 0 && <span className="notification-dot" />}
-    </Link>
+    <HStack className="relative" data-testid="bell">
+      <IconButton variant="ghost" size="lg" label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"} icon={<Bell size={20} strokeWidth={1.8} />} href="/user/notifications" />
+      {unread > 0 && <HStack aria-hidden="true" className="pointer-events-none absolute end-2 top-2 size-2 rounded-full bg-error" />}
+    </HStack>
   );
-  const account = (
-    <details className="account-pop">
-      <summary aria-label="Account menu"><span className="avatar avatar-md avatar-accent">{profile.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : initials}</span></summary>
-      <div className="account-pop-panel">
-        <strong>{name}</strong>
-        <Link href="/user/profile"><CircleUserRound size={16} /> View profile</Link>
-        <Link href="/user/settings"><Settings size={16} /> Profile and settings</Link>
-        <Link href={publicAppHref("/contact")}><HelpCircle size={16} /> Help and support</Link>
-        <button type="button" disabled={signingOut} onClick={() => void signOut()}><LogOut size={16} /> {signingOut ? "Signing out…" : "Sign out"}</button>
-        {logoutError && <p role="alert">{logoutError}</p>}
-      </div>
-    </details>
+  const account = (showName: boolean) => (
+    <DropdownMenu
+      placement={showName ? "below" : "above"}
+      alignment={showName ? "end" : "start"}
+      menuWidth={230}
+      header={<VStack padding={2}><Text weight="semibold">{name}</Text>{logoutError && <Text className="text-error" as="p"><span role="alert">{logoutError}</span></Text>}</VStack>}
+      button={{ label: "Account menu", variant: "ghost", size: "lg", className: showName ? "px-1" : "rounded-full p-0", children: <HStack gap={2} align="center">{photo}{showName && <Text weight="semibold" maxLines={1} className="hidden max-w-44 sm:inline" hasTruncateTooltip={false}>{name}</Text>}</HStack> }}
+      hasChevron={showName}
+    >
+      <DropdownMenuItem label="View profile" icon={<CircleUserRound size={16} />} onClick={() => router.push("/user/profile")} />
+      <DropdownMenuItem label="Profile and settings" icon={<Settings size={16} />} onClick={() => router.push("/user/settings")} />
+      <DropdownMenuItem label="Help and support" icon={<HelpCircle size={16} />} onClick={() => window.location.assign(publicAppHref("/contact"))} />
+      <DropdownMenuItem label={signingOut ? "Signing out…" : "Sign out"} icon={<LogOut size={16} />} isDisabled={signingOut} onClick={() => void signOut()} />
+    </DropdownMenu>
+  );
+  const help = <SideNavItem label="Need help?" href={publicAppHref("/contact")} icon={<HelpCircle size={20} strokeWidth={1.8} />} size="lg" />;
+  const brand = (
+    <NextLink href={`${config.base}/dashboard`} aria-label="Build The Proof, home" className="rounded-lg">
+      <HStack gap={2} align="center"><BrandMark /><Text weight="bold" className="text-[17px] leading-[1.12] whitespace-pre-line">{"Build\nThe Proof"}</Text></HStack>
+    </NextLink>
+  );
+  const toggleButton = <IconButton variant="ghost" size="lg" label={wide ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={wide} aria-controls="workspace-nav" icon={<PanelLeft size={20} strokeWidth={1.8} />} onClick={toggle} data-testid="sidebar-toggle" />;
+
+  const sideNav = (
+    <SideNav
+      id="workspace-nav"
+      aria-label={`${config.label} navigation`}
+      data-sidebar={mode}
+      className={wide ? "w-[236px]" : "w-16"}
+      collapsible={{ isCollapsed: !wide, onCollapsedChange: toggle, hasButton: false }}
+      header={wide ? <HStack justify="between" align="center" paddingInline={2} paddingBlock={2}>{brand}{toggleButton}</HStack> : toggleButton}
+      topContent={wide ? undefined : (
+        <Button variant="primary" size="lg" isIconOnly label={config.create.label} tooltip={config.create.label} icon={<Plus size={20} strokeWidth={2.4} />} href={`${config.base}/${config.create.path}`} aria-current={isActive(pathname, config.create.path) ? "page" : undefined} className="rounded-full shadow-med" />
+      )}
+      footer={wide ? (
+        <VStack gap={2} paddingBlockEnd={2}>
+          {help}
+          <HStack gap={2} align="center" paddingInline={2}>{photo}<VStack className="min-w-0"><Text weight="semibold" maxLines={1}>{name}</Text><Text color="secondary" size="sm">Proof Builder</Text></VStack></HStack>
+          <SideNavItem label={signingOut ? "Signing out…" : "Sign out"} icon={<LogOut size={20} strokeWidth={1.8} />} isDisabled={signingOut} onClick={() => void signOut()} size="lg" />
+          {logoutError && <Text as="p" size="sm" className="px-2 text-error"><span role="alert">{logoutError}</span></Text>}
+        </VStack>
+      ) : <VStack gap={1} align="center" paddingBlockEnd={2}><SettingsItem pathname={pathname} />{bell}{account(false)}</VStack>}
+    >
+      <SideNavSection title="Main" isHeaderHidden>
+        <NavItems pathname={pathname} withCreate={wide} />
+        {wide && <SettingsItem pathname={pathname} />}
+      </SideNavSection>
+    </SideNav>
+  );
+
+  const drawerContent = (
+    <MobileNav label="Navigation" header={brand}>
+      <SideNavSection title="Main" isHeaderHidden>
+        <NavItems pathname={pathname} withCreate />
+        <SettingsItem pathname={pathname} />
+        {help}
+      </SideNavSection>
+    </MobileNav>
   );
 
   return (
-    <div className="app-frame" data-sidebar={mode} style={{ "--portal-accent": config.accent } as React.CSSProperties}>
-      <aside className="rail" aria-label={`${config.label} navigation`}>
-        <button type="button" className="rail-toggle" aria-controls="side-panel" aria-expanded={panelOpen} aria-label={panelOpen ? "Close side panel" : "Open side panel"} onClick={toggle}>
-          <PanelLeft size={20} strokeWidth={1.8} />
-        </button>
-        <Link className={`rail-create${isActive(pathname, config.create.path) ? " active" : ""}`} href={`${config.base}/${config.create.path}`} aria-label={config.create.label} aria-current={isActive(pathname, config.create.path) ? "page" : undefined}>
-          <span className="rail-create-dot" aria-hidden="true"><config.create.Icon size={20} strokeWidth={2.4} /></span>
-          <span className="rail-label">Create</span>
-        </Link>
-        <nav className="rail-nav" aria-label="Main">
-          {config.nav.map(([label, path, Icon]) => {
-            const active = isActive(pathname, path);
-            return (
-              <Link key={path} href={`${config.base}/${path}`} className={`rail-link${active ? " active" : ""}`} aria-current={active ? "page" : undefined} title={label}>
-                <span className="rail-icon"><Icon size={20} strokeWidth={active ? 2.2 : 1.8} /></span>
-                <span className="rail-label">{label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="rail-foot">
-          {config.footerNav.map(([label, path, Icon]) => {
-            const active = isActive(pathname, path);
-            return (
-              <Link key={path} href={`${config.base}/${path}`} className={`rail-link${active ? " active" : ""}`} aria-current={active ? "page" : undefined} title={label}>
-                <span className="rail-icon"><Icon size={20} strokeWidth={active ? 2.2 : 1.8} /></span>
-                <span className="rail-label">{label}</span>
-              </Link>
-            );
-          })}
-          {bell}
-          {account}
-        </div>
-      </aside>
-
-      <nav id="side-panel" className="side-panel" aria-label="Workspace panel" hidden={!panelOpen}>
-        <Link className="side-brand" href={`${config.base}/dashboard`}>
-          <span className="brand-mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 34 34" fill="none"><rect x="2" y="2" width="13" height="13" rx="4" fill="#3B82F6" /><rect x="18" y="2" width="13" height="13" rx="4" fill="#FBBF24" /><rect x="2" y="18" width="13" height="13" rx="4" fill="#10B981" /><rect x="18" y="18" width="13" height="13" rx="4" fill="#EF4444" /></svg></span>
-          <span>Build The Proof</span>
-        </Link>
-        <FullNav pathname={pathname} />
-        <div className="side-panel-section">
-          <h2>Recent proofs</h2>
-          {panelOpen && <RecentProofs />}
-          <Link className="text-link" href="/user/proofs">See all</Link>
-        </div>
-      </nav>
-
-      <div className="app-panel">
-        <header className={`app-topbar${onHome ? " is-home" : ""}`}>
-          <button type="button" className="rail-icon-btn mobile-only" onClick={() => setDrawer(true)} aria-label="Open navigation" aria-expanded={drawer}>
-            <Menu size={20} />
-          </button>
-          {!onHome && (
-            <div className="topbar-search-wrap">
-              <Search className="topbar-search-icon" size={16} />
-              <input
-                type="search"
-                className="topbar-search-input"
-                aria-label="Search opportunities"
-                placeholder="Search opportunities, companies or skills…"
-                onKeyDown={event => {
-                  // The one thing this box can search is opportunities; Enter opens them filtered.
-                  if (event.key !== "Enter") return;
-                  const term = event.currentTarget.value.trim();
-                  if (term.length >= 2) router.push(`/user/opportunities?q=${encodeURIComponent(term)}`);
-                }}
-              />
-            </div>
+    <AppShell
+      className="workspace"
+      height="auto"
+      variant="wash"
+      sideNav={sideNav}
+      mobileNav={{ hasToggle: false, breakpoint: "lg", isOpen: drawer, onOpenChange: setDrawer, content: drawerContent }}
+    >
+      <VStack className="workspace-panel min-h-dvh bg-surface lg:my-2 lg:me-2 lg:min-h-[calc(100dvh-16px)] lg:rounded-[20px] lg:border lg:border-border">
+        {/* Slim: the rail carries the bell and account. Wide: they move up here, as in the designs. */}
+        <HStack as="header" data-testid="topbar" align="center" gap={3} className={`workspace-topbar sticky top-0 z-20 min-h-16 bg-surface/90 backdrop-blur lg:rounded-t-[20px] ${searchHere || wide ? "" : "lg:hidden"}`}>
+          <HStack className="lg:hidden"><MobileNavToggle /></HStack>
+          {searchHere && (
+            <HStack className="min-w-0 max-w-[560px] flex-1" role="search">
+              <TextInput type="search" label="Search opportunities" isLabelHidden size="lg" width="100%" startIcon={<Search size={18} />} placeholder="Search opportunities, companies or skills…" value={term} onChange={setTerm} onEnter={search} enterKeyHint="search" controlClassName="rounded-full border-transparent bg-accent-muted" />
+            </HStack>
           )}
-          <div className="topbar-mobile-actions mobile-only">{bell}{account}</div>
-        </header>
-        <main id="main-content" className="portal-content">{children}</main>
-      </div>
-
-      <dialog ref={dialog} className="mobile-nav-dialog" aria-label="Navigation" onCancel={() => setDrawer(false)} onClick={e => { if (e.target === e.currentTarget) setDrawer(false); }}>
-        {/* The inner panel fills the drawer, so only clicks on the backdrop reach the dialog itself. */}
-        <div className="mobile-nav-inner">
-        <div className="mobile-nav-head">
-          <span className="side-brand">Build The Proof</span>
-          <button type="button" className="rail-icon-btn" aria-label="Close navigation" onClick={() => setDrawer(false)}><X size={20} /></button>
-        </div>
-        <Link className="btn mobile-create" href={`${config.base}/${config.create.path}`} onClick={() => setDrawer(false)}><config.create.Icon size={18} /> {config.create.label}</Link>
-        <FullNav pathname={pathname} onNavigate={() => setDrawer(false)} />
-        </div>
-      </dialog>
-    </div>
+          <HStack gap={1} align="center" className={`ms-auto ${wide ? "" : "lg:hidden"}`}>{bell}{account(true)}</HStack>
+        </HStack>
+        <VStack className="portal-content mx-auto w-full">{children}</VStack>
+      </VStack>
+    </AppShell>
   );
 }

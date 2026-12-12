@@ -5,7 +5,7 @@ type Tx = Prisma.TransactionClient | PrismaClient;
 
 const includeRelations = {
   opportunity: {
-    include: { company: true },
+    include: { company: true, office: { select: { city: true, region: true, country: true } } },
   },
   builder: {
     include: { builderProfile: true }, // Include builder profile for avatar/headline

@@ -201,7 +201,10 @@ export interface BuilderApplicationDto {
     id: string;
     title: string;
     slug: string;
-    company: { id: string; legalName: string; displayName: string; slug: string; logoObjectId: string | null };
+    type: string;
+    workMode: string;
+    location: { city: string; region: string | null; country: string } | null;
+    company: { id: string; legalName: string; displayName: string; slug: string; logoObjectId: string | null; logoUrl: string | null };
   };
   coverNote: string | null;
   stage: ApplicationStageValue;

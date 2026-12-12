@@ -8,7 +8,7 @@ describe('toPublicListItemDto', () => {
     expect(Object.keys(dto).sort()).toEqual(
       [
         'slug', 'title', 'type', 'workMode', 'experienceLevel', 'location', 'compensation',
-        'skills', 'applicationDeadline', 'publishedAt', 'company',
+        'skills', 'applicationDeadline', 'publishedAt', 'company', 'description', 'headcount',
       ].sort(),
     );
     expect(dto).not.toHaveProperty('id');
@@ -17,6 +17,11 @@ describe('toPublicListItemDto', () => {
     expect(dto).not.toHaveProperty('applicationCount');
     expect(dto).not.toHaveProperty('createdAt');
     expect(dto).not.toHaveProperty('updatedAt');
+  });
+
+  it('carries the description and number of openings shown on list cards', () => {
+    const dto = toPublicListItemDto(aPublicOpportunity({ description: 'Full description', headcount: 3 }), null);
+    expect(dto).toMatchObject({ description: 'Full description', headcount: 3 });
   });
 
   it('location is null when there is no office (REMOTE)', () => {

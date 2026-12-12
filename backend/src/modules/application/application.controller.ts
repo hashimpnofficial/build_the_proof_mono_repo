@@ -1,11 +1,23 @@
 import type { Request, Response } from 'express';
 import * as service from './application.service.js';
-import { toCompanyApplicationDto, toBuilderApplicationDto } from './application.mapper.js';
+import { toCompanyApplicationDto, toBuilderApplicationDto, type ApplicationFull } from './application.mapper.js';
+
+let resolveLogo: (objectId: string) => Promise<string | null> = async () => null;
+
+/** The routes are a shared module instance, so the file service is handed over once at startup. */
+export function setApplicationLogoResolver(resolve: typeof resolveLogo) {
+  resolveLogo = resolve;
+}
+
+async function builderDto(application: ApplicationFull) {
+  const { logoObjectId } = application.opportunity.company;
+  return toBuilderApplicationDto(application, logoObjectId ? await resolveLogo(logoObjectId) : null);
+}
 
 export async function createApplication(req: Request, res: Response) {
   const { opportunityId } = req.params as { opportunityId: string };
   const application = await service.createApplication(req.auth!, opportunityId, req.body);
-  res.status(201).json({ data: toBuilderApplicationDto(application) });
+  res.status(201).json({ data: await builderDto(application) });
 }
 
 export async function updateStage(req: Request, res: Response) {
@@ -47,7 +59,7 @@ export async function listBuilderApplications(req: Request, res: Response) {
   const applications = await service.getBuilderApplications(req.auth!, {...req.query,limit:limit+1});
   const hasMore=applications.length>limit,items=applications.slice(0,limit);
   res.json({
-    data: items.map(toBuilderApplicationDto),
+    data: await Promise.all(items.map(builderDto)),
     meta: { nextCursor: hasMore?items.at(-1)!.id:null, hasMore },
   });
 }
@@ -99,7 +111,7 @@ export async function getApplicationById(req: Request, res: Response) {
   if (viewAs === 'COMPANY') {
     res.json({ data: toCompanyApplicationDto(application) });
   } else {
-    res.json({ data: toBuilderApplicationDto(application) });
+    res.json({ data: await builderDto(application) });
   }
 }
 

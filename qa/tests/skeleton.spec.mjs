@@ -20,7 +20,7 @@ test('builder session restore shows one skeleton shell, then the dashboard', asy
   await page.screenshot({ path: resolve(screenshots, 'skeleton-builder-shell.png') });
   await ready(page);
   await expect(page.locator(skeleton)).toHaveCount(0);
-  await expect(page.locator('aside').first()).toBeVisible();
+  await expect(page.locator('#workspace-nav')).toBeVisible();
 });
 
 test('skeleton blocks are neutral, shimmer with a transform, and are hidden from assistive tech', async ({ page }) => {

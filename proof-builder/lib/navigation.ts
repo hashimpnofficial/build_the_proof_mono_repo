@@ -30,3 +30,8 @@ export function isNavActive(pathname: string, path: string): boolean {
   if (path === "proofs") return pathname === href || (pathname.startsWith(`${href}/`) && pathname !== `${base}/proofs/new`);
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/** Home and My proofs carry their own search box, so the top bar leaves its search out there. */
+export function hasOwnSearch(pathname: string): boolean {
+  return isNavActive(pathname, "dashboard") || pathname === `${portalConfig.base}/proofs`;
+}

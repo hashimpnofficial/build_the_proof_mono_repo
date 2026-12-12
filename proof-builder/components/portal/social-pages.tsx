@@ -17,7 +17,10 @@ import { formatEnumLabel } from "@/lib/utils";
 import { MediaGallery } from "@/components/media-gallery";
 import { DetailSkeleton, ListSkeleton } from "@/components/common/skeleton";
 import { EmptyState } from "@/components/common";
-import { Banner, More, State, useBookmarks, useCollection } from "./live-pages";
+import { More, State, useBookmarks, useCollection, useDebounced } from "./collections";
+import { ExploreCard } from "./explore-card";
+import { PageHero } from "./ui/hero";
+import { WavesArt } from "./ui/art";
 import type { AppData } from "@/lib/data";
 import type { ProofDto, PublicBadgeDto, PublicBuilderProfileDto, PublicProofDto, User } from "@/types";
 
@@ -30,47 +33,6 @@ export function Avatar({ url, name, size = "sm" }: { url?: string | null; name: 
   return <span className={"sp-avatar sp-avatar-" + size} aria-hidden="true">{url ? <img src={url} alt="" /> : initialsOf(name)}</span>;
 }
 
-/** A proof as it appears in Explore: cover first, then who made it, then the title. */
-export function ExploreCard({ proof }: { proof: PublicProofDto }) {
-  const href = "/user/explore/" + encodeURIComponent(proof.slug), by = profileHref(proof.owner.username);
-  const owner = <><Avatar url={proof.owner.avatarUrl} name={proof.owner.displayName} size="xs" /><span>{proof.owner.displayName}</span></>;
-  return <article className="explore-card">
-    <Link className="explore-cover" href={href} aria-label={proof.title}>
-      {proof.thumbnailUrl ? <img src={proof.thumbnailUrl} alt="" loading="lazy" /> : <span className="explore-cover-empty"><FileText size={32} aria-hidden="true" /></span>}
-      <span className="explore-cover-shade" aria-hidden="true"><Eye size={16} /> {compact(proof.metrics.views)}</span>
-    </Link>
-    <div className="explore-card-row">
-      {by ? <Link className="explore-owner" href={by}>{owner}</Link> : <span className="explore-owner">{owner}</span>}
-      <span className="explore-views" title={proof.metrics.views + " views"}><Eye size={14} aria-hidden="true" />{compact(proof.metrics.views)}<span className="visually-hidden"> views</span></span>
-    </div>
-    <h3 className="explore-title"><Link href={href}>{proof.title}</Link></h3>
-    {proof.skillCategory && <span className="explore-category">{proof.skillCategory.name}</span>}
-  </article>;
-}
-
-/** The home-page strip of other builders' latest work. Hidden when there is nothing to show. */
-export function ExploreStrip({ username }: { username: string }) {
-  const [items, setItems] = useState<PublicProofDto[]>([]);
-  useEffect(() => {
-    let live = true;
-    apiClient("/public/proofs?limit=12&sort=publishedAt")
-      .then((r: { data: PublicProofDto[] }) => { if (live) setItems(r.data.filter(p => p.owner.username !== username).slice(0, 8)); })
-      .catch(() => { if (live) setItems([]); });
-    return () => { live = false; };
-  }, [username]);
-  if (!items.length) return null;
-  return <section aria-labelledby="explore-title">
-    <div className="home-head"><h2 id="explore-title">Explore proofs</h2><Link href="/user/explore">See all</Link></div>
-    <div className="explore-grid explore-grid-strip">{items.map(p => <ExploreCard proof={p} key={p.id} />)}</div>
-  </section>;
-}
-
-function useDebounced(value: string) {
-  const [v, setV] = useState(value);
-  useEffect(() => { const t = setTimeout(() => setV(value), 300); return () => clearTimeout(t); }, [value]);
-  return v;
-}
-
 /** /user/explore: every published, public proof on the platform. */
 export function ExplorePage({ data }: { data: AppData }) {
   const [q, setQ] = useState(""), [category, setCategory] = useState(""), [sort, setSort] = useState<"publishedAt" | "views">("publishedAt");
@@ -80,7 +42,7 @@ export function ExplorePage({ data }: { data: AppData }) {
   if (category) params.set("skillCategorySlug", category);
   const result = useCollection<PublicProofDto>("/public/proofs?" + params);
   return <div className="live-workspace explore-page">
-    <Banner eyebrow="Community" title="Explore proofs" text="See what other builders are shipping. Open a project to study the work, or a builder to see everything they have made." />
+    <PageHero wash="wash-hero" eyebrow="Community" art={<WavesArt className="absolute inset-y-0 end-[-16px] h-full w-[560px] max-w-none" />} title="Explore proofs" text="See what other builders are shipping. Open a project to study the work, or a builder to see everything they have made." />
     <div className="live-toolbar">
       <label className="live-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search proofs" placeholder="Search projects, skills or tools…" value={q} onChange={e => setQ(e.target.value)} /></label>
       <select aria-label="Sort proofs" className="input" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
