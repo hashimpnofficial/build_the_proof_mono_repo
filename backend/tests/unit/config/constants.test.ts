@@ -4,7 +4,7 @@ import { STORAGE_LIMITS } from '@/config/constants.js';
 const MB = 1024 * 1024;
 
 describe('STORAGE_LIMITS (file-storage.md §5)', () => {
-  it('PROOF_EVIDENCE: pdf/png/jpeg/webp/zip/docx/pptx/xlsx, 25 MB per file', () => {
+  it('PROOF_EVIDENCE: pdf/png/jpeg/webp/zip/docx/pptx/xlsx/mp4/webm/mov, 25 MB per file', () => {
     expect(STORAGE_LIMITS.PROOF_EVIDENCE.maxBytes).toBe(25 * MB);
     expect(STORAGE_LIMITS.PROOF_EVIDENCE.allowedMimeTypes.sort()).toEqual(
       [
@@ -16,6 +16,9 @@ describe('STORAGE_LIMITS (file-storage.md §5)', () => {
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'video/mp4',
+        'video/webm',
+        'video/quicktime',
       ].sort(),
     );
   });

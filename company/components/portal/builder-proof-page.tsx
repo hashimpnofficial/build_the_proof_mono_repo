@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpRight, MapPin, Calendar, Briefcase, Grid2X2, Link2, C
 import { publicAppHref } from "@/lib/role-apps";
 import { useResource } from "@/lib/workspace-api";
 import { MediaGallery } from "@/components/media-gallery";
+import { VideoLink } from "@/components/proof-video";
 import { useBuilderReview, profileHref, type PortfolioProof } from "./portfolio-data";
 import { BuilderAvatar, BuilderActions } from "./portfolio-elements";
 import { Empty, Feedback, Skeleton } from "./ui";
@@ -55,10 +56,10 @@ export function BuilderProofPage({ builderId, proofId }: { builderId: string; pr
       <div className="proof-case-content">
         <header className="proof-case-header"><div><p className="proof-breadcrumb">{review.snapshot ? "Submitted work" : "Workspace"} / Project proof</p><h1>{proof.title}</h1><p className="proof-case-summary">{proof.summary}</p></div><div className="proof-case-actions"><button type="button" className="btn btn-secondary" onClick={() => void share()}><Link2 size={18} />Share</button><BuilderActions review={review} saveOnly />{!review.snapshot && p?.visibility === "PUBLIC" && proof.slug && <a className="btn" href={publicAppHref("/proofs/" + proof.slug)} target="_blank" rel="noreferrer">View on portfolio <ArrowUpRight size={17} /></a>}</div></header>
         {!!proof.skills?.length && <div className="tag-row proof-skill-tags">{proof.skills.map(skill => <span className="skill-tag" key={skill.id}>{skill.name}</span>)}</div>}
-        <div className="proof-case-gallery">{proof.files.length ? <MediaGallery files={proof.files} /> : <p className="subtle">No image or document evidence attached.</p>}</div>
+        <div className="proof-case-gallery">{proof.files.length ? <MediaGallery files={proof.files} /> : <p className="subtle">No evidence attached.</p>}</div>
         {outcomes.length > 0 && <section className="proof-key-results"><h2>Key results</h2><div className="proof-outcome-grid">{outcomes.map((outcome, index) => <div className="proof-outcome" key={index}><span><CheckCircle2 size={22} /></span><p>{outcome}</p></div>)}</div></section>}
         <div className="proof-story-layout"><section className="proof-overview"><h2>Project overview</h2><p className="preview-prose">{proof.description || "The builder has not added an overview for this proof."}</p>{proof.challenge && <div className="proof-goal"><h3>Project goal</h3><p><CheckCircle2 size={18} />{proof.challenge}</p></div>}
-          {proof.contentBlocks?.filter(block => block.type === "heading" || block.type === "text").map(block => block.type === "heading" ? <h3 key={block.id}>{block.value}</h3> : <p className="preview-prose" key={block.id}>{block.value}</p>)}
+          {proof.contentBlocks?.filter(block => block.type === "heading" || block.type === "text" || (block.type === "video" && !block.objectId && block.url)).map(block => block.type === "heading" ? <h3 key={block.id}>{block.value}</h3> : block.type === "video" ? <VideoLink key={block.id} url={block.url!} caption={block.caption} /> : <p className="preview-prose" key={block.id}>{block.value}</p>)}
         </section><section className="proof-process"><h2>Process and approach</h2>{process.length ? <ol>{process.map(step => <li key={step.label}><h3>{step.label}</h3><p className="preview-prose">{step.text}</p></li>)}</ol> : <p className="subtle">The builder has not added process notes yet.</p>}</section></div>
       </div>
     </div>

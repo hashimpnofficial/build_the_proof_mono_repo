@@ -29,3 +29,8 @@ test('written content counts as evidence when there are no files', () => {
   assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{type: 'text', value: 'My story'}]}), []);
   assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{type: 'text', value: '   '}]}), ['add at least one piece of evidence']);
 });
+test('an uploaded video block counts as evidence, like an image block', () => {
+  assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{type: 'video', objectId: 'o1'}]}), []);
+  assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{type: 'video', url: 'https://youtu.be/dQw4w9WgXcQ'}]}), []);
+  assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{type: 'video'}]}), ['add at least one piece of evidence']);
+});

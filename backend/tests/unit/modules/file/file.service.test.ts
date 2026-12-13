@@ -65,6 +65,16 @@ function fakePng(width: number, height: number): Buffer {
   return buf;
 }
 
+// An ISO-BMFF "ftyp" box is all file-type reads to name an MP4/MOV; the brand decides which.
+function fakeFtyp(brand: string): Buffer {
+  const buf = Buffer.alloc(32);
+  buf.writeUInt32BE(32, 0);
+  buf.write('ftyp', 4, 'ascii');
+  buf.write(brand, 8, 'ascii');
+  buf.write(brand, 16, 'ascii');
+  return buf;
+}
+
 function baseDeps(storageOverrides: Record<string, unknown> = {}) {
   return {
     storage: fakeStorage(storageOverrides),
@@ -247,6 +257,38 @@ describe('completeUpload', () => {
       'object-1',
       expect.objectContaining({ mimeType: 'application/pdf', sizeBytes: PDF_BYTES.length }),
     );
+  });
+
+  describe('video evidence', () => {
+    function completeWith(bytes: Buffer, mimeType: string) {
+      vi.mocked(repo.findById).mockResolvedValue(aStorageObject({ mimeType, sizeBytes: bytes.length, key: 'proofs/proof-1/evidence/object-1.mp4' }));
+      vi.mocked(repo.markReady).mockResolvedValue(aStorageObject({ status: 'READY', mimeType }));
+      const service = createFileService(baseDeps({
+        head: vi.fn().mockResolvedValue({ contentLength: bytes.length, contentType: mimeType, etag: 'x' }),
+        readRange: vi.fn().mockResolvedValue(bytes),
+      }));
+      return service.completeUpload('object-1', { userId: 'user-1' });
+    }
+
+    it('marks an MP4 READY', async () => {
+      await completeWith(fakeFtyp('isom'), 'video/mp4');
+      expect(repo.markReady).toHaveBeenCalledWith('object-1', expect.objectContaining({ mimeType: 'video/mp4' }));
+    });
+
+    it('marks a QuickTime MOV READY', async () => {
+      await completeWith(fakeFtyp('qt  '), 'video/quicktime');
+      expect(repo.markReady).toHaveBeenCalledWith('object-1', expect.objectContaining({ mimeType: 'video/quicktime' }));
+    });
+
+    it('accepts an Apple "M4V "-branded file the browser declared as video/mp4', async () => {
+      await completeWith(fakeFtyp('M4V '), 'video/mp4');
+      expect(repo.markReady).toHaveBeenCalledWith('object-1', expect.objectContaining({ mimeType: 'video/mp4' }));
+    });
+
+    it('rejects a PNG declared as video/mp4 with FILE_CONTENT_MISMATCH', async () => {
+      await expect(completeWith(fakePng(10, 10), 'video/mp4')).rejects.toMatchObject({ code: 'FILE_CONTENT_MISMATCH' });
+      expect(repo.markFailed).toHaveBeenCalledWith('object-1');
+    });
   });
 
   describe('minimum image dimensions (COMPANY_LOGO)', () => {

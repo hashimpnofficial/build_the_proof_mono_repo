@@ -49,6 +49,9 @@ const MAGIC_BYTE_SNIFF_LENGTH = 4096;
 // Dimension headers (esp. JPEG SOF markers behind EXIF/ICC segments) can sit well
 // past the magic-byte sample, so purposes with a minWidth/minHeight get a larger read.
 const IMAGE_DIMENSION_SNIFF_LENGTH = 65_536;
+// file-type names some files more narrowly than browsers do: an Apple "M4V "-branded MP4
+// is detected as video/x-m4v, while the browser declares video/mp4 for it.
+const DETECTED_MIME_ALIASES: Record<string, string> = { 'video/x-m4v': 'video/mp4' };
 
 export function createFileService(deps: FileServiceDeps) {
   const cacheKey = {};
@@ -135,7 +138,7 @@ export function createFileService(deps: FileServiceDeps) {
     const sample = await deps.storage.readRange(object.key, MAGIC_BYTE_SNIFF_LENGTH);
     const detected = await fileTypeFromBuffer(sample);
     const limit = STORAGE_LIMITS[object.purpose];
-    const detectedMime = detected?.mime;
+    const detectedMime = detected ? (DETECTED_MIME_ALIASES[detected.mime] ?? detected.mime) : undefined;
 
     if (!detectedMime || detectedMime !== object.mimeType || !limit.allowedMimeTypes.includes(detectedMime)) {
       await repo.markFailed(objectId);

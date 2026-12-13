@@ -6,9 +6,10 @@
  * Nothing in it is a link, so a click can't navigate away from unsaved work.
  */
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, Eye, FileText, Lock, PanelRightOpen, X } from "lucide-react";
+import { BriefcaseBusiness, Eye, FileText, Lock, PanelRightOpen, Video, X } from "lucide-react";
 import { useAuthProfile, type ProofFormInput } from "@/lib/data";
 import { formatEnumLabel } from "@/lib/utils";
+import { isVideo } from "@/lib/video";
 import type { ProofFileDto } from "@/types";
 import type { Block } from "./block-editor";
 import { Avatar } from "./social-pages";
@@ -49,6 +50,9 @@ function PreviewPage({ p, cover, name, avatarUrl }: { p: Props; cover: string | 
     ["Approach", v.approach], ["Solution", v.solution], ["Key outcomes", v.keyOutcomes],
   ];
   const filled = sections.filter(([, text]) => text?.trim());
+  // Files used by a video block are the same video, so count them once.
+  const videoBlocks = p.blocks.filter(b => b.type === "video" && (b.objectId || b.url?.trim()));
+  const videoCount = videoBlocks.length + p.files.filter(f => isVideo(f) && !videoBlocks.some(b => b.objectId && b.objectId === f.objectId)).length;
   const images = [...p.files.filter(isImageFile).map(f => f.url!), ...p.blocks.filter(b => b.type === "image" && b.url).map(b => b.url!)].filter(u => u !== cover).slice(0, 4);
   return <div className="pv-page" aria-hidden="true">
     <div className="pv-owner"><Avatar url={avatarUrl} name={name} size="sm" /><div><strong>{name}</strong><small>Just now</small></div></div>
@@ -62,6 +66,7 @@ function PreviewPage({ p, cover, name, avatarUrl }: { p: Props; cover: string | 
     </div>
     {cover && <img className="pv-cover" src={cover} alt="" />}
     {images.length > 0 && <div className="pv-thumbs">{images.map((u, i) => <img key={u + i} src={u} alt="" />)}</div>}
+    {videoCount > 0 && <p className="pv-videos"><Video size={14} /> {videoCount === 1 ? "1 video" : videoCount + " videos"}</p>}
     {filled.length ? filled.map(([title, text]) => <section key={title} className="pv-section"><h4>{title}</h4><p>{text}</p></section>)
       : <section className="pv-section"><h4>Your story</h4><p><Placeholder text="The challenge, your approach and the outcome appear here as you write them." /></p></section>}
     {p.blocks.filter(b => (b.type === "text" || b.type === "heading") && b.value?.trim()).slice(0, 4).map(b => b.type === "heading" ? <h4 key={b.id} className="pv-block-head">{b.value}</h4> : <p key={b.id} className="pv-block-text">{b.value}</p>)}

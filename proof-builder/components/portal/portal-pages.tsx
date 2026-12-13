@@ -4,6 +4,7 @@ import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton"
 import { useCollection } from "./collections";
 import { ProofMediaEditor } from "./proof-media-editor";
 import { MediaGallery } from "@/components/media-gallery";
+import { VideoBlockView } from "@/components/proof-video";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -307,11 +308,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
                           {block.caption && <figcaption className="tiny subtle" style={{ marginTop: 8, textAlign: "center" }}>{block.caption}</figcaption>}
                         </figure>
                       )}
-                      {block.type === "video" && block.url && (
-                        <a className="btn btn-secondary" href={block.url} target="_blank" rel="noreferrer">
-                          {block.caption || "Open video"}
-                        </a>
-                      )}
+                      {block.type === "video" && <VideoBlockView block={block} />}
                     </div>
                   ))}
                 </div>
@@ -326,7 +323,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
             )}
           </Panel>
           <Panel title="Evidence">
-            <MediaGallery files={proof.files.filter(file => !(proof.contentBlocks ?? []).some(block => block.type === "image" && block.objectId && block.objectId === file.objectId))}/>
+            <MediaGallery files={proof.files.filter(file => !(proof.contentBlocks ?? []).some(block => (block.type === "image" || block.type === "video") && block.objectId && block.objectId === file.objectId))}/>
             <EmptyInline items={proof.files} text="No evidence attached yet." />
             {editable && (
               <div className="field-full" style={{ marginTop: 14 }}>

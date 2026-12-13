@@ -9,11 +9,11 @@ export async function withProofMedia<T extends {files: {kind:string;objectId:str
     if(!url){const object=objects.get(id);url=object&&resolve.fromObject?resolve.fromObject(object):resolve(id);urls.set(id,url);}
     return url;
   };
-  // Schedule files and image blocks together so missing IDs share one batch.
+  // Schedule files and image/video blocks together so missing IDs share one batch.
   const [files,contentBlocks]=await Promise.all([
     Promise.all(dto.files.map(async file=>({...file,mimeType:file.objectId?objects.get(file.objectId)?.mimeType??null:null,filename:file.objectId?objects.get(file.objectId)?.originalName??null:null,sizeBytes:file.objectId?objects.get(file.objectId)?.sizeBytes??null:null,url:file.objectId?await urlFor(file.objectId):file.url}))),
     Array.isArray(dto.contentBlocks)?Promise.all(dto.contentBlocks.map(async block=>{
-      if(block&&typeof block==='object'&&block.type==='image'&&typeof block.objectId==='string')return {...block,url:await urlFor(block.objectId)};
+      if(block&&typeof block==='object'&&(block.type==='image'||block.type==='video')&&typeof block.objectId==='string')return {...block,url:await urlFor(block.objectId)};
       return block;
     })):dto.contentBlocks,
   ]);
