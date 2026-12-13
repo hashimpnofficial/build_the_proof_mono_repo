@@ -8,10 +8,12 @@ async function login(email:string){return (await call<{accessToken:string}>('/au
 async function all(url:string,token?:string){const rows:DemoRow[]=[];let cursor:string|null=null;do{const r:{data:DemoRow[];meta:{nextCursor:string|null}}=await call(url+(cursor?'&cursor='+encodeURIComponent(cursor):''),token);rows.push(...r.data);cursor=r.meta.nextCursor;}while(cursor);return rows;}
 async function check(){guard();const builder=await login('builder1@demo.test'),other=await login('builder2@demo.test'),company=await login('orbit-commerce-owner@demo.test'),empty=await login('builder30@demo.test');
  const proofSeedIds=new Set(Array.from({length:60},(_,i)=>uid(6,i)));
- const proofs=await all('/public/proofs?limit=7');assert.equal(proofs.filter(p=>proofSeedIds.has(p.id)).length,43);assert.equal(new Set(proofs.map(p=>p.id)).size,proofs.length);assert.ok(proofs.every(p=>['PUBLISHED','FEATURED'].includes(p.status)&&p.thumbnailUrl&&p.owner.avatarUrl));
+ const proofs=await all('/public/proofs?limit=7');assert.equal(proofs.filter(p=>proofSeedIds.has(p.id)).length,43);assert.equal(new Set(proofs.map(p=>p.id)).size,proofs.length);assert.ok(proofs.every(p=>['PUBLISHED','FEATURED'].includes(p.status)&&p.owner.avatarUrl));
+ // Every seeded proof has an image cover; a proof the QA suite publishes with only video or links has none, by design.
+ assert.ok(proofs.filter(p=>proofSeedIds.has(p.id)).every(p=>p.thumbnailUrl));
  const portfolio=await all('/public/builders/aisha-patel/proofs?limit=1');assert.equal(portfolio.filter(p=>proofSeedIds.has(p.id)).length,2);assert.ok(portfolio.every(p=>p.owner.username==='aisha-patel'));
  await call('/public/proofs/demo-project-25',undefined,'GET',undefined,404);await call('/public/proofs/demo-project-49',undefined,'GET',undefined,404);await call('/public/builders/samira-khan',undefined,'GET',undefined,404);
- const media=await fetch(proofs[0]!.thumbnailUrl);assert.equal(media.status,200);assert.equal(media.headers.get('content-type'),'image/png');assert.equal(media.headers.get('cross-origin-resource-policy'),'cross-origin');assert.ok((await media.arrayBuffer()).byteLength>1000);
+ const media=await fetch(proofs.find(p=>proofSeedIds.has(p.id))!.thumbnailUrl);assert.equal(media.status,200);assert.equal(media.headers.get('content-type'),'image/png');assert.equal(media.headers.get('cross-origin-resource-policy'),'cross-origin');assert.ok((await media.arrayBuffer()).byteLength>1000);
  const bookmarks=await all('/bookmarks?limit=3',builder);assert.equal(bookmarks.length,19);assert.equal(new Set(bookmarks.map(x=>x.type+x.id)).size,19);assert.ok(bookmarks.every(x=>x.imageUrl));
  // App-created saves and applications are additional data; this smoke does not delete them.
  assert.equal((await all('/bookmarks?limit=3',builder)).length,19);await call('/bookmarks?cursor=invalid',builder,'GET',undefined,422);await call('/bookmarks',company,'GET',undefined,403);
