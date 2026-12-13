@@ -7,7 +7,9 @@ export const contentBlock = z.discriminatedUnion('type', [
   z.object({ id: z.string().min(1).max(100), type: z.literal('heading'), value: z.string().max(300) }).strict(),
   z.object({ id: z.string().min(1).max(100), type: z.literal('text'), value: z.string().max(10000) }).strict(),
   z.object({ id: z.string().min(1).max(100), type: z.literal('image'), objectId: z.string().guid(), caption: z.string().max(500).optional() }).strict(),
-  z.object({ id: z.string().min(1).max(100), type: z.literal('video'), url: httpsUrl, caption: z.string().max(500).optional() }).strict(),
+  // A video block holds a link (url) or an uploaded file (objectId), never both. A discriminated
+  // union member cannot carry a refinement, so proof.service.validateBlocks enforces that rule.
+  z.object({ id: z.string().min(1).max(100), type: z.literal('video'), url: httpsUrl.optional(), objectId: z.string().guid().optional(), caption: z.string().max(500).optional() }).strict(),
 ]);
 export const createProofBody = z.object({
   title: z.string().trim().max(100).default(''),

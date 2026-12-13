@@ -1,7 +1,10 @@
 "use client";
 import { uploadProofFile } from "@/lib/data";
 import { useState, useRef } from "react";
-import { ArrowUp, ArrowDown, Trash2, Image as ImageIcon, Type, Heading, Video } from "lucide-react";
+import { ArrowUp, ArrowDown, Trash2, Image as ImageIcon, Type, Heading, Video, Upload } from "lucide-react";
+import { UploadedVideoPlayer, VideoLink } from "@/components/proof-video";
+import { fileMimeType } from "@/lib/media-upload";
+import { MAX_VIDEO_BYTES, VIDEO_ACCEPT, VIDEO_MIME_TYPES, toEmbedUrl } from "@/lib/video";
 
 export type Block = {
   id: string;
@@ -16,6 +19,7 @@ export function BlockEditor({ blocks, onChange, proofId }: { proofId?: string; b
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
 
   function generateId() {
     return Math.random().toString(36).substring(2, 9);
@@ -61,6 +65,25 @@ export function BlockEditor({ blocks, onChange, proofId }: { proofId?: string; b
     } finally {
       setBusy(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  async function handleVideoUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (videoInputRef.current) videoInputRef.current.value = "";
+    if (!file) return;
+    if (!proofId) { setError("Save your draft before uploading videos."); return; }
+    if (!VIDEO_MIME_TYPES.includes(fileMimeType(file))) { setError("Upload an MP4, WebM or MOV video."); return; }
+    if (file.size > MAX_VIDEO_BYTES) { setError("Videos can be up to 25MB. For a longer video, add a YouTube, Loom or Vimeo link instead."); return; }
+    setBusy(true);
+    setError("");
+    try {
+      const uploaded = await uploadProofFile(proofId, file, { label: file.name, presentation: "VIDEO" });
+      onChange([...blocks, { id: generateId(), type: "video", objectId: uploaded.objectId, url: uploaded.url ?? undefined, caption: "" }]);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -117,13 +140,17 @@ export function BlockEditor({ blocks, onChange, proofId }: { proofId?: string; b
               )}
               {block.type === "video" && (
                 <div className="video-block" style={{ border: "1px solid var(--line)", borderRadius: "var(--radius)", padding: 8, background: "var(--surface-soft)" }}>
-                  <input
-                    className="input"
-                    type="url"
-                    placeholder="https://youtube.com/watch?v=... or Loom share link"
-                    value={block.url || ""}
-                    onChange={(e) => updateBlock(block.id, { url: e.target.value })}
-                  />
+                  {block.objectId ? <UploadedVideoPlayer file={{ objectId: block.objectId, url: block.url }} title={block.caption} /> : <>
+                    <input
+                      className="input"
+                      type="url"
+                      aria-label="Video link"
+                      placeholder="https://youtube.com/watch?v=... or Loom share link"
+                      value={block.url || ""}
+                      onChange={(e) => updateBlock(block.id, { url: e.target.value })}
+                    />
+                    {toEmbedUrl(block.url) && <div style={{ marginTop: 8 }}><VideoLink url={block.url!} caption={block.caption} /></div>}
+                  </>}
                   <input
                     className="input"
                     style={{ marginTop: 8, border: "none", background: "transparent", padding: "8px 0" }}
@@ -152,8 +179,12 @@ export function BlockEditor({ blocks, onChange, proofId }: { proofId?: string; b
           <Type size={16} /> Text
         </button>
         <button type="button" className="btn btn-secondary" style={{ justifyContent: "flex-start" }} onClick={() => addBlock("video")}>
-          <Video size={16} /> Video
+          <Video size={16} /> Video link
         </button>
+        <label className="btn btn-secondary" style={{ cursor: busy ? "not-allowed" : "pointer", justifyContent: "flex-start" }}>
+          {busy ? "Uploading..." : <><Upload size={16} /> Upload video</>}
+          <input type="file" aria-label="Upload video block" accept={VIDEO_ACCEPT} hidden onChange={handleVideoUpload} disabled={busy || !proofId} ref={videoInputRef} />
+        </label>
         <label className="btn btn-secondary" style={{ cursor: busy ? "not-allowed" : "pointer", justifyContent: "flex-start" }}>
           {busy ? "Uploading..." : <><ImageIcon size={16} /> Image</>}
           <input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden onChange={handleImageUpload} disabled={busy || !proofId} ref={fileInputRef} />

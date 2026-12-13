@@ -27,7 +27,7 @@ export function proofAttachIssues(proof: ProofReadinessInput): string[] {
     (block) =>
       (typeof block.value === "string" && block.value.trim() !== "") ||
       (block.type === "image" && Boolean(block.objectId)) ||
-      (block.type === "video" && typeof block.url === "string" && block.url !== ""),
+      (block.type === "video" && (Boolean(block.objectId) || (typeof block.url === "string" && block.url !== ""))),
   );
   if ((proof.files ?? []).length === 0 && blocks.length === 0) issues.push("add at least one piece of evidence");
   return issues;

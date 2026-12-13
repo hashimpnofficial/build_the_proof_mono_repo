@@ -101,6 +101,7 @@ export interface ProofContentBlock {
   type: string;
   value?: string;
   url?: string;
+  objectId?: string;
   caption?: string;
 }
 

@@ -146,7 +146,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
   }
 
   // One rule for the checklist and the Publish button (lib/proof-checklist.ts), so they cannot disagree.
-  const hasEvidence = (proof?.files?.length ?? 0) > 0 || pendingLinks.length > 0 || blocks.some(block => block.type === "video" ? Boolean(block.url?.trim()) : block.type === "image" ? Boolean(block.objectId) : Boolean(block.value?.trim()));
+  const hasEvidence = (proof?.files?.length ?? 0) > 0 || pendingLinks.length > 0 || blocks.some(block => block.type === "video" ? Boolean(block.objectId || block.url?.trim()) : block.type === "image" ? Boolean(block.objectId) : Boolean(block.value?.trim()));
   const checklist = useMemo(() => proofChecklist({ ...values, hasEvidence }), [values, hasEvidence]);
   const canPublish = checklist.canPublish;
 
@@ -159,16 +159,18 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
     setError("");
     try {
       // The API rejects the whole save for one bad video link, so say which block is wrong instead.
-      if (blocks.some(block => block.type === "video" && block.url?.trim() && !isHttpsUrl(block.url.trim()))) {
+      if (blocks.some(block => block.type === "video" && !block.objectId && block.url?.trim() && !isHttpsUrl(block.url.trim()))) {
         setCurrentStep(2);
         throw new Error("Video links must be full https:// links (e.g. https://youtube.com/watch?v=...). Fix or remove the video block, then save again.");
       }
-      const contentBlocks = blocks.filter(block => block.type !== "video" || Boolean(block.url?.trim())).map(block => {
+      const contentBlocks = blocks.filter(block => block.type !== "video" || Boolean(block.objectId || block.url?.trim())).map(block => {
         if (block.type === "image") {
           return { id: block.id, type: block.type, objectId: block.objectId, ...(block.caption ? { caption: block.caption } : {}) };
         }
         if (block.type === "video") {
-          return { id: block.id, type: block.type, url: block.url?.trim() ?? "", ...(block.caption ? { caption: block.caption } : {}) };
+          // An uploaded video is stored by its file id; its signed url is only for display.
+          const source = block.objectId ? { objectId: block.objectId } : { url: block.url?.trim() ?? "" };
+          return { id: block.id, type: block.type, ...source, ...(block.caption ? { caption: block.caption } : {}) };
         }
         return { id: block.id, type: block.type, value: block.value ?? "" };
       });

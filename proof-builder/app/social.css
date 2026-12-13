@@ -195,3 +195,4 @@ a.explore-owner:hover { color: var(--primary); }
 
 /* The rail grew to nine destinations (Explore, Profile). On short desktop windows, show icons only so
    every item stays visible; labels stay available to screen readers and as the link's title tooltip. */
+.pv-videos{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:13px;color:var(--muted)}

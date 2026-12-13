@@ -56,7 +56,7 @@ export function assertPublishable(proof: NonNullable<Awaited<ReturnType<typeof r
   const readyEvidenceCount = (proof.files || []).filter(
     (f) => f.kind === 'LINK' || f.object?.status === 'READY',
   ).length;
-  const contentBlocksCount = Array.isArray(proof.contentBlocks) ? proof.contentBlocks.filter(b => b && typeof b==='object' && !Array.isArray(b) && ((typeof b.value==='string'&&b.value.trim()) || (b.type==='image'&&proof.files.some(f=>f.objectId===b.objectId&&f.object?.status==='READY')) || (b.type==='video'&&typeof b.url==='string'))).length : 0;
+  const contentBlocksCount = Array.isArray(proof.contentBlocks) ? proof.contentBlocks.filter(b => b && typeof b==='object' && !Array.isArray(b) && ((typeof b.value==='string'&&b.value.trim()) || (b.type==='image'&&proof.files.some(f=>f.objectId===b.objectId&&f.object?.status==='READY')) || (b.type==='video'&&(typeof b.url==='string'||proof.files.some(f=>f.objectId===b.objectId&&f.object?.status==='READY'))))).length : 0;
 
   if (readyEvidenceCount === 0 && contentBlocksCount === 0) failures.push('At least one ready evidence item or content block is required');
 
@@ -86,9 +86,15 @@ export function createProofService(deps: { fileService: FileService }) {
     if (!Array.isArray(blocks)) return;
     for (const value of blocks) {
       const block = contentBlock.parse(value);
-      if (block.type !== 'image') continue;
-      const object = await prisma.storageObject.findFirst({where:{id:block.objectId,purpose:'PROOF_EVIDENCE',status:'READY',uploadedById:actor.userId,proofFiles:{some:{proofId:proofId ?? ''}}}});
+      if (block.type === 'video' && Boolean(block.url) === Boolean(block.objectId)) {
+        throw new ValidationError('VALIDATION_FAILED', { reason: 'A video block needs either a link or an uploaded video, not both.' });
+      }
+      const objectId = block.type === 'image' ? block.objectId : block.type === 'video' ? block.objectId : undefined;
+      if (!objectId) continue;
+      const object = await prisma.storageObject.findFirst({where:{id:objectId,purpose:'PROOF_EVIDENCE',status:'READY',uploadedById:actor.userId,proofFiles:{some:{proofId:proofId ?? ''}}}});
       if (!object || !proofId || !object.key.includes(`/${proofId}/`)) throw new ValidationError('EVIDENCE_NOT_FOUND');
+      // An image block must show an image and a video block a video.
+      if (!object.mimeType.startsWith(block.type === 'video' ? 'video/' : 'image/')) throw new ValidationError('EVIDENCE_NOT_FOUND');
     }
   }
 
@@ -289,7 +295,7 @@ export function createProofService(deps: { fileService: FileService }) {
       if (!policy.canEditProof(actor,proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
       const file=proof.files.find(f=>f.id===fileId);
       if (!file) throw new NotFoundError('EVIDENCE_NOT_FOUND');
-      if (file.objectId && Array.isArray(proof.contentBlocks) && proof.contentBlocks.some(b=>b&&typeof b==='object'&&!Array.isArray(b)&&b.objectId===file.objectId)) throw new ValidationError('PROOF_INCOMPLETE',{reason:'Remove the image block before removing its evidence.'});
+      if (file.objectId && Array.isArray(proof.contentBlocks) && proof.contentBlocks.some(b=>b&&typeof b==='object'&&!Array.isArray(b)&&b.objectId===file.objectId)) throw new ValidationError('PROOF_INCOMPLETE',{reason:'Remove the image or video block before removing its evidence.'});
       await tx.proofFile.delete({where:{id:fileId}});
       if(proof.status==='PUBLISHED'||proof.status==='FEATURED')assertPublishable({...proof,files:proof.files.filter(f=>f.id!==fileId)});
       // Detached objects are retained for immutable application snapshots.
