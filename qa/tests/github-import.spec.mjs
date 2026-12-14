@@ -76,7 +76,7 @@ test('connect GitHub, pick a repository and review what was extracted', async ({
   for (const tool of ['TypeScript', 'CSS', 'Next.js', 'React', 'Prisma']) await expect(tools.getByText(tool, { exact: true })).toBeVisible();
   await expect(page.locator('.skill-chip-on').filter({ hasText: 'TypeScript' })).toBeVisible();
   await expect(page.locator('.skill-chip-on').filter({ hasText: 'React' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Category', exact: true })).not.toContainText('Select a category');
+  await expect(page.getByRole('combobox', { name: /^Category/ })).not.toContainText('Select a category');
 
   // Saving creates the proof and attaches the repository and live demo as evidence.
   await page.getByRole('button', { name: 'Save draft' }).click();
@@ -117,7 +117,7 @@ test('a sparse repository asks for exactly what it could not supply', async ({ p
 
   // Category and skills are the builder's call when the catalogue has no match for the repository's tools.
   await page.getByRole('button', { name: /Skills and tools/i }).click();
-  const category = page.getByRole('combobox', { name: 'Category', exact: true });
+  const category = page.getByRole('combobox', { name: /^Category/ });
   if ((await category.textContent()).includes('Select a category')) { await category.click(); await page.getByRole('option').first().click(); }
   if (await page.locator('.skill-chip-on').count() === 0) {
     await page.locator('.skill-suggestions button.skill-chip').first().click();

@@ -143,8 +143,8 @@ describe('complete proof publication',()=>{
   expect(evidence).toMatchObject({description:'Design rationale and outcomes',presentation:'DOCUMENT'});
   const published=await service.submitProof(builder,draft.id);
   expect(published.status).toBe('PUBLISHED');expect(published.publishedAt).not.toBeNull();expect(published.approach).toBe(input.approach);
-  await expect(service.updateProof(builder,draft.id,{description:''})).rejects.toMatchObject({code:'PROOF_INCOMPLETE'});
-  expect((await db.prisma.proof.findUniqueOrThrow({where:{id:draft.id}})).description).toBe(input.description);
+  await expect(service.updateProof(builder,draft.id,{summary:''})).rejects.toMatchObject({code:'PROOF_INCOMPLETE'});
+  expect((await db.prisma.proof.findUniqueOrThrow({where:{id:draft.id}})).summary).toBe(input.summary);
  });
  it('lists only live, unsuspended companies in the public directory with filters and paging',async()=>{
   await db.prisma.company.update({where:{id:companyId},data:{isCareerPageLive:true,industry:'TECHNOLOGY',careerHeadline:'Build with us'}});
