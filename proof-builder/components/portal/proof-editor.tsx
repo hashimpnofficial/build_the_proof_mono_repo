@@ -426,7 +426,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
             {currentStep === 3 && (
               <VStack gap={5}>
                 <StepIntro title="Skills and tools" text="Tag the skills this work proves, so companies find you when they search." />
-                <Selector label="Category" isRequired placeholder="Select a category" hasSearch options={data.skillCategories.map(cat => ({ value: cat.id, label: cat.name }))}
+                <Selector label="Category" isRequired placeholder="Select a category" options={data.skillCategories.map(cat => ({ value: cat.id, label: cat.name }))}
                   value={values.skillCategoryId ?? undefined} onChange={v => change("skillCategoryId", v || null)} width="100%" />
                 <SkillPicker
                   skills={allSkills}
