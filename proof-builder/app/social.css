@@ -148,6 +148,14 @@ a.explore-owner:hover { color: var(--primary); }
 .pe-section { padding-top: 24px; border-top: 1px solid var(--color-border); }
 .pe-challenge { padding: 10px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-element); background: var(--color-background-muted); }
 .pe-footer { padding-top: 20px; border-top: 1px solid var(--color-border); }
+/* Step 3's cards: lift on hover, light up while you type in one. */
+.pe-field-card { padding: 20px; border: 1px solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); transition: border-color .15s, box-shadow .15s; }
+.pe-field-card:hover { border-color: var(--color-border-emphasized); box-shadow: 0 4px 16px rgba(11, 11, 69, .06); }
+.pe-field-card:focus-within { border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border)); box-shadow: 0 0 0 3px rgba(0, 98, 255, .08); }
+.pe-field-icon { transition: background-color .15s, color .15s; }
+.pe-field-card:hover .pe-field-icon, .pe-field-card:focus-within .pe-field-icon { background: var(--color-accent); color: #fff; }
+.pe-other-category { padding: 14px; border-radius: var(--radius-element); background: var(--color-background-muted); }
+@media (prefers-reduced-motion: reduce) { .pe-field-card, .pe-field-icon, .skill-chip, .skill-chip svg { transition: none; } .skill-chip:hover { transform: none; } }
 .editor-preview { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 48px); padding: 16px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); }
 .pv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .pv-head > div { display: grid; gap: 4px; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { createSkill } from "@/lib/data";
 import { skillsForCategory } from "@/lib/proof-checklist";
 import type { SkillDto } from "@/types";
@@ -25,6 +25,7 @@ export function SkillPicker({
   max,
   label = "Skills",
   required = false,
+  isHeadHidden = false,
 }: {
   /** Every skill the app knows about, including ones added in this session. */
   skills: readonly SkillDto[];
@@ -36,6 +37,8 @@ export function SkillPicker({
   max: number;
   label?: string;
   required?: boolean;
+  /** Leave out the "Skills (2/8)" line when the surrounding card already names the field and shows the count. */
+  isHeadHidden?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -136,11 +139,13 @@ export function SkillPicker({
 
   return (
     <div className="skill-picker">
-      <div className="skill-picker-head">
-        <span>{label} ({selectedIds.length}/{max}){required && <> <span className="req" aria-hidden="true">*</span></>}</span>
-      </div>
+      {!isHeadHidden && (
+        <div className="skill-picker-head">
+          <span>{label} ({selectedIds.length}/{max}){required && <> <span className="req" aria-hidden="true">*</span></>}</span>
+        </div>
+      )}
 
-      {selected.length > 0 && (
+      {selected.length > 0 ? (
         <ul className="skill-chips" aria-label="Your skills">
           {selected.map(skill => (
             <li key={skill.id} className="skill-chip skill-chip-on">
@@ -149,14 +154,18 @@ export function SkillPicker({
             </li>
           ))}
         </ul>
-      )}
+      ) : isHeadHidden ? (
+        <p className="skill-picker-empty">No skills yet. Pick from the suggestions below or search for one.</p>
+      ) : null}
 
       <div className="skill-picker-box">
+        <Search size={16} className="skill-picker-icon" aria-hidden="true" />
         <input
           ref={inputRef}
           className="input"
           role="combobox"
           aria-label="Add skill"
+          aria-required={required && selectedIds.length === 0 ? true : undefined}
           aria-expanded={showMenu}
           aria-controls={listId}
           aria-autocomplete="list"

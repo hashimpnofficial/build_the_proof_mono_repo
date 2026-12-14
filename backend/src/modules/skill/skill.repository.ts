@@ -72,6 +72,15 @@ export function findActiveCategoryById(id: string, tx: Tx = prisma): Promise<Ski
   return tx.skillCategory.findFirst({ where: { id, isActive: true } });
 }
 
+export function findCategoryBySlug(slug: string, tx: Tx = prisma): Promise<SkillCategory | null> {
+  return tx.skillCategory.findUnique({ where: { slug } });
+}
+
+/** A field a user typed: neutral colour, sorted after the curated fields. */
+export function createCategory(data: { slug: string; name: string }, tx: Tx = prisma): Promise<SkillCategory> {
+  return tx.skillCategory.create({ data: { ...data, colorToken: 'slate', sortOrder: 100 } });
+}
+
 export function createSkill(data: { slug: string; name: string; categoryId: string }, tx: Tx = prisma): Promise<Skill> {
   return tx.skill.create({ data });
 }

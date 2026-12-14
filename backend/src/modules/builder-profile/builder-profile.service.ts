@@ -4,7 +4,7 @@ import type { Actor } from '@/types/actor.js';
 import { prisma } from '@/lib/prisma.js';
 import * as repo from './builder-profile.repository.js';
 import { assertUsernameMutable } from './builder-profile.policy.js';
-import { validateSkillIds } from '@/modules/skill/skill.service.js';
+import { customCategorySlug, validateSkillIds } from '@/modules/skill/skill.service.js';
 import type {
   CreateProfileBody,
   UpdateProfileBody,
@@ -341,15 +341,8 @@ export async function completeOnboarding(actor: Actor, data: OnboardingBody, fil
   return repo.findByUserId(actor.userId);
 }
 
-// Case, spacing and punctuation do not make a new field: "UI/UX Design" and
-// "ui ux design" share the slug "ui-ux-design", so the second builder joins the first's field.
-export function customCategorySlug(name: string): string {
-  return name
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
-    .replace(/^-+|-+$/g, '');
-}
+// One slug rule for typed fields, shared with "Other" in the proof editor (skill module).
+export { customCategorySlug };
 
 // Typed fields sort after the curated ones and stay active, so the next builder
 // sees them in the picker. An admin can still deactivate one (never delete).

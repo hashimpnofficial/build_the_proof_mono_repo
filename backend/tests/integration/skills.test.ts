@@ -245,3 +245,50 @@ describe('POST /api/v1/skills (add a skill the list lacks)', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('POST /api/v1/skill-categories (add a field the list lacks)', () => {
+  let token: string;
+
+  beforeEach(async () => {
+    const { signAccessToken } = await import('@/lib/jwt.js');
+    token = signAccessToken({ sub: 'builder-1', role: 'BUILDER', tv: 0 }, 'a'.repeat(32), 900);
+  });
+
+  const post = (body: unknown) =>
+    request(app).post('/api/v1/skill-categories').set('Authorization', `Bearer ${token}`).send(body as object);
+
+  it('creates a new field with a tidied name, then lists it after the curated ones', async () => {
+    const res = await post({ name: '  Data   Science ' });
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({ name: 'Data Science', slug: 'data-science' });
+
+    const listed = await request(app).get('/api/v1/skill-categories');
+    expect(listed.body.data.map((c: { slug: string }) => c.slug)).toEqual(['marketing', 'programming', 'finance', 'data-science']);
+  });
+
+  it('returns the existing field for the same name in another case or spacing, never a duplicate', async () => {
+    const res = await post({ name: 'PROGRAMMING' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.slug).toBe('programming');
+    expect(await prisma.skillCategory.count()).toBe(3);
+  });
+
+  it('409 CATEGORY_NOT_AVAILABLE for a retired field', async () => {
+    await prisma.skillCategory.update({ where: { slug: 'finance' }, data: { isActive: false } });
+    const res = await post({ name: 'Finance' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('CATEGORY_NOT_AVAILABLE');
+  });
+
+  it('422 for a blank, too short, over-long or unsluggable name', async () => {
+    expect((await post({ name: '   ' })).status).toBe(422);
+    expect((await post({ name: 'x' })).status).toBe(422);
+    expect((await post({ name: 'x'.repeat(41) })).status).toBe(422);
+    expect((await post({ name: '***' })).status).toBe(422);
+  });
+
+  it('401 without a signed-in user', async () => {
+    const res = await request(app).post('/api/v1/skill-categories').send({ name: 'Data Science' });
+    expect(res.status).toBe(401);
+  });
+});

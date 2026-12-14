@@ -70,6 +70,52 @@ export function customSkillSlug(name: string): string {
   return slugify(name.replace(/\+/g, ' plus ').replace(/#/g, ' sharp '));
 }
 
+/**
+ * Slug for a field (category) a user typed. Case, spacing and punctuation do not make a new
+ * field: "UI/UX Design" and "ui ux design" share "ui-ux-design", so the second joins the first.
+ */
+export function customCategorySlug(name: string): string {
+  return name
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export interface CreateCategoryResult {
+  category: CategoryDto;
+  /** False when a field with the same slug already existed and was returned instead. */
+  created: boolean;
+}
+
+/**
+ * Find-or-create a field by name, so "Data Science" typed twice is one category. A field an
+ * admin deactivated is not brought back.
+ */
+export async function createCategory(input: { name: string }): Promise<CreateCategoryResult> {
+  const name = input.name.trim().replace(/\s+/g, ' ');
+  const slug = customCategorySlug(name);
+  if (!slug) throw new ValidationError('INVALID_SKILL_CATEGORY');
+
+  const existing = await repo.findCategoryBySlug(slug);
+  if (existing) {
+    if (!existing.isActive) throw new ConflictError('CATEGORY_NOT_AVAILABLE');
+    return { category: toCategoryDto(existing), created: false };
+  }
+
+  try {
+    return { category: toCategoryDto(await repo.createCategory({ slug, name })), created: true };
+  } catch (err) {
+    // Two people added the same field at once: the loser returns the winner's row.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      const winner = await repo.findCategoryBySlug(slug);
+      if (winner?.isActive) return { category: toCategoryDto(winner), created: false };
+      if (winner) throw new ConflictError('CATEGORY_NOT_AVAILABLE');
+    }
+    throw err;
+  }
+}
+
 export interface CreateSkillResult {
   skill: SkillDto;
   /** False when a skill with the same name (or slug) already existed and was returned instead. */
