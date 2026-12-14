@@ -203,12 +203,12 @@ export const btpBuilderTheme = {
     "--color-text-gray": "light-dark(#1b1b1b, #d4d4d4)",
     "--radius-none": "0px",
     "--radius-inner": "7px",
-    "--radius-element": "10px",
-    "--radius-container": "16px",
+    "--radius-element": "8px",
+    "--radius-container": "12px",
     "--radius-page": "20px",
     "--radius-chat": "var(--radius-container)",
     "--radius-full": "9999px",
-    "--shadow-low": "0 2px 10px rgba(24, 56, 140, .07)",
+    "--shadow-low": "0 1px 2px rgba(11, 11, 69, .05)",
     "--shadow-med": "0 8px 24px rgba(24, 56, 140, .10)",
     "--shadow-high": "0 4px 6px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 50%)), 0 12px 24px light-dark(oklch(0 0 0 / 15%), oklch(0 0 0 / 70%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 15%))",
     "--shadow-inset-hover": "inset 0px 0px 0px 2px #0074e24D",
@@ -541,6 +541,167 @@ export const btpBuilderTheme = {
           "backgroundColor": "#dcebff",
           "color": "#0055e0"
         }
+      }
+    },
+    "text-input": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "text-area": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "number-input": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "date-input": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "time-input": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "date-time-input": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "date-range-input": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "selector": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "multi-selector": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "complex-selector": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "typeahead": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "tokenizer": {
+      "base": {
+        "@light": {
+          ":hover": {
+            "--color-border-emphasized": "#aebbd6"
+          }
+        },
+        ":focus-within": {
+          "boxShadow": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)"
+        },
+        ":hover": {}
+      }
+    },
+    "field-label": {
+      "base": {
+        "fontWeight": "500"
       }
     }
   },

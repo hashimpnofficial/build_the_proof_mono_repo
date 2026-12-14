@@ -83,21 +83,6 @@
       "axis": "tracking"
     },
     {
-      "thing": "--radius-container",
-      "value": "16px",
-      "source": "token"
-    },
-    {
-      "thing": "--radius-element",
-      "value": "10px",
-      "source": "token"
-    },
-    {
-      "thing": "--shadow-low",
-      "value": "0 2px 10px rgba(24, 56, 140, .07)",
-      "source": "token"
-    },
-    {
       "thing": "--shadow-med",
       "value": "0 8px 24px rgba(24, 56, 140, .10)",
       "source": "token"
@@ -267,6 +252,42 @@
       "value": "9999px",
       "source": "property",
       "on": "token"
+    },
+    {
+      "thing": "--radius-element",
+      "value": "8px",
+      "source": "token"
+    },
+    {
+      "thing": "--radius-container",
+      "value": "12px",
+      "source": "token"
+    },
+    {
+      "thing": "--shadow-low",
+      "value": "0 1px 2px rgba(11, 11, 69, .05)",
+      "source": "token"
+    },
+    {
+      "thing": "box-shadow",
+      "value": "inset 0 0 0 1px var(--color-accent), 0 0 0 3px rgba(0, 98, 255, .14)",
+      "source": "property",
+      "on": "inputs",
+      "state": "focus-within"
+    },
+    {
+      "thing": "--color-border-emphasized",
+      "value": "#aebbd6",
+      "source": "token",
+      "on": "inputs",
+      "state": "hover",
+      "mode": "light"
+    },
+    {
+      "thing": "font-weight",
+      "value": "500",
+      "source": "property",
+      "on": "field-label"
     }
   ],
   "palette": "a7cc52d25cfa7dfdd5ebfa6a9627d8c032b59aa9189584d777f616ba31e74e10",
