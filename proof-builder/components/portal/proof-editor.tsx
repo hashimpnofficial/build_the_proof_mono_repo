@@ -406,11 +406,10 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
             ) : (
               <VStack gap={1} className="pe-needed-list">
                 <Text as="p" size="sm" color="secondary">Still needed to publish:</Text>
-                <VStack as="ul" gap={0.5} className="list-none p-0" aria-label="Still needed">
+                {/* Plain text, not buttons: an "Add a summary" label would also match the Summary field by name. */}
+                <VStack as="ul" gap={1} className="pe-needed list-none p-0">
                   {stillNeeded.map(item => (
-                    <VStack as="li" key={item.id}>
-                      <Button variant="ghost" size="sm" label={`Add ${NEEDED[item.id]}`} onClick={() => setCurrentStep(CHECKLIST_STEP[item.id] as EditorStep)} className="pe-needed">{NEEDED[item.id]}</Button>
-                    </VStack>
+                    <HStack as="li" key={item.id} gap={2} align="center" className="pe-needed-item"><Text size="sm">{NEEDED[item.id]}</Text></HStack>
                   ))}
                 </VStack>
               </VStack>

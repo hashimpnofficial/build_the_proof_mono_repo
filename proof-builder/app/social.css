@@ -142,7 +142,8 @@ a.explore-owner:hover { color: var(--primary); }
 .pe-rail { position: sticky; top: 24px; padding-top: 4px; }
 .pe-readiness { padding-top: 20px; border-top: 1px solid var(--color-border); }
 .pe-readiness ul { margin: 0; }
-.pe-needed { justify-content: flex-start; width: 100%; color: var(--color-text-secondary); text-align: left; }
+.pe-needed { margin: 0; }
+.pe-needed-item::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--color-border-emphasized); }
 .pe-canvas { border: 1px solid var(--color-border); box-shadow: none; }
 .pe-section { padding-top: 24px; border-top: 1px solid var(--color-border); }
 .pe-challenge { padding: 10px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-element); background: var(--color-background-muted); }
