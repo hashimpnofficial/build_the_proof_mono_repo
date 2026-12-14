@@ -2,12 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Globe, Link2, Lock, Plus, Save, Send, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Globe, Link2, Lock, Plus, Save, Send, Trophy } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
+import { useMediaQuery } from "@astryxdesign/core/hooks";
 import { HStack } from "@astryxdesign/core/HStack";
+import { Link } from "@astryxdesign/core/Link";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { SelectableCard } from "@astryxdesign/core/SelectableCard";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Step, Stepper } from "@astryxdesign/core/Stepper";
@@ -34,7 +37,6 @@ import { CLIENT_CONTEXTS, OTHER_CONTEXT, PROOF_TYPES, contextChoice, proofTypeLa
 import type { GithubImport } from "@/lib/github";
 import { GithubMissingPanel, missingSteps } from "./github-missing-panel";
 import { ProofLivePreview } from "./proof-live-preview";
-import { Accent, PageHero } from "./ui/hero";
 
 type EditorStep = 1 | 2 | 3 | 4;
 const LAST_STEP: EditorStep = 4;
@@ -83,28 +85,27 @@ function seedFromImport(imported: GithubImport): Partial<ProofFormInput> {
   return { title: d.title, summary: d.summary, proofType: d.proofType, skillCategoryId: d.skillCategoryId, skillIds: d.skillIds, tools: d.tools };
 }
 
-/** The heading and one line of help at the top of each step. */
-function StepIntro({ title, text }: { title: string; text: string }) {
+/** The step number, heading and one line of help at the top of each step. */
+function StepIntro({ step, title, text }: { step: EditorStep; title: string; text: string }) {
   return (
-    <VStack gap={1}>
-      <Heading level={2} weight="bold">{title}</Heading>
+    <VStack gap={1.5} className="pb-2">
+      <Text type="label" size="xsm" weight="medium" color="accent" className="uppercase tracking-wider">Step {step} of {LAST_STEP}</Text>
+      <Heading level={2} weight="semibold" className="pe-step-title">{title}</Heading>
       <Text as="p" color="secondary">{text}</Text>
     </VStack>
   );
 }
 
-/** A titled part of a step, set apart from the rest of the form. */
+/** A titled part of a step: flat, set apart by a hairline instead of a nested box. */
 function Panel({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <Card variant="muted" padding={5}>
-      <VStack gap={4}>
-        <VStack gap={1}>
-          <Heading level={3} weight="semibold">{title}</Heading>
-          <Text as="p" size="sm" color="secondary">{text}</Text>
-        </VStack>
-        {children}
+    <VStack as="section" gap={4} className="pe-section">
+      <VStack gap={1}>
+        <Heading level={3} weight="semibold">{title}</Heading>
+        <Text as="p" size="sm" color="secondary">{text}</Text>
       </VStack>
-    </Card>
+      {children}
+    </VStack>
   );
 }
 
@@ -341,37 +342,46 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
     ...(values.proofType && !PROOF_TYPES.some(t => t.value === values.proofType) ? [{ value: values.proofType, label: proofTypeLabel(values.proofType) }] : []),
   ];
   const editTitle = initial?.title?.trim() || "Untitled proof";
+  const isDraft = !proof || proof.status === "DRAFT";
+  const isWide = useMediaQuery("(min-width: 900px)");
+
+  // One quiet status in the top bar, so the builder always knows whether the work is safe.
+  const saveState: { label: string; color: "default" | "orange" | "green" | "blue" } =
+    publishing ? { label: "Publishing…", color: "blue" }
+      : busy ? { label: "Saving…", color: "blue" }
+        : isDirty ? { label: proof ? "Unsaved changes" : "Not saved yet", color: "orange" }
+          : proof?.status === "PUBLISHED" ? { label: "Published", color: "green" }
+            : proof ? { label: "All changes saved", color: "default" }
+              : { label: "New draft", color: "default" };
 
   return (
-    <VStack gap={5} className="mx-auto w-full max-w-[1320px]">
-      <PageHero
-        isCompact
-        wash="wash-hero"
-        title={initial ? <>Edit <Accent>{editTitle}</Accent></> : <>Create a <Accent>new proof</Accent></>}
-        text="Show what you made and the skills behind it. Save a draft at any step and publish when it's ready."
-      />
-
-      {(values.sourceChallengeId || values.sourceChallengeTag) && (
-        <Card variant="green" padding={3}>
-          <HStack gap={3} align="center" wrap="wrap">
-            <Trophy size={20} aria-hidden="true" />
-            <Text className="min-w-0 flex-1">This proof is tagged for <Text weight="semibold">{values.sourceChallengeTag || "a challenge"}</Text>.</Text>
-            {values.sourceChallengeId && <Button variant="ghost" label="View the challenge brief" href={`/user/challenges/${values.sourceChallengeId}`}>View brief</Button>}
+    <VStack gap={5} className="proof-editor mx-auto w-full max-w-[1440px]">
+      {/* Top bar: where you are, whether it's saved, and the actions that apply to the whole proof. */}
+      <HStack as="header" gap={4} align="center" justify="between" wrap="wrap" className="pe-bar">
+        <VStack gap={0.5} className="min-w-0 flex-1 basis-72">
+          <HStack gap={1.5} align="center" className="min-w-0">
+            <Link href="/user/proofs">My proofs</Link>
+            <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-text-secondary" />
+            <Text size="sm" color="secondary" maxLines={1}>{initial ? "Edit proof" : "New proof"}</Text>
           </HStack>
-        </Card>
-      )}
-
-      <HStack gap={4} align="center" wrap="wrap" justify="between">
-        <HStack className="min-w-0 flex-1 basis-[560px]">
-          <Stepper label="Proof steps" activeStep={currentStep - 1} onStepClick={i => setCurrentStep((i + 1) as EditorStep)} density="compact" horizontalOptions={{ minimumStepWidth: 120, collapsedVariant: "withLabelAndControls" }}>
-            {STEPS.map(step => (
-              <Step key={step.num} step={step.num - 1} label={step.label} indicator="number"
-                status={stepsWithGaps.has(step.num) ? "warning" : undefined}
-                endContent={stepsWithGaps.has(step.num) ? <Text className="sr-only">Needs your input</Text> : undefined} />
-            ))}
-          </Stepper>
+          <HStack gap={3} align="center" wrap="wrap" className="min-w-0">
+            <Heading level={1} weight="semibold" maxLines={1} className="pe-title">{initial ? editTitle : "Create a new proof"}</Heading>
+            <Token label={saveState.label} color={saveState.color} />
+          </HStack>
+        </VStack>
+        <HStack gap={2} align="center" wrap="wrap" justify="end">
+          <Button variant="ghost" label="Exit" href={proof ? `/user/proofs/${proof.id}` : "/user/proofs"}>Exit</Button>
+          {isDraft ? (
+            <>
+              <Button variant="secondary" label="Save draft" icon={<Save size={16} />} isDisabled={busy || publishing} onClick={() => void saveDraft()}>{busy ? "Saving…" : "Save draft"}</Button>
+              <Button variant="primary" label="Publish proof" icon={<Send size={16} />} isDisabled={busy || publishing || !canPublish} onClick={() => void handlePublish()}>
+                {publishing ? "Publishing…" : "Publish proof"}
+              </Button>
+            </>
+          ) : (
+            <Button variant="primary" label="Save changes" icon={<Save size={16} />} isDisabled={busy} onClick={() => void saveDraft()}>Save changes</Button>
+          )}
         </HStack>
-        <Token label={`${checklist.completedCount} of ${checklist.total} ready to publish`} color={canPublish ? "green" : "default"} />
       </HStack>
 
       {prefill && !initial && <GithubMissingPanel imported={prefill} values={values} onGo={step => setCurrentStep(step as EditorStep)} />}
@@ -379,15 +389,49 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
       {error && <Text as="p" className="notice notice-danger"><span role="alert">{error}</span></Text>}
       {message && <Text as="p" className="notice notice-success"><span role="status">{message}</span></Text>}
 
-      {/* Step form on the left; the live preview sits beside it and follows every keystroke. */}
+      {/* Steps on the left, the form in the middle, and the live preview on the right, which follows every keystroke. */}
       <section className="editor-layout" aria-label="Proof editor">
-        <Card padding={6} className="min-w-0">
+        <VStack as="aside" gap={5} className="pe-rail" aria-label="Progress">
+          <Stepper label="Proof steps" orientation={isWide ? "vertical" : "horizontal"} activeStep={currentStep - 1} onStepClick={i => setCurrentStep((i + 1) as EditorStep)} density="compact" horizontalOptions={{ minimumStepWidth: 120, collapsedVariant: "withLabelAndControls" }}>
+            {STEPS.map(step => (
+              <Step key={step.num} step={step.num - 1} label={step.label} indicator="number"
+                status={stepsWithGaps.has(step.num) ? "warning" : undefined}
+                endContent={stepsWithGaps.has(step.num) ? <Text className="sr-only">Needs your input</Text> : undefined} />
+            ))}
+          </Stepper>
+          <VStack gap={2} className="pe-readiness">
+            <ProgressBar label="Ready to publish" value={checklist.completedCount} max={checklist.total} variant={canPublish ? "success" : "accent"} hasValueLabel formatValueLabel={(v, max) => `${v} of ${max}`} />
+            {isDraft && (canPublish ? (
+              <Text as="p" size="sm" color="secondary">Everything needed is in. Publish when you&apos;re ready.</Text>
+            ) : (
+              <VStack gap={1} className="pe-needed-list">
+                <Text as="p" size="sm" color="secondary">Still needed to publish:</Text>
+                {/* Plain text, not buttons: an "Add a summary" label would also match the Summary field by name. */}
+                <VStack as="ul" gap={1} className="pe-needed list-none p-0">
+                  {stillNeeded.map(item => (
+                    <HStack as="li" key={item.id} gap={2} align="center" className="pe-needed-item"><Text size="sm">{NEEDED[item.id]}</Text></HStack>
+                  ))}
+                </VStack>
+              </VStack>
+            ))}
+          </VStack>
+        </VStack>
+
+        <Card padding={8} className="pe-canvas min-w-0">
           <VStack gap={6}>
+            {(values.sourceChallengeId || values.sourceChallengeTag) && (
+              <HStack gap={3} align="center" wrap="wrap" className="pe-challenge">
+                <Trophy size={18} aria-hidden="true" className="shrink-0 text-accent" />
+                <Text size="sm" className="min-w-0 flex-1">This proof is tagged for <Text size="sm" weight="semibold">{values.sourceChallengeTag || "a challenge"}</Text>.</Text>
+                {values.sourceChallengeId && <Button variant="ghost" size="sm" label="View the challenge brief" href={`/user/challenges/${values.sourceChallengeId}`}>View brief</Button>}
+              </HStack>
+            )}
+
             {currentStep === 1 && (
               <VStack gap={5}>
-                <StepIntro title="Basics and context" text="Name your proof, sum it up in a line, and say what kind of work it is." />
+                <StepIntro step={1} title="Basics and context" text="Name your proof, sum it up in a line, and say what kind of work it is." />
                 <TextInput label="Project title" isRequired placeholder="e.g. Analytics dashboard for a fintech app" value={values.title} onChange={v => change("title", v.slice(0, 100))} />
-                <TextArea label="Summary" isRequired rows={2} maxLength={200} placeholder="One or two sentences: what you made and the problem it solved"
+                <TextArea label="Summary" isRequired rows={3} maxLength={200} placeholder="One or two sentences: what you made and the problem it solved"
                   value={values.summary} onChange={v => change("summary", v)} />
                 <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
                   <Selector label="Proof type" placeholder="Select a type" options={typeOptions} value={values.proofType || undefined} onChange={v => change("proofType", v ?? "")} width="100%" />
@@ -400,8 +444,8 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
             )}
 
             {currentStep === 2 && (
-              <VStack gap={5}>
-                <StepIntro title="Upload your work" text="Add the files, links and examples that show the work itself. One is enough to publish." />
+              <VStack gap={6}>
+                <StepIntro step={2} title="Upload your work" text="Add the files, links and examples that show the work itself. One is enough to publish." />
                 <Panel title="Files" text="Images, videos, PDFs, slides, spreadsheets or a zip. The first image becomes the cover.">
                   <ProofMediaEditor proof={proof} ensureProof={saveDraft} onChange={setProof} onBusy={setBusy} />
                 </Panel>
@@ -425,7 +469,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
 
             {currentStep === 3 && (
               <VStack gap={5}>
-                <StepIntro title="Skills and tools" text="Tag the skills this work proves, so companies find you when they search." />
+                <StepIntro step={3} title="Skills and tools" text="Tag the skills this work proves, so companies find you when they search." />
                 <Selector label="Category" isRequired placeholder="Select a category" options={data.skillCategories.map(cat => ({ value: cat.id, label: cat.name }))}
                   value={values.skillCategoryId ?? undefined} onChange={v => change("skillCategoryId", v || null)} width="100%" />
                 <SkillPicker
@@ -455,15 +499,15 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
 
             {currentStep === 4 && (
               <VStack gap={5}>
-                <StepIntro title="Review and visibility" text="Choose who can see this proof. You can change it at any time." />
+                <StepIntro step={4} title="Review and visibility" text="Choose who can see this proof. You can change it at any time." />
                 <Grid role="group" aria-label="Who can see this proof?" columns={{ minWidth: 190, max: 3 }} gap={3}>
                   {VISIBILITY.map(({ value, label, text, Icon }) => {
                     const isSelected = (values.visibility ?? "PRIVATE") === value;
                     return (
                       <SelectableCard key={value} label={label} isSelected={isSelected} onChange={() => change("visibility", value)} padding={4} height="100%">
                         <VStack gap={2}>
-                          <HStack align="center" justify="center" className={`size-10 rounded-full ${isSelected ? "bg-accent-bg text-white" : "bg-accent-muted text-accent"}`}>
-                            <Icon size={19} aria-hidden="true" />
+                          <HStack align="center" justify="center" className={`size-9 rounded-lg ${isSelected ? "bg-accent-bg text-white" : "bg-accent-muted text-accent"}`}>
+                            <Icon size={18} aria-hidden="true" />
                           </HStack>
                           <Heading level={3} weight="semibold">{label}</Heading>
                           <Text as="p" size="sm" color="secondary">{text}</Text>
@@ -475,31 +519,21 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
                 <Text as="p" size="sm" color="secondary">
                   When you attach this proof to an application or challenge, that company receives a copy of it as it is then, with your consent.
                 </Text>
-                {!canPublish && (!proof || proof.status === "DRAFT") && (
-                  <Text as="p" size="sm">
-                    <Text weight="semibold">Still needed to publish: </Text>
-                    {stillNeeded.map(item => NEEDED[item.id]).join(", ")}.
-                  </Text>
-                )}
               </VStack>
             )}
 
-            {/* Exit on the left; save and step controls on the right. Next is the main action until
-                the last step, where publishing takes over. */}
-            <HStack gap={3} align="center" justify="between" wrap="wrap" className="border-t border-border pt-5">
-              <Button variant="ghost" label="Exit" href={proof ? `/user/proofs/${proof.id}` : "/user/proofs"}>Exit</Button>
-              <HStack gap={2} wrap="wrap" justify="end">
-                <Button variant="secondary" label="Save draft" icon={<Save size={16} />} isDisabled={busy || publishing} onClick={() => void saveDraft()}>{busy ? "Saving…" : "Save draft"}</Button>
-                {currentStep > 1 && <Button variant="secondary" label="Previous" icon={<ArrowLeft size={16} />} onClick={() => setCurrentStep((currentStep - 1) as EditorStep)}>Previous</Button>}
-                {currentStep < LAST_STEP && <Button variant="primary" label="Next" endContent={<ArrowRight size={16} /> as never} onClick={() => setCurrentStep((currentStep + 1) as EditorStep)}>Next</Button>}
-                {(!proof || proof.status === "DRAFT") ? (
-                  <Button variant={currentStep === LAST_STEP ? "primary" : "secondary"} label="Publish proof" icon={<Send size={16} />} isDisabled={busy || publishing || !canPublish} onClick={() => void handlePublish()}>
-                    {publishing ? "Publishing…" : "Publish proof"}
-                  </Button>
-                ) : (
-                  <Button variant={currentStep === LAST_STEP ? "primary" : "secondary"} label="Save changes" isDisabled={busy} onClick={() => void saveDraft()}>Save changes</Button>
-                )}
-              </HStack>
+            {/* Only step movement lives here; saving and publishing are in the top bar. */}
+            <HStack gap={3} align="center" justify="between" wrap="wrap" className="pe-footer">
+              {currentStep > 1
+                ? <Button variant="ghost" label="Back" icon={<ArrowLeft size={16} />} onClick={() => setCurrentStep((currentStep - 1) as EditorStep)}>Back</Button>
+                : <Text size="sm" color="secondary">Saved drafts stay private.</Text>}
+              {currentStep < LAST_STEP ? (
+                <Button variant="primary" label="Next" endContent={<ArrowRight size={16} /> as never} onClick={() => setCurrentStep((currentStep + 1) as EditorStep)}>Next</Button>
+              ) : isDraft ? (
+                <Button variant="primary" label="Publish now" icon={<Send size={16} />} isDisabled={busy || publishing || !canPublish} onClick={() => void handlePublish()}>
+                  {publishing ? "Publishing…" : "Publish"}
+                </Button>
+              ) : null}
             </HStack>
           </VStack>
         </Card>
