@@ -19,7 +19,7 @@ it('restricts avatar mutation to builders and clears the profile reference',asyn
 it('rejects foreign or duplicate evidence orders and preserves captions in shared snapshots',async()=>{
  const {createProofService,getAttachableProof}=await import('@/modules/proof/proof.service.js');
  const service=createProofService({fileService:files as never});
- // getAttachableProof runs the publish checklist (BTP-QA-050): summary 10+, description 50+, category, skill and evidence.
+ // getAttachableProof runs the publish checklist (BTP-QA-050): summary 10+, category, skill and evidence.
  const category=await db.prisma.skillCategory.create({data:{slug:'ordered-media-category',name:'Ordered media category',colorToken:'blue'}});
  const proof=await db.prisma.proof.create({data:{ownerId:builderId,slug:'ordered-media',title:'Ordered media',summary:'Summary of the ordered media work',description:'Description of the problem, the approach and the measured results of the work.',skillCategoryId:category.id,skills:{create:[{skill:{create:{slug:'ordered-media-skill',name:'Ordered media skill',category:{connect:{id:category.id}}}}}]}}});
  const first=await db.prisma.proofFile.create({data:{proofId:proof.id,kind:'LINK',url:'https://example.test/one.png',label:'First',sortOrder:0}});

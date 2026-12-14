@@ -84,7 +84,7 @@ export function ProofsPage() {
   const create = <Button variant="primary" size="lg" label="Create proof" icon={<Plus size={18} />} href="/user/proofs/new" className="h-11 px-6" />;
   return (
     <VStack gap={5}>
-      <PageHero eyebrow="Your proof workspace" wash="wash-hero" title={<>Your work. <Text type="inherit" weight="bold" className="text-brand-gradient">Your proof.</Text></>} text="Keep your projects, evidence and publication history in one place." action={create} art={<WavesArt className="absolute inset-y-0 end-[-16px] h-full w-[560px] max-w-none" />} />
+      <PageHero eyebrow="Your proof workspace" wash="wash-hero" title={<>My work. <Text type="inherit" weight="bold" className="text-brand-gradient">My proof.</Text></>} text="Keep your projects, evidence and publication history in one place." action={create} art={<WavesArt className="absolute inset-y-0 end-[-16px] h-full w-[560px] max-w-none" />} />
       <HStack gap={4} wrap="wrap" align="center">
         <SearchBox label="Search your proofs" placeholder="Search your projects…" value={q} onChange={setQ} />
         <Pick label="Proof status" width={200} value={status} onChange={setStatus} options={[{ value: "", label: "All statuses" }, ...["DRAFT", "PUBLISHED", "FEATURED", "ARCHIVED"].map(s => ({ value: s, label: formatEnumLabel(s) }))]} />

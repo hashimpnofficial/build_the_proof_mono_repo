@@ -10,14 +10,13 @@ new Function('exports', 'module', code)(mod.exports, mod);
 const {proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS, skillsForCategory} = mod.exports;
 
 const complete = () => ({
-  title: 'A real project', summary: 'Built a thing that worked', description: 'd'.repeat(60), contribution: 'I built all of the API layer',
-  skillCategoryId: 'cat', skillIds: ['s1'], keyOutcomes: 'Cut latency by 40%', outcome: '', hasEvidence: true,
+  title: 'A real project', summary: 'Built a thing that worked', skillCategoryId: 'cat', skillIds: ['s1'], hasEvidence: true,
 });
 
-test('a finished proof completes all 8 items and can be published', () => {
+test('a finished proof completes all 5 items and can be published', () => {
   const result = proofChecklist(complete());
-  assert.equal(result.total, 8);
-  assert.equal(result.completedCount, 8);
+  assert.equal(result.total, 5);
+  assert.equal(result.completedCount, 5);
   assert.equal(result.canPublish, true);
 });
 
@@ -35,8 +34,8 @@ test('there is no pre-selected category: without one the checklist item is not d
 
 test('the publish gate and the checklist cannot disagree: every missing item blocks publishing', () => {
   const breakers = {
-    title: {title: 'abc'}, summary: {summary: 'short'}, contribution: {contribution: ''}, category: {skillCategoryId: null},
-    skills: {skillIds: []}, story: {description: 'x'.repeat(49)}, outcomes: {keyOutcomes: '  ', outcome: ''}, evidence: {hasEvidence: false},
+    title: {title: 'abc'}, summary: {summary: 'short'}, category: {skillCategoryId: null},
+    skills: {skillIds: []}, evidence: {hasEvidence: false},
   };
   for (const [id, patch] of Object.entries(breakers)) {
     const result = proofChecklist({...complete(), ...patch});
@@ -45,8 +44,10 @@ test('the publish gate and the checklist cannot disagree: every missing item blo
   }
 });
 
-test('either outcome field satisfies "measurable outcomes"', () => {
-  assert.equal(proofChecklist({...complete(), keyOutcomes: '', outcome: 'Shipped'}).canPublish, true);
+test('no description, contribution or outcomes are needed to publish', () => {
+  const ids = proofChecklist(complete()).items.map(i => i.id);
+  for (const gone of ['contribution', 'story', 'outcomes']) assert.equal(ids.includes(gone), false, gone);
+  assert.equal(proofChecklist({...complete(), description: '', contribution: '', keyOutcomes: ''}).canPublish, true);
 });
 
 test('a category offers its own skills; a typed category with none offers every skill', () => {
@@ -57,6 +58,6 @@ test('a category offers its own skills; a typed category with none offers every 
 });
 
 test('every item points at an editor step, and the skill cap is 10', () => {
-  for (const item of proofChecklist(complete()).items) assert.ok([1, 2, 3, 4].includes(CHECKLIST_STEP[item.id]), item.id);
+  for (const item of proofChecklist(complete()).items) assert.ok([1, 2, 3].includes(CHECKLIST_STEP[item.id]), item.id);
   assert.equal(MAX_PROOF_SKILLS, 10);
 });

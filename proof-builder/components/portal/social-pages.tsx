@@ -14,6 +14,7 @@ import {
 import { apiClient, ApiError } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
 import { formatEnumLabel } from "@/lib/utils";
+import { proofTypeLabel } from "@/lib/proof-options";
 import { MediaGallery } from "@/components/media-gallery";
 import { DetailSkeleton, ListSkeleton } from "@/components/common/skeleton";
 import { EmptyState } from "@/components/common";
@@ -115,7 +116,7 @@ export function ExploreProofPage({ slug, viewer }: { slug: string; viewer: User 
       <div className="sp-facts">
         {proof.roleTitle && <span><BriefcaseBusiness size={14} aria-hidden="true" /> {proof.roleTitle}</span>}
         {proof.durationText && <span>{proof.durationText}</span>}
-        {proof.proofType && <span>{formatEnumLabel(proof.proofType)}</span>}
+        {proof.proofType && <span>{proofTypeLabel(proof.proofType)}</span>}
       </div>
     </div>
     {gallery.length > 0 && <MediaGallery files={gallery} />}
@@ -245,7 +246,7 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
           </Link></li>)}</ul><More collection={published} /></>)}
 
       {tab === "achievements" && (profile.badges.length === 0 && profile.challengeHistory.length === 0
-        ? <div className="sp-empty"><Award size={34} aria-hidden="true" /><h2>No achievements yet</h2><p>{isOwner ? "Take part in a challenge to earn badges." : "Badges from challenges will appear here."}</p>{isOwner && <Link className="btn" href="/user/challenges">Browse challenges</Link>}</div>
+        ? <div className="sp-empty"><Award size={34} aria-hidden="true" /><h2>No achievements yet</h2><p>Badges from challenges will appear here.</p></div>
         : <div className="sp-achievements">
           {profile.badges.length > 0 && <section><h2>Badges</h2><ul className="sp-badge-list">{profile.badges.map(b => { const Icon = BADGE_ICON[b.type] ?? Award; return <li key={b.id}>
             <span className={"sp-badge-icon sp-highlight-" + b.type.toLowerCase()}><Icon size={20} aria-hidden="true" /></span>

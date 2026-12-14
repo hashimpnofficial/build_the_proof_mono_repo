@@ -21,15 +21,17 @@ function Note({ lines }: { lines: string[] }) {
 }
 
 /** The banner at the top of a page: what the page is, one line of context, artwork and at most one action. */
-export function PageHero({ eyebrow, title, text, action, art, note, wash = "wash-panel" }: {
+export function PageHero({ eyebrow, title, text, action, art, note, wash = "wash-panel", isCompact = false }: {
   eyebrow?: string; title: ReactNode; text: string; action?: ReactNode; art?: ReactNode; note?: string[]; wash?: string;
+  /** A shorter band with smaller type, for pages that should read quieter. */
+  isCompact?: boolean;
 }) {
   return (
-    <HStack as="header" data-testid="page-hero" align="center" justify="between" gap={4} className={`relative isolate overflow-hidden rounded-2xl px-5 py-7 lg:min-h-56 lg:px-8 ${wash}`}>
+    <HStack as="header" data-testid="page-hero" align="center" justify="between" gap={4} className={`relative isolate overflow-hidden rounded-2xl px-5 lg:px-8 ${isCompact ? "py-5 lg:min-h-40" : "py-7 lg:min-h-56"} ${wash}`}>
       <VStack gap={2} className={`z-10 ${art ? "md:max-w-[58%]" : "max-w-2xl"}`}>
         {eyebrow && <Text weight="semibold">{eyebrow}</Text>}
-        <Heading level={1} type="display-1" weight="bold" textWrap="balance">{title}</Heading>
-        <Text as="p" type="large" color="secondary" textWrap="pretty" className="max-w-xl">{text}</Text>
+        <Heading level={1} type={isCompact ? "display-3" : "display-1"} weight="bold" textWrap="balance">{title}</Heading>
+        <Text as="p" type={isCompact ? undefined : "large"} color="secondary" textWrap="pretty" className="max-w-xl">{text}</Text>
       </VStack>
       {art && <HStack aria-hidden="true" className={`pointer-events-none absolute inset-y-0 -z-10 hidden items-end md:flex ${note ? "end-4 xl:end-52" : "end-4"}`}>{art}</HStack>}
       {note && <Note lines={note} />}

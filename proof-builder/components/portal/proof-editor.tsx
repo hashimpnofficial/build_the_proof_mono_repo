@@ -1,22 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  FileText,
-  BookOpen,
-  Wrench,
-  Paperclip,
-  Eye,
-  CheckCircle2,
-  Circle,
-  ArrowRight,
-  ArrowLeft,
-  Save,
-  Send,
-  Trophy
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Globe, Link2, Lock, Plus, Save, Send, Trophy } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { SelectableCard } from "@astryxdesign/core/SelectableCard";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Step, Stepper } from "@astryxdesign/core/Stepper";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Token } from "@astryxdesign/core/Token";
+import { VStack } from "@astryxdesign/core/VStack";
 import {
   createProof,
   updateProof,
@@ -30,13 +29,38 @@ import type { ProofDto, SkillDto } from "@/types";
 import { BlockEditor, type Block } from "./block-editor";
 import { ProofMediaEditor } from "./proof-media-editor";
 import { SkillPicker } from "./skill-picker";
-import { proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS } from "@/lib/proof-checklist";
-import { PageHeader } from "@/components/common";
+import { proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS, type ChecklistId } from "@/lib/proof-checklist";
+import { CLIENT_CONTEXTS, OTHER_CONTEXT, PROOF_TYPES, contextChoice, proofTypeLabel } from "@/lib/proof-options";
 import type { GithubImport } from "@/lib/github";
 import { GithubMissingPanel, missingSteps } from "./github-missing-panel";
 import { ProofLivePreview } from "./proof-live-preview";
+import { Accent, PageHero } from "./ui/hero";
 
-type EditorStep = 1 | 2 | 3 | 4 | 5;
+type EditorStep = 1 | 2 | 3 | 4;
+const LAST_STEP: EditorStep = 4;
+
+const STEPS: { num: EditorStep; label: string }[] = [
+  { num: 1, label: "Basics and context" },
+  { num: 2, label: "Upload your work" },
+  { num: 3, label: "Skills and tools" },
+  { num: 4, label: "Review and visibility" },
+];
+
+const VISIBILITY: { value: NonNullable<ProofFormInput["visibility"]>; label: string; text: string; Icon: typeof Globe }[] = [
+  { value: "PUBLIC", label: "Public", text: "On your profile and in Explore, where companies search for talent.", Icon: Globe },
+  { value: "UNLISTED", label: "Unlisted", text: "Hidden from search. Anyone with the link can open it.", Icon: Link2 },
+  { value: "PRIVATE", label: "Private", text: "Only you can see it. Attach it to applications when you choose.", Icon: Lock },
+];
+
+/** How each missing publish item is named in the "Still needed" line on the last step. */
+const NEEDED: Record<ChecklistId, string> = { title: "a title (5+ characters)", summary: "a summary (10+ characters)", evidence: "a file or link", category: "a category", skills: "a skill" };
+
+const LINK_TYPES = [
+  { value: "LINK", label: "Website or demo" },
+  { value: "DOCUMENT", label: "Document (PDF, doc)" },
+  { value: "IMAGE", label: "Image or screenshot" },
+  { value: "VIDEO", label: "Video" },
+];
 
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
@@ -50,14 +74,38 @@ function isHttpsUrl(value: string): boolean {
   }
 }
 
-/** Form values taken from a GitHub import; only fields the repository actually supplied are overridden. */
+const splitTools = (text: string) => text.split(",").map(t => t.trim()).filter(Boolean);
+
+/** Form values taken from a GitHub import. Only fields the editor still asks for are filled in, so
+ *  nothing is published that the builder cannot see and edit. */
 function seedFromImport(imported: GithubImport): Partial<ProofFormInput> {
   const d = imported.draft;
-  return {
-    title: d.title, summary: d.summary, description: d.description, proofType: d.proofType, roleTitle: d.roleTitle, contribution: d.contribution,
-    challenge: d.challenge, approach: d.approach, solution: d.solution, keyOutcomes: d.keyOutcomes, durationText: d.durationText,
-    skillCategoryId: d.skillCategoryId, skillIds: d.skillIds, tools: d.tools,
-  };
+  return { title: d.title, summary: d.summary, proofType: d.proofType, skillCategoryId: d.skillCategoryId, skillIds: d.skillIds, tools: d.tools };
+}
+
+/** The heading and one line of help at the top of each step. */
+function StepIntro({ title, text }: { title: string; text: string }) {
+  return (
+    <VStack gap={1}>
+      <Heading level={2} weight="bold">{title}</Heading>
+      <Text as="p" color="secondary">{text}</Text>
+    </VStack>
+  );
+}
+
+/** A titled part of a step, set apart from the rest of the form. */
+function Panel({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
+  return (
+    <Card variant="muted" padding={5}>
+      <VStack gap={4}>
+        <VStack gap={1}>
+          <Heading level={3} weight="semibold">{title}</Heading>
+          <Text as="p" size="sm" color="secondary">{text}</Text>
+        </VStack>
+        {children}
+      </VStack>
+    </Card>
+  );
 }
 
 export function ProofEditor({ data, initial, prefill }: { data: AppData; initial?: ProofDto; prefill?: GithubImport }) {
@@ -72,13 +120,15 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
   const [currentStep, setCurrentStep] = useState<EditorStep>(1);
   const [proof, setProof] = useState<ProofDto | undefined>(initial);
 
+  // Fields the editor no longer shows (role, contribution, duration and the story) are still carried,
+  // so saving an older proof keeps what it already holds.
   const [values, setValues] = useState<ProofFormInput>(() => ({
     title: initial?.title ?? "",
     summary: initial?.summary ?? "",
     description: initial?.description ?? "",
     skillCategoryId: initial?.skillCategory?.id ?? null,
     skillIds: initial?.skills.map(s => s.id) ?? [],
-    proofType: initial?.proofType ?? "PROJECT",
+    proofType: initial?.proofType ?? "",
     clientType: initial?.clientType ?? "",
     clientName: initial?.clientName ?? "",
     showClientName: initial?.showClientName ?? false,
@@ -99,6 +149,9 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
     sourceChallengeTag: initial?.sourceChallengeTag ?? (challengeTitleFromUrl ? `Challenge: ${challengeTitleFromUrl}${challengeCompanyFromUrl ? ` · ${challengeCompanyFromUrl}` : ""}`.slice(0, 100) : null),
     ...(!initial && prefill ? seedFromImport(prefill) : {}),
   }));
+  // Which client/context option is picked. "Other" is kept apart from the text, so it stays picked
+  // while its box is still empty.
+  const [contextPick, setContextPick] = useState(() => contextChoice(initial?.clientType));
   // The repository and live-demo links are attached as evidence on the first save.
   const [pendingLinks, setPendingLinks] = useState(() => (!initial && prefill ? prefill.draft.links : []));
 
@@ -114,8 +167,10 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
     return [...byId.values()];
   }, [data.skills, initial, addedSkills]);
   const [toolsString, setToolsString] = useState(initial?.tools?.join(", ") ?? (prefill ? prefill.draft.tools.join(", ") : ""));
+  const [toolDraft, setToolDraft] = useState("");
+  const tools = splitTools(toolsString);
 
-  // Evidence upload form state
+  // Evidence link form state
   const [evidenceLabel, setEvidenceLabel] = useState("");
   const [evidenceDescription, setEvidenceDescription] = useState("");
   const [presentation, setPresentation] = useState("LINK");
@@ -145,10 +200,23 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
     setMessage("");
   }
 
-  // One rule for the checklist and the Publish button (lib/proof-checklist.ts), so they cannot disagree.
+  function pickContext(option: string | null) {
+    const next = option ?? "";
+    setContextPick(next);
+    change("clientType", next === OTHER_CONTEXT ? "" : next);
+  }
+
+  function addTool() {
+    const added = splitTools(toolDraft).filter(t => !tools.some(old => old.toLowerCase() === t.toLowerCase()));
+    if (added.length) setToolsString([...tools, ...added].slice(0, 20).join(", "));
+    setToolDraft("");
+  }
+
+  // One rule for the progress count and the Publish button (lib/proof-checklist.ts), so they cannot disagree.
   const hasEvidence = (proof?.files?.length ?? 0) > 0 || pendingLinks.length > 0 || blocks.some(block => block.type === "video" ? Boolean(block.objectId || block.url?.trim()) : block.type === "image" ? Boolean(block.objectId) : Boolean(block.value?.trim()));
   const checklist = useMemo(() => proofChecklist({ ...values, hasEvidence }), [values, hasEvidence]);
   const canPublish = checklist.canPublish;
+  const stillNeeded = checklist.items.filter(item => !item.done);
 
   // saveDraft clears `busy` between saving and publishing, so `busy` alone cannot stop a second click.
   const publishLock = useRef(false);
@@ -174,9 +242,11 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
         }
         return { id: block.id, type: block.type, value: block.value ?? "" };
       });
-      const tools = toolsString.split(",").map(t => t.trim()).filter(Boolean);
       const payload: ProofFormInput = {
         ...values,
+        // An unpicked type is saved as "Other"; an "Other" context left blank is saved as just that.
+        proofType: values.proofType || "OTHER",
+        clientType: contextPick === OTHER_CONTEXT && !values.clientType?.trim() ? OTHER_CONTEXT : values.clientType,
         // On an existing proof, null clears the category; undefined would leave the old one.
         skillCategoryId: values.skillCategoryId || (proof ? null : undefined),
         tools,
@@ -253,497 +323,197 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
       });
       const reloaded = await getProof(current.id);
       setProof(reloaded);
-      setMessage("Evidence link added.");
+      setMessage("Link added.");
       setLinkUrl("");
       setEvidenceLabel("");
       setEvidenceDescription("");
     } catch (err: unknown) {
-      setError(errorMessage(err, "Could not add evidence link."));
+      setError(errorMessage(err, "Could not add the link."));
     } finally {
       setBusy(false);
     }
   }
 
   const stepsWithGaps = prefill && !initial ? missingSteps(prefill.missing, values) : new Set<number>();
-  const stepTitles = [
-    { num: 1, label: "Basics and context", Icon: FileText },
-    { num: 2, label: "Upload your work", Icon: Paperclip },
-    { num: 3, label: "Tell your story", Icon: BookOpen },
-    { num: 4, label: "Skills and tools", Icon: Wrench },
-    { num: 5, label: "Review and visibility", Icon: Eye },
+  // An older proof may carry a type that is no longer offered; keep it selectable so it still shows.
+  const typeOptions = [
+    ...PROOF_TYPES.map(t => ({ value: t.value, label: t.label })),
+    ...(values.proofType && !PROOF_TYPES.some(t => t.value === values.proofType) ? [{ value: values.proofType, label: proofTypeLabel(values.proofType) }] : []),
   ];
+  const editTitle = initial?.title?.trim() || "Untitled proof";
 
   return (
-    <div className="page-stack" style={{ maxWidth: 1320, margin: "0 auto" }}>
-      <PageHeader
-        eyebrow={proof?.status === "PUBLISHED" ? "Published Proof" : "Draft Proof"}
-        title={initial ? `Edit: ${initial.title || "Untitled"}` : "Create a new proof"}
-        description="Document how you solve real problems. Save a draft at any step and publish when you're ready to share."
+    <VStack gap={5} className="mx-auto w-full max-w-[1320px]">
+      <PageHero
+        isCompact
+        wash="wash-hero"
+        title={initial ? <>Edit <Accent>{editTitle}</Accent></> : <>Create a <Accent>new proof</Accent></>}
+        text="Show what you made and the skills behind it. Save a draft at any step and publish when it's ready."
       />
 
-      {/* Challenge Link Banner if Originating from Challenge */}
       {(values.sourceChallengeId || values.sourceChallengeTag) && (
-        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 18px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, color: "#166534" }}>
-          <Trophy size={20} color="#15803d" />
-          <div style={{ flex: 1, fontSize: 13.5 }}>
-            <strong>Challenge Sourced:</strong> This proof is tagged for challenge{" "}
-            <strong>&ldquo;{values.sourceChallengeTag || "Active Challenge"}&rdquo;</strong>.
-          </div>
-          {values.sourceChallengeId && (
-            <Link href={`/user/challenges/${values.sourceChallengeId}`} className="text-link" style={{ fontSize: 12, color: "#15803d" }}>
-              View brief →
-            </Link>
-          )}
-        </div>
+        <Card variant="green" padding={3}>
+          <HStack gap={3} align="center" wrap="wrap">
+            <Trophy size={20} aria-hidden="true" />
+            <Text className="min-w-0 flex-1">This proof is tagged for <Text weight="semibold">{values.sourceChallengeTag || "a challenge"}</Text>.</Text>
+            {values.sourceChallengeId && <Button variant="ghost" label="View the challenge brief" href={`/user/challenges/${values.sourceChallengeId}`}>View brief</Button>}
+          </HStack>
+        </Card>
       )}
 
-      {/* 5-Step Navigation Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e2e8f0", paddingBottom: 14, flexWrap: "wrap", gap: 12 }}>
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
-          {stepTitles.map(step => {
-            const Icon = step.Icon;
-            const isActive = currentStep === step.num;
-            return (
-              <button
-                key={step.num}
-                type="button"
-                className={`challenge-tab-btn ${isActive ? "active" : ""}`}
-                style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}
-                onClick={() => setCurrentStep(step.num as EditorStep)}
-              >
-                <Icon size={15} />
-                <span>{step.label}</span>
-                {prefill && !initial && stepsWithGaps.has(step.num as EditorStep) && <span className="step-gap-dot" role="img" aria-label="Needs your input" />}
-              </button>
-            );
-          })}
-        </div>
+      <HStack gap={4} align="center" wrap="wrap" justify="between">
+        <HStack className="min-w-0 flex-1 basis-[560px]">
+          <Stepper label="Proof steps" activeStep={currentStep - 1} onStepClick={i => setCurrentStep((i + 1) as EditorStep)} density="compact" horizontalOptions={{ minimumStepWidth: 120, collapsedVariant: "withLabelAndControls" }}>
+            {STEPS.map(step => (
+              <Step key={step.num} step={step.num - 1} label={step.label} indicator="number"
+                status={stepsWithGaps.has(step.num) ? "warning" : undefined}
+                endContent={stepsWithGaps.has(step.num) ? <Text className="sr-only">Needs your input</Text> : undefined} />
+            ))}
+          </Stepper>
+        </HStack>
+        <Token label={`${checklist.completedCount} of ${checklist.total} ready to publish`} color={canPublish ? "green" : "default"} />
+      </HStack>
 
-        {/* 0/8 Completion Progress Badge */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#f8fafc", padding: "6px 14px", borderRadius: 9999, border: "1px solid #e2e8f0" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: checklist.completedCount >= 6 ? "#059669" : "#475569" }}>
-            {checklist.completedCount}/{checklist.total} complete
-          </div>
-          <div style={{ width: 64, height: 6, background: "#e2e8f0", borderRadius: 9999, overflow: "hidden" }}>
-            <div
-              style={{
-                width: `${(checklist.completedCount / checklist.total) * 100}%`,
-                height: "100%",
-                background: checklist.completedCount >= 6 ? "#10b981" : "#3b82f6",
-                borderRadius: 9999,
-                transition: "width 0.3s ease",
-              }}
-            />
-          </div>
-        </div>
-      </div>
+      {prefill && !initial && <GithubMissingPanel imported={prefill} values={values} onGo={step => setCurrentStep(step as EditorStep)} />}
 
-      {prefill && !initial && <GithubMissingPanel imported={prefill} values={values} onGo={step => setCurrentStep(step)} />}
-
-      {error && <p role="alert" className="notice notice-danger">{error}</p>}
-      {message && <p role="status" className="notice notice-success">{message}</p>}
+      {error && <Text as="p" className="notice notice-danger"><span role="alert">{error}</span></Text>}
+      {message && <Text as="p" className="notice notice-success"><span role="status">{message}</span></Text>}
 
       {/* Step form on the left; the live preview sits beside it and follows every keystroke. */}
-      <div className="editor-layout">
-      <div className="card card-pad editor-main" style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14 }}>
-        {/* STEP 1: BASICS & CONTEXT */}
-        {currentStep === 1 && (
-          <div className="form-stack">
-            <div>
-              <h2 className="editor-step-title">Basic information and role</h2>
-              <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
-                Give your proof a clear title, brief synopsis, and project context.
-              </p>
-            </div>
-
-            <label className="field">
-              <span>Project title <span className="req" aria-hidden="true">*</span></span>
-              <input
-                className="input"
-                maxLength={100}
-                aria-required="true"
-                placeholder="e.g. Analytics dashboard for a fintech app"
-                value={values.title}
-                onChange={e => change("title", e.target.value)}
-              />
-            </label>
-
-            <label className="field">
-              <span>Summary <span className="req" aria-hidden="true">*</span></span>
-              <textarea
-                className="textarea"
-                rows={2}
-                maxLength={200}
-                aria-required="true"
-                placeholder="One or two sentences: what you built and the problem it solved"
-                value={values.summary}
-                onChange={e => change("summary", e.target.value)}
-              />
-              <span className="subtle" style={{ fontSize: 12 }}>{values.summary.length}/200 characters</span>
-            </label>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <label className="field">
-                <span>Proof type</span>
-                <select
-                  className="input"
-                  value={values.proofType}
-                  onChange={e => change("proofType", e.target.value)}
-                >
-                  <option value="PROJECT">Project</option>
-                  <option value="CASE_STUDY">Case Study</option>
-                  <option value="DESIGN_SYSTEM">Design System</option>
-                  <option value="CODE_REPOSITORY">Code Repository</option>
-                  <option value="CAMPAIGN">Campaign</option>
-                  <option value="RESEARCH">Research</option>
-                </select>
-              </label>
-
-              <label className="field">
-                <span>Your role</span>
-                <input
-                  className="input"
-                  maxLength={100}
-                  placeholder="e.g. Lead engineer"
-                  value={values.roleTitle ?? ""}
-                  onChange={e => change("roleTitle", e.target.value)}
-                />
-              </label>
-            </div>
-
-            <label className="field">
-              <span>Your contribution <span className="req" aria-hidden="true">*</span></span>
-              <textarea
-                className="textarea"
-                rows={2}
-                required
-                maxLength={2000}
-                placeholder="What you personally designed, built or delivered"
-                value={values.contribution ?? ""}
-                onChange={e => change("contribution", e.target.value)}
-              />
-              <span className="tiny" style={{ color: "#64748b" }}>Required. Be explicit about your exact ownership and responsibilities.</span>
-            </label>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <label className="field">
-                <span>Client or context</span>
-                <input
-                  className="input"
-                  maxLength={100}
-                  placeholder="e.g. Client, personal project, hackathon"
-                  value={values.clientType ?? ""}
-                  onChange={e => change("clientType", e.target.value)}
-                />
-              </label>
-
-              <label className="field">
-                <span>Duration</span>
-                <input
-                  className="input"
-                  maxLength={100}
-                  placeholder="e.g. 3 weeks"
-                  value={values.durationText ?? ""}
-                  onChange={e => change("durationText", e.target.value)}
-                />
-              </label>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3: THE STORY */}
-        {currentStep === 3 && (
-          <div className="form-stack">
-            <div>
-              <h2 className="editor-step-title">The problem, approach and results</h2>
-              <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
-                Explain the problem clearly and document how you arrived at the solution.
-              </p>
-            </div>
-
-            <label className="field">
-              <span>Detailed Overview *</span>
-              <textarea
-                className="textarea"
-                rows={4}
-                maxLength={5000}
-                placeholder="Explain the problem, your approach, and the solution you delivered..."
-                value={values.description ?? ""}
-                onChange={e => change("description", e.target.value)}
-              />
-              <span className="subtle" style={{ fontSize: 12 }}>{values.description.length}/5000 characters</span>
-            </label>
-
-            <label className="field">
-              <span>Problem or Challenge Statement</span>
-              <textarea
-                className="textarea"
-                rows={3}
-                maxLength={2000}
-                placeholder="What specific issue, bottleneck, or opportunity did this work address?"
-                value={values.challenge ?? ""}
-                onChange={e => change("challenge", e.target.value)}
-              />
-            </label>
-
-            <label className="field">
-              <span>Your Approach & Methodology</span>
-              <textarea
-                className="textarea"
-                rows={3}
-                maxLength={2000}
-                placeholder="How did you break down the problem? What trade-offs did you consider?"
-                value={values.approach ?? ""}
-                onChange={e => change("approach", e.target.value)}
-              />
-            </label>
-
-            <label className="field">
-              <span>The Solution</span>
-              <textarea
-                className="textarea"
-                rows={3}
-                maxLength={2000}
-                placeholder="Describe the final architecture, system, strategy, or model you delivered..."
-                value={values.solution ?? ""}
-                onChange={e => change("solution", e.target.value)}
-              />
-            </label>
-
-            <label className="field">
-              <span>Measurable Outcomes & Key Results *</span>
-              <textarea
-                className="textarea"
-                rows={3}
-                maxLength={2000}
-                placeholder="What were the quantitative and qualitative outcomes? (e.g., 40% latency reduction, $15k revenue generated, 99.8% test coverage)..."
-                value={values.keyOutcomes ?? ""}
-                onChange={e => change("keyOutcomes", e.target.value)}
-              />
-            </label>
-          </div>
-        )}
-
-        {/* STEP 4: SKILLS & TOOLS */}
-        {currentStep === 4 && (
-          <div className="form-stack">
-            <div>
-              <h2 className="editor-step-title">Skills and technology</h2>
-              <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
-                Tag your work with relevant skills so company recruiters can discover you through talent search.
-              </p>
-            </div>
-
-            <label className="field">
-              <span>Primary Category Domain *</span>
-              <select
-                className="input"
-                value={values.skillCategoryId ?? ""}
-                onChange={e => change("skillCategoryId", e.target.value || null)}
-              >
-                <option value="">Select a category</option>
-                {data.skillCategories.map(cat => (
-                  <option key={cat.id} value={cat.id}>{cat.name}</option>
-                ))}
-              </select>
-            </label>
-
-            <SkillPicker
-              skills={allSkills}
-              categoryId={values.skillCategoryId}
-              selectedIds={values.skillIds}
-              onChange={ids => change("skillIds", ids)}
-              onSkillCreated={skill => setAddedSkills(old => [...old.filter(item => item.id !== skill.id), skill])}
-              max={MAX_PROOF_SKILLS}
-              label="Relevant skills"
-              required
-            />
-
-            <label className="field" style={{ marginTop: 12 }}>
-              <span>Tools & Frameworks (comma separated)</span>
-              <input
-                className="input"
-                placeholder="e.g., PostgreSQL, Docker, Next.js, Figma, Python, Excel"
-                value={toolsString}
-                onChange={e => setToolsString(e.target.value)}
-              />
-            </label>
-          </div>
-        )}
-
-        {/* STEP 2: EVIDENCE & MEDIA */}
-        {currentStep === 2 && (
-          <div className="form-stack">
-            <div>
-              <h2 className="editor-step-title">Evidence and deliverables</h2>
-              <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
-                Attach code repositories, demo links, datasets, presentation decks, or screenshots to prove your work.
-              </p>
-            </div>
-
-            {/* Upload File Section */}
-            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
-              <h3 style={{ fontSize: 15, margin: "0 0 12px" }}>Upload files</h3>
-
-              <div style={{ marginTop: 14 }}>
-                <ProofMediaEditor proof={proof} ensureProof={saveDraft} onChange={setProof} onBusy={setBusy} />
-              </div>
-            </div>
-
-            {/* Add Link Section */}
-            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
-              <h3 style={{ fontSize: 15, margin: "0 0 12px" }}>Or Add HTTPS Link (GitHub, Figma, Demo URL)</h3>
-              <div style={{ display: "flex", gap: 10 }}>
-                <input
-                  className="input"
-                  type="url"
-                  placeholder="https://github.com/username/project or live demo link"
-                  value={linkUrl}
-                  onChange={e => setLinkUrl(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={!linkUrl.trim() || busy}
-                  onClick={handleAddLink}
-                >
-                  Add Link
-                </button>
-              </div>
-              <div style={{ marginTop: 14 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-                <input
-                  className="input"
-                  placeholder="Link label / title"
-                  value={evidenceLabel}
-                  onChange={e => setEvidenceLabel(e.target.value)}
-                />
-                <select
-                  className="input"
-                  value={presentation}
-                  onChange={e => setPresentation(e.target.value)}
-                >
-                  <option value="DOCUMENT">Document (PDF/Doc)</option>
-                  <option value="IMAGE">Image / Screenshot</option>
-                  <option value="LINK">External Link</option>
-                  <option value="VIDEO">Video Demo</option>
-                </select>
-              </div>
-
-              <textarea
-                className="textarea"
-                rows={2}
-                maxLength={500}
-                placeholder="What this demonstrates (e.g. shows my API design and error handling)"
-                value={evidenceDescription}
-                onChange={e => setEvidenceDescription(e.target.value)}
-                style={{ marginTop: 14 }}
-              />
-              </div>
-              <p className="subtle" style={{ fontSize: 12, marginTop: 8 }}>
-                Google Drive: paste a share link above. Embedded video links are also supported.
-              </p>
-            </div>
-
-            {/* Content Blocks (BlockEditor) */}
-            <div style={{ marginTop: 14 }}>
-              <h3 style={{ fontSize: 15, margin: "0 0 8px" }}>Visual Narrative & Blocks</h3>
-              <BlockEditor proofId={proof?.id} blocks={blocks} onChange={setBlocks} />
-              {!proof && <p className="subtle" style={{ fontSize: 12 }}>Save draft before uploading image blocks.</p>}
-            </div>
-          </div>
-        )}
-
-        {/* STEP 5: REVIEW & VISIBILITY */}
-        {currentStep === 5 && (
-          <div className="form-stack">
-            <div>
-              <h2 className="editor-step-title">Review and visibility</h2>
-              <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
-                Check your completion criteria and choose how this proof is published.
-              </p>
-            </div>
-
-            {/* 8-Criteria Checklist Scorecard */}
-            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <h3 style={{ margin: 0, fontSize: 15 }}>Proof Quality Checklist</h3>
-                <span className="badge badge-info">{checklist.completedCount}/{checklist.total} Criteria Met</span>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                {checklist.items.map(item => (
-                  <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: item.done ? "#065f46" : "#64748b" }}>
-                    {item.done ? <CheckCircle2 size={16} color="#10b981" /> : <Circle size={16} color="#cbd5e1" />}
-                    <span>{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Visibility Options */}
-            <div style={{ marginTop: 12 }}>
-              <label className="field">
-                <span>Who can see this proof?</span>
-                <select
-                  className="input"
-                  value={values.visibility}
-                  onChange={e => change("visibility", e.target.value as ProofFormInput["visibility"])}
-                >
-                  <option value="PUBLIC">Public — Discoverable on your profile and talent search</option>
-                  <option value="UNLISTED">Unlisted — Accessible only by direct link</option>
-                  <option value="PRIVATE">Private — Visible only to you</option>
-                </select>
-              </label>
-              <p className="subtle" style={{ fontSize: 12, marginTop: 4 }}>
-                Note: When you submit this proof to a job application or challenge, the company&apos;s hiring team receives an official evaluation snapshot with your explicit consent.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Persistent bottom action bar: Exit on the left; save and step controls on the right.
-            Next is the main action until the last step, where publishing takes over. */}
-        <div className="editor-actions">
-          <Link href={proof ? `/user/proofs/${proof.id}` : "/user/proofs"} className="btn btn-ghost">
-            Exit
-          </Link>
-          <div className="editor-actions-main">
-            <button type="button" className="btn btn-secondary" disabled={busy || publishing} onClick={() => void saveDraft()}>
-              <Save size={16} /> {busy ? "Saving…" : "Save draft"}
-            </button>
-            {currentStep > 1 && (
-              <button type="button" className="btn btn-secondary" onClick={() => setCurrentStep((currentStep - 1) as EditorStep)}>
-                <ArrowLeft size={16} /> Previous
-              </button>
+      <section className="editor-layout" aria-label="Proof editor">
+        <Card padding={6} className="min-w-0">
+          <VStack gap={6}>
+            {currentStep === 1 && (
+              <VStack gap={5}>
+                <StepIntro title="Basics and context" text="Name your proof, sum it up in a line, and say what kind of work it is." />
+                <TextInput label="Project title" isRequired placeholder="e.g. Analytics dashboard for a fintech app" value={values.title} onChange={v => change("title", v.slice(0, 100))} />
+                <TextArea label="Summary" isRequired rows={2} maxLength={200} placeholder="One or two sentences: what you made and the problem it solved"
+                  value={values.summary} onChange={v => change("summary", v)} />
+                <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
+                  <Selector label="Proof type" placeholder="Select a type" options={typeOptions} value={values.proofType || undefined} onChange={v => change("proofType", v ?? "")} width="100%" />
+                  <Selector label="Client or context" placeholder="Who was it for?" options={[...CLIENT_CONTEXTS, OTHER_CONTEXT].map(c => ({ value: c, label: c }))} value={contextPick || undefined} onChange={pickContext} width="100%" />
+                </Grid>
+                {contextPick === OTHER_CONTEXT && (
+                  <TextInput label="Describe the context" isOptional placeholder="e.g. University course, open source, internship" value={values.clientType ?? ""} onChange={v => change("clientType", v.slice(0, 100))} />
+                )}
+              </VStack>
             )}
-            {currentStep < 5 && (
-              <button type="button" className="btn" onClick={() => setCurrentStep((currentStep + 1) as EditorStep)}>
-                Next <ArrowRight size={16} />
-              </button>
+
+            {currentStep === 2 && (
+              <VStack gap={5}>
+                <StepIntro title="Upload your work" text="Add the files, links and examples that show the work itself. One is enough to publish." />
+                <Panel title="Files" text="Images, videos, PDFs, slides, spreadsheets or a zip. The first image becomes the cover.">
+                  <ProofMediaEditor proof={proof} ensureProof={saveDraft} onChange={setProof} onBusy={setBusy} />
+                </Panel>
+                <Panel title="Links" text="A repository, live demo, Figma file, Google Drive or video link. Links must start with https://.">
+                  <HStack gap={2} align="end" wrap="wrap">
+                    <TextInput type="url" label="Link" placeholder="https://" value={linkUrl} onChange={setLinkUrl} onEnter={() => void handleAddLink()} containerClassName="min-w-60 flex-1" />
+                    <Button variant="secondary" label="Add link" icon={<Plus size={16} />} isDisabled={!linkUrl.trim() || busy} onClick={() => void handleAddLink()}>Add link</Button>
+                  </HStack>
+                  <Grid columns={{ minWidth: 200, max: 2 }} gap={4}>
+                    <TextInput label="Link title" isOptional placeholder="e.g. Live demo" value={evidenceLabel} onChange={v => setEvidenceLabel(v.slice(0, 200))} />
+                    <Selector label="Link type" options={LINK_TYPES} value={presentation} onChange={v => setPresentation(v ?? "LINK")} width="100%" />
+                  </Grid>
+                  <TextArea label="What it shows" isOptional rows={2} maxLength={500} placeholder="e.g. My API design and error handling" value={evidenceDescription} onChange={setEvidenceDescription} />
+                </Panel>
+                <Panel title="Content blocks" text="Write headings and short notes, or place images and videos in the order you want them read.">
+                  <BlockEditor proofId={proof?.id} blocks={blocks} onChange={setBlocks} />
+                  {!proof && <Text as="p" size="sm" color="secondary">Save a draft before adding image blocks.</Text>}
+                </Panel>
+              </VStack>
             )}
-            {(!proof || proof.status === "DRAFT") ? (
-              <button type="button" className={currentStep === 5 ? "btn" : "btn btn-secondary"} disabled={busy || publishing || !canPublish} onClick={handlePublish}>
-                <Send size={16} /> {publishing ? "Publishing…" : "Publish proof"}
-              </button>
-            ) : (
-              <button type="button" className={currentStep === 5 ? "btn" : "btn btn-secondary"} disabled={busy} onClick={() => void saveDraft()}>
-                Save changes
-              </button>
+
+            {currentStep === 3 && (
+              <VStack gap={5}>
+                <StepIntro title="Skills and tools" text="Tag the skills this work proves, so companies find you when they search." />
+                <Selector label="Category" isRequired placeholder="Select a category" options={data.skillCategories.map(cat => ({ value: cat.id, label: cat.name }))}
+                  value={values.skillCategoryId ?? undefined} onChange={v => change("skillCategoryId", v || null)} width="100%" />
+                <SkillPicker
+                  skills={allSkills}
+                  categoryId={values.skillCategoryId}
+                  selectedIds={values.skillIds}
+                  onChange={ids => change("skillIds", ids)}
+                  onSkillCreated={skill => setAddedSkills(old => [...old.filter(item => item.id !== skill.id), skill])}
+                  max={MAX_PROOF_SKILLS}
+                  label="Relevant skills"
+                  required
+                />
+                <VStack gap={2}>
+                  <HStack gap={2} align="end" wrap="wrap">
+                    <TextInput label="Tools and frameworks" isOptional placeholder="e.g. Figma, Python, Excel" description="Press Enter to add each one, or paste a comma-separated list."
+                      value={toolDraft} onChange={setToolDraft} onEnter={addTool} containerClassName="min-w-60 flex-1" />
+                    <Button variant="secondary" label="Add tool" icon={<Plus size={16} />} isDisabled={!toolDraft.trim()} onClick={addTool}>Add</Button>
+                  </HStack>
+                  {tools.length > 0 && (
+                    <HStack as="ul" gap={2} wrap="wrap" aria-label="Tools added" className="list-none p-0">
+                      {tools.map(tool => <HStack as="li" key={tool}><Token label={tool} onRemove={() => setToolsString(tools.filter(t => t !== tool).join(", "))} /></HStack>)}
+                    </HStack>
+                  )}
+                </VStack>
+              </VStack>
             )}
-          </div>
-        </div>
-      </div>
-      <ProofLivePreview
-        values={values}
-        blocks={blocks}
-        files={proof?.files ?? []}
-        thumbnailUrl={proof?.thumbnailUrl}
-        skills={values.skillIds.map(id => allSkills.find(item => item.id === id)).filter((s): s is SkillDto => Boolean(s))}
-        categoryName={data.skillCategories.find(c => c.id === values.skillCategoryId)?.name ?? proof?.skillCategory?.name ?? null}
-        tools={toolsString.split(",").map(t => t.trim()).filter(Boolean)}
-        checklist={checklist}
-      />
-      </div>
-    </div>
+
+            {currentStep === 4 && (
+              <VStack gap={5}>
+                <StepIntro title="Review and visibility" text="Choose who can see this proof. You can change it at any time." />
+                <Grid role="group" aria-label="Who can see this proof?" columns={{ minWidth: 190, max: 3 }} gap={3}>
+                  {VISIBILITY.map(({ value, label, text, Icon }) => {
+                    const isSelected = (values.visibility ?? "PRIVATE") === value;
+                    return (
+                      <SelectableCard key={value} label={label} isSelected={isSelected} onChange={() => change("visibility", value)} padding={4} height="100%">
+                        <VStack gap={2}>
+                          <HStack align="center" justify="center" className={`size-10 rounded-full ${isSelected ? "bg-accent-bg text-white" : "bg-accent-muted text-accent"}`}>
+                            <Icon size={19} aria-hidden="true" />
+                          </HStack>
+                          <Heading level={3} weight="semibold">{label}</Heading>
+                          <Text as="p" size="sm" color="secondary">{text}</Text>
+                        </VStack>
+                      </SelectableCard>
+                    );
+                  })}
+                </Grid>
+                <Text as="p" size="sm" color="secondary">
+                  When you attach this proof to an application or challenge, that company receives a copy of it as it is then, with your consent.
+                </Text>
+                {!canPublish && (!proof || proof.status === "DRAFT") && (
+                  <Text as="p" size="sm">
+                    <Text weight="semibold">Still needed to publish: </Text>
+                    {stillNeeded.map(item => NEEDED[item.id]).join(", ")}.
+                  </Text>
+                )}
+              </VStack>
+            )}
+
+            {/* Exit on the left; save and step controls on the right. Next is the main action until
+                the last step, where publishing takes over. */}
+            <HStack gap={3} align="center" justify="between" wrap="wrap" className="border-t border-border pt-5">
+              <Button variant="ghost" label="Exit" href={proof ? `/user/proofs/${proof.id}` : "/user/proofs"}>Exit</Button>
+              <HStack gap={2} wrap="wrap" justify="end">
+                <Button variant="secondary" label="Save draft" icon={<Save size={16} />} isDisabled={busy || publishing} onClick={() => void saveDraft()}>{busy ? "Saving…" : "Save draft"}</Button>
+                {currentStep > 1 && <Button variant="secondary" label="Previous" icon={<ArrowLeft size={16} />} onClick={() => setCurrentStep((currentStep - 1) as EditorStep)}>Previous</Button>}
+                {currentStep < LAST_STEP && <Button variant="primary" label="Next" endContent={<ArrowRight size={16} /> as never} onClick={() => setCurrentStep((currentStep + 1) as EditorStep)}>Next</Button>}
+                {(!proof || proof.status === "DRAFT") ? (
+                  <Button variant={currentStep === LAST_STEP ? "primary" : "secondary"} label="Publish proof" icon={<Send size={16} />} isDisabled={busy || publishing || !canPublish} onClick={() => void handlePublish()}>
+                    {publishing ? "Publishing…" : "Publish proof"}
+                  </Button>
+                ) : (
+                  <Button variant={currentStep === LAST_STEP ? "primary" : "secondary"} label="Save changes" isDisabled={busy} onClick={() => void saveDraft()}>Save changes</Button>
+                )}
+              </HStack>
+            </HStack>
+          </VStack>
+        </Card>
+        <ProofLivePreview
+          values={values}
+          blocks={blocks}
+          files={proof?.files ?? []}
+          thumbnailUrl={proof?.thumbnailUrl}
+          skills={values.skillIds.map(id => allSkills.find(item => item.id === id)).filter((s): s is SkillDto => Boolean(s))}
+          categoryName={data.skillCategories.find(c => c.id === values.skillCategoryId)?.name ?? proof?.skillCategory?.name ?? null}
+          tools={tools}
+          checklist={checklist}
+        />
+      </section>
+    </VStack>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
-import NextLink from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Briefcase, BriefcaseBusiness, CalendarClock, GraduationCap, Laptop, MapPin, PenTool, Trophy, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, Briefcase, BriefcaseBusiness, CalendarClock, GraduationCap, Laptop, MapPin, PenTool, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -79,14 +78,13 @@ export function OpportunitiesPage() {
 
   return (
     <VStack gap={4}>
-      <PageHero eyebrow="Opportunities" title={<>Your skills can<br />open <Accent>new doors.</Accent></>} text="Explore internships, jobs, freelance projects and hackathons from real companies." art={<DoorArt className="h-full w-auto" />} note={["Build", "Apply", "Grow"]} />
-      <Grid columns={{ minWidth: 165, max: 4 }} gap={3} role="group" aria-label="Opportunity categories">
+      <PageHero eyebrow="Opportunities" title={<>Your skills can<br />open <Accent>new doors.</Accent></>} text="Explore internships, jobs and freelance projects from real companies." art={<DoorArt className="h-full w-auto" />} note={["Build", "Apply", "Grow"]} />
+      <Grid columns={{ minWidth: 165, max: 3 }} gap={3} role="group" aria-label="Opportunity categories">
         {CATEGORIES.map(c => (
           <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(category === c.id ? "" : c.id)} className={`${tile} ${category === c.id ? "ring-2 ring-accent-bg" : ""}`}>
             <Category {...c} />
           </button>
         ))}
-        <NextLink href="/user/challenges" className={`${tile} flex items-center`}><Category label="Hackathons" hint="Find them in Challenges" Icon={Trophy} tint="bg-[#cdf3e1] text-[#0b7d54]" /></NextLink>
       </Grid>
       <HStack gap={3} wrap="wrap" align="center">
         <SearchBox label="Search opportunities by role" placeholder="Search by role…" value={q} onChange={setQ} />

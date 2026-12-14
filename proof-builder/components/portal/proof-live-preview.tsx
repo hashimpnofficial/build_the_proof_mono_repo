@@ -6,9 +6,10 @@
  * Nothing in it is a link, so a click can't navigate away from unsaved work.
  */
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, Eye, FileText, Lock, PanelRightOpen, Video, X } from "lucide-react";
+import { Eye, FileText, Lock, PanelRightOpen, Video, X } from "lucide-react";
 import { useAuthProfile, type ProofFormInput } from "@/lib/data";
 import { formatEnumLabel } from "@/lib/utils";
+import { proofTypeLabel } from "@/lib/proof-options";
 import { isVideo } from "@/lib/video";
 import type { ProofFileDto } from "@/types";
 import type { Block } from "./block-editor";
@@ -60,15 +61,13 @@ function PreviewPage({ p, cover, name, avatarUrl }: { p: Props; cover: string | 
     <h3>{v.title.trim() || <Placeholder text="Your proof title" />}</h3>
     <p className="pv-summary">{v.summary.trim() || <Placeholder text="A one-line summary of what you built and why it matters." />}</p>
     <div className="sp-facts">
-      {v.roleTitle?.trim() && <span><BriefcaseBusiness size={12} /> {v.roleTitle}</span>}
-      {v.durationText?.trim() && <span>{v.durationText}</span>}
-      {v.proofType && <span>{formatEnumLabel(v.proofType)}</span>}
+      {v.proofType && <span>{proofTypeLabel(v.proofType)}</span>}
+      {v.clientType?.trim() && <span>{v.clientType}</span>}
     </div>
     {cover && <img className="pv-cover" src={cover} alt="" />}
     {images.length > 0 && <div className="pv-thumbs">{images.map((u, i) => <img key={u + i} src={u} alt="" />)}</div>}
     {videoCount > 0 && <p className="pv-videos"><Video size={14} /> {videoCount === 1 ? "1 video" : videoCount + " videos"}</p>}
-    {filled.length ? filled.map(([title, text]) => <section key={title} className="pv-section"><h4>{title}</h4><p>{text}</p></section>)
-      : <section className="pv-section"><h4>Your story</h4><p><Placeholder text="The challenge, your approach and the outcome appear here as you write them." /></p></section>}
+    {filled.map(([title, text]) => <section key={title} className="pv-section"><h4>{title}</h4><p>{text}</p></section>)}
     {p.blocks.filter(b => (b.type === "text" || b.type === "heading") && b.value?.trim()).slice(0, 4).map(b => b.type === "heading" ? <h4 key={b.id} className="pv-block-head">{b.value}</h4> : <p key={b.id} className="pv-block-text">{b.value}</p>)}
     {(p.skills.length > 0 || p.tools.length > 0) && <div className="tag-row">{p.skills.map(s => <span className="tag" key={s.id}>{s.name}</span>)}{p.tools.map(t => <span className="tag pv-tool" key={t}>{t}</span>)}</div>}
   </div>;

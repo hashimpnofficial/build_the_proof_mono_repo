@@ -20,7 +20,7 @@ beforeAll(async()=>{
  await db.prisma.companyMember.create({data:{companyId,userId:recruiterId,role:'RECRUITER',status:'ACTIVE'}});
  await db.prisma.builderProfile.create({data:{userId:builderId,username:'workspace-builder',visibility:'COMPANY_ONLY'}});
  const category=await db.prisma.skillCategory.create({data:{slug:'workspace-category',name:'Workspace category',colorToken:'blue'}});
- // Attached proofs must pass the publish checklist (BTP-QA-050): 50+ character description, a skill and evidence.
+ // Attached proofs must pass the publish checklist (BTP-QA-050): a summary, a skill and evidence.
  await db.prisma.proof.create({data:{id:proofId,ownerId:builderId,slug:'workspace-proof',title:'Verified work',summary:'My verified work',description:'Real proof details: the problem, the approach taken and the measured results.',skillCategoryId:category.id,tools:[],status:'PUBLISHED',publishedAt:new Date(),contentBlocks:[{type:'text',value:'Shipped the work and recorded the outcome.'}],skills:{create:[{skill:{create:{slug:'workspace-skill',name:'Workspace skill',category:{connect:{id:category.id}}}}}]}}});
 },120000);
 afterAll(async()=>{if(routes){const {prisma}=await import('@/lib/prisma.js');await prisma.$disconnect();}if(db)await stopTestDatabase(db);});
@@ -143,8 +143,8 @@ describe('complete proof publication',()=>{
   expect(evidence).toMatchObject({description:'Design rationale and outcomes',presentation:'DOCUMENT'});
   const published=await service.submitProof(builder,draft.id);
   expect(published.status).toBe('PUBLISHED');expect(published.publishedAt).not.toBeNull();expect(published.approach).toBe(input.approach);
-  await expect(service.updateProof(builder,draft.id,{description:''})).rejects.toMatchObject({code:'PROOF_INCOMPLETE'});
-  expect((await db.prisma.proof.findUniqueOrThrow({where:{id:draft.id}})).description).toBe(input.description);
+  await expect(service.updateProof(builder,draft.id,{summary:''})).rejects.toMatchObject({code:'PROOF_INCOMPLETE'});
+  expect((await db.prisma.proof.findUniqueOrThrow({where:{id:draft.id}})).summary).toBe(input.summary);
  });
  it('lists only live, unsuspended companies in the public directory with filters and paging',async()=>{
   await db.prisma.company.update({where:{id:companyId},data:{isCareerPageLive:true,industry:'TECHNOLOGY',careerHeadline:'Build with us'}});

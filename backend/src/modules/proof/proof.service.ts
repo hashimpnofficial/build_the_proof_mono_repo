@@ -47,7 +47,6 @@ export function assertPublishable(proof: NonNullable<Awaited<ReturnType<typeof r
 
   if (!proof.title || proof.title.length < 5) failures.push('Title must be at least 5 characters');
   if (!proof.summary || proof.summary.length < 10) failures.push('Summary must be at least 10 characters');
-  if (!proof.description || proof.description.length < 50) failures.push('Description must be at least 50 characters');
   if (!proof.skillCategoryId) failures.push('Skill category is required');
   if (!proof.skills || proof.skills.length === 0) failures.push('At least one skill is required');
   // A LINK item is always "ready" once created; a FILE item is only ready

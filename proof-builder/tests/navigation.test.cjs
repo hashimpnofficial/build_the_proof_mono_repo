@@ -11,8 +11,8 @@ const icons = new Proxy({}, {get: (_, name) => ({icon: String(name)})});
 new Function('exports', 'module', 'require', code)(mod.exports, mod, id => { if (id === 'lucide-react') return icons; throw new Error('unexpected import ' + id); });
 const {portalConfig} = mod.exports;
 
-test('the rail lists the everyday destinations, Home first, Explore after Challenges', () => {
-  assert.deepEqual(portalConfig.nav.map(n => n[0]), ['Home', 'My proofs', 'Challenges', 'Explore', 'Opportunities', 'Applications', 'Bookmarks', 'Messages', 'Profile']);
+test('the rail lists the everyday destinations, Home first; Challenges is hidden', () => {
+  assert.deepEqual(portalConfig.nav.map(n => n[0]), ['Home', 'My proofs', 'Explore', 'Opportunities', 'Applications', 'Bookmarks', 'Messages', 'Profile']);
 });
 test('creating a proof is the Create button, not a nav item', () => {
   assert.equal(portalConfig.nav.some(n => n[1] === 'proofs/new'), false);

@@ -22,20 +22,18 @@ test('the profile nudge suggests at most three known steps, in sentence case', (
   assert.deepEqual(profileNudge(['unknown']), []);
   assert.deepEqual(profileNudge(['verified_proofs_min_1']), [{label: 'First proof', href: '/user/proofs/new'}]);
 });
-test('shortcuts: no "Complete profile" when strength is unknown or complete', () => {
-  assert.deepEqual(keys(builderShortcuts({live: false, strength: null})), ['create', 'proofs', 'challenge', 'messages', 'myprofile', 'opportunities', 'companies', 'bookmarks']);
-  assert.equal(keys(builderShortcuts({live: false, strength: 100})).includes('profile'), false);
+test('shortcuts run in the agreed order: Messages second last, My profile last', () => {
+  assert.deepEqual(keys(builderShortcuts()), ['create', 'proofs', 'opportunities', 'bookmarks', 'applications', 'messages', 'myprofile']);
 });
-test('shortcuts: incomplete profile adds it last, and live challenges are flagged', () => {
-  const s = builderShortcuts({live: true, strength: 40});
-  assert.equal(s.at(-1).key, 'profile');
-  assert.equal(s.find(x => x.key === 'challenge').live, true);
-  assert.equal(s.find(x => x.key === 'companies').href, '/company-directory');
+test('shortcuts leave out Take a challenge, Find companies and Complete profile', () => {
+  const k = keys(builderShortcuts());
+  for (const gone of ['challenge', 'companies', 'profile']) assert.equal(k.includes(gone), false, gone);
+});
+test('shortcuts reach the right pages', () => {
+  const s = builderShortcuts();
   assert.equal(s.find(x => x.key === 'create').href, '/user/proofs/new');
-});
-test('shortcuts reach My proofs, Messages and My profile', () => {
-  const s = builderShortcuts({live: false, strength: null});
   assert.equal(s.find(x => x.key === 'proofs').href, '/user/proofs');
+  assert.equal(s.find(x => x.key === 'applications').href, '/user/applications');
   assert.equal(s.find(x => x.key === 'messages').href, '/user/messages');
   assert.equal(s.find(x => x.key === 'myprofile').href, '/user/profile');
 });

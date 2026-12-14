@@ -283,8 +283,8 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
       <div className="live-challenges">
         {/* Breadcrumb Navigation */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <Link href="/user/challenges" className="btn btn-secondary" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-            <ArrowLeft size={16} /> All challenges
+          <Link href="/user/notifications" className="btn btn-secondary" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+            <ArrowLeft size={16} /> Notifications
           </Link>
           <button
             className="btn btn-secondary"
@@ -698,6 +698,6 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
   }
 
   return (
-    <EmptyState title="Could not load this challenge" description={error || "It may have been removed."} action={<Link className="btn btn-secondary" href="/user/challenges"><ArrowLeft size={16} /> All challenges</Link>} />
+    <EmptyState title="Could not load this challenge" description={error || "It may have been removed."} action={<Link className="btn btn-secondary" href="/user/dashboard"><ArrowLeft size={16} /> Home</Link>} />
   );
 }
