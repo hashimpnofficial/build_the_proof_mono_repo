@@ -15,3 +15,7 @@ export async function inspect(page,label,width=1440){await page.setViewportSize(
 export const assets=[resolve(root,'backend/prisma/demo/assets/evidence-0.png'),resolve(root,'backend/prisma/demo/assets/evidence-1.png')];
 /** "Create a proof" opens on a chooser when GitHub import is available; take the manual path. */
 export async function startFromScratch(page){const choice=page.getByRole('button',{name:/Start from scratch/});try{await choice.waitFor({timeout:10000});await choice.click();}catch{/* no chooser: the editor is already showing */}await ready(page);}
+/** Picks an option in an Astryx Selector, which is a combobox named by its label rather than a native select. */
+export async function choose(page,label,option){await page.getByRole('combobox',{name:label,exact:true}).click();await page.getByRole('option',{name:option,exact:true}).click();}
+/** Picks a visibility card on the proof editor's last step. */
+export async function chooseVisibility(page,label){await page.getByRole('group',{name:'Who can see this proof?'}).getByText(label,{exact:true}).click();}

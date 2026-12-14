@@ -1,8 +1,8 @@
 "use client";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowRight, Bookmark, Briefcase, Building2, CircleUserRound, FolderOpen, MessageSquare, Plus, Search, Sparkles, UserRound, Zap } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Bookmark, Briefcase, CircleUserRound, FolderOpen, MessageSquare, Plus, Search, Send, Sparkles } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -11,30 +11,23 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import { apiClient } from "@/lib/api/client";
-import { getProfileStrength, type AppData } from "@/lib/data";
+import type { AppData } from "@/lib/data";
 import { builderShortcuts } from "@/lib/dashboard";
-import { publicAppHref } from "@/lib/role-apps";
 import type { PublicProofDto, User } from "@/types";
 import { State, useCollection } from "./collections";
 import { ExploreCard } from "./explore-card";
 import { GridSkeleton } from "./ui/cards";
 
-const SHORTCUT_ICONS: Record<string, typeof Plus> = { create: Plus, proofs: FolderOpen, challenge: Zap, messages: MessageSquare, myprofile: CircleUserRound, opportunities: Briefcase, companies: Building2, bookmarks: Bookmark, profile: UserRound };
+const SHORTCUT_ICONS: Record<string, typeof Plus> = { create: Plus, proofs: FolderOpen, opportunities: Briefcase, bookmarks: Bookmark, applications: Send, messages: MessageSquare, myprofile: CircleUserRound };
 const SHOWN = 20;
 
 export function HomePage({ data, profile }: { data: AppData; profile: User }) {
   const router = useRouter();
-  const [strength, setStrength] = useState<number | null>(null), [live, setLive] = useState(false);
   const [q, setQ] = useState(""), [category, setCategory] = useState("");
-  useEffect(() => {
-    apiClient("/public/challenges?limit=24").then(r => setLive((r.data as { status: string }[]).some(c => c.status === "LIVE"))).catch(() => setLive(false));
-    getProfileStrength().then(s => setStrength(s.score)).catch(() => {});
-  }, []);
   // A few extra, because the viewer's own proofs are left out of the feed.
   const feed = useCollection<PublicProofDto>("/public/proofs?limit=40&sort=publishedAt" + (category ? "&skillCategorySlug=" + encodeURIComponent(category) : ""));
   const others = feed.items.filter(p => p.owner.username !== profile.username).slice(0, SHOWN);
-  const shortcuts = builderShortcuts({ live, strength });
+  const shortcuts = builderShortcuts();
   const chip = (label: string, slug: string) => (
     <Button key={slug || "all"} label={label} variant={category === slug ? "primary" : "secondary"} aria-pressed={category === slug} onClick={() => setCategory(slug)}
       className="rounded-full px-4" />
@@ -52,13 +45,12 @@ export function HomePage({ data, profile }: { data: AppData; profile: User }) {
             const Icon = SHORTCUT_ICONS[s.key] ?? Plus;
             return (
               <HStack as="li" key={s.key}>
-                <NextLink href={s.key === "companies" ? publicAppHref(s.href) : s.href} className="group rounded-xl" data-testid={"shortcut-" + s.key}>
+                <NextLink href={s.href} className="group rounded-xl" data-testid={"shortcut-" + s.key}>
                   <VStack align="center" gap={2} className="w-20 sm:w-[92px]">
                     <HStack align="center" justify="center" className={`relative size-12 rounded-full text-white transition-transform group-hover:-translate-y-0.5 tone-${s.tone}`}>
                       <Icon size={21} aria-hidden="true" />
-                      {s.live && <HStack aria-hidden="true" className="absolute end-0 top-0 size-3 rounded-full border-2 border-white bg-[#12b5a6]" />}
                     </HStack>
-                    <Text size="sm" weight="medium" justify="center" textWrap="balance">{s.label}{s.live && <Text className="sr-only"> (live now)</Text>}</Text>
+                    <Text size="sm" weight="medium" justify="center" textWrap="balance">{s.label}</Text>
                   </VStack>
                 </NextLink>
               </HStack>

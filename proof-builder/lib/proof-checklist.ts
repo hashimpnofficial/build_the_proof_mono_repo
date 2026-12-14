@@ -10,17 +10,13 @@
 export interface ChecklistInput {
   title?: string | null;
   summary?: string | null;
-  description?: string | null;
-  contribution?: string | null;
   skillCategoryId?: string | null;
   skillIds?: readonly string[] | null;
-  keyOutcomes?: string | null;
-  outcome?: string | null;
   /** At least one uploaded file, link, or written/visual content block. */
   hasEvidence: boolean;
 }
 
-export type ChecklistId = "title" | "summary" | "contribution" | "category" | "skills" | "story" | "outcomes" | "evidence";
+export type ChecklistId = "title" | "summary" | "category" | "skills" | "evidence";
 
 export interface ChecklistItem {
   id: ChecklistId;
@@ -29,11 +25,10 @@ export interface ChecklistItem {
 }
 
 /** The editor step where each item is filled in, so the builder can be taken straight to it. */
-export const CHECKLIST_STEP: Record<ChecklistId, 1 | 2 | 3 | 4> = {
-  title: 1, summary: 1, contribution: 1,
+export const CHECKLIST_STEP: Record<ChecklistId, 1 | 2 | 3> = {
+  title: 1, summary: 1,
   evidence: 2,
-  story: 3, outcomes: 3,
-  category: 4, skills: 4,
+  category: 3, skills: 3,
 };
 
 export const MAX_PROOF_SKILLS = 10;
@@ -55,12 +50,9 @@ export function proofChecklist(input: ChecklistInput) {
   const items: ChecklistItem[] = [
     { id: "title", label: "Descriptive title (5+ chars)", done: length(input.title) >= 5 },
     { id: "summary", label: "Concise summary (10+ chars)", done: length(input.summary) >= 10 },
-    { id: "contribution", label: "Specific contribution documented (10+ chars)", done: length(input.contribution) >= 10 },
+    { id: "evidence", label: "At least one evidence file or link", done: input.hasEvidence },
     { id: "category", label: "Skill domain / category", done: Boolean(input.skillCategoryId) },
     { id: "skills", label: "At least one skill selected", done: (input.skillIds?.length ?? 0) > 0 },
-    { id: "story", label: "Problem, approach & solution explained (50+ chars)", done: length(input.description) >= 50 },
-    { id: "outcomes", label: "Measurable outcomes / results", done: length(input.keyOutcomes) > 0 || length(input.outcome) > 0 },
-    { id: "evidence", label: "At least one evidence file or link", done: input.hasEvidence },
   ];
   const completedCount = items.filter(item => item.done).length;
   return { items, completedCount, total: items.length, canPublish: completedCount === items.length };

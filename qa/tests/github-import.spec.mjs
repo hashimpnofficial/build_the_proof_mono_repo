@@ -55,35 +55,28 @@ test('connect GitHub, pick a repository and review what was extracted', async ({
   await expect(panel).toContainText('README');
   await expect(panel).toContainText('package.json');
 
-  // Step 1: everything the repository states is filled in.
+  // Step 1: everything the repository states is filled in. Role, contribution and duration are no longer asked for.
   await expect(page.getByLabel(/Project title/i)).toHaveValue('Pocket Budget');
   await expect(page.getByLabel(/Summary/)).toHaveValue('Budgeting for flatmates');
-  await expect(page.getByLabel(/Your contribution/i)).toHaveValue('Sole developer: 142 commits.');
-  await expect(page.getByLabel(/Your role/i)).toHaveValue('Developer');
-  await expect(page.getByLabel(/^Duration/)).toHaveValue('Mar 2025 – Jun 2025 · 3 months');
-  await expect(page.getByLabel(/Proof type/i)).toHaveValue('CODE_REPOSITORY');
+  await expect(page.getByRole('combobox', { name: 'Proof type', exact: true })).toContainText('Code / repository');
+  for (const gone of [/Your contribution/i, /Your role/i, /^Duration/]) await expect(page.getByLabel(gone)).toHaveCount(0);
 
   // Nothing required is outstanding; only optional prompts remain.
   await expect(panel).not.toContainText('We could not find these');
   await expect(panel).toContainText('Worth adding if you can');
   await page.screenshot({ path: resolve(screenshots, 'github-3-editor-prefilled.png'), fullPage: true });
 
-  // Step 3: the README sections landed in the right story fields.
+  // There is no story step: Upload your work leads straight to Skills and tools.
+  await expect(page.getByRole('button', { name: /Tell your story/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page.getByLabel(/Detailed Overview/)).toHaveValue(/tiny budgeting app/);
-  await expect(page.getByLabel(/Problem or Challenge/)).toHaveValue(/Splitting rent and groceries/);
-  await expect(page.getByLabel(/Your Approach/)).toHaveValue(/replays them/);
-  await expect(page.getByLabel(/Measurable Outcomes/)).toHaveValue(/Offline sync/);
-  await expect(page.getByLabel(/The Solution/)).toHaveValue('');
 
-  // Step 4: tools from languages, dependencies and topics; skills matched against the catalogue.
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  const tools = await page.getByLabel(/Tools & Frameworks/).inputValue();
-  for (const tool of ['TypeScript', 'CSS', 'Next.js', 'React', 'Prisma']) expect(tools).toContain(tool);
-  await expect(page.getByRole('button', { name: 'Remove TypeScript' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Remove React' })).toBeVisible();
-  await expect(page.getByLabel(/Primary Category/)).not.toHaveValue('');
+  // Step 3: tools from languages, dependencies and topics; skills matched against the catalogue.
+  const tools = page.getByRole('list', { name: 'Tools added' });
+  for (const tool of ['TypeScript', 'CSS', 'Next.js', 'React', 'Prisma']) await expect(tools.getByText(tool, { exact: true })).toBeVisible();
+  await expect(page.locator('.skill-chip-on').filter({ hasText: 'TypeScript' })).toBeVisible();
+  await expect(page.locator('.skill-chip-on').filter({ hasText: 'React' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Category', exact: true })).not.toContainText('Select a category');
 
   // Saving creates the proof and attaches the repository and live demo as evidence.
   await page.getByRole('button', { name: 'Save draft' }).click();
@@ -108,11 +101,11 @@ test('a sparse repository asks for exactly what it could not supply', async ({ p
   const panel = page.getByRole('region', { name: 'Imported from GitHub' });
   await expect(panel).toContainText('Imported from qa-dev/secret-notes (private)');
   await expect(page.getByLabel(/Project title/i)).toHaveValue('Secret Notes');
-  // The contribution is known (4 of 10 commits) and is stated honestly.
-  await expect(page.getByLabel(/Your contribution/i)).toHaveValue('Contributed 4 of 10 commits (40%) across 2 contributors.');
 
   await expect(panel).toContainText('We could not find these in your repository');
-  for (const gap of [/one-line summary/, /A description/, /Key outcomes/]) await expect(panel.getByRole('button', { name: gap })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /one-line summary/ })).toBeVisible();
+  // The story fields left the editor, so they are never asked for.
+  for (const gone of [/A description/, /Key outcomes/, /Your contribution/]) await expect(panel.getByRole('button', { name: gone })).toHaveCount(0);
   const publish = page.getByRole('button', { name: 'Publish proof' });
   await expect(publish).toBeDisabled();
   await page.screenshot({ path: resolve(screenshots, 'github-5-missing.png'), fullPage: true });
@@ -122,16 +115,10 @@ test('a sparse repository asks for exactly what it could not supply', async ({ p
   await page.getByLabel(/Summary/).fill('Private notes with end-to-end encryption.');
   await expect(panel.getByRole('button', { name: /one-line summary/ })).toHaveCount(0);
 
-  await panel.getByRole('button', { name: /A description/ }).click();
-  await page.getByLabel(/Detailed Overview/).fill('A small private notes application that encrypts every note on the device before it is synced anywhere.');
-  await page.getByLabel(/Measurable Outcomes/).fill('Notes sync in under a second and nothing readable ever leaves the device.');
-  await expect(panel.getByRole('button', { name: /A description/ })).toHaveCount(0);
-  await expect(panel.getByRole('button', { name: /Key outcomes/ })).toHaveCount(0);
-
   // Category and skills are the builder's call when the catalogue has no match for the repository's tools.
   await page.getByRole('button', { name: /Skills and tools/i }).click();
-  const category = page.getByLabel(/Primary Category/);
-  if (await category.inputValue() === '') await category.selectOption({ index: 1 });
+  const category = page.getByRole('combobox', { name: 'Category', exact: true });
+  if ((await category.textContent()).includes('Select a category')) { await category.click(); await page.getByRole('option').first().click(); }
   if (await page.locator('.skill-chip-on').count() === 0) {
     await page.locator('.skill-suggestions button.skill-chip').first().click();
   }

@@ -28,11 +28,13 @@ test.describe('shell', () => {
 
   test('slim icons keep their names, and the current page is marked', async ({ page }) => {
     await login(page, 5002, 'builder1@demo.test');
-    await open(page, 'challenges');
+    await open(page, 'opportunities');
     const nav = page.locator('#workspace-nav');
-    for (const name of ['Home', 'My proofs', 'Challenges', 'Explore', 'Opportunities', 'Applications', 'Bookmarks', 'Messages', 'Profile', 'Settings']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+    for (const name of ['Home', 'My proofs', 'Explore', 'Opportunities', 'Applications', 'Bookmarks', 'Messages', 'Profile', 'Settings']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+    // Challenges is hidden from builders for now.
+    await expect(nav.getByRole('link', { name: 'Challenges', exact: true })).toHaveCount(0);
     await expect(nav.locator('[aria-current=page]')).toHaveCount(1);
-    await expect(nav.getByRole('link', { name: 'Challenges', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Opportunities', exact: true })).toHaveAttribute('aria-current', 'page');
     await open(page, 'proofs/new');
     await expect(nav.getByRole('link', { name: 'Create proof' })).toHaveAttribute('aria-current', 'page');
   });
@@ -72,6 +74,20 @@ test.describe('shell', () => {
     await page.getByTestId('sidebar-toggle').click();
     await expect(page.locator('#workspace-nav')).toHaveAttribute('data-sidebar', 'open');
   });
+});
+
+test('home: the round shortcuts run in order, with My profile last and Messages before it', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await ready(page);
+  const keys = await page.locator('[data-testid^=shortcut-]').evaluateAll(links => links.map(a => a.dataset.testid.replace('shortcut-', '')));
+  expect(keys).toEqual(['create', 'proofs', 'opportunities', 'bookmarks', 'applications', 'messages', 'myprofile']);
+  await expect(page.getByTestId('shortcut-applications')).toHaveAttribute('href', '/user/applications');
+});
+
+test('applications: there is no My challenges tab', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await open(page, 'applications');
+  await expect(page.getByRole('tab', { name: /My challenges/ })).toHaveCount(0);
 });
 
 test('home: category chips filter the feed and search opens opportunities', async ({ page }) => {
@@ -141,7 +157,7 @@ test('applications: tab numbers match the cards listed', async ({ page }) => {
   await login(page, 5002, 'builder1@demo.test');
   await open(page, 'applications');
   for (const name of [/^All \(/, /^In progress \(/, /^Not selected \(/, /^Withdrawn \(/]) {
-    const tab = page.getByRole('navigation', { name: 'Applications and challenges' }).or(page.getByRole('tablist')).getByText(name).first();
+    const tab = page.getByRole('navigation', { name: 'Application status' }).or(page.getByRole('tablist')).getByText(name).first();
     const count = Number((await tab.innerText()).match(/\((\d+)/)[1]);
     await tab.click();
     await expect(page.getByTestId('application-card')).toHaveCount(count);

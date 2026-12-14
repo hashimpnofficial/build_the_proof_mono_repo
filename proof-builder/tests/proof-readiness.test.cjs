@@ -19,11 +19,11 @@ test('a complete proof has nothing missing', () => {
 });
 test('a bare draft lists everything it still needs', () => {
   const issues = proofAttachIssues({title: '', summary: '', description: '', skillCategory: null, skills: [], files: [], contentBlocks: []});
-  assert.equal(issues.length, 6);
+  assert.equal(issues.length, 5);
 });
-test('a short description is flagged, matching the server threshold of 50 characters', () => {
-  assert.deepEqual(proofAttachIssues({...complete(), description: 'x'.repeat(49)}), ['describe the work (50+ characters)']);
-  assert.deepEqual(proofAttachIssues({...complete(), description: 'x'.repeat(50)}), []);
+test('a description is not required, matching the server', () => {
+  assert.deepEqual(proofAttachIssues({...complete(), description: ''}), []);
+  assert.deepEqual(proofAttachIssues({...complete(), description: null}), []);
 });
 test('written content counts as evidence when there are no files', () => {
   assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{type: 'text', value: 'My story'}]}), []);

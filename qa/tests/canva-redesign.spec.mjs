@@ -26,11 +26,27 @@ test('required proof fields are announced as required', async ({ page }) => {
   await login(page, 5002, 'builder1@demo.test');
   await page.goto('http://localhost:5002/user/proofs/new');
   await startFromScratch(page);
-  for (const name of [/Project title/i, /Summary/i, /Your contribution/i]) {
+  for (const name of [/Project title/i, /Summary/i]) {
     const field = page.getByLabel(name).first();
     const required = await field.evaluate(el => el.required || el.getAttribute('aria-required') === 'true');
     expect(required, String(name)).toBe(true);
   }
+});
+
+test('proof type and client or context offer the agreed choices, and the story step is gone', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await page.goto('http://localhost:5002/user/proofs/new');
+  await startFromScratch(page);
+  await page.getByRole('combobox', { name: 'Proof type', exact: true }).click();
+  await expect(page.getByRole('option')).toHaveText(['Document', 'Presentation (PPT)', 'Image', 'Video', 'Audio', 'Code / repository', 'Website / live demo', 'Data / analytics', 'Other']);
+  await page.keyboard.press('Escape');
+  await page.getByRole('combobox', { name: 'Client or context', exact: true }).click();
+  await expect(page.getByRole('option')).toHaveText(['Personal project', 'Client company', 'Hackathon', 'Volunteer', 'Other']);
+  await page.getByRole('option', { name: 'Other', exact: true }).click();
+  await expect(page.getByLabel(/Describe the context/)).toBeVisible();
+  for (const gone of [/Your role/i, /Your contribution/i, /^Duration/]) await expect(page.getByLabel(gone)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Tell your story/ })).toHaveCount(0);
+  await expect(page.getByText('Draft proof', { exact: true })).toHaveCount(0);
 });
 
 for (const [port, email] of [[5005, 'orbit-commerce-owner@demo.test']]) {

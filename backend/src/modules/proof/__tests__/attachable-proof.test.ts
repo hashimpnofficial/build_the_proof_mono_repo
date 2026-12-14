@@ -33,12 +33,17 @@ describe('what a builder may attach to an application or challenge (BTP-QA-050)'
   });
 
   it('rejects a draft that has not met the publish checklist, and says what is missing', async () => {
-    vi.mocked(repo.findById).mockResolvedValue(completeProof({ description: 'too short' }) as never);
+    vi.mocked(repo.findById).mockResolvedValue(completeProof({ summary: 'too short' }) as never);
     await expect(getAttachableProof('p1', 'owner', tx)).rejects.toMatchObject({
       code: 'PROOF_NOT_ATTACHABLE',
       status: 422,
-      details: { failures: expect.arrayContaining([expect.stringMatching(/Description/)]) },
+      details: { failures: expect.arrayContaining([expect.stringMatching(/Summary/)]) },
     });
+  });
+
+  it('accepts a proof without a description', async () => {
+    vi.mocked(repo.findById).mockResolvedValue(completeProof({ description: '' }) as never);
+    await expect(getAttachableProof('p1', 'owner', tx)).resolves.toMatchObject({ proofId: 'p1' });
   });
 
   it('rejects a proof with no evidence', async () => {

@@ -20,7 +20,6 @@ export function proofAttachIssues(proof: ProofReadinessInput): string[] {
   const issues: string[] = [];
   if (!proof.title || proof.title.trim().length < 5) issues.push("add a title (5+ characters)");
   if (!proof.summary || proof.summary.trim().length < 10) issues.push("add a summary (10+ characters)");
-  if (!proof.description || proof.description.trim().length < 50) issues.push("describe the work (50+ characters)");
   if (!proof.skillCategory) issues.push("choose a skill category");
   if (!proof.skills || proof.skills.length === 0) issues.push("add at least one skill");
   const blocks = (proof.contentBlocks ?? []).filter(

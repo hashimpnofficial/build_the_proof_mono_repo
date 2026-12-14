@@ -1,8 +1,8 @@
 "use client";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowRight, Briefcase, CalendarDays, Check, CircleCheck, CircleX, Clock3, Files, MapPin, MoreVertical, PartyPopper, Undo2, X, Zap } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Briefcase, CalendarDays, Check, CircleCheck, CircleX, Clock3, Files, MapPin, MoreVertical, PartyPopper, Undo2, X } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
@@ -13,19 +13,15 @@ import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { Text } from "@astryxdesign/core/Text";
 import { Token, type TokenColor } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
-import { apiClient } from "@/lib/api/client";
 import { GROUP_LABEL, groupCounts, groupOf, trackSteps, type ApplicationGroup, type TrackStep } from "@/lib/application-groups";
 import { fullDay, shortDay } from "@/lib/dates";
 import { formatEnumLabel } from "@/lib/utils";
 import type { BuilderApplicationDto } from "@/types";
 import { More, State, useCollection } from "./collections";
-import { Facts, Media, RecordCard, StatTile } from "./ui/cards";
-import { Pick, SearchBox } from "./ui/controls";
+import { Facts, Media, StatTile } from "./ui/cards";
+import { SearchBox } from "./ui/controls";
 import { CardFan, FanLabel, SheetsArt } from "./ui/art";
 import { Accent, CtaBanner, PageHero } from "./ui/hero";
-
-type Participation = "JOINED" | "SUBMITTED" | "UNDER_REVIEW" | "SHORTLISTED" | "WINNER" | "NOT_SELECTED";
-type MyChallenge = { challengeId: string; title: string; company: { displayName: string; slug: string }; challengeStatus: string; deadline: string | null; joinedAt: string; submittedAt: string | null; participation: Participation; winnerRank: number | null };
 
 const GROUPS: { id: ApplicationGroup; icon: React.ReactNode }[] = [
   { id: "shortlisted", icon: <CircleCheck size={22} className="text-[#0b9d5f]" /> },
@@ -95,38 +91,14 @@ function ApplicationCard({ a }: { a: BuilderApplicationDto }) {
   );
 }
 
-function ChallengeRow({ c }: { c: MyChallenge }) {
-  const href = "/user/challenges/" + c.challengeId;
-  return (
-    <RecordCard title={c.title} href={href} by={c.company.displayName} media={<Media size="sm" src={null} fallback={<Zap size={24} />} />}
-      facts={[
-        { icon: <CalendarDays size={15} aria-hidden="true" />, label: "Joined " + fullDay(c.joinedAt) },
-        ...(c.submittedAt ? [{ icon: <Check size={15} aria-hidden="true" />, label: "Submitted " + fullDay(c.submittedAt) }] : []),
-        ...(c.deadline && c.participation === "JOINED" ? [{ icon: <Clock3 size={15} aria-hidden="true" />, label: "Deadline " + fullDay(c.deadline) }] : []),
-      ]}
-      aside={<Token color={c.participation === "WINNER" ? "green" : c.participation === "NOT_SELECTED" ? "red" : "blue"} label={c.participation === "WINNER" && c.winnerRank ? `Winner · #${c.winnerRank}` : formatEnumLabel(c.participation)} />}
-      action={<Button label={"View challenge: " + c.title} href={href}>View challenge</Button>} />
-  );
-}
-
 export function ApplicationsPage() {
-  const [tab, setTab] = useState("all"), [q, setQ] = useState(""), [standing, setStanding] = useState("");
+  const [tab, setTab] = useState("all"), [q, setQ] = useState("");
   const result = useCollection<BuilderApplicationDto>("/applications?limit=100&includeWithdrawn=true");
-  const [mine, setMine] = useState<MyChallenge[]>([]), [mineLoading, setMineLoading] = useState(true), [mineError, setMineError] = useState("");
-  useEffect(() => {
-    let active = true;
-    apiClient("/me/challenges")
-      .then(r => { if (active) setMine(r.data); })
-      .catch(e => { if (active) setMineError(e instanceof Error ? e.message : "Could not load your challenges."); })
-      .finally(() => { if (active) setMineLoading(false); });
-    return () => { active = false; };
-  }, []);
   const all = result.items, counts = groupCounts(all), plus = result.cursor ? "+" : "";
   // Hired is not in the design, so its tile and tab appear only once there is one to show.
   const groups = GROUPS.filter(g => g.id !== "hired" || counts.hired > 0);
   const needle = q.trim().toLowerCase(), hit = (text: string) => !needle || text.toLowerCase().includes(needle);
   const shown = all.filter(a => (tab === "all" || groupOf(a) === tab) && hit(a.opportunity.title + " " + a.opportunity.company.displayName));
-  const challenges = mine.filter(c => (!standing || c.participation === standing) && hit(c.title + " " + c.company.displayName));
   const explore = <Button variant="primary" size="lg" label="Explore opportunities" href="/user/opportunities" className="px-6"><HStack as="span" gap={2} align="center">Explore opportunities <ArrowRight size={16} aria-hidden="true" /></HStack></Button>;
 
   return (
@@ -137,24 +109,17 @@ export function ApplicationsPage() {
         {groups.map(g => <StatTile key={g.id} icon={g.icon} value={result.loading ? "–" : counts[g.id]} label={GROUP_LABEL[g.id]} />)}
       </Grid>
       <HStack gap={3} wrap="wrap" align="center" justify="between">
-        <TabList value={tab} onChange={setTab} size="lg" aria-label="Applications and challenges">
+        <TabList value={tab} onChange={setTab} size="lg" aria-label="Application status">
           <Tab value="all" label={`All (${all.length}${plus})`} />
           {groups.map(g => <Tab key={g.id} value={g.id} label={`${GROUP_LABEL[g.id]} (${counts[g.id]})`} />)}
-          <Tab value="challenges" label={`My challenges (${mine.length})`} />
         </TabList>
         <HStack gap={2} className="max-w-full flex-1 basis-60 lg:max-w-sm">
-          <SearchBox label="Search applications" placeholder={tab === "challenges" ? "Search your challenges…" : "Search your applications…"} value={q} onChange={setQ} className="min-w-40 flex-1" />
-          {tab === "challenges" && <Pick label="Challenge status" value={standing} onChange={setStanding} options={[{ value: "", label: "All statuses" }, ...["JOINED", "SUBMITTED", "UNDER_REVIEW", "SHORTLISTED", "WINNER", "NOT_SELECTED"].map(s => ({ value: s, label: formatEnumLabel(s) }))]} />}
+          <SearchBox label="Search applications" placeholder="Search your applications…" value={q} onChange={setQ} className="min-w-40 flex-1" />
         </HStack>
       </HStack>
-      {tab !== "challenges" ? <>
-        <State loading={result.loading} error={result.error} empty={!shown.length} onRetry={result.reload} emptyTitle={all.length ? "No applications match" : "No applications yet"} emptyText={all.length ? "Try another tab or search." : "When you apply for a role, you can follow its progress here."} />
-        <VStack gap={3}>{shown.map(a => <ApplicationCard a={a} key={a.id} />)}</VStack>
-        <More collection={result} />
-      </> : <>
-        <State loading={mineLoading} error={mineError} empty={!challenges.length} onRetry={() => window.location.reload()} emptyTitle={mine.length ? "No challenges match" : "No challenges yet"} emptyText={mine.length ? "Try another status or search." : "Challenges you join appear here."} emptyAction={mine.length ? undefined : <Button variant="primary" label="Browse challenges" href="/user/challenges" />} />
-        <VStack gap={3}>{!mineLoading && challenges.map(c => <ChallengeRow c={c} key={c.challengeId} />)}</VStack>
-      </>}
+      <State loading={result.loading} error={result.error} empty={!shown.length} onRetry={result.reload} emptyTitle={all.length ? "No applications match" : "No applications yet"} emptyText={all.length ? "Try another tab or search." : "When you apply for a role, you can follow its progress here."} />
+      <VStack gap={3}>{shown.map(a => <ApplicationCard a={a} key={a.id} />)}</VStack>
+      <More collection={result} />
       <CtaBanner icon={<SheetsArt className="h-20 w-auto" />} title="Keep applying. Keep building." text="Every opportunity is a step towards your bigger future." action={explore} />
     </VStack>
   );

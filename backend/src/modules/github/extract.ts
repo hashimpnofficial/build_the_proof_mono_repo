@@ -271,15 +271,8 @@ export function buildDraft(facts: RepoFacts, skills: { skillIds: string[]; categ
   const missing: MissingField[] = [];
   if (draft.title.length < 5) missing.push({ field: 'title', label: 'A title (at least 5 characters)', required: true });
   if (draft.summary.length < 10) missing.push({ field: 'summary', label: 'A one-line summary', required: true });
-  if (draft.description.length < 50) missing.push({ field: 'story', label: 'A description (at least 50 characters); this repository has little or no README', required: true });
-  if (draft.contribution.length < 10) missing.push({ field: 'contribution', label: 'Your contribution: what you personally built or decided', required: true });
-  if (!draft.keyOutcomes) missing.push({ field: 'outcomes', label: 'Key outcomes: results, numbers or impact', required: true });
   if (!draft.skillCategoryId) missing.push({ field: 'category', label: 'A skill category', required: true });
   if (draft.skillIds.length === 0) missing.push({ field: 'skills', label: 'At least one skill', required: true });
-  if (!draft.challenge) missing.push({ field: 'challenge', label: 'The challenge: the problem this project addressed', required: false });
-  if (!draft.approach) missing.push({ field: 'approach', label: 'Your approach: how you tackled it', required: false });
-  if (!draft.solution) missing.push({ field: 'solution', label: 'The solution you built', required: false });
-  if (!draft.roleTitle) missing.push({ field: 'roleTitle', label: 'Your role on the project', required: false });
   missing.push({ field: 'clientType', label: 'Who it was for (personal, client, employer…)', required: false });
   return { draft, missing };
 }

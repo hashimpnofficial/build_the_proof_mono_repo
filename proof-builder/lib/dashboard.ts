@@ -1,6 +1,6 @@
 /** Pure decisions behind the builder home page, kept out of the component so they can be tested. */
 export type Tone = "blue" | "amber" | "green" | "red" | "violet" | "cyan";
-export type Shortcut = { key: string; label: string; href: string; tone: Tone; live?: boolean };
+export type Shortcut = { key: string; label: string; href: string; tone: Tone };
 
 const NUDGES: Record<string, { label: string; href: string }> = {
   avatar: { label: "Profile photo", href: "/user/settings" },
@@ -16,18 +16,15 @@ export function profileNudge(unmet: string[]): { label: string; href: string }[]
   return unmet.map(key => NUDGES[key]).filter(Boolean).slice(0, 3);
 }
 
-/** The round shortcuts under the hero search. `companies.href` is a public-app path; the page wraps it. */
-export function builderShortcuts(o: { live: boolean; strength: number | null }): Shortcut[] {
-  const list: Shortcut[] = [
+/** The round shortcuts under the hero search, in the order the builder sees them: My profile last, Messages just before it. */
+export function builderShortcuts(): Shortcut[] {
+  return [
     { key: "create", label: "Create proof", href: "/user/proofs/new", tone: "blue" },
     { key: "proofs", label: "My proofs", href: "/user/proofs", tone: "violet" },
-    { key: "challenge", label: "Take a challenge", href: "/user/challenges", tone: "amber", live: o.live },
+    { key: "opportunities", label: "Opportunities", href: "/user/opportunities", tone: "green" },
+    { key: "bookmarks", label: "Bookmarks", href: "/user/bookmarks", tone: "amber" },
+    { key: "applications", label: "My applications", href: "/user/applications", tone: "blue" },
     { key: "messages", label: "Messages", href: "/user/messages", tone: "cyan" },
     { key: "myprofile", label: "My profile", href: "/user/profile", tone: "red" },
-    { key: "opportunities", label: "Opportunities", href: "/user/opportunities", tone: "green" },
-    { key: "companies", label: "Find companies", href: "/company-directory", tone: "violet" },
-    { key: "bookmarks", label: "Bookmarks", href: "/user/bookmarks", tone: "cyan" },
   ];
-  if (o.strength !== null && o.strength < 100) list.push({ key: "profile", label: "Complete profile", href: "/user/settings", tone: "red" });
-  return list;
 }

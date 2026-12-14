@@ -1,4 +1,4 @@
-import { MessageSquare, Bookmark, Briefcase, CircleUserRound, Compass, FileText, Home, Plus, Send, Settings, Zap } from "lucide-react";
+import { MessageSquare, Bookmark, Briefcase, CircleUserRound, Compass, FileText, Home, Plus, Send, Settings } from "lucide-react";
 
 export const portalConfig = {
   label: "Proof Builder",
@@ -9,7 +9,6 @@ export const portalConfig = {
   nav: [
     ["Home", "dashboard", Home],
     ["My proofs", "proofs", FileText],
-    ["Challenges", "challenges", Zap],
     ["Explore", "explore", Compass],
     ["Opportunities", "opportunities", Briefcase],
     ["Applications", "applications", Send],

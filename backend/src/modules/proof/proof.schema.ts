@@ -18,7 +18,12 @@ export const createProofBody = z.object({
   skillCategoryId: z.string().guid().nullable().optional(),
   skillIds: z.array(z.string().guid()).max(10).refine(ids => new Set(ids).size === ids.length, 'Duplicate skills are not allowed').default([]),
   templateId: z.string().guid().optional(),
-  proofType: z.enum(['PROJECT', 'CASE_STUDY', 'DESIGN_SYSTEM', 'CODE_REPOSITORY', 'CAMPAIGN', 'RESEARCH']).optional(),
+  // The first nine are what the editor offers; the last five are older types that existing proofs
+  // still carry, accepted so those proofs keep saving.
+  proofType: z.enum([
+    'DOCUMENT', 'PRESENTATION', 'IMAGE', 'VIDEO', 'AUDIO', 'CODE_REPOSITORY', 'WEBSITE', 'DATA_ANALYTICS', 'OTHER',
+    'PROJECT', 'CASE_STUDY', 'DESIGN_SYSTEM', 'CAMPAIGN', 'RESEARCH',
+  ]).optional(),
   clientType: z.string().trim().max(100).optional(),
   clientName: z.string().trim().max(200).optional(),
   showClientName: z.boolean().optional(),
