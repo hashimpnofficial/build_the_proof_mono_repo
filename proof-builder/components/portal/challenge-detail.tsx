@@ -283,12 +283,12 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
       <div className="live-challenges">
         {/* Breadcrumb Navigation */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <Link href="/user/notifications" className="btn btn-secondary" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+          <Link href="/user/notifications" className="btn btn-secondary" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <ArrowLeft size={16} /> Notifications
           </Link>
           <button
             className="btn btn-secondary"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
             onClick={() => bookmarks.toggle(selectedChallenge.id, `/challenges/${selectedChallenge.id}`)}
           >
             <Bookmark size={16} fill={isSaved ? "currentColor" : "none"} />
@@ -313,7 +313,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
 
                 <div>
                   <h3 style={{ margin: "0 0 10px" }}>Deliverables Checklist</h3>
-                  <p className="subtle" style={{ fontSize: 13, marginBottom: 14 }}>
+                  <p className="subtle" style={{ fontSize: "var(--text-card-desc)", marginBottom: 14 }}>
                     Check off each requirement as you prepare your proof submission:
                   </p>
                   <div className="deliverables-checklist">
@@ -328,7 +328,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                       </label>
                     ))}
                     {!deliverablesList.length && (
-                      <p className="subtle" style={{ fontSize: 13 }}>Please refer to the brief for deliverable requirements.</p>
+                      <p className="subtle" style={{ fontSize: "var(--text-card-desc)" }}>Please refer to the brief for deliverable requirements.</p>
                     )}
                   </div>
                 </div>
@@ -367,7 +367,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                         >
                           <div>
                             <strong>{p.title || "Untitled proof"}</strong>
-                            <p className="subtle" style={{ fontSize: 12, margin: "2px 0 0" }}>
+                            <p className="subtle" style={{ fontSize: "var(--text-card-desc)", margin: "2px 0 0" }}>
                               {blocked
                                 ? `Finish this proof first: ${issues.join(", ")}.`
                                 : `${p.skills.slice(0, 3).map(s => s.name).join(", ")} · ${p.files.length} evidence file(s)`}
@@ -381,11 +381,11 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
 
                   {!userProofs.length && (
                     <div style={{ padding: "16px", background: "#f8fafc", borderRadius: 8, marginTop: 8 }}>
-                      <p style={{ margin: 0, fontSize: 13 }}>You don&apos;t have any proofs yet.</p>
+                      <p style={{ margin: 0, fontSize: "var(--text-card-desc)" }}>You don&apos;t have any proofs yet.</p>
                     </div>
                   )}
 
-                  <div style={{ marginTop: 10, fontSize: 13 }}>
+                  <div style={{ marginTop: 10, fontSize: "var(--text-card-desc)" }}>
                     Want to start fresh?{" "}
                     <Link
                       href={`/user/proofs/new?challengeId=${selectedChallenge.id}&challengeTitle=${encodeURIComponent(selectedChallenge.title)}&challengeCompany=${encodeURIComponent(selectedChallenge.company.displayName)}`}
@@ -407,7 +407,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                     value={submissionNote}
                     onChange={e => setSubmissionNote(e.target.value)}
                   />
-                  <span className="subtle" style={{ fontSize: 12 }}>{submissionNote.length}/2000 characters</span>
+                  <span className="subtle" style={{ fontSize: "var(--text-meta)" }}>{submissionNote.length}/2000 characters</span>
                 </label>
 
                 {/* Step 3: Explicit Consent */}
@@ -418,7 +418,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                     checked={shareConsent}
                     onChange={e => setShareConsent(e.target.checked)}
                   />
-                  <span style={{ fontSize: 13, lineHeight: 1.5 }}>
+                  <span style={{ fontSize: "var(--text-card-desc)", lineHeight: "var(--leading-body)" }}>
                     I agree to share a snapshot of this proof and its attached evidence with <strong>{selectedChallenge.company.displayName}</strong> for challenge evaluation, even if the proof is marked unlisted or private.
                   </span>
                 </label>
@@ -460,13 +460,13 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                   {submission && <span className="badge badge-success">✓ You submitted</span>}
                 </div>
                 <h1>{selectedChallenge.title}</h1>
-                <p style={{ margin: "4px 0 16px", color: "#64748b", fontSize: 16 }}>
+                <p style={{ margin: "4px 0 16px", color: "#64748b", fontSize: "var(--text-section-sub)" }}>
                   Hosted by <strong>{selectedChallenge.company.displayName}</strong>
                 </p>
 
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
                   {isLive && pastDeadline && (
-                    <span className="badge badge-warning" style={{ padding: "8px 16px", fontSize: 13 }}>Deadline passed · submissions are locked</span>
+                    <span className="badge badge-warning" style={{ padding: "8px 16px" }}>Deadline passed · submissions are locked</span>
                   )}
                   {isLive && !pastDeadline && (
                     <button
@@ -496,7 +496,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                     return <span className={"badge " + (standing.participation === "WINNER" ? "badge-success" : "badge-info")}>Your status: {label}</span>;
                   })()}
                   {!isLive && !isCompleted && statusInfo.label === "Judging" && (
-                    <span className="badge badge-warning" style={{ padding: "8px 16px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <span className="badge badge-warning" style={{ padding: "8px 16px", display: "inline-flex", alignItems: "center", gap: 6 }}>
                       Submissions closed · {selectedChallenge.resultsDelayed ? "Results delayed" : "Judging in progress"}
                     </span>
                   )}
@@ -535,7 +535,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                   </div>
                 </div>
                 {selectedChallenge.deadline && (
-                  <p style={{ fontSize: 11, color: "#94a3b8", margin: "12px 0 0" }}>
+                  <p style={{ fontSize: "var(--text-meta)", color: "#94a3b8", margin: "12px 0 0" }}>
                     Deadline: {new Date(selectedChallenge.deadline).toLocaleString()}
                   </p>
                 )}
@@ -650,7 +650,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                 </div>
 
                 <h3>Key Evaluation Dimensions</h3>
-                <ul style={{ paddingLeft: 20, lineHeight: 1.8 }}>
+                <ul style={{ paddingLeft: 20, lineHeight: "var(--leading-body)" }}>
                   {selectedChallenge.brief.criteria?.map((crit, idx) => (
                     <li key={idx} style={{ marginBottom: 8 }}>
                       <strong>{crit}</strong>
@@ -680,7 +680,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                         <Trophy size={14} /> {w.rank === 1 ? "Winner" : `Finalist (Rank ${w.rank})`}
                       </div>
                       <h3 style={{ margin: "0 0 6px" }}>{w.builderName}</h3>
-                      <p style={{ margin: "0 0 10px", fontSize: 14, color: "#334155" }}>
+                      <p style={{ margin: "0 0 10px", fontSize: "var(--text-body)", color: "#334155" }}>
                         Proof: <strong>{w.proofTitle}</strong>
                       </p>
                     </div>

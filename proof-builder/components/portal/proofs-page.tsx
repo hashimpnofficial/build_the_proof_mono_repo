@@ -60,7 +60,7 @@ function ProofCard({ proof, onChanged }: { proof: ProofDto; onChanged: () => voi
           <HStack align="center" gap={2} className="min-w-0"><HStack aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#8b2cf5]" /><Text size="sm" weight="medium" maxLines={1} hasTruncateTooltip={false}>{proof.skillCategory?.name ?? "Uncategorized"}</Text></HStack>
           <HStack align="center" gap={1}><Token label={formatEnumLabel(proof.status)} color={STATUS_COLOR[proof.status as keyof typeof STATUS_COLOR] ?? "default"} /><ProofCardMenu proof={proof} onChanged={onChanged} /></HStack>
         </HStack>
-        <Heading level={2} weight="semibold" maxLines={2} hasTruncateTooltip={false} className="text-lg!"><NextLink href={href} className="hover:underline">{title}</NextLink></Heading>
+        <Heading level={2} weight="semibold" maxLines={2} hasTruncateTooltip={false} className="type-card-title"><NextLink href={href} className="hover:underline">{title}</NextLink></Heading>
         {proof.summary && <Text as="p" size="sm" color="secondary" maxLines={2} hasTruncateTooltip={false}>{proof.summary}</Text>}
         {proof.skills.length > 0 && <HStack gap={1} wrap="wrap">{proof.skills.slice(0, 3).map(s => <Token key={s.id} label={s.name} size="sm" />)}</HStack>}
         <HStack align="center" justify="between" gap={2} className="mt-auto pt-2">

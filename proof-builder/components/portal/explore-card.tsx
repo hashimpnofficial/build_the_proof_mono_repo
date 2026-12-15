@@ -29,9 +29,9 @@ export function ExploreCard({ proof }: { proof: PublicProofDto }) {
       </NextLink>
       <HStack justify="between" align="center" gap={2} className="pt-1">
         {username ? <NextLink href={"/user/builders/" + encodeURIComponent(username)} className="min-w-0 hover:underline">{owner}</NextLink> : owner}
-        <HStack gap={1} align="center" className="shrink-0 text-secondary"><Eye size={14} aria-hidden="true" /><Text size="sm" color="secondary" hasTabularNumbers>{compact(proof.metrics.views)}<Text className="sr-only"> views</Text></Text></HStack>
+        <HStack gap={1} align="center" className="shrink-0 text-secondary"><Eye size={14} aria-hidden="true" /><Text size="xsm" weight="medium" color="secondary" hasTabularNumbers>{compact(proof.metrics.views)}<Text className="sr-only"> views</Text></Text></HStack>
       </HStack>
-      <Heading level={3} weight="medium" maxLines={2} hasTruncateTooltip={false} className="text-base!"><NextLink href={href} className="hover:underline">{proof.title}</NextLink></Heading>
+      <Heading level={3} weight="semibold" maxLines={2} hasTruncateTooltip={false} className="type-card-title"><NextLink href={href} className="hover:underline">{proof.title}</NextLink></Heading>
       {proof.skillCategory && <Token label={proof.skillCategory.name} className="self-start" />}
     </VStack>
   );

@@ -118,7 +118,7 @@ function FieldCard({ Icon, title, text, aside, children }: { Icon: LucideIcon; t
 function StepIntro({ step, title, text }: { step: EditorStep; title: string; text: string }) {
   return (
     <VStack gap={1.5} className="pb-2">
-      <Text type="label" size="xsm" weight="medium" color="accent" className="uppercase tracking-wider">Step {step} of {LAST_STEP}</Text>
+      <Text type="label" size="xsm" weight="medium" color="accent" className="type-eyebrow uppercase">Step {step} of {LAST_STEP}</Text>
       <Heading level={2} weight="semibold" className="pe-step-title">{title}</Heading>
       <Text as="p" color="secondary">{text}</Text>
     </VStack>

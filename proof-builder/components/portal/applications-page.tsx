@@ -67,7 +67,7 @@ function ApplicationCard({ a }: { a: BuilderApplicationDto }) {
         <HStack gap={4} align="start">
           <Media size="sm" src={o.company.logoUrl} fallback={<Briefcase size={24} />} />
           <VStack gap={1} className="min-w-0 flex-1">
-            <Heading level={2} weight="bold" className="text-lg!"><NextLink href={href} className="hover:underline">{o.title}</NextLink></Heading>
+            <Heading level={2} weight="semibold" className="type-card-title"><NextLink href={href} className="hover:underline">{o.title}</NextLink></Heading>
             <Text weight="medium">{o.company.displayName}</Text>
             <Facts items={[
               { icon: <Briefcase size={15} aria-hidden="true" />, label: formatEnumLabel(o.type) },

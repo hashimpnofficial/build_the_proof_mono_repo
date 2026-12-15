@@ -86,7 +86,7 @@ function Card({ title, description, action, children }: { title: string; descrip
     <Surface padding={5}>
       <VStack gap={4}>
         <HStack gap={3} justify="between" align="start" wrap="wrap">
-          <VStack gap={0.5} className="min-w-52 flex-1"><Heading level={2} weight="bold">{title}</Heading>{description && <Text as="p" color="secondary">{description}</Text>}</VStack>
+          <VStack gap={0.5} className="min-w-52 flex-1"><Heading level={2} weight="semibold">{title}</Heading>{description && <Text as="p" color="secondary">{description}</Text>}</VStack>
           {action}
         </HStack>
         {children}
@@ -129,7 +129,7 @@ export function SettingsWorkspace({ profile }: { profile: User }) {
 
   return (
     <VStack gap={5} className="settings-page">
-      <PageHero title="Settings" text="Manage your account, profile and preferences." art={<SheetsArt className="h-full w-auto" />} note={["Your settings,", "your journey"]} />
+      <PageHero isPageTitle title="Settings" text="Manage your account, profile and preferences." art={<SheetsArt className="h-full w-auto" />} note={["Your settings,", "your journey"]} />
       {error && <p role="alert" className="settings-error">{error} <button type="button" className="btn btn-secondary" onClick={reload}>Try again</button></p>}
       <HStack gap={5} align="start" className="flex-col lg:flex-row">
         <HStack as="nav" aria-label="Settings sections" gap={1} className="w-full shrink-0 overflow-x-auto p-1 lg:sticky lg:top-20 lg:w-72 lg:flex-col">

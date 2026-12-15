@@ -36,7 +36,7 @@ export function HomePage({ data, profile }: { data: AppData; profile: User }) {
   return (
     <VStack gap={6}>
       <VStack as="section" aria-labelledby="home-title" align="center" gap={5} className="wash-home bleed px-4 pt-8 pb-7 lg:rounded-t-[19px]">
-        <Heading id="home-title" level={1} type="display-2" weight="medium" justify="center" className="lg:text-4xl!"><Text type="inherit" className="text-brand-gradient">What will you create today, {profile.name.split(" ")[0]}?</Text></Heading>
+        <Heading id="home-title" level={1} type="display-1" weight="bold" justify="center"><Text type="inherit" className="text-brand-gradient">What will you create today, {profile.name.split(" ")[0]}?</Text></Heading>
         <HStack as="form" role="search" className="w-full max-w-[760px]" onSubmit={(e: React.FormEvent) => { e.preventDefault(); const term = q.trim(); if (term.length >= 2) router.push("/user/opportunities?q=" + encodeURIComponent(term)); }}>
           <TextInput type="search" size="lg" width="100%" label="Search opportunities" isLabelHidden startIcon={<Search size={19} />} placeholder="Search opportunities, companies or skills" value={q} onChange={setQ} enterKeyHint="search" controlClassName="h-13 rounded-lg border-transparent bg-surface px-4 shadow-med" />
         </HStack>
@@ -61,7 +61,7 @@ export function HomePage({ data, profile }: { data: AppData; profile: User }) {
 
       <VStack as="section" gap={4} aria-labelledby="explore-title">
         <HStack align="center" gap={3} wrap="wrap">
-          <Heading id="explore-title" level={2} type="display-3" weight="bold">Explore proofs</Heading>
+          <Heading id="explore-title" level={2} weight="semibold">Explore proofs</Heading>
           <HStack role="group" aria-label="Filter by category" gap={2} wrap="wrap" className="lg:ms-auto">{chip("All", "")}{data.skillCategories.map(c => chip(c.name, c.slug))}</HStack>
           <Button variant="ghost" label="See all proofs" href="/user/explore" endContent={<ArrowRight size={17} /> as never} className="text-accent!">See all</Button>
         </HStack>
