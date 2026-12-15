@@ -10,6 +10,16 @@ export const listSkillsQuery = z
   })
   .strict();
 
+// A builder adds a field (category) the list lacks, from "Other" in the proof editor.
+export const createCategoryBody = z
+  .object({
+    name: z
+      .string()
+      .transform((value) => value.trim().replace(/\s+/g, ' '))
+      .pipe(z.string().min(2, 'Enter a category name').max(40, 'Keep category names to 40 characters')),
+  })
+  .strict();
+
 // A builder or company user adds a skill the taxonomy does not have yet (LinkedIn-style "Add skill").
 export const createSkillBody = z
   .object({

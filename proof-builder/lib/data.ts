@@ -237,6 +237,12 @@ export async function createSkill(name: string, categoryId: string): Promise<Ski
   return res.data;
 }
 
+/** Adds a field (category) the list lacks, or returns the existing one with that name in any case or spacing. */
+export async function createSkillCategory(name: string): Promise<SkillCategoryDto> {
+  const res = await apiClient('/skill-categories', { method: 'POST', body: JSON.stringify({ name }) });
+  return res.data;
+}
+
 // --- Proofs ---
 
 export interface ProofFormInput {

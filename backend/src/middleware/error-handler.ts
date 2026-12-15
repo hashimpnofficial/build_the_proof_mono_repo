@@ -97,6 +97,7 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   RESUME_NOT_FOUND: 'The requested resume was not found.',
   INVALID_SKILL_CATEGORY: 'The selected skill category is invalid or inactive.',
   SKILL_NOT_AVAILABLE: 'This skill has been retired and cannot be added. Pick another name.',
+  CATEGORY_NOT_AVAILABLE: 'This category has been retired and cannot be added. Pick another name.',
   INVALID_PROOF_TEMPLATE: 'The selected proof template is invalid or inactive.',
   MUST_BE_BUILDER: 'This action requires a builder account.',
 

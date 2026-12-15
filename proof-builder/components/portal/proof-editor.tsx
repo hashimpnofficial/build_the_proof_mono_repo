@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChevronRight, Globe, Link2, Lock, Plus, Save, Send, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Globe, Layers, Link2, Lock, Plus, Save, Send, Sparkles, Trophy, Wrench, type LucideIcon } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -25,10 +25,11 @@ import {
   getProof,
   addEvidenceLink,
   submitProofForReview,
+  createSkillCategory,
   type AppData,
   type ProofFormInput
 } from "@/lib/data";
-import type { ProofDto, SkillDto } from "@/types";
+import type { ProofDto, SkillCategoryDto, SkillDto } from "@/types";
 import { BlockEditor, type Block } from "./block-editor";
 import { ProofMediaEditor } from "./proof-media-editor";
 import { SkillPicker } from "./skill-picker";
@@ -83,6 +84,28 @@ const splitTools = (text: string) => text.split(",").map(t => t.trim()).filter(B
 function seedFromImport(imported: GithubImport): Partial<ProofFormInput> {
   const d = imported.draft;
   return { title: d.title, summary: d.summary, proofType: d.proofType, skillCategoryId: d.skillCategoryId, skillIds: d.skillIds, tools: d.tools };
+}
+
+/** The "Other" choice in the Category picker; picking it opens a box to name a new category. */
+const OTHER_CATEGORY = "__other__";
+
+/** One part of a step as a card: icon, title and a line of help, with the inputs below. Lifts on hover and lights up while you type in it. */
+function FieldCard({ Icon, title, text, aside, children }: { Icon: LucideIcon; title: string; text: string; aside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <VStack as="section" gap={4} className="pe-field-card">
+      <HStack gap={3} align="start">
+        <HStack align="center" justify="center" className="pe-field-icon size-9 shrink-0 rounded-lg bg-accent-muted text-accent">
+          <Icon size={18} aria-hidden="true" />
+        </HStack>
+        <VStack gap={0.5} className="min-w-0 flex-1">
+          <Heading level={3} weight="semibold">{title}</Heading>
+          <Text as="p" size="sm" color="secondary">{text}</Text>
+        </VStack>
+        {aside}
+      </HStack>
+      {children}
+    </VStack>
+  );
 }
 
 /** The step number, heading and one line of help at the top of each step. */
@@ -167,6 +190,21 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
     for (const skill of addedSkills) byId.set(skill.id, skill);
     return [...byId.values()];
   }, [data.skills, initial, addedSkills]);
+  // Every known category: the loaded list, this proof's own (even if since retired), and any added here.
+  const [addedCategories, setAddedCategories] = useState<SkillCategoryDto[]>([]);
+  const allCategories = useMemo(() => {
+    const byId = new Map<string, SkillCategoryDto>();
+    for (const cat of data.skillCategories) byId.set(cat.id, cat);
+    if (initial?.skillCategory && !byId.has(initial.skillCategory.id)) byId.set(initial.skillCategory.id, { id: initial.skillCategory.id, slug: "", name: initial.skillCategory.name });
+    for (const cat of addedCategories) byId.set(cat.id, cat);
+    return [...byId.values()];
+  }, [data.skillCategories, initial, addedCategories]);
+  const categoryOptions = [...allCategories.map(cat => ({ value: cat.id, label: cat.name })), { value: OTHER_CATEGORY, label: "Other (add your own)" }];
+  const categoryName = allCategories.find(cat => cat.id === values.skillCategoryId)?.name ?? null;
+  const [categoryOther, setCategoryOther] = useState(false);
+  const [categoryDraft, setCategoryDraft] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const [addingCategory, setAddingCategory] = useState(false);
   const [toolsString, setToolsString] = useState(initial?.tools?.join(", ") ?? (prefill ? prefill.draft.tools.join(", ") : ""));
   const [toolDraft, setToolDraft] = useState("");
   const tools = splitTools(toolsString);
@@ -205,6 +243,36 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
     const next = option ?? "";
     setContextPick(next);
     change("clientType", next === OTHER_CONTEXT ? "" : next);
+  }
+
+  function pickCategory(option: string | null) {
+    setCategoryError("");
+    if (option === OTHER_CATEGORY) {
+      // A new category replaces the old one, so its suggestions don't linger while it is being named.
+      setCategoryOther(true);
+      change("skillCategoryId", null);
+      return;
+    }
+    setCategoryOther(false);
+    change("skillCategoryId", option || null);
+  }
+
+  async function addCategory() {
+    const name = categoryDraft.trim().replace(/\s+/g, " ");
+    if (name.length < 2 || addingCategory) return;
+    setAddingCategory(true);
+    setCategoryError("");
+    try {
+      const category = await createSkillCategory(name);
+      setAddedCategories(old => [...old.filter(item => item.id !== category.id), category]);
+      setCategoryOther(false);
+      setCategoryDraft("");
+      change("skillCategoryId", category.id);
+    } catch (err: unknown) {
+      setCategoryError(errorMessage(err, "Could not add that category."));
+    } finally {
+      setAddingCategory(false);
+    }
   }
 
   function addTool() {
@@ -470,30 +538,57 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
             {currentStep === 3 && (
               <VStack gap={5}>
                 <StepIntro step={3} title="Skills and tools" text="Tag the skills this work proves, so companies find you when they search." />
-                <Selector label="Category" isRequired placeholder="Select a category" options={data.skillCategories.map(cat => ({ value: cat.id, label: cat.name }))}
-                  value={values.skillCategoryId ?? undefined} onChange={v => change("skillCategoryId", v || null)} width="100%" />
-                <SkillPicker
-                  skills={allSkills}
-                  categoryId={values.skillCategoryId}
-                  selectedIds={values.skillIds}
-                  onChange={ids => change("skillIds", ids)}
-                  onSkillCreated={skill => setAddedSkills(old => [...old.filter(item => item.id !== skill.id), skill])}
-                  max={MAX_PROOF_SKILLS}
-                  label="Relevant skills"
-                  required
-                />
-                <VStack gap={2}>
+
+                <FieldCard Icon={Layers} title="Category" text="The field this work belongs to. Pick Other to add your own."
+                  aside={categoryName ? <Token label={categoryName} color="blue" /> : <Token label="Required" />}>
+                  <Selector label="Category" isLabelHidden isRequired placeholder="Select a category" options={categoryOptions}
+                    value={categoryOther ? OTHER_CATEGORY : (values.skillCategoryId ?? undefined)} onChange={pickCategory} width="100%" />
+                  {categoryOther && (
+                    <VStack gap={2} className="pe-other-category">
+                      <HStack gap={2} align="end" wrap="wrap">
+                        <TextInput label="Name your category" placeholder="e.g. Data science, UI/UX design, Content writing" value={categoryDraft}
+                          onChange={v => { setCategoryDraft(v.slice(0, 40)); setCategoryError(""); }} onEnter={() => void addCategory()} containerClassName="min-w-60 flex-1" />
+                        <Button variant="primary" label="Add category" icon={<Plus size={16} />} isDisabled={categoryDraft.trim().length < 2 || addingCategory} onClick={() => void addCategory()}>
+                          {addingCategory ? "Adding…" : "Add category"}
+                        </Button>
+                      </HStack>
+                      {categoryError
+                        ? <Text as="p" size="sm" className="text-error"><span role="alert">{categoryError}</span></Text>
+                        : <Text as="p" size="sm" color="secondary">If it already exists under another spelling, we&apos;ll use that one.</Text>}
+                    </VStack>
+                  )}
+                </FieldCard>
+
+                <FieldCard Icon={Sparkles} title="Skills" text="What this work proves you can do. Pick from the suggestions or search."
+                  aside={<Token label={`${values.skillIds.length}/${MAX_PROOF_SKILLS}`} color={values.skillIds.length ? "blue" : "default"} />}>
+                  <SkillPicker
+                    skills={allSkills}
+                    categoryId={values.skillCategoryId}
+                    selectedIds={values.skillIds}
+                    onChange={ids => change("skillIds", ids)}
+                    onSkillCreated={skill => setAddedSkills(old => [...old.filter(item => item.id !== skill.id), skill])}
+                    max={MAX_PROOF_SKILLS}
+                    label="Relevant skills"
+                    required
+                    isHeadHidden
+                  />
+                </FieldCard>
+
+                <FieldCard Icon={Wrench} title="Tools and frameworks" text="The software, languages and libraries you used. Optional."
+                  aside={tools.length ? <Token label={String(tools.length)} /> : undefined}>
                   <HStack gap={2} align="end" wrap="wrap">
-                    <TextInput label="Tools and frameworks" isOptional placeholder="e.g. Figma, Python, Excel" description="Press Enter to add each one, or paste a comma-separated list."
+                    <TextInput label="Tools and frameworks" isLabelHidden isOptional placeholder="e.g. Figma, Python, Excel — press Enter to add"
                       value={toolDraft} onChange={setToolDraft} onEnter={addTool} containerClassName="min-w-60 flex-1" />
                     <Button variant="secondary" label="Add tool" icon={<Plus size={16} />} isDisabled={!toolDraft.trim()} onClick={addTool}>Add</Button>
                   </HStack>
-                  {tools.length > 0 && (
+                  {tools.length > 0 ? (
                     <HStack as="ul" gap={2} wrap="wrap" aria-label="Tools added" className="list-none p-0">
                       {tools.map(tool => <HStack as="li" key={tool}><Token label={tool} onRemove={() => setToolsString(tools.filter(t => t !== tool).join(", "))} /></HStack>)}
                     </HStack>
+                  ) : (
+                    <Text as="p" size="sm" color="secondary">Paste a comma-separated list to add several at once.</Text>
                   )}
-                </VStack>
+                </FieldCard>
               </VStack>
             )}
 
@@ -543,7 +638,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
           files={proof?.files ?? []}
           thumbnailUrl={proof?.thumbnailUrl}
           skills={values.skillIds.map(id => allSkills.find(item => item.id === id)).filter((s): s is SkillDto => Boolean(s))}
-          categoryName={data.skillCategories.find(c => c.id === values.skillCategoryId)?.name ?? proof?.skillCategory?.name ?? null}
+          categoryName={categoryName ?? proof?.skillCategory?.name ?? null}
           tools={tools}
           checklist={checklist}
         />

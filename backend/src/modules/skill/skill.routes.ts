@@ -12,6 +12,20 @@ export function createSkillRoutes(controller: SkillController): Router {
   router.get('/skill-categories', controller.listCategories);
   router.get('/skills', validate({ query: s.listSkillsQuery }), controller.listSkills);
 
+  // Signed-in users add a field the list lacks ("Other" in the proof editor). Tighter cap than
+  // skills: fields are shown to everyone in the Category picker.
+  router.post(
+    '/skill-categories',
+    requireAuth,
+    createRateLimiter({
+      windowMs: 60 * 60 * 1000,
+      limit: 10,
+      keyGenerator: (req) => req.auth?.userId ?? `ip:${req.ip ?? 'unknown'}`,
+    }),
+    validate({ body: s.createCategoryBody }),
+    controller.createCategory,
+  );
+
   // Signed-in users add a skill the list lacks. Capped per user so the shared taxonomy
   // cannot be flooded; every new row is still a normal, deactivatable skill.
   router.post(

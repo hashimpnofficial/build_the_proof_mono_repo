@@ -7,10 +7,13 @@ vi.mock('@/modules/skill/skill.repository.js', () => ({
   findActiveByIds: vi.fn(),
   deactivateSkill: vi.fn(),
   deactivateCategory: vi.fn(),
+  findCategoryBySlug: vi.fn(),
+  createCategory: vi.fn(),
 }));
 
 const repo = await import('@/modules/skill/skill.repository.js');
-const { listCategories, listSkills, validateSkillIds } = await import('@/modules/skill/skill.service.js');
+const { listCategories, listSkills, validateSkillIds, createCategory, customCategorySlug } = await import('@/modules/skill/skill.service.js');
+const { Prisma } = await import('@prisma/client');
 const { encodeCursor } = await import('@/lib/cursor.js');
 
 function aCategory(overrides: Partial<SkillCategory> = {}): SkillCategory {
@@ -105,6 +108,57 @@ describe('listSkills', () => {
     expect(repo.findActiveSkills).toHaveBeenCalledWith(
       expect.objectContaining({ categoryId: 'cat-1', q: 'next' }),
     );
+  });
+});
+
+describe('createCategory', () => {
+  it('slugs typed names so case, spacing and punctuation do not make a new field', () => {
+    expect(customCategorySlug('UI/UX  Design')).toBe('ui-ux-design');
+    expect(customCategorySlug(' ui ux design ')).toBe('ui-ux-design');
+    expect(customCategorySlug('!!!')).toBe('');
+  });
+
+  it('creates a new field with a tidied name', async () => {
+    vi.mocked(repo.findCategoryBySlug).mockResolvedValue(null);
+    vi.mocked(repo.createCategory).mockResolvedValue(aCategory({ id: 'new', slug: 'data-science', name: 'Data Science', colorToken: 'slate', sortOrder: 100 }));
+
+    const result = await createCategory({ name: '  Data   Science ' });
+
+    expect(repo.createCategory).toHaveBeenCalledWith({ slug: 'data-science', name: 'Data Science' });
+    expect(result).toMatchObject({ created: true, category: { id: 'new', name: 'Data Science' } });
+  });
+
+  it('returns the existing field when the slug matches, instead of a duplicate', async () => {
+    vi.mocked(repo.findCategoryBySlug).mockResolvedValue(aCategory({ id: 'cat-1', slug: 'programming' }));
+
+    const result = await createCategory({ name: 'PROGRAMMING' });
+
+    expect(repo.createCategory).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ created: false, category: { id: 'cat-1' } });
+  });
+
+  it('refuses a field an admin deactivated', async () => {
+    vi.mocked(repo.findCategoryBySlug).mockResolvedValue(aCategory({ isActive: false }));
+
+    await expect(createCategory({ name: 'Programming' })).rejects.toMatchObject({ code: 'CATEGORY_NOT_AVAILABLE' });
+  });
+
+  it('refuses a name with nothing to slug', async () => {
+    await expect(createCategory({ name: '***' })).rejects.toMatchObject({ code: 'INVALID_SKILL_CATEGORY' });
+    expect(repo.findCategoryBySlug).not.toHaveBeenCalled();
+  });
+
+  it('returns the winner when two people add the same field at once', async () => {
+    vi.mocked(repo.findCategoryBySlug)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(aCategory({ id: 'winner', slug: 'data-science' }));
+    vi.mocked(repo.createCategory).mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: 'test' }),
+    );
+
+    const result = await createCategory({ name: 'Data Science' });
+
+    expect(result).toMatchObject({ created: false, category: { id: 'winner' } });
   });
 });
 
