@@ -816,10 +816,6 @@ input[type="file"] { width: 100%; min-width: 0; }
 }
 
 @media (max-width: 720px) {
-  .block-editor {flex-direction:column!important;}
-  .block-editor > .list {width:100%;min-width:0;}
-  .block-editor > :last-child {width:100%!important;position:static!important;}
-  .block-content {min-width:0;}
   .action-row {flex-wrap:wrap;}
 }
 
