@@ -50,7 +50,7 @@ export function AuthAside({ icon, name, line1, before, accent, after, text, prev
 }) {
   return (
     <VStack className="w-full gap-6 xl:ps-5">
-      <HStack gap={4} align="center"><Tile icon={icon} className="size-14" /><Text weight="semibold" className="text-2xl">{name}</Text></HStack>
+      <HStack gap={4} align="center"><Tile icon={icon} className="size-14" /><Text weight="semibold" size="lg" className="type-card-title">{name}</Text></HStack>
       <VStack className="gap-4">
         <Text as="p" className="auth-display">
           {line1}<br />
@@ -77,7 +77,7 @@ export function AuthHeader({ icon, name, homeHref, title, text }: { icon: ReactN
         <Tile icon={icon} className="absolute start-0 bottom-0 size-12" />
         <Text size="sm" weight="semibold" color="accent" className="rounded-full bg-accent-muted py-1.5 ps-6 pe-4">{name}</Text>
       </NextLink>
-      <Heading level={1} weight="bold" justify="center" className="auth-title pt-1">{title}</Heading>
+      <Heading level={1} weight="semibold" justify="center" className="auth-title pt-1">{title}</Heading>
       {text && <Text as="p" color="secondary" justify="center" textWrap="balance">{text}</Text>}
     </VStack>
   );

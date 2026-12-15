@@ -32,7 +32,7 @@ export function NotificationsPage() {
         {items.map(n => (
           <article key={n.id} className="card card-pad" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderLeft: n.readAt ? undefined : "4px solid #2563eb" }}>
             <div style={{ minWidth: 0 }}>
-              <h2 style={{ fontSize: 16, margin: 0, fontWeight: n.readAt ? 500 : 700 }}><Link href={n.href}>{n.title}</Link></h2>
+              <h2 style={{ fontSize: "var(--text-h3)", margin: 0, fontWeight: n.readAt ? 500 : 600 }}><Link href={n.href}>{n.title}</Link></h2>
               <p className="tiny subtle" style={{ margin: "4px 0 0" }}>{new Date(n.createdAt).toLocaleString()}</p>
             </div>
             {!n.readAt && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void act(`/notifications/${n.id}/read`)}>Mark read</button>}

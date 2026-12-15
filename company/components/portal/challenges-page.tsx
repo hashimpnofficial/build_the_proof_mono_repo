@@ -790,8 +790,8 @@ export function ChallengeManagement({ id }: { id: string }) {
       {/* Confirmation Modal for Publishing Results (T11) */}
       {confirmPublishResults && (
         <div className="card card-pad" style={{ background: "#fffbeb", border: "2px solid #f59e0b", borderRadius: 12, margin: "16px 0" }}>
-          <h3 style={{ color: "#92400e", margin: "0 0 8px", fontSize: 18 }}>Publish Challenge Results?</h3>
-          <p style={{ margin: "0 0 16px", color: "#78350f", fontSize: 14 }}>
+          <h3 style={{ color: "#92400e", margin: "0 0 8px" }}>Publish Challenge Results?</h3>
+          <p style={{ margin: "0 0 16px", color: "#78350f", fontSize: "var(--text-body)" }}>
             Publishing results will officially announce the winners, attach public Winner & Finalist badges to the top builders&apos; profiles, and notify all participants of the outcome.
           </p>
           <div style={{ display: "flex", gap: 10 }}>
@@ -831,7 +831,7 @@ export function ChallengeManagement({ id }: { id: string }) {
                       <strong>{s.builder.displayName}</strong>
                       <p className="tiny" style={{ margin: "2px 0 0" }}>{s.snapshot.title}</p>
                       <span className="badge" style={{ marginTop: 4, display: "inline-block" }}>{submissionLabel(s)}</span>
-                      {s.winnerRank && <span className="skill-tag" style={{ background: "#ecfdf5", color: "#059669", fontWeight: 700, marginTop: 4, display: "inline-block" }}>Winner · Rank {s.winnerRank}</span>}
+                      {s.winnerRank && <span className="skill-tag" style={{ background: "#ecfdf5", color: "#059669", fontWeight: 600, marginTop: 4, display: "inline-block" }}>Winner · Rank {s.winnerRank}</span>}
                     </div>
 
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -957,7 +957,7 @@ export function ChallengeManagement({ id }: { id: string }) {
 
             {/* Quick Hire Actions inside Drawer (T12) */}
             <div style={{ background: "#f8fafc", padding: "16px", borderRadius: 10, margin: "14px 0" }}>
-              <strong style={{ fontSize: 14 }}>Hire from this challenge:</strong>
+              <strong style={{ fontSize: "var(--text-body)" }}>Hire from this challenge:</strong>
               <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
                 <button
                   type="button"
@@ -1027,7 +1027,7 @@ export function ChallengeManagement({ id }: { id: string }) {
             <div style={{ display: "grid", gap: 14 }}>
               <div style={{ padding: 14, border: "1px solid #e2e8f0", borderRadius: 10 }}>
                 <strong>Direct Conversation</strong>
-                <p style={{ margin: "4px 0 10px", fontSize: 13, color: "#64748b" }}>
+                <p style={{ margin: "4px 0 10px", fontSize: "var(--text-card-desc)", color: "#64748b" }}>
                   Start a direct chat about potential roles, contract work, or internship opportunities.
                 </p>
                 <button
@@ -1041,7 +1041,7 @@ export function ChallengeManagement({ id }: { id: string }) {
 
               <div style={{ padding: 14, border: "1px solid #e2e8f0", borderRadius: 10 }}>
                 <strong>Save to Talent Directory</strong>
-                <p style={{ margin: "4px 0 10px", fontSize: 13, color: "#64748b" }}>
+                <p style={{ margin: "4px 0 10px", fontSize: "var(--text-card-desc)", color: "#64748b" }}>
                   Bookmark this profile in your company talent pool tagged with this challenge.
                 </p>
                 <button
@@ -1055,7 +1055,7 @@ export function ChallengeManagement({ id }: { id: string }) {
 
               <form onSubmit={inviteToJob} style={{ padding: 14, border: "1px solid #e2e8f0", borderRadius: 10 }}>
                 <strong>Invite to an Open Role</strong>
-                <p style={{ margin: "4px 0 10px", fontSize: 13, color: "#64748b" }}>
+                <p style={{ margin: "4px 0 10px", fontSize: "var(--text-card-desc)", color: "#64748b" }}>
                   Fast-track this builder into your active hiring pipeline for an open job.
                 </p>
                 <div style={{ marginBottom: 12 }}>
