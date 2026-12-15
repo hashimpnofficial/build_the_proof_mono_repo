@@ -144,55 +144,27 @@ Avoid giant empty sections unless whitespace intentionally creates emphasis.
 
 # 6. Typography
 
-Use a small, predictable type scale.
+The builder and company workspaces follow the Build The Proof Typography Guide v1.0. Sizes live in `app/typography.css` as tokens; use the token for the role and never type in a size.
 
-Recommended desktop scale:
+- Headings: Plus Jakarta Sans, 600 (700 for the hero headline only)
+- Everything else: Inter, 400, 500 or 600
 
-```text
-Display: 56-72px
-H1:      40-56px
-H2:      32-40px
-H3:      24-32px
-H4:      20-24px
-Body L:  18px
-Body:    16px
-Small:   14px
-Caption: 12px
-```
+| Role | Token | Weight | Mobile | Tablet (768px) | Desktop (1024px) | Line height |
+|---|---|---|---|---|---|---|
+| Hero headline (H1) | `--text-h1` | 700 | 28px | 36px | 42px | 1.15 |
+| Hero subtitle | `--text-hero-sub` | 400 | 14px | 15px | 16px | 1.50 |
+| Eyebrow | `--text-eyebrow` | 600 | 12px | 12px | 13px | 1.20 |
+| Page title, section heading (H2) | `--text-h2` | 600 | 18px | 20px | 24px | 1.30 |
+| Section subtitle | `--text-section-sub` | 400 | 13px | 14px | 14px | 1.45 |
+| Card title (H3) | `--text-h3` | 600 | 15px | 16px | 16px | 1.35 |
+| Body | `--text-body` | 400 | 13px | 14px | 14px | 1.50 |
+| Card description | `--text-card-desc` | 400 | 12px | 13px | 13px | 1.45 |
+| Card metadata, tags | `--text-meta` | 500 | 11px | 12px | 12px | 1.30 |
+| Sidebar and drawer nav | `--text-nav` | 500 | 15px | 14px | 14px | 1.40 |
+| Pills and buttons | `--text-pill` | 600 | 12px | 13px | 13px | 1.20 |
+| Search and form inputs | `--text-input` | 400 | 16px | 14px | 14px | 1.40 |
 
-Recommended mobile scale:
-
-```text
-Display: 40-48px
-H1:      32-40px
-H2:      28-32px
-H3:      22-26px
-H4:      18-22px
-Body:    16px
-Small:   14px
-Caption: 12px
-```
-
-### Line Height
-
-```text
-Headings: 1.1-1.25
-Body text: 1.45-1.7
-Small text: 1.4-1.6
-```
-
-### Font Weight
-
-Recommended:
-
-```text
-Regular: 400
-Medium: 500
-Semibold: 600
-Bold: 700
-```
-
-Avoid excessive use of `800` or `900`.
+Inputs stay at 16px on phones so iOS Safari does not zoom in on focus.
 
 ### Typography Rules
 
