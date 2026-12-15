@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChevronRight, Globe, Layers, Link2, Lock, Plus, Save, Send, Sparkles, Trophy, Wrench, type LucideIcon } from "lucide-react";
+import { AlignLeft, ArrowLeft, ArrowRight, Briefcase, ChevronRight, Circle, CircleCheck, ClipboardCheck, Eye, Globe, Layers, LayoutList, Link2, Lock, Plus, Save, Send, Sparkles, Trophy, Type, UploadCloud, Wrench, type LucideIcon } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -57,6 +57,12 @@ const VISIBILITY: { value: NonNullable<ProofFormInput["visibility"]>; label: str
 
 /** How each missing publish item is named in the "Still needed" line on the last step. */
 const NEEDED: Record<ChecklistId, string> = { title: "a title (5+ characters)", summary: "a summary (10+ characters)", evidence: "a file or link", category: "a category", skills: "a skill" };
+
+/** The short name of each publish item in the Review card. */
+const REVIEW_NAME: Record<ChecklistId, string> = { title: "Title", summary: "Summary", evidence: "Files and links", category: "Category", skills: "Skills" };
+
+/** The most files and links one proof holds; the server enforces the same limit. */
+const MAX_EVIDENCE = 20;
 
 const LINK_TYPES = [
   { value: "LINK", label: "Website or demo" },
@@ -115,19 +121,6 @@ function StepIntro({ step, title, text }: { step: EditorStep; title: string; tex
       <Text type="label" size="xsm" weight="medium" color="accent" className="uppercase tracking-wider">Step {step} of {LAST_STEP}</Text>
       <Heading level={2} weight="semibold" className="pe-step-title">{title}</Heading>
       <Text as="p" color="secondary">{text}</Text>
-    </VStack>
-  );
-}
-
-/** A titled part of a step: flat, set apart by a hairline instead of a nested box. */
-function Panel({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
-  return (
-    <VStack as="section" gap={4} className="pe-section">
-      <VStack gap={1}>
-        <Heading level={3} weight="semibold">{title}</Heading>
-        <Text as="p" size="sm" color="secondary">{text}</Text>
-      </VStack>
-      {children}
     </VStack>
   );
 }
@@ -413,6 +406,17 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
   const isDraft = !proof || proof.status === "DRAFT";
   const isWide = useMediaQuery("(min-width: 900px)");
 
+  const isDone = (id: ChecklistId) => checklist.items.some(item => item.id === id && item.done);
+  const evidenceCount = (proof?.files.length ?? 0) + (proof ? 0 : pendingLinks.length);
+  // What the builder entered for each publish item, shown in the Review card.
+  const reviewValue: Record<ChecklistId, string> = {
+    title: values.title,
+    summary: values.summary,
+    evidence: [evidenceCount && `${evidenceCount} ${evidenceCount === 1 ? "file or link" : "files and links"}`, blocks.length && `${blocks.length} content ${blocks.length === 1 ? "block" : "blocks"}`].filter(Boolean).join(", "),
+    category: categoryName ?? proof?.skillCategory?.name ?? "",
+    skills: values.skillIds.map(id => allSkills.find(skill => skill.id === id)?.name).filter(Boolean).join(", "),
+  };
+
   // One quiet status in the top bar, so the builder always knows whether the work is safe.
   const saveState: { label: string; color: "default" | "orange" | "green" | "blue" } =
     publishing ? { label: "Publishing…", color: "blue" }
@@ -498,26 +502,42 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
             {currentStep === 1 && (
               <VStack gap={5}>
                 <StepIntro step={1} title="Basics and context" text="Name your proof, sum it up in a line, and say what kind of work it is." />
-                <TextInput label="Project title" isRequired placeholder="e.g. Analytics dashboard for a fintech app" value={values.title} onChange={v => change("title", v.slice(0, 100))} />
-                <TextArea label="Summary" isRequired rows={3} maxLength={200} placeholder="One or two sentences: what you made and the problem it solved"
-                  value={values.summary} onChange={v => change("summary", v)} />
-                <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
-                  <Selector label="Proof type" placeholder="Select a type" options={typeOptions} value={values.proofType || undefined} onChange={v => change("proofType", v ?? "")} width="100%" />
-                  <Selector label="Client or context" placeholder="Who was it for?" options={[...CLIENT_CONTEXTS, OTHER_CONTEXT].map(c => ({ value: c, label: c }))} value={contextPick || undefined} onChange={pickContext} width="100%" />
-                </Grid>
-                {contextPick === OTHER_CONTEXT && (
-                  <TextInput label="Describe the context" isOptional placeholder="e.g. University course, open source, internship" value={values.clientType ?? ""} onChange={v => change("clientType", v.slice(0, 100))} />
-                )}
+
+                <FieldCard Icon={Type} title="Project title" text="The first thing people read. Say what you made, in plain words."
+                  aside={isDone("title") ? <Token label="Added" color="blue" /> : <Token label="Required" />}>
+                  <TextInput label="Project title" isLabelHidden isRequired placeholder="e.g. Analytics dashboard for a fintech app" value={values.title} onChange={v => change("title", v.slice(0, 100))} width="100%" />
+                </FieldCard>
+
+                <FieldCard Icon={AlignLeft} title="Summary" text="One or two sentences. Shown on your proof card and in search."
+                  aside={isDone("summary") ? <Token label="Added" color="blue" /> : <Token label="Required" />}>
+                  <TextArea label="Summary" isLabelHidden isRequired rows={3} maxLength={200} placeholder="What you made and the problem it solved"
+                    value={values.summary} onChange={v => change("summary", v)} width="100%" />
+                </FieldCard>
+
+                <FieldCard Icon={Briefcase} title="Type and context" text="What kind of work this is, and who it was for. Optional.">
+                  <Grid columns={{ minWidth: 200, max: 2 }} gap={4}>
+                    <Selector label="Proof type" placeholder="Select a type" options={typeOptions} value={values.proofType || undefined} onChange={v => change("proofType", v ?? "")} width="100%" />
+                    <Selector label="Client or context" placeholder="Who was it for?" options={[...CLIENT_CONTEXTS, OTHER_CONTEXT].map(c => ({ value: c, label: c }))} value={contextPick || undefined} onChange={pickContext} width="100%" />
+                  </Grid>
+                  {contextPick === OTHER_CONTEXT && (
+                    <VStack className="pe-inset">
+                      <TextInput label="Describe the context" isOptional placeholder="e.g. University course, open source, internship" value={values.clientType ?? ""} onChange={v => change("clientType", v.slice(0, 100))} width="100%" />
+                    </VStack>
+                  )}
+                </FieldCard>
               </VStack>
             )}
 
             {currentStep === 2 && (
-              <VStack gap={6}>
+              <VStack gap={5}>
                 <StepIntro step={2} title="Upload your work" text="Add the files, links and examples that show the work itself. One is enough to publish." />
-                <Panel title="Files" text="Images, videos, PDFs, slides, spreadsheets or a zip. The first image becomes the cover.">
+
+                <FieldCard Icon={UploadCloud} title="Files" text="Images, videos, PDFs, slides, spreadsheets or a zip. The first image becomes the cover."
+                  aside={<Token label={`${evidenceCount}/${MAX_EVIDENCE}`} color={evidenceCount ? "blue" : "default"} />}>
                   <ProofMediaEditor proof={proof} ensureProof={saveDraft} onChange={setProof} onBusy={setBusy} />
-                </Panel>
-                <Panel title="Links" text="A repository, live demo, Figma file, Google Drive or video link. Links must start with https://.">
+                </FieldCard>
+
+                <FieldCard Icon={Link2} title="Links" text="A repository, live demo, Figma file, Google Drive or video link. Links must start with https://.">
                   <HStack gap={2} align="end" wrap="wrap">
                     <TextInput type="url" label="Link" placeholder="https://" value={linkUrl} onChange={setLinkUrl} onEnter={() => void handleAddLink()} containerClassName="min-w-60 flex-1" />
                     <Button variant="secondary" label="Add link" icon={<Plus size={16} />} isDisabled={!linkUrl.trim() || busy} onClick={() => void handleAddLink()}>Add link</Button>
@@ -527,11 +547,13 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
                     <Selector label="Link type" options={LINK_TYPES} value={presentation} onChange={v => setPresentation(v ?? "LINK")} width="100%" />
                   </Grid>
                   <TextArea label="What it shows" isOptional rows={2} maxLength={500} placeholder="e.g. My API design and error handling" value={evidenceDescription} onChange={setEvidenceDescription} />
-                </Panel>
-                <Panel title="Content blocks" text="Write headings and short notes, or place images and videos in the order you want them read.">
+                </FieldCard>
+
+                <FieldCard Icon={LayoutList} title="Content blocks" text="Write headings and short notes, or place images and videos in the order you want them read. Optional."
+                  aside={blocks.length ? <Token label={String(blocks.length)} color="blue" /> : undefined}>
                   <BlockEditor proofId={proof?.id} blocks={blocks} onChange={setBlocks} />
-                  {!proof && <Text as="p" size="sm" color="secondary">Save a draft before adding image blocks.</Text>}
-                </Panel>
+                  {!proof && <Text as="p" size="sm" color="secondary">Save a draft first to add images or upload a video here.</Text>}
+                </FieldCard>
               </VStack>
             )}
 
@@ -544,7 +566,7 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
                   <Selector label="Category" isLabelHidden isRequired placeholder="Select a category" options={categoryOptions}
                     value={categoryOther ? OTHER_CATEGORY : (values.skillCategoryId ?? undefined)} onChange={pickCategory} width="100%" />
                   {categoryOther && (
-                    <VStack gap={2} className="pe-other-category">
+                    <VStack gap={2} className="pe-inset">
                       <HStack gap={2} align="end" wrap="wrap">
                         <TextInput label="Name your category" placeholder="e.g. Data science, UI/UX design, Content writing" value={categoryDraft}
                           onChange={v => { setCategoryDraft(v.slice(0, 40)); setCategoryError(""); }} onEnter={() => void addCategory()} containerClassName="min-w-60 flex-1" />
@@ -594,26 +616,48 @@ export function ProofEditor({ data, initial, prefill }: { data: AppData; initial
 
             {currentStep === 4 && (
               <VStack gap={5}>
-                <StepIntro step={4} title="Review and visibility" text="Choose who can see this proof. You can change it at any time." />
-                <Grid role="group" aria-label="Who can see this proof?" columns={{ minWidth: 190, max: 3 }} gap={3}>
-                  {VISIBILITY.map(({ value, label, text, Icon }) => {
-                    const isSelected = (values.visibility ?? "PRIVATE") === value;
-                    return (
-                      <SelectableCard key={value} label={label} isSelected={isSelected} onChange={() => change("visibility", value)} padding={4} height="100%">
-                        <VStack gap={2}>
-                          <HStack align="center" justify="center" className={`size-9 rounded-lg ${isSelected ? "bg-accent-bg text-white" : "bg-accent-muted text-accent"}`}>
-                            <Icon size={18} aria-hidden="true" />
-                          </HStack>
-                          <Heading level={3} weight="semibold">{label}</Heading>
-                          <Text as="p" size="sm" color="secondary">{text}</Text>
+                <StepIntro step={4} title="Review and visibility" text="Check what you have, then choose who can see it. You can change both at any time." />
+
+                <FieldCard Icon={ClipboardCheck} title="Review" text={canPublish ? "Everything needed is in. Check it over before you share it." : "What this proof still needs before it can be published."}
+                  aside={<Token label={`${checklist.completedCount}/${checklist.total}`} color={canPublish ? "green" : "default"} />}>
+                  <VStack as="ul" className="pe-review list-none p-0">
+                    {checklist.items.map(({ id, done }) => (
+                      <HStack as="li" key={id} gap={3} align="center" className="pe-review-row">
+                        {done
+                          ? <CircleCheck size={18} aria-hidden="true" className="shrink-0 text-success" />
+                          : <Circle size={18} aria-hidden="true" className="shrink-0 text-text-secondary" />}
+                        <VStack className="min-w-0 flex-1">
+                          <Text size="sm" weight="medium">{REVIEW_NAME[id]}<Text className="sr-only">{done ? " (done)" : " (missing)"}</Text></Text>
+                          <Text size="sm" color="secondary" maxLines={1}>{done ? reviewValue[id] : `Add ${NEEDED[id]}`}</Text>
                         </VStack>
-                      </SelectableCard>
-                    );
-                  })}
-                </Grid>
-                <Text as="p" size="sm" color="secondary">
-                  When you attach this proof to an application or challenge, that company receives a copy of it as it is then, with your consent.
-                </Text>
+                        <Button variant="ghost" size="sm" label={`${done ? "Edit" : "Add"} ${REVIEW_NAME[id].toLowerCase()}`} onClick={() => setCurrentStep(CHECKLIST_STEP[id])}>{done ? "Edit" : "Add"}</Button>
+                      </HStack>
+                    ))}
+                  </VStack>
+                </FieldCard>
+
+                <FieldCard Icon={Eye} title="Visibility" text="Who can open this proof. New proofs start private."
+                  aside={<Token label={VISIBILITY.find(v => v.value === (values.visibility ?? "PRIVATE"))?.label ?? "Private"} color="blue" />}>
+                  <Grid role="group" aria-label="Who can see this proof?" columns={{ minWidth: 160, max: 3 }} gap={3}>
+                    {VISIBILITY.map(({ value, label, text, Icon }) => {
+                      const isSelected = (values.visibility ?? "PRIVATE") === value;
+                      return (
+                        <SelectableCard key={value} label={label} isSelected={isSelected} onChange={() => change("visibility", value)} padding={4} height="100%">
+                          <VStack gap={2}>
+                            <HStack align="center" justify="center" className={`size-9 rounded-lg ${isSelected ? "bg-accent-bg text-white" : "bg-accent-muted text-accent"}`}>
+                              <Icon size={18} aria-hidden="true" />
+                            </HStack>
+                            <Heading level={4} weight="semibold">{label}</Heading>
+                            <Text as="p" size="sm" color="secondary">{text}</Text>
+                          </VStack>
+                        </SelectableCard>
+                      );
+                    })}
+                  </Grid>
+                  <Text as="p" size="sm" color="secondary" className="pe-inset">
+                    When you attach this proof to an application or challenge, that company receives a copy of it as it is then, with your consent.
+                  </Text>
+                </FieldCard>
               </VStack>
             )}
 
