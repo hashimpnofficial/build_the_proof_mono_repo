@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css"; // first: declares the cascade-layer order
+import "./typography.css";
 import "./fonts.css";
 import "./chat.css";
 import "./live-challenges.css";

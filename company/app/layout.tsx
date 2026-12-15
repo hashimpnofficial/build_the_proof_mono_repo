@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./fonts.css";
 import "./globals.css";
+import "./typography.css";
 import "./workspace.css";
 import "./chat.css";
 import "./portfolio.css";
