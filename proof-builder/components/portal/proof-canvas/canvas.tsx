@@ -103,9 +103,9 @@ export function Canvas({ draft, adder, onImport }: { draft: ProofDraft; adder: A
       onDrop={drop}
       className={`pc-paper ${isOver || dragged !== null ? "is-dragging" : ""} min-w-0 rounded-2xl border bg-surface outline-none ${isOver ? "border-accent bg-accent-muted" : "border-border"}`}>
       <VStack gap={2}>
-        <textarea id="proof-title" className="pc-title" aria-label="Project title" rows={1} maxLength={100} placeholder="Name your project" value={values.title}
+        <textarea id="proof-title" className="pc-title" aria-label="Project title" aria-required="true" rows={1} maxLength={100} placeholder="Name your project" value={values.title}
           onChange={event => change("title", event.target.value.replace(/\n/g, " "))} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); document.getElementById("proof-summary")?.focus(); } }} />
-        <textarea id="proof-summary" className="pc-summary" aria-label="Summary" rows={2} maxLength={200} placeholder="Sum it up in a line or two: what you made and the problem it solved" value={values.summary}
+        <textarea id="proof-summary" className="pc-summary" aria-label="Summary" aria-required="true" rows={2} maxLength={200} placeholder="Sum it up in a line or two: what you made and the problem it solved" value={values.summary}
           onChange={event => change("summary", event.target.value.replace(/\n/g, " "))} />
       </VStack>
 

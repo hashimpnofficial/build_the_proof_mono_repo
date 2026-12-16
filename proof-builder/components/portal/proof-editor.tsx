@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, SlidersHorizontal, Trophy } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -60,7 +61,8 @@ export function ProofEditor({ data, initial, prefill, onImport }: { data: AppDat
 
   return (
     <VStack gap={5} className="proof-editor w-full">
-      <HStack as="header" gap={3} align="center" className="pc-bar">
+      <Heading level={1} className="sr-only">{initial ? "Edit proof" : "Create a proof"}</Heading>
+      <HStack gap={3} align="center" role="group" aria-label="Save and publish" className="pc-bar">
         <Button size="lg" isIconOnly label={proof ? "Back to this proof" : "Back to my proofs"} icon={<ArrowLeft size={18} />} href={proof ? `/user/proofs/${proof.id}` : "/user/proofs"} onClick={leave} />
         <VStack className="min-w-0 flex-1">
           <Text weight="semibold" maxLines={1}>{values.title.trim() || "Untitled proof"}</Text>

@@ -167,10 +167,6 @@
 @media (prefers-reduced-motion: reduce) { .avatar-uploader-ring { animation-duration: 2.4s; } .avatar-uploader-overlay { transition: none; } }
 
 /* GitHub import */
-.proof-start-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.proof-start-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; padding: 24px; border: 1px solid var(--border, #dadce0); border-radius: 14px; background: #fff; cursor: pointer; font: inherit; color: inherit; transition: border-color 150ms ease, box-shadow 150ms ease; }
-.proof-start-card:hover, .proof-start-card:focus-visible { border-color: var(--primary, #1a73e8); box-shadow: 0 0 0 3px rgba(26, 115, 232, .12); outline: none; }
-.proof-start-card span { color: #5f6b7a; font-size: var(--text-body); line-height: var(--leading-body); }
 .github-connect { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .github-connect h2 { margin: 0; }
 .github-actions, .github-picker-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -195,4 +191,3 @@
 .step-gap-dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
 .settings-github { margin-top: 20px; padding-top: 20px; border-top: 1px solid #eef0f3; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .settings-github h3 { margin: 0; font-size: var(--text-h3); font-weight: 600; line-height: var(--leading-h3); }
-@media (max-width: 640px) { .proof-start-grid { grid-template-columns: 1fr; } }

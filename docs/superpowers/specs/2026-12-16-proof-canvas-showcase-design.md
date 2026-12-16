@@ -36,7 +36,9 @@ The server checks every file in a block, including each grid item: it must be RE
 
 Old proofs keep files and links outside their blocks. `composeBlocks(proof)` returns the blocks followed by any file or link not already in one. The editor and every showcase page use it.
 
-Once the canvas has saved a proof, its blocks are the whole page. A leftover file (an upload the builder has not placed yet, or one whose clean-up failed) must not appear. Canvas block ids start with `c-`; when every block has that prefix, `composeBlocks` adds nothing.
+Once the canvas has saved a proof, its blocks are the whole page. A leftover file (an upload the builder has not placed yet, or one whose clean-up failed) must not appear. Canvas block ids start with `c-`; when every block has that prefix, `composeBlocks` adds nothing. The API applies the same rule (`placedFiles`), so an unplaced file is missing from public and company responses too, not only hidden on the page.
+
+An older live proof has no mark yet. Before its first new upload, the editor saves the page exactly as it is, as canvas blocks, so the new file stays private until Update.
 
 ## Upload page
 

@@ -33,9 +33,9 @@ export type ShowcaseOwner = { name: string; username?: Maybe; avatarUrl?: Maybe;
 
 const asGalleryFile = (item: Media & { caption?: string }): GalleryFile => ({ objectId: item.objectId, url: item.src ?? null, mimeType: item.mimeType, label: item.caption, filename: item.name });
 
-function Picture({ item, onOpen, crop = false }: { item: GridItem; onOpen: () => void; crop?: boolean }) {
+function Picture({ item, number, onOpen, crop = false }: { item: GridItem; number: number; onOpen: (index: number) => void; crop?: boolean }) {
   return (
-    <button type="button" aria-label={`Open image${item.caption ? `: ${item.caption}` : ""}`} onClick={onOpen}
+    <button type="button" aria-label={`Open image ${number}${item.caption ? `: ${item.caption}` : ""}`} onClick={() => onOpen(number - 1)}
       className={`block w-full cursor-zoom-in overflow-hidden rounded-xl bg-muted p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&_img]:block [&_img]:w-full ${crop ? "aspect-4/3 [&_img]:h-full [&_img]:object-cover" : ""}`}>
       <MediaImage file={asGalleryFile(item)} thumbnail />
     </button>
@@ -93,13 +93,13 @@ export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
           );
           case "image": return (
             <VStack key={block.id} as="figure" gap={2} className="m-0">
-              <Picture item={block} onOpen={() => setActive(images.indexOf(block as GridItem))} />
+              <Picture item={block} number={images.indexOf(block as GridItem) + 1} onOpen={setActive} />
               {block.caption && <figcaption><Text size="sm" color="secondary">{block.caption}</Text></figcaption>}
             </VStack>
           );
           case "grid": return (
             <Grid key={block.id} gap={3} columns={block.items.length === 2 || block.items.length === 4 ? 2 : { minWidth: 150, max: 3 }}>
-              {block.items.map((item, index) => <Picture key={item.objectId ?? index} item={item} crop onOpen={() => setActive(images.indexOf(item))} />)}
+              {block.items.map((item, index) => <Picture key={item.objectId ?? index} item={item} crop number={images.indexOf(item) + 1} onOpen={setActive} />)}
             </Grid>
           );
           case "video": return <VideoBlockView key={block.id} block={{ type: "video", objectId: block.objectId, url: block.objectId ? block.src : block.url, caption: block.caption }} />;

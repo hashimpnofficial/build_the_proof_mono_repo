@@ -1,6 +1,6 @@
 # Proof Canvas and Showcase Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Builders place their work on one page, and every viewer sees that same page.
 
@@ -37,10 +37,10 @@
 
 **Produces:** block types as in the spec table; `blockObjectIds(block: unknown): string[]` exported from `proof.schema.ts`.
 
-- [ ] Write failing tests: schema accepts each new type and rejects a grid of 1 or 11, an http link and unknown keys; `updateProof` rejects a grid whose second item is another person's file or a PDF, and a `file` block pointing at an image; `assertPublishable` passes with only a READY grid, only a link, or only a text heading, and fails while a grid file is PENDING; `removeEvidence` refuses a file used in a grid; `withProofMedia` signs grid items and file blocks.
-- [ ] Run `npx vitest run src/modules/proof/__tests__/canvas-blocks.test.ts`. Expect failures.
-- [ ] Implement. Rerun with `npx vitest run src/modules/proof src/lib`, then `npm run typecheck` and `npm run lint`. Expect all to pass (`proof-curation.test.ts` needs Docker).
-- [ ] Commit: `feat(proof): grid, file and link blocks`.
+- [x] Write failing tests: schema accepts each new type and rejects a grid of 1 or 11, an http link and unknown keys; `updateProof` rejects a grid whose second item is another person's file or a PDF, and a `file` block pointing at an image; `assertPublishable` passes with only a READY grid, only a link, or only a text heading, and fails while a grid file is PENDING; `removeEvidence` refuses a file used in a grid; `withProofMedia` signs grid items and file blocks.
+- [x] Run `npx vitest run src/modules/proof/__tests__/canvas-blocks.test.ts`. Expect failures.
+- [x] Implement. Rerun with `npx vitest run src/modules/proof src/lib`, then `npm run typecheck` and `npm run lint`. Expect all to pass (`proof-curation.test.ts` needs Docker).
+- [x] Commit: `feat(proof): grid, file and link blocks`.
 
 ### Task 2: Shared block rules
 
@@ -52,10 +52,10 @@
 - `isCanvasLayout(blocks: { id: string }[]): boolean`, `CANVAS_ID_PREFIX = "c-"`
 - `hasWork(block: ShowBlock): boolean`
 
-- [ ] Write failing tests: an old proof lists blocks, then unplaced files and links, with nothing repeated (files by `objectId`, links by `url`); a canvas proof ignores an unplaced file; an unknown block type is skipped; files become image, video, file or link blocks by type.
-- [ ] Run `npm test` in `proof-builder`. Expect failures.
-- [ ] Implement and copy. Rerun. Expect a pass, apart from the known company font test.
-- [ ] Commit: `feat(ui): one ordered list for every proof`.
+- [x] Write failing tests: an old proof lists blocks, then unplaced files and links, with nothing repeated (files by `objectId`, links by `url`); a canvas proof ignores an unplaced file; an unknown block type is skipped; files become image, video, file or link blocks by type.
+- [x] Run `npm test` in `proof-builder`. Expect failures.
+- [x] Implement and copy. Rerun. Expect a pass, apart from the known company font test.
+- [x] Commit: `feat(ui): one ordered list for every proof`.
 
 ### Task 3: Showcase component and four pages
 
@@ -63,10 +63,10 @@
 
 **Consumes:** Task 2. **Produces:** `ProofShowcase({ proof, owner, actions, notice?, back?, footer?, more? })` and `ProofBlocks({ blocks })`.
 
-- [ ] Build the component: container queries, so the editor's preview can show a phone layout.
-- [ ] Switch the pages. Keep view counting, bookmarks, report, snapshot rules and permissions as they are.
-- [ ] Per app run `npm run typecheck && npm run lint && npm test`. Expect a pass.
-- [ ] Commit: `feat(ui): one showcase page for every viewer`.
+- [x] Build the component: container queries, so the editor's preview can show a phone layout.
+- [x] Switch the pages. Keep view counting, bookmarks, report, snapshot rules and permissions as they are.
+- [x] Per app run `npm run typecheck && npm run lint && npm test`. Expect a pass.
+- [x] Commit: `feat(ui): one showcase page for every viewer`.
 
 ### Task 4: Save queue and upload plan
 
@@ -76,9 +76,9 @@
 - `createSaveQueue<T>({ delay, save, onState }): { change(value: T): void; flush(): Promise<void>; dispose(): void }`, where `onState` receives `"pending" | "saving" | "saved" | "failed"`
 - `type DraftBlock` (a `ShowBlock` plus upload state), `toSavedBlocks(blocks: DraftBlock[])`, `blocksForFiles(files: File[]): DraftBlock[]`, `blockForLink(url: string): DraftBlock | null`, `checkFiles(files, existing): string | null`, `moveBlock`, `splitGrid`
 
-- [ ] Write failing tests: changes within the delay make one save; a change during a save causes one more save with the newest value and never two at once; a failure reports `failed` and the next change retries; `toSavedBlocks` drops unfinished uploads and display fields, and turns a grid with one finished image into an image; 11 images make a grid of 10 and one image; limits return the right message.
-- [ ] Implement until `npm test` passes.
-- [ ] Commit: `feat(builder): save and upload queues for the canvas`.
+- [x] Write failing tests: changes within the delay make one save; a change during a save causes one more save with the newest value and never two at once; a failure reports `failed` and the next change retries; `toSavedBlocks` drops unfinished uploads and display fields, and turns a grid with one finished image into an image; 11 images make a grid of 10 and one image; limits return the right message.
+- [x] Implement until `npm test` passes.
+- [x] Commit: `feat(builder): save and upload queues for the canvas`.
 
 ### Task 5: Checklist and GitHub import
 
@@ -86,8 +86,8 @@
 
 **Produces:** `CHECKLIST_PLACE: Record<ChecklistId, "canvas" | "publish">` in place of `CHECKLIST_STEP`.
 
-- [ ] Update the tests first: each item has a place; the new block types count as evidence when attaching a proof.
-- [ ] Implement, run `npm test`, and commit with Task 6, which uses it.
+- [x] Update the tests first: each item has a place; the new block types count as evidence when attaching a proof.
+- [x] Implement, run `npm test`, and commit with Task 6, which uses it.
 
 ### Task 6: Canvas editor
 
@@ -95,14 +95,14 @@
 
 **Consumes:** Tasks 2 to 5.
 
-- [ ] Build `use-proof-draft.ts`: form values, blocks, uploads, cover, undo, saving, publishing. Drafts use the save queue; published proofs save only from Update.
-- [ ] Build the canvas and Publish panel to match the mockup.
-- [ ] Run typecheck, lint, tests and build. Commit: `feat(builder): build a proof on a canvas`.
+- [x] Build `use-proof-draft.ts`: form values, blocks, uploads, cover, undo, saving, publishing. Drafts use the save queue; published proofs save only from Update.
+- [x] Build the canvas and Publish panel to match the mockup.
+- [x] Run typecheck, lint, tests and build. Commit: `feat(builder): build a proof on a canvas`.
 
 ### Task 7: Browser tests and final checks
 
 **Files:** modify `qa/tests/media.spec.mjs`, `github-import.spec.mjs`, and any other spec that uses the old editor or pages. Create `qa/tests/proof-canvas.spec.mjs`.
 
-- [ ] Cover: drop mixed files, retry a failure, reorder by keyboard, undo a removal, set the cover, publish, then the same order on the owner, Explore, public and company pages; an abandoned upload on a live proof changes nothing publicly; no draft is created by opening the page.
-- [ ] Check 1440, 900 and 390px, keyboard-only use, and axe.
-- [ ] Run `npx astryx doctor --built <dir>` per app, then push and open a PR so CI runs the whole suite.
+- [x] Cover: drop mixed files, retry a failure, reorder by keyboard, undo a removal, set the cover, publish, then the same order on the owner, Explore, public and company pages; an abandoned upload on a live proof changes nothing publicly; no draft is created by opening the page.
+- [x] Check 1440, 900 and 390px, keyboard-only use, and axe.
+- [ ] Run `npx astryx doctor --built <dir>` per app (done), then push and open a PR so CI runs the whole suite.
