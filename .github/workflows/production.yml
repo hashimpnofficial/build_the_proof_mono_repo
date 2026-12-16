@@ -48,6 +48,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: shellcheck deployment/*.sh
+      - name: An older commit cannot replace a newer one
+        run: bash deployment/deploy.test.sh
       - name: Compose file resolves with the template env file
         env:
           APP_ENV_FILE: app.env.example

@@ -188,4 +188,6 @@ a.explore-owner:hover { color: var(--primary); }
   .pc-undo { bottom: 96px; }
 }
 @media (max-width: 640px) { .pc-paper { padding: 20px 16px; } }
+/* Below 16px, iOS zooms the page when a box is tapped. */
+@media (max-width: 767px) { .pc-summary, .pc-text { font-size: var(--text-input); } }
 @media (prefers-reduced-motion: reduce) { .pc-add { transition: none; } }
