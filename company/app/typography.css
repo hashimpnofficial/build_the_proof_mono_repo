@@ -57,3 +57,23 @@
  * A card title that has to be an h2 for the page outline, and the small line above a step title. */
 .type-card-title { font-family: var(--font-heading); font-size: var(--text-h3); font-weight: 600; line-height: var(--leading-h3); letter-spacing: var(--tracking-h3); }
 .type-eyebrow { font-size: var(--text-eyebrow); font-weight: 600; line-height: var(--leading-eyebrow); letter-spacing: var(--tracking-eyebrow); }
+
+/* ---------- Headings on touch screens ----------
+ * Under 1024px on a touch screen, the built theme swaps in the component library's own type sizes, so
+ * headings ignored the guide on real phones (a narrow desktop window does not show it). The theme editor
+ * cannot change that, so the same values are repeated here. Body text and inputs keep the library's
+ * larger touch sizes: they read better in the hand, and 16px inputs stop iOS zooming in on focus. */
+@media (width < 1024px) and (pointer: coarse) {
+  [data-astryx-theme] {
+    --font-size-xl: var(--text-h2, 1.5rem); --font-size-2xl: var(--text-h2, 1.5rem); --font-size-3xl: var(--text-h2, 1.5rem); --font-size-4xl: var(--text-h1, 2.625rem); --font-size-5xl: var(--text-h1, 2.625rem);
+    --text-heading-1-size: var(--text-h2, 1.5rem); --text-heading-1-leading: 1.3;
+    --text-heading-2-size: var(--text-h2, 1.5rem); --text-heading-2-leading: 1.3;
+    --text-heading-3-size: var(--text-h3, 1rem); --text-heading-3-leading: 1.35;
+    --text-heading-4-size: var(--text-h3, 1rem); --text-heading-4-leading: 1.35;
+    --text-heading-5-size: var(--text-h3, 1rem); --text-heading-5-leading: 1.35;
+    --text-heading-6-size: var(--text-h3, 1rem); --text-heading-6-leading: 1.35;
+    --text-display-1-size: var(--text-h1, 2.625rem); --text-display-1-leading: 1.15;
+    --text-display-2-size: var(--text-h1, 2.625rem); --text-display-2-leading: 1.15;
+    --text-display-3-size: var(--text-h2, 1.5rem); --text-display-3-leading: 1.3;
+  }
+}

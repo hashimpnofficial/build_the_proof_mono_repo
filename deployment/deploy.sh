@@ -3,6 +3,8 @@
 #   bash /srv/buildtheproof/deployment/deploy.sh            # latest origin/main
 #   bash /srv/buildtheproof/deployment/deploy.sh <sha>      # one exact commit (also how you roll back)
 # GitHub Actions calls it through a forced-command SSH key and passes the commit in SSH_ORIGINAL_COMMAND.
+# Two merges close together can finish their checks in either order, so a commit from GitHub that is older
+# than the live one is skipped. The live commit is recorded in the git ref refs/deployed/live.
 #
 # Images are built while the old containers keep serving; only `up -d` swaps them.
 # Everything is inside main() so bash has parsed the whole script before `git checkout` replaces it.
@@ -34,6 +36,11 @@ main() {
   cd "$repo"
   echo "==> Fetching"
   git fetch --prune --quiet origin main
+  # Only a commit from GitHub is held back; one given by hand may be a deliberate rollback.
+  if [[ -z "${1:-}" && -n "$ref" ]] && is_older_than_live "$ref"; then
+    echo "::warning::Skipped ${ref:0:7}: the live site already runs $(git rev-parse --short refs/deployed/live), which is newer and includes it. To roll back, run deploy.sh <sha> on the server."
+    return 0
+  fi
   git checkout --quiet --detach "${ref:-origin/main}"
   echo "    at $(git log -1 --format='%h %s')"
 
@@ -55,10 +62,19 @@ main() {
   public_host="$(env_value PUBLIC_HOST "$env_file")"
   wait_for "https://${api_host}/health/ready" "$api_host"
   wait_for "https://${public_host}/" "$public_host"
+  git update-ref refs/deployed/live HEAD
 
   docker image prune -f >/dev/null
   docker builder prune -f --filter until=168h >/dev/null
   echo "==> Deployed $(git rev-parse --short HEAD)"
+}
+
+# True when the live commit already contains this one. Before the first recorded deploy, nothing is older.
+is_older_than_live() {
+  local wanted live
+  live="$(git rev-parse --quiet --verify 'refs/deployed/live^{commit}')" || return 1
+  wanted="$(git rev-parse --quiet --verify "$1^{commit}")" || return 1
+  [[ "$wanted" != "$live" ]] && git merge-base --is-ancestor "$wanted" "$live"
 }
 
 # Reads one value without sourcing the file (values such as SMTP_FROM contain spaces and <>).

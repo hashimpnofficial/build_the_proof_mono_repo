@@ -419,6 +419,10 @@ Migrations run on every deploy and are forward-only: rolling code back past one 
 in place. Take a backup (`backup.sh`) before merging a migration that changes data. The next push to
 `main` redeploys `main`, so fix forward after a rollback.
 
+A deploy from GitHub is skipped when the live commit already includes it, so two merges close together
+cannot leave the older one live. The run stays green and shows a warning. Re-running an old GitHub deploy
+therefore does not roll back; use the command above.
+
 ### The database
 
 | Task              | Command                                                        |

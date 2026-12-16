@@ -34,6 +34,19 @@ test('token values match the guide on mobile, tablet and desktop', () => {
   for (const [role, lh] of Object.entries(leading)) assert.match(mobile, new RegExp(`--leading-${role}: ${lh};`), role);
 });
 
+// On touch screens under 1024px the theme build swaps in the library's own sizes, whatever the theme says.
+// typography.css puts the headings back; if a theme's heading changes, this shows the copy that was missed.
+test('headings keep the guide\'s sizes on touch screens', () => {
+  const declared = css => Object.fromEntries([...css.matchAll(/(--(?:font-size-\d?xl|text-(?:heading-\d|display-\d)-(?:size|leading))):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+  const css = read('proof-builder/app/typography.css'), touch = css.match(/@media \(width < 1024px\) and \(pointer: coarse\) \{([\s\S]*?)\n\}/)?.[1];
+  assert.ok(touch, 'typography.css has no touch-screen block');
+  for (const theme of ['proof-builder/src/themes/btp-builder/btp-builder.css', 'company/src/themes/btp-company/btp-company.css']) {
+    const usual = declared(read(theme).split('(pointer: coarse)')[0]);
+    assert.ok(Object.keys(usual).length >= 23, theme);
+    assert.deepEqual(declared(touch), usual, theme);
+  }
+});
+
 for (const app of apps) {
   const sheets = walk(app + '/app').filter(f => f.endsWith('.css') && !/(fonts|typography)\.css$/.test(f));
   const rules = sheets.flatMap(file => [...read(file).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
