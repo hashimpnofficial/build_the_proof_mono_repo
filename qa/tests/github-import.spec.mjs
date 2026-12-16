@@ -14,18 +14,20 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(() => { sql(`DELETE FROM github_connections WHERE "userId" = (SELECT id FROM users WHERE email = '${EMAIL}')`); });
 
-async function openChooser(page) {
+/** Importing is one of the ways to start on the empty canvas. */
+const importButton = page => page.getByRole('button', { name: 'A GitHub repository' });
+async function openCanvas(page) {
   await page.goto('http://localhost:5002/user/proofs/new');
-  await expect(page.getByRole('heading', { name: 'How do you want to start?' })).toBeVisible();
+  await expect(importButton(page)).toBeVisible();
 }
 
 test('connect GitHub, pick a repository and review what was extracted', async ({ page }) => {
   test.setTimeout(180000);
   await login(page, 5002, EMAIL);
-  await openChooser(page);
+  await openCanvas(page);
   await page.screenshot({ path: resolve(screenshots, 'github-1-chooser.png') });
 
-  await page.getByRole('button', { name: /Import from GitHub/ }).click();
+  await importButton(page).click();
   await expect(page.getByRole('heading', { name: 'Connect your GitHub account' })).toBeVisible();
   await page.getByRole('button', { name: 'Connect GitHub' }).click();
 
@@ -55,70 +57,62 @@ test('connect GitHub, pick a repository and review what was extracted', async ({
   await expect(panel).toContainText('README');
   await expect(panel).toContainText('package.json');
 
-  // Step 1: everything the repository states is filled in. Role, contribution and duration are no longer asked for.
-  await expect(page.getByLabel(/Project title/i)).toHaveValue('Pocket Budget');
-  await expect(page.getByLabel(/Summary/)).toHaveValue('Budgeting for flatmates');
-  await expect(page.getByRole('combobox', { name: 'Proof type', exact: true })).toContainText('Code / repository');
+  // Everything the repository states is filled in, and its links are on the canvas.
+  await expect(page.getByLabel('Project title')).toHaveValue('Pocket Budget');
+  await expect(page.getByLabel('Summary', { exact: true })).toHaveValue('Budgeting for flatmates');
   for (const gone of [/Your contribution/i, /Your role/i, /^Duration/]) await expect(page.getByLabel(gone)).toHaveCount(0);
+  await expect(page.locator('.pc-block[data-block=link]')).toHaveCount(2);
 
   // Nothing required is outstanding; only optional prompts remain.
   await expect(panel).not.toContainText('We could not find these');
   await expect(panel).toContainText('Worth adding if you can');
   await page.screenshot({ path: resolve(screenshots, 'github-3-editor-prefilled.png'), fullPage: true });
 
-  // There is no story step: Upload your work leads straight to Skills and tools.
-  await expect(page.getByRole('button', { name: /Tell your story/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-
-  // Step 3: tools from languages, dependencies and topics; skills matched against the catalogue.
+  // Tools from languages, dependencies and topics; skills matched against the catalogue.
+  await page.getByRole('button', { name: 'Open the publish panel' }).click();
+  await expect(page.getByRole('combobox', { name: /^Type/ })).toContainText('Code / repository');
   const tools = page.getByRole('list', { name: 'Tools added' });
   for (const tool of ['TypeScript', 'CSS', 'Next.js', 'React', 'Prisma']) await expect(tools.getByText(tool, { exact: true })).toBeVisible();
   await expect(page.locator('.skill-chip-on').filter({ hasText: 'TypeScript' })).toBeVisible();
   await expect(page.locator('.skill-chip-on').filter({ hasText: 'React' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: /^Category/ })).not.toContainText('Select a category');
+  await expect(page.getByRole('combobox', { name: /^Category/ })).not.toContainText('Choose a category');
 
-  // Saving creates the proof and attaches the repository and live demo as evidence.
-  await page.getByRole('button', { name: 'Save draft' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
-  await page.getByRole('button', { name: /Upload your work/ }).click();
-  await expect(page.getByText('GitHub repository').first()).toBeVisible();
-  await expect(page.getByText('Live demo').first()).toBeVisible();
-
-  await page.getByRole('button', { name: 'Publish proof' }).click();
+  await page.getByRole('button', { name: 'Publish proof', exact: true }).click();
   await page.waitForURL(/\/user\/proofs\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: 'Pocket Budget' }).first()).toBeVisible();
+  await expect(page.getByText('GitHub repository').first()).toBeVisible();
+  await expect(page.getByText('Live demo').first()).toBeVisible();
   await page.screenshot({ path: resolve(screenshots, 'github-4-published.png') });
 });
 
 test('a sparse repository asks for exactly what it could not supply', async ({ page }) => {
   test.setTimeout(180000);
   await login(page, 5002, EMAIL);
-  await openChooser(page);
-  await page.getByRole('button', { name: /Import from GitHub/ }).click();
+  await openCanvas(page);
+  await importButton(page).click();
   await page.getByRole('button', { name: /qa-dev\/secret-notes/ }).click();
 
   const panel = page.getByRole('region', { name: 'Imported from GitHub' });
   await expect(panel).toContainText('Imported from qa-dev/secret-notes (private)');
-  await expect(page.getByLabel(/Project title/i)).toHaveValue('Secret Notes');
+  await expect(page.getByLabel('Project title')).toHaveValue('Secret Notes');
 
   await expect(panel).toContainText('We could not find these in your repository');
   await expect(panel.getByRole('button', { name: /one-line summary/ })).toBeVisible();
   // The story fields left the editor, so they are never asked for.
   for (const gone of [/A description/, /Key outcomes/, /Your contribution/]) await expect(panel.getByRole('button', { name: gone })).toHaveCount(0);
-  const publish = page.getByRole('button', { name: 'Publish proof' });
-  await expect(publish).toBeDisabled();
   await page.screenshot({ path: resolve(screenshots, 'github-5-missing.png'), fullPage: true });
 
-  // Each gap jumps to the right step; filling it removes it from the list.
+  // Each gap jumps to its box; filling it removes it from the list.
   await panel.getByRole('button', { name: /one-line summary/ }).click();
-  await page.getByLabel(/Summary/).fill('Private notes with end-to-end encryption.');
+  await expect(page.getByLabel('Summary', { exact: true })).toBeFocused();
+  await page.getByLabel('Summary', { exact: true }).fill('Private notes with end-to-end encryption.');
   await expect(panel.getByRole('button', { name: /one-line summary/ })).toHaveCount(0);
 
   // Category and skills are the builder's call when the catalogue has no match for the repository's tools.
-  await page.getByRole('button', { name: /Skills and tools/i }).click();
+  await page.getByRole('button', { name: 'Open the publish panel' }).click();
+  const publish = page.getByRole('button', { name: 'Publish proof', exact: true });
   const category = page.getByRole('combobox', { name: /^Category/ });
-  if ((await category.textContent()).includes('Select a category')) { await category.click(); await page.getByRole('option').first().click(); }
+  if ((await category.textContent()).includes('Choose a category')) { await category.click(); await page.getByRole('option').first().click(); }
   if (await page.locator('.skill-chip-on').count() === 0) {
     await page.locator('.skill-suggestions button.skill-chip').first().click();
   }
@@ -135,8 +129,7 @@ test('a failed GitHub connection explains itself and leaves the manual path open
   await page.goto('http://localhost:5002/user/proofs/new?source=github&github=error');
   await expect(page.getByRole('alert').filter({ hasText: 'GitHub could not be connected' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
-  await page.getByRole('button', { name: /Start from scratch/ }).click();
-  await expect(page.getByLabel(/Project title/i)).toHaveValue('');
+  await expect(page.getByLabel('Project title')).toHaveValue('');
 });
 
 test('a tampered or expired connect link is rejected and nothing is stored', async ({ page }) => {

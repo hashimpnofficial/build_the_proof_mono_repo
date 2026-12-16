@@ -3,6 +3,7 @@ import type { Actor } from '@/types/actor.js';
 import type { Prisma, ProofStatus } from '@prisma/client';
 import * as repo from './proof.repository.js';
 import * as policy from './proof.policy.js';
+import { blockObjectIds, placedFiles } from '@/lib/content-blocks.js';
 import { slugify } from '@/lib/slug.js';
 import { prisma } from '@/lib/prisma.js';
 import type { createFileService } from '@/modules/file/file.service.js';
@@ -26,7 +27,7 @@ export async function getAttachableProof(proofId: string, ownerId: string, tx: P
     if (error instanceof ValidationError && error.code === 'PROOF_INCOMPLETE') throw new ValidationError('PROOF_NOT_ATTACHABLE', error.details);
     throw error;
   }
-  const files = proof.files.filter(f => f.kind === 'LINK' || f.object?.status === 'READY');
+  const files = placedFiles(proof.contentBlocks, proof.files).filter(f => f.kind === 'LINK' || f.object?.status === 'READY');
   const snapshot = {
     title: proof.title, summary: proof.summary, description: proof.description,
     roleTitle: proof.roleTitle, challenge: proof.challenge, contribution: proof.contribution,
@@ -42,6 +43,17 @@ export async function getAttachableProof(proofId: string, ownerId: string, tx: P
     evidenceObjectIds: files.flatMap(f => f.objectId ? [f.objectId] : []), consentedAt: new Date() };
 }
 
+const hasText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+
+/** Whether a block shows something: words, a link, or files that have all finished uploading. */
+function blockHasWork(value: Prisma.JsonValue, readyIds: Set<string | null>): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (hasText(value.value) || hasText(value.heading)) return true;
+  if ((value.type === 'video' || value.type === 'link') && hasText(value.url)) return true;
+  const ids = blockObjectIds(value);
+  return ids.length > 0 && ids.every(id => readyIds.has(id));
+}
+
 export function assertPublishable(proof: NonNullable<Awaited<ReturnType<typeof repo.findById>>>) {
   const failures: string[] = [];
 
@@ -55,7 +67,8 @@ export function assertPublishable(proof: NonNullable<Awaited<ReturnType<typeof r
   const readyEvidenceCount = (proof.files || []).filter(
     (f) => f.kind === 'LINK' || f.object?.status === 'READY',
   ).length;
-  const contentBlocksCount = Array.isArray(proof.contentBlocks) ? proof.contentBlocks.filter(b => b && typeof b==='object' && !Array.isArray(b) && ((typeof b.value==='string'&&b.value.trim()) || (b.type==='image'&&proof.files.some(f=>f.objectId===b.objectId&&f.object?.status==='READY')) || (b.type==='video'&&(typeof b.url==='string'||proof.files.some(f=>f.objectId===b.objectId&&f.object?.status==='READY'))))).length : 0;
+  const readyIds = new Set((proof.files || []).filter(f => f.object?.status === 'READY').map(f => f.objectId));
+  const contentBlocksCount = Array.isArray(proof.contentBlocks) ? proof.contentBlocks.filter(block => blockHasWork(block, readyIds)).length : 0;
 
   if (readyEvidenceCount === 0 && contentBlocksCount === 0) failures.push('At least one ready evidence item or content block is required');
 
@@ -88,12 +101,13 @@ export function createProofService(deps: { fileService: FileService }) {
       if (block.type === 'video' && Boolean(block.url) === Boolean(block.objectId)) {
         throw new ValidationError('VALIDATION_FAILED', { reason: 'A video block needs either a link or an uploaded video, not both.' });
       }
-      const objectId = block.type === 'image' ? block.objectId : block.type === 'video' ? block.objectId : undefined;
-      if (!objectId) continue;
-      const object = await prisma.storageObject.findFirst({where:{id:objectId,purpose:'PROOF_EVIDENCE',status:'READY',uploadedById:actor.userId,proofFiles:{some:{proofId:proofId ?? ''}}}});
-      if (!object || !proofId || !object.key.includes(`/${proofId}/`)) throw new ValidationError('EVIDENCE_NOT_FOUND');
-      // An image block must show an image and a video block a video.
-      if (!object.mimeType.startsWith(block.type === 'video' ? 'video/' : 'image/')) throw new ValidationError('EVIDENCE_NOT_FOUND');
+      for (const objectId of blockObjectIds(block)) {
+        const object = await prisma.storageObject.findFirst({where:{id:objectId,purpose:'PROOF_EVIDENCE',status:'READY',uploadedById:actor.userId,proofFiles:{some:{proofId:proofId ?? ''}}}});
+        if (!object || !proofId || !object.key.includes(`/${proofId}/`)) throw new ValidationError('EVIDENCE_NOT_FOUND');
+        // Images go in image and grid blocks, videos in video blocks, and everything else in file blocks.
+        const kind = object.mimeType.startsWith('image/') ? 'image' : object.mimeType.startsWith('video/') ? 'video' : 'file';
+        if (kind !== (block.type === 'grid' ? 'image' : block.type)) throw new ValidationError('EVIDENCE_NOT_FOUND');
+      }
     }
   }
 
@@ -294,7 +308,7 @@ export function createProofService(deps: { fileService: FileService }) {
       if (!policy.canEditProof(actor,proof)) throw new ConflictError('PROOF_NOT_EDITABLE');
       const file=proof.files.find(f=>f.id===fileId);
       if (!file) throw new NotFoundError('EVIDENCE_NOT_FOUND');
-      if (file.objectId && Array.isArray(proof.contentBlocks) && proof.contentBlocks.some(b=>b&&typeof b==='object'&&!Array.isArray(b)&&b.objectId===file.objectId)) throw new ValidationError('PROOF_INCOMPLETE',{reason:'Remove the image or video block before removing its evidence.'});
+      if (file.objectId && Array.isArray(proof.contentBlocks) && proof.contentBlocks.some(b=>blockObjectIds(b).includes(file.objectId!))) throw new ValidationError('PROOF_INCOMPLETE',{reason:'Remove the block that shows this file before removing the file.'});
       await tx.proofFile.delete({where:{id:fileId}});
       if(proof.status==='PUBLISHED'||proof.status==='FEATURED')assertPublishable({...proof,files:proof.files.filter(f=>f.id!==fileId)});
       // Detached objects are retained for immutable application snapshots.

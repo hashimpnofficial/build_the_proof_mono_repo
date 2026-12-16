@@ -33,3 +33,5 @@ p.badge { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
 .media-videos{display:grid;gap:16px;margin-block:16px}.media-videos figure{margin:0;display:grid;gap:6px}.media-videos figcaption{font-size:var(--text-card-desc);line-height:var(--leading-card-desc);color:var(--muted)}
 .media-video-fallback{text-align:center}
 .upload-item>video{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#000}.evidence-tile>.media-video{aspect-ratio:4/3;object-fit:contain;border-radius:var(--radius-sm,8px)}
+/* The theme swaps in its own sizes on touch screens; a proof's title keeps the guide's H1 size. */
+.proof-title{font-size:var(--text-h1,clamp(1.75rem,5cqi,2.625rem))}

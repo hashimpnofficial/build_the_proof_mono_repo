@@ -1,9 +1,12 @@
 import { apiClient } from "./api/client";
 type Ticket={objectId:string;uploadUrl:string;uploadMethod?:string;formData?:Record<string,string>;requiredHeaders?:Record<string,string>;expiresAt?:string;uploaded?:boolean};
 const tickets=new WeakMap<File,Map<string,Ticket>>();
-// Some systems leave File.type empty for videos (notably .mov); the API needs the real type.
-const EXTENSION_TYPES:Record<string,string>={mp4:"video/mp4",m4v:"video/mp4",webm:"video/webm",mov:"video/quicktime"};
-export function fileMimeType(file:File){return file.type||EXTENSION_TYPES[file.name.split(".").pop()?.toLowerCase()??""]||"application/octet-stream";}
+// Some systems leave File.type empty (often for .mov, and for Office files without Office); the API needs the real type.
+const EXTENSION_TYPES:Record<string,string>={mp4:"video/mp4",m4v:"video/mp4",webm:"video/webm",mov:"video/quicktime",zip:"application/zip",pdf:"application/pdf",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
+export function fileMimeType(file:File){
+  // Windows browsers call a .zip "application/x-zip-compressed", which the API does not know.
+  if(/^application\/(x-zip-compressed|x-zip)$/.test(file.type))return "application/zip";
+  return file.type||EXTENSION_TYPES[file.name.split(".").pop()?.toLowerCase()??""]||"application/octet-stream";}
 /** Reuse the same object on retry, including when completion's response was lost. */
 export async function uploadMedia(path:string,file:File,metadata:Record<string,string>={}) {
   let paths=tickets.get(file);if(!paths){paths=new Map();tickets.set(file,paths);}

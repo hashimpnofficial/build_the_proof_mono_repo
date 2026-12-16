@@ -9,6 +9,9 @@ import { apiClient } from "@/lib/api/client";
 import { useResource, type ChallengeBrief, type ChallengeDto, type PageResult, type SubmissionDto, type TalentCandidate } from "@/lib/workspace-api";
 import { StatusBadge } from "@/components/common";
 import { MediaGallery } from "@/components/media-gallery";
+import { ThemeRoot } from "@/components/layout/theme-root";
+import { ProofBlocks } from "@/components/proof-showcase";
+import { composeBlocks } from "@/lib/proof-blocks";
 import { ChallengeMediaEditor } from "./challenge-media-editor";
 import { Drawer, Empty, Feedback, InputField, PageBanner, Panel, Skeleton, Stepper } from "./ui";
 
@@ -946,7 +949,7 @@ export function ChallengeManagement({ id }: { id: string }) {
             )}
             <div>
               <strong>Submitted Deliverables:</strong>
-              <MediaGallery files={selected.snapshot.files} />
+              <ThemeRoot><ProofBlocks blocks={composeBlocks(selected.snapshot)} /></ThemeRoot>
             </div>
             {challenge.brief.criteria.length > 0 && (
               <div>

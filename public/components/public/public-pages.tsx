@@ -2,8 +2,9 @@
 "use client";
 import { CardGridSkeleton } from "@/components/common/skeleton";
 import { publicApiClient } from "@/lib/api/client";
-import { MediaGallery } from "@/components/media-gallery";
-import { VideoBlockView } from "@/components/proof-video";
+import { Button } from "@astryxdesign/core/Button";
+import { ThemeRoot } from "@/components/layout/theme-root";
+import { ProofShowcase, ShareButton } from "@/components/proof-showcase";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -41,7 +42,7 @@ import { ReportButton } from "@/components/report-button";
 import { getPublicBuilderProfile, getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
 import { roleAppHref } from "@/lib/role-apps";
 import { CONTACT_PHONE, telHref, whatsappHref } from "@/lib/site-config";
-import type { ProofContentBlock, PublicBuilderProfileDto, PublicProofDto } from "@/types";
+import type { PublicBuilderProfileDto, PublicProofDto } from "@/types";
 
 const CATEGORIES = [
  {name:"Programming",slug:"programming",icon:Code,bg:"#ebf4fe",color:"#0066FF"},
@@ -1814,27 +1815,23 @@ export function ProofDetailPage({ slug }: { slug: string }) {
   if (loading) return <main id="main-content" className="container page-section"><LoadingSkeleton/></main>;
   if(error)return <main id="main-content" className="container page-section"><p role="alert">{error}</p><button className="btn" onClick={()=>setRetry(v=>v+1)}>Try again</button></main>;
   if (!proof) return <NotFoundCard/>;
-  return <main id="main-content"><section className="page-section compact"><div className="container detail-grid"><article><div className="eyebrow">{proof.skillCategory?.name ?? proof.skills[0]?.name ?? "Proof"}</div><h1 className="page-title">{proof.title}</h1><p className="lede">{proof.summary}</p><div className="actions"><ProofBadge value={proof.status}/>{proof.publishedAt && <span className="tiny">Published {new Date(proof.publishedAt).toLocaleDateString()}</span>}<ReportButton targetType="PROOF" targetId={proof.id} label="Report this proof"/></div>{proof.thumbnailUrl&&<img src={proof.thumbnailUrl} alt={proof.title} style={{width:"100%",borderRadius:16,marginBlock:24}}/>}<Panel title="About this work"><p className="subtle" style={{whiteSpace:"pre-wrap"}}>{proof.description}</p>{(["roleTitle","clientName","durationText","challenge","approach","contribution","solution","outcome","keyOutcomes","methods"] as const).map(key=>proof[key]&&<section key={key}><h3>{({roleTitle:"Your role",clientName:"Client",durationText:"Duration",challenge:"Challenge",approach:"Approach",contribution:"Contribution",solution:"Solution",outcome:"Results",keyOutcomes:"Key outcomes",methods:"Methods"})[key]}</h3><p className="subtle" style={{whiteSpace:"pre-wrap"}}>{proof[key]}</p></section>)}
-    {proof.contentBlocks && proof.contentBlocks.length > 0 ? (
-      <div className="proof-blocks stack" style={{ marginBottom: 24 }}>
-        {proof.contentBlocks.map((block: ProofContentBlock) => (
-          <div key={block.id} className="proof-block">
-            {block.type === "heading" && <h3 style={{ marginTop: 24 }}>{block.value}</h3>}
-            {(block.type === "text" || block.type === "paragraph") && <p style={{ whiteSpace: "pre-wrap" }} className="subtle">{block.value}</p>}
-            {block.type === "video" && <VideoBlockView block={block} />}
-            {block.type === "image" && block.url && (
-              <figure style={{ margin: 0, marginTop: 16, marginBottom: 16 }}>
-                <img src={block.url} alt={block.caption || "Image"} style={{ maxWidth: "100%", borderRadius: "var(--radius)" }} />
-                {block.caption && <figcaption className="tiny subtle" style={{ marginTop: 8, textAlign: "center" }}>{block.caption}</figcaption>}
-              </figure>
-            )}
-          </div>
-        ))}
-      </div>
-    ) : (
-      null
-    )}
-  <div className="tag-row">{proof.skills.map((skill) => <span className="tag" key={skill.id}>{skill.name}</span>)}</div><div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(location.href)}><Copy size={15}/> Copy link</button><Link className="btn btn-secondary btn-sm" href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)}><Bookmark size={15}/> Save proof</Link></div></Panel><Panel title="Files and links"><MediaGallery files={proof.files.filter(f=>!(proof.contentBlocks??[]).some((block)=>(block.type==="image"||block.type==="video")&&block.objectId&&block.objectId===f.objectId)).map(f=>({...f,url:f.url??null}))}/><EmptyWhen items={proof.files} title="No files attached"/></Panel></article><aside className="stack"><div className="card card-pad"><div className="person"><span className="avatar avatar-lg">{proof.owner.avatarUrl?<img src={proof.owner.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:(proof.owner.username || "?").slice(0, 2).toUpperCase()}</span><div><strong>{proof.owner.username || "Anonymous builder"}</strong><div className="tiny">Proof Builder</div></div></div><Link className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }} href={`/builders/${proof.owner.username || ""}`}>View profile</Link></div><div className="card card-pad"><ProofBadge value={proof.status}/><h3 style={{ marginTop: 14 }}>Publication</h3><p className="subtle" style={{ fontSize: 13 }}>This work was published by its owner. The project includes their story and supporting evidence.</p></div><div className="card card-pad"><div className="metric-top"><span>Public activity</span><Eye size={16}/></div><div className="list"><InfoRow icon={Eye} label={`${proof.metrics.views.toLocaleString()} views`}/><InfoRow icon={Heart} label={`${proof.metrics.bookmarks} bookmarks`}/></div></div></aside></div></section></main>;
+  return (
+    <ThemeRoot>
+      <main id="main-content" className="container page-section compact">
+        <ProofShowcase
+          proof={proof}
+          owner={{ name: proof.owner.displayName || proof.owner.username || "Proof builder", username: proof.owner.username, avatarUrl: proof.owner.avatarUrl, href: proof.owner.username ? `/builders/${proof.owner.username}` : null }}
+          back={{ href: "/proofs", label: "All proofs" }}
+          actions={<>
+            <Button size="lg" variant="primary" label="Save proof" icon={<Bookmark size={16} />} href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)} />
+            {proof.owner.username && <Button size="lg" label="View profile" href={`/builders/${proof.owner.username}`} />}
+            <ShareButton />
+          </>}
+          report={<ReportButton targetType="PROOF" targetId={proof.id} label="Report this proof" />}
+        />
+      </main>
+    </ThemeRoot>
+  );
 }
 
 export function BuilderPage({ username }: { username: string }) {
@@ -3440,5 +3437,3 @@ function InfoRow({ icon: Icon, label }: { icon: typeof FileText; label: string }
 function StatsStrip({ items }: { items: [string, string | number][] }) { return <div className="trust-strip">{items.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>; }
 function EmptyWhen<T>({ items, title }: { items: T[]; title: string }) { return items.length ? null : <div className="card empty"><div><Search size={32}/><h3>{title}</h3></div></div>; }
 function NotFoundCard({ title = "We could not find that record" }: { title?: string }) { return <main id="main-content" className="container page-section"><div className="card empty"><div><Search size={38}/><h1>{title}</h1><p className="subtle">Try another route or return to the directory.</p><Link className="btn" href="/">Return home</Link></div></div></main>; }
-
-function Panel({title,children}:{title:string;children:React.ReactNode}){return <section className="card card-pad" style={{marginTop:18}}><div className="panel-head"><h2>{title}</h2></div>{children}</section>;}

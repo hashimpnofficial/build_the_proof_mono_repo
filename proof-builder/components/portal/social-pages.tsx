@@ -8,14 +8,15 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, Award, Bookmark, BookmarkCheck, BriefcaseBusiness, Check, Eye, FileText, Grid3x3, Link2,
+  ArrowLeft, Award, Bookmark, BookmarkCheck, Check, Eye, FileText, Grid3x3, Link2,
   Lock, MapPin, Medal, PenLine, Plus, Search, Share2, Sparkles, Star, Trophy, UserRound,
 } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
 import { formatEnumLabel } from "@/lib/utils";
-import { proofTypeLabel } from "@/lib/proof-options";
-import { MediaGallery } from "@/components/media-gallery";
+import { ProofShowcase, ShareButton } from "@/components/proof-showcase";
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
 import { DetailSkeleton, ListSkeleton } from "@/components/common/skeleton";
 import { EmptyState } from "@/components/common";
 import { More, State, useBookmarks, useCollection, useDebounced } from "./collections";
@@ -63,11 +64,6 @@ export function ExplorePage({ data }: { data: AppData }) {
   </div>;
 }
 
-function Story({ title, text }: { title: string; text: string | null | undefined }) {
-  if (!text?.trim()) return null;
-  return <section className="sp-story"><h2>{title}</h2><p>{text}</p></section>;
-}
-
 /** /user/explore/:slug: a published proof, read inside the workspace. */
 export function ExploreProofPage({ slug, viewer }: { slug: string; viewer: User }) {
   const [proof, setProof] = useState<PublicProofDto | null>(null), [error, setError] = useState(""), [more, setMore] = useState<PublicProofDto[]>([]);
@@ -91,54 +87,18 @@ export function ExploreProofPage({ slug, viewer }: { slug: string; viewer: User 
   if (!proof) return <DetailSkeleton />;
   const by = profileHref(proof.owner.username), mine = proof.owner.username === viewer.username;
   const saved = bookmarks.items.some(b => b.id === proof.id);
-  const gallery = proof.files.filter(f => f.url || f.objectId);
-  return <article className="sp-proof">
-    <Link className="text-link sp-back" href="/user/explore"><ArrowLeft size={16} /> Explore</Link>
-    <header className="sp-proof-head">
-      <div className="sp-proof-owner">
-        <Avatar url={proof.owner.avatarUrl} name={proof.owner.displayName} size="md" />
-        <div>
-          {by ? <Link href={by}><strong>{proof.owner.displayName}</strong></Link> : <strong>{proof.owner.displayName}</strong>}
-          <small>{proof.owner.username ? "@" + proof.owner.username : ""}{proof.publishedAt ? " · " + new Date(proof.publishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""}</small>
-        </div>
-      </div>
-      <div className="sp-proof-actions">
-        <span className="explore-views"><Eye size={16} aria-hidden="true" /> {proof.metrics.views.toLocaleString()} views</span>
-        {!mine && <button type="button" className="btn btn-secondary" aria-pressed={saved} disabled={bookmarks.busy === proof.id} onClick={() => void bookmarks.toggle(proof.id, "/user/explore/" + proof.slug)}>{saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />} {saved ? "Saved" : "Save"}</button>}
-        {by && <Link className="btn btn-secondary" href={by}><UserRound size={16} /> View profile</Link>}
-      </div>
-    </header>
-    {bookmarks.error && <p role="alert" className="notice notice-danger">{bookmarks.error}</p>}
-    <div className="sp-proof-title">
-      {proof.skillCategory && <span className="live-eyebrow">{proof.skillCategory.name}</span>}
-      <h1>{proof.title}</h1>
-      <p>{proof.summary}</p>
-      <div className="sp-facts">
-        {proof.roleTitle && <span><BriefcaseBusiness size={14} aria-hidden="true" /> {proof.roleTitle}</span>}
-        {proof.durationText && <span>{proof.durationText}</span>}
-        {proof.proofType && <span>{proofTypeLabel(proof.proofType)}</span>}
-      </div>
-    </div>
-    {gallery.length > 0 && <MediaGallery files={gallery} />}
-    <div className="sp-proof-body">
-      <div>
-        <Story title="Overview" text={proof.description} />
-        <Story title="The challenge" text={proof.challenge} />
-        <Story title="My contribution" text={proof.contribution} />
-        <Story title="Approach" text={proof.approach} />
-        <Story title="Solution" text={proof.solution} />
-        <Story title="Key outcomes" text={proof.keyOutcomes ?? proof.outcome} />
-      </div>
-      <aside className="sp-proof-side">
-        {proof.skills.length > 0 && <div><h2>Skills</h2><div className="tag-row">{proof.skills.map(s => <span className="tag" key={s.id}>{s.name}</span>)}</div></div>}
-        {proof.tools.length > 0 && <div><h2>Tools</h2><div className="tag-row">{proof.tools.map(t => <span className="tag" key={t}>{t}</span>)}</div></div>}
-      </aside>
-    </div>
-    {more.length > 0 && <section className="sp-more" aria-labelledby="more-title">
-      <div className="home-head"><h2 id="more-title">More from {proof.owner.displayName}</h2>{by && <Link href={by}>View profile</Link>}</div>
-      <div className="explore-grid">{more.map(p => <ExploreCard proof={p} key={p.id} />)}</div>
-    </section>}
-  </article>;
+  return <ProofShowcase
+    proof={proof}
+    owner={{ name: proof.owner.displayName, username: proof.owner.username, avatarUrl: proof.owner.avatarUrl, href: by }}
+    back={{ href: "/user/explore", label: "Explore" }}
+    notice={bookmarks.error ? <p role="alert" className="notice notice-danger">{bookmarks.error}</p> : undefined}
+    actions={<>
+      {!mine && <Button size="lg" variant="primary" label={saved ? "Saved" : "Save"} aria-pressed={saved} icon={saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />} isDisabled={bookmarks.busy === proof.id} onClick={() => void bookmarks.toggle(proof.id, "/user/explore/" + proof.slug)} />}
+      {by && <Button size="lg" label="View profile" icon={<UserRound size={16} />} href={by} />}
+      <ShareButton href={publicAppHref("/proofs/" + proof.slug)} />
+    </>}
+    more={more.length > 0 ? <><Heading level={2} weight="semibold">More from {proof.owner.displayName}</Heading><div className="explore-grid">{more.map(p => <ExploreCard proof={p} key={p.id} />)}</div></> : undefined}
+  />;
 }
 
 type GridItem = { id: string; title: string; href: string; thumbnailUrl: string | null; views: number | null; locked: boolean };

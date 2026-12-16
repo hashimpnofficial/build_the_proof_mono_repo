@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, FileText, Github, Lock, Search } from "lucide-react";
+import { ArrowLeft, Github, Lock, Search } from "lucide-react";
 import type { AppData } from "@/lib/data";
 import { connectGithub, getGithubStatus, importGithubRepo, listGithubRepos, type GithubImport, type GithubRepo, type GithubStatus } from "@/lib/github";
 import { DetailSkeleton, FormSkeleton, ListSkeleton } from "@/components/common/skeleton";
@@ -22,52 +22,35 @@ function ago(iso: string): string {
   return `${Math.floor(days / 365)}y ago`;
 }
 
-/** The first screen of "Create a proof": start from scratch, or from a GitHub repository. */
+/** "Create a proof": the canvas, with importing from GitHub as one way to start it. */
 export function ProofStart({ data }: { data: AppData }) {
-  const [mode, setMode] = useState<"loading" | "choose" | "github" | "editor">("loading");
+  const [mode, setMode] = useState<"loading" | "github" | "editor">("loading");
+  const [canImport, setCanImport] = useState(false);
   const [prefill, setPrefill] = useState<GithubImport | undefined>();
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    // Challenge proofs arrive with their own context: no chooser.
+    // Challenge proofs arrive with their own context, so there is nothing to import.
     if (params.get("challengeId")) { setMode("editor"); return; }
     if (params.get("github") === "error") setNotice("GitHub could not be connected. Please try again.");
-    const returning = params.get("source") === "github" || Boolean(params.get("github"));
+    // Coming back from connecting a GitHub account goes straight on to choosing a repository.
+    setMode(params.get("source") === "github" || params.get("github") ? "github" : "editor");
     let active = true;
-    // With GitHub import switched off (or unreachable) the chooser would be a pointless extra click.
-    getGithubStatus()
-      .then(status => { if (active) setMode(status.configured || returning ? (returning ? "github" : "choose") : "editor"); })
-      .catch(() => { if (active) setMode("editor"); });
+    getGithubStatus().then(status => { if (active) setCanImport(status.configured); }).catch(() => { /* Importing is simply not offered. */ });
     return () => { active = false; };
   }, []);
 
   if (mode === "loading") return <FormSkeleton fields={3} label="Preparing your proof" />;
-  if (mode === "editor") return <ProofEditor data={data} {...(prefill ? { prefill } : {})} />;
-
+  if (mode === "editor") return <ProofEditor data={data} {...(prefill ? { prefill } : {})} {...(canImport ? { onImport: () => setMode("github") } : {})} />;
   return (
     <div className="page-stack" style={{ maxWidth: 880, margin: "0 auto" }}>
-      <PageHeader eyebrow="New proof" title="How do you want to start?" description="Import a GitHub repository and we will fill in what it already says. You add the rest." />
-      {mode === "choose" ? (
-        <div className="proof-start-grid">
-          <button type="button" className="proof-start-card" onClick={() => setMode("github")}>
-            <Github size={26} aria-hidden="true" />
-            <strong>Import from GitHub</strong>
-            <span>Pick a repository. We read its README, languages, dependencies and history, then ask only for what is missing.</span>
-          </button>
-          <button type="button" className="proof-start-card" onClick={() => setMode("editor")}>
-            <FileText size={26} aria-hidden="true" />
-            <strong>Start from scratch</strong>
-            <span>Write your proof yourself and attach files, links or a case study.</span>
-          </button>
-        </div>
-      ) : (
-        <RepoPicker
-          notice={notice}
-          onBack={() => { setNotice(""); setMode("choose"); }}
-          onImported={result => { setPrefill(result); setMode("editor"); }}
-        />
-      )}
+      <PageHeader eyebrow="New proof" title="Import from GitHub" description="Pick a repository. We read its README, languages, dependencies and history, then ask only for what is missing." />
+      <RepoPicker
+        notice={notice}
+        onBack={() => { setNotice(""); setMode("editor"); }}
+        onImported={result => { setPrefill(result); setMode("editor"); }}
+      />
     </div>
   );
 }

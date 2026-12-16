@@ -2,15 +2,15 @@
 "use client";
 import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton";
 import { useCollection } from "./collections";
-import { ProofMediaEditor } from "./proof-media-editor";
-import { MediaGallery } from "@/components/media-gallery";
-import { VideoBlockView } from "@/components/proof-video";
+import { Button } from "@astryxdesign/core/Button";
+import { Text } from "@astryxdesign/core/Text";
+import { Token } from "@astryxdesign/core/Token";
+import { ProofShowcase, ShareButton } from "@/components/proof-showcase";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Fragment } from "react";
 import {
-  Send,
   ArrowLeft,
   CheckCircle2,
 } from "lucide-react";
@@ -21,7 +21,6 @@ import {
   StatusBadge,
 } from "@/components/common";
 import {
-  addEvidenceLink,
   applyToOpportunity,
   archiveProof,
   deleteProof,
@@ -41,7 +40,6 @@ import {
   DataProfileProps,
   EmptyInline,
   Panel,
-  TimelineItem,
   Unknown,
 } from "./shared";
 import { LoginForm } from "@/components/auth/login-form";
@@ -51,7 +49,6 @@ import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { formatEnumLabel } from "@/lib/utils";
 import { proofAttachIssues } from "@/lib/proof-readiness";
 import { buttonLikeProps } from "@/lib/keyboard";
-import type { Block } from "./block-editor";
 
 // Every workspace URL shares one route, so each page is loaded on its own; otherwise all of them ship with the first.
 const loading = () => <DetailSkeleton label="Loading page" />;
@@ -142,7 +139,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   const [message, setMessage] = useState("");
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pendingLink, setPendingLink] = useState("");
+  const { profile } = useAuthProfile();
   // The editor is open exactly when the URL says ?edit=1, so the editor's Exit link (same path,
   // no query) closes it, and a reload or a shared link reopens the same view.
   const editing = useSearchParams().get("edit") === "1";
@@ -155,12 +152,8 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   if (!proof) return message ? <p role="alert">{message}</p> : <DetailSkeleton label="Loading proof" />;
   if (editing) return <ProofEditor data={data} initial={proof}/>;
   const editable = ["DRAFT","PUBLISHED","FEATURED"].includes(proof.status);
-  const canFeature = proof.status === "PUBLISHED";
-  const canArchive =
-    proof.status === "PUBLISHED" ||
-    proof.status === "FEATURED" ||
-    proof.status === "DRAFT";
-  const canRestore = proof.status === "ARCHIVED";
+  const isLive = proof.status === "PUBLISHED" || proof.status === "FEATURED";
+  const publicUrl = publicAppHref(`/proofs/${proof.slug}`);
 
   async function submit() {
     setBusy(true);
@@ -172,23 +165,6 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
     } catch (error) {
       setFailure(
         error instanceof Error ? error.message : "Could not publish this proof."
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleAddLink() {
-    if (!pendingLink.trim() || !proof) return;
-    setBusy(true);
-    setMessage(""); setFailure("");
-    try {
-      await addEvidenceLink(proof.id, pendingLink.trim());
-      setProof(await getProof(proof.id));
-      setPendingLink("");
-    } catch (error) {
-      setFailure(
-        error instanceof Error ? error.message : "Could not add that link."
       );
     } finally {
       setBusy(false);
@@ -210,7 +186,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
     }
   }
 
-  async function handleFeatureAction(action: "archive" | "restore") {
+  async function moveTo(action: "archive" | "restore") {
     setBusy(true);
     try {
       const proofId = proof!.id;
@@ -228,151 +204,21 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   }
 
   return (
-    <>
-      <PageHeader
-        eyebrow="Proof"
-        title={proof.title}
-        description="Private owner view with evidence, status, and actions."
-        actions={
-          <>
-            {(proof.status === "PUBLISHED" || proof.status === "FEATURED") && proof.visibility !== "PRIVATE" && (
-              <Link className="btn" href={publicAppHref(`/proofs/${proof.slug}`)}>
-                Public page
-              </Link>
-            )}
-            {editable && (
-              <Link className="btn btn-secondary" href={`/user/proofs/${proof.id}?edit=1`}>
-                Edit
-              </Link>
-            )}
-            {proof.status === "DRAFT" && (
-              <button className="btn" disabled={busy} onClick={submit}>
-                <Send size={16} /> {busy ? "Publishing…" : "Publish proof"}
-              </button>
-            )}
-            {editable && (
-              <button
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={handleDelete}
-              >
-                Delete
-              </button>
-            )}
-            {canFeature && (
-              <button
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={() => handleFeatureAction("archive")}
-              >
-                Archive
-              </button>
-            )}
-            {canArchive && !canFeature && (
-              <button
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={() => handleFeatureAction("archive")}
-              >
-                Archive
-              </button>
-            )}
-            {canRestore && (
-              <button
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={() => handleFeatureAction("restore")}
-              >
-                Restore
-              </button>
-            )}
-          </>
-        }
-      />
-      <div className="detail-grid">
-        <div className="stack">
-          <Panel title="Proof overview">
-            {(
-              <>
-                <p className="subtle">{proof.summary}</p>
-                <p className="subtle">{proof.description}</p>
-                <div className="proof-blocks stack" style={{ marginTop: 24, marginBottom: 24 }}>
-                  {proof.contentBlocks?.map((block: Block) => (
-                    <div key={block.id} className="proof-block">
-                      {block.type === "heading" && <h3>{block.value}</h3>}
-                      {block.type === "text" && <p style={{ whiteSpace: "pre-wrap" }}>{block.value}</p>}
-                      {block.type === "image" && (
-                        <figure style={{ margin: 0, marginTop: 16, marginBottom: 16 }}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={block.url} alt={block.caption || "Image"} style={{ maxWidth: "100%", borderRadius: "var(--radius)" }} />
-                          {block.caption && <figcaption className="tiny subtle" style={{ marginTop: 8, textAlign: "center" }}>{block.caption}</figcaption>}
-                        </figure>
-                      )}
-                      {block.type === "video" && <VideoBlockView block={block} />}
-                    </div>
-                  ))}
-                </div>
-                <div className="tag-row">
-                  {proof.skills.map((skill) => (
-                    <span className="tag" key={skill.id}>
-                      {skill.name}
-                    </span>
-                  ))}
-                </div>
-              </>
-            )}
-          </Panel>
-          <Panel title="Evidence">
-            <MediaGallery files={proof.files.filter(file => !(proof.contentBlocks ?? []).some(block => (block.type === "image" || block.type === "video") && block.objectId && block.objectId === file.objectId))}/>
-            <EmptyInline items={proof.files} text="No evidence attached yet." />
-            {editable && (
-              <div className="field-full" style={{ marginTop: 14 }}>
-                <ProofMediaEditor proof={proof} ensureProof={async()=>proof} onChange={setProof} onBusy={setBusy}/>
-                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                  <input
-                    className="input"
-                    aria-label="Evidence link" placeholder="https://example.com/case-study"
-                    value={pendingLink}
-                    onChange={(event) => setPendingLink(event.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={handleAddLink}
-                    disabled={busy}
-                  >
-                    Add link
-                  </button>
-                </div>
-              </div>
-            )}
-          </Panel>
-        </div>
-        <aside>
-          <Panel title="Current status">
-            <StatusBadge value={proof.status} />
-            {message && (
-              <p className="badge badge-success" style={{ marginTop: 12 }}>
-                {message}
-              </p>
-            )}
-            {failure && (
-              <p role="alert" className="badge badge-danger" style={{ marginTop: 12 }}>
-                {failure}
-              </p>
-            )}
-            <div className="timeline" style={{ marginTop: 20 }}>
-              <TimelineItem done title="Draft created" text="Work and context added." />
-              <TimelineItem
-                done={proof.status === "PUBLISHED" || proof.status === "FEATURED"}
-                title="Published"
-                text="Published by you with your chosen visibility."
-              />
-            </div>
-          </Panel>
-        </aside>
-      </div>
-    </>
+    <ProofShowcase
+      proof={proof}
+      owner={{ name: profile?.name || "You", username: profile?.username, avatarUrl: profile?.avatarUrl, href: "/user/profile" }}
+      back={{ href: "/user/proofs", label: "My proofs" }}
+      status={<><Token label={formatEnumLabel(proof.status)} color={isLive ? "green" : proof.status === "DRAFT" ? "yellow" : "default"} /><Token label={formatEnumLabel(proof.visibility)} /></>}
+      notice={failure ? <Text as="p" className="notice notice-danger"><span role="alert">{failure}</span></Text> : message ? <Text as="p" className="notice notice-success"><span role="status">{message}</span></Text> : undefined}
+      actions={<>
+        {editable && <Button size="lg" variant="primary" label={proof.status === "DRAFT" ? "Continue editing" : "Edit"} href={`/user/proofs/${proof.id}?edit=1`} />}
+        {proof.status === "ARCHIVED" && <Button size="lg" variant="primary" label="Restore" isDisabled={busy} onClick={() => void moveTo("restore")} />}
+        {proof.status === "DRAFT" && <Button size="lg" label="Publish proof" isDisabled={busy} onClick={() => void submit()}>{busy ? "Publishing…" : "Publish"}</Button>}
+        {isLive && proof.visibility !== "PRIVATE" && <><ShareButton href={publicUrl} /><Button size="lg" label="Public page" href={publicUrl} /></>}
+        {editable && <Button size="lg" label="Archive" isDisabled={busy} onClick={() => void moveTo("archive")} />}
+        {editable && <Button size="lg" variant="ghost" label="Delete" isDisabled={busy} onClick={() => void handleDelete()} />}
+      </>}
+    />
   );
 }
 

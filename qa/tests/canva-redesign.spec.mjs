@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { login, ready, inspect, startFromScratch } from './helpers.mjs';
+import { login, ready, inspect } from './helpers.mjs';
 
 // Canva-style company workspace: rail + side panel shell, dashboard and forms, plus the builder's proof form.
 // The builder shell and pages moved to a newer design; see builder-mockup.spec.mjs.
@@ -25,7 +25,7 @@ for (const [port, email] of [[5005, 'orbit-commerce-owner@demo.test']]) {
 test('required proof fields are announced as required', async ({ page }) => {
   await login(page, 5002, 'builder1@demo.test');
   await page.goto('http://localhost:5002/user/proofs/new');
-  await startFromScratch(page);
+  await ready(page);
   for (const name of [/Project title/i, /Summary/i]) {
     const field = page.getByLabel(name).first();
     const required = await field.evaluate(el => el.required || el.getAttribute('aria-required') === 'true');
@@ -33,17 +33,18 @@ test('required proof fields are announced as required', async ({ page }) => {
   }
 });
 
-test('proof type and client or context offer the agreed choices, and the story step is gone', async ({ page }) => {
+test('type and who it was made for offer the agreed choices, and the story fields are gone', async ({ page }) => {
   await login(page, 5002, 'builder1@demo.test');
   await page.goto('http://localhost:5002/user/proofs/new');
-  await startFromScratch(page);
-  await page.getByRole('combobox', { name: 'Proof type', exact: true }).click();
-  await expect(page.getByRole('option')).toHaveText(['Document', 'Presentation (PPT)', 'Image', 'Video', 'Audio', 'Code / repository', 'Website / live demo', 'Data / analytics', 'Other']);
+  await ready(page);
+  await page.getByRole('button', { name: 'Open the publish panel' }).click();
+  await page.getByRole('combobox', { name: /^Type/ }).click();
+  await expect(page.getByRole('option')).toHaveText(['Document', 'Presentation (PPT)', 'Image', 'Video', 'Audio', 'Code / repository', 'Website / live demo', 'Data / analytics']);
   await page.keyboard.press('Escape');
-  await page.getByRole('combobox', { name: 'Client or context', exact: true }).click();
+  await page.getByRole('combobox', { name: /^Made for/ }).click();
   await expect(page.getByRole('option')).toHaveText(['Personal project', 'Client company', 'Hackathon', 'Volunteer', 'Other']);
   await page.getByRole('option', { name: 'Other', exact: true }).click();
-  await expect(page.getByLabel(/Describe the context/)).toBeVisible();
+  await expect(page.getByLabel(/Describe who it was for/)).toBeVisible();
   for (const gone of [/Your role/i, /Your contribution/i, /^Duration/]) await expect(page.getByLabel(gone)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Tell your story/ })).toHaveCount(0);
   await expect(page.getByText('Draft proof', { exact: true })).toHaveCount(0);

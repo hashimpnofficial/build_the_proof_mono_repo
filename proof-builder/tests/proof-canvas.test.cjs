@@ -1,0 +1,98 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./load-ts.cjs');
+const canvas = load('lib/proof-canvas.ts');
+const { isCanvasLayout } = load('lib/proof-blocks.ts');
+const { blocksForFiles, blockForLink, checkFiles, draftFrom, moveBlock, patchUpload, pendingUploads, placedImages, splitGrid, toSavedBlocks } = canvas;
+
+const MB = 1024 * 1024;
+const file = (name, type = 'image/png', size = 1000) => ({ name, type, size });
+const images = n => Array.from({ length: n }, (_, i) => file(`shot-${i + 1}.png`));
+const drop = files => blocksForFiles(files, f => 'blob:' + f.name);
+const shape = blocks => blocks.map(b => (b.type === 'grid' ? `grid(${b.items.length})` : b.type));
+/** Marks uploads done in order, giving each an id. */
+const finish = (blocks, ids) => pendingUploads(blocks).slice(0, ids.length).reduce((all, { key }, i) => patchUpload(all, key, { objectId: ids[i], upload: undefined }), blocks);
+
+test('one image is an image; several become grids of up to 10; other files stand alone', () => {
+  assert.deepEqual(shape(drop(images(1))), ['image']);
+  assert.deepEqual(shape(drop(images(3))), ['grid(3)']);
+  assert.deepEqual(shape(drop(images(11))), ['grid(10)', 'image']);
+  assert.deepEqual(shape(drop([...images(2), file('demo.mov', ''), file('report.pdf', 'application/pdf')])), ['grid(2)', 'video', 'file']);
+});
+
+test('new blocks carry the canvas mark, and so do an older proof\'s once it is opened', () => {
+  assert.equal(isCanvasLayout(drop(images(3))), true);
+  const older = draftFrom([{ id: 'a1', type: 'heading', value: 'Process' }, { id: 'c-keep', type: 'text', value: 'Hi' }]);
+  assert.equal(isCanvasLayout(older), true);
+  assert.equal(older[1].id, 'c-keep');
+});
+
+test('only finished uploads are saved, without anything that is just for display', () => {
+  const blocks = finish(drop([...images(1), file('report.pdf', 'application/pdf')]), ['one']);
+  const saved = toSavedBlocks(blocks);
+  assert.equal(saved.length, 1);
+  assert.deepEqual({ ...saved[0], id: 'x' }, { id: 'x', type: 'image', objectId: 'one' });
+});
+
+test('a grid saves the images that finished; with one, it is saved as an image', () => {
+  const blocks = drop(images(3));
+  assert.deepEqual(toSavedBlocks(blocks), []);
+  assert.deepEqual(shape(toSavedBlocks(finish(blocks, ['one']))), ['image']);
+  const two = toSavedBlocks(finish(blocks, ['one', 'two']));
+  assert.deepEqual(two[0].items, [{ objectId: 'one' }, { objectId: 'two' }]);
+});
+
+test('blank text is not saved; a heading alone is; captions and links are trimmed to what the server takes', () => {
+  const saved = toSavedBlocks([
+    { id: 'c-1', type: 'text', value: '  ' }, { id: 'c-2', type: 'text', value: '', heading: ' Why ' },
+    { id: 'c-3', type: 'image', objectId: 'one', caption: 'x'.repeat(600) }, { id: 'c-4', type: 'link', url: 'https://example.com', title: '', note: 'Try it' },
+  ]);
+  assert.deepEqual(saved.map(b => b.id), ['c-2', 'c-3', 'c-4']);
+  assert.equal(saved[0].heading, 'Why');
+  assert.equal(saved[1].caption.length, 500);
+  assert.deepEqual(saved[2], { id: 'c-4', type: 'link', url: 'https://example.com', note: 'Try it' });
+});
+
+test('a failed upload keeps its file for another try and does not hold back the rest', () => {
+  let blocks = drop(images(2));
+  const [first, second] = pendingUploads(blocks);
+  blocks = patchUpload(blocks, first.key, { upload: { file: first.file, status: 'failed', error: 'Offline' } });
+  blocks = patchUpload(blocks, second.key, { objectId: 'two', upload: undefined });
+  assert.equal(blocks[0].items[0].upload.error, 'Offline');
+  assert.deepEqual(pendingUploads(blocks), [], 'a failed file waits for the builder, not the queue');
+  assert.deepEqual(toSavedBlocks(blocks)[0].objectId, 'two');
+});
+
+test('links: a video plays, anything else is a card, and only https is taken', () => {
+  assert.equal(blockForLink('https://www.youtube.com/watch?v=abcdefghijk').type, 'video');
+  assert.equal(blockForLink(' https://github.com/me/app ').url, 'https://github.com/me/app');
+  for (const bad of ['http://example.com', 'example.com', 'javascript:alert(1)', '']) assert.equal(blockForLink(bad), null, bad);
+});
+
+test('limits are explained before anything uploads', () => {
+  const none = { count: 0, bytes: 0 };
+  assert.equal(checkFiles(images(20), none), null);
+  assert.match(checkFiles(images(1), { count: 20, bytes: 0 }), /up to 20 files/);
+  assert.match(checkFiles([file('big.mov', 'video/quicktime', 26 * MB)], none), /big\.mov is over 25 MB.*YouTube/);
+  assert.match(checkFiles([file('big.pdf', 'application/pdf', 26 * MB)], none), /big\.pdf is over 25 MB/);
+  assert.match(checkFiles([file('a.png', 'image/png', 20 * MB)], { count: 4, bytes: 90 * MB }), /100 MB/);
+  assert.match(checkFiles([file('song.mp3', 'audio/mpeg')], none), /song\.mp3/);
+  assert.match(checkFiles([file('anim.gif', 'image/gif')], none), /anim\.gif/);
+  assert.match(checkFiles([file('empty.png', 'image/png', 0)], none), /empty\.png is empty/);
+});
+
+test('blocks move within bounds, and a grid splits in place', () => {
+  const blocks = ['a', 'b', 'c'].map(id => ({ id, type: 'heading', value: id }));
+  assert.deepEqual(moveBlock(blocks, 0, 2).map(b => b.id), ['b', 'c', 'a']);
+  assert.equal(moveBlock(blocks, 0, -1), blocks);
+  assert.equal(moveBlock(blocks, 2, 3), blocks);
+  const grid = finish(drop(images(2)), ['one', 'two']);
+  const split = splitGrid([blocks[0], ...grid, blocks[1]], grid[0].id);
+  assert.deepEqual(split.map(b => b.type), ['heading', 'image', 'image', 'heading']);
+  assert.deepEqual(split.slice(1, 3).map(b => b.objectId), ['one', 'two']);
+});
+
+test('a cover can only be an image that is in the proof', () => {
+  const blocks = [...finish(drop(images(2)), ['one']), { id: 'c-9', type: 'image', objectId: 'nine', src: 's' }];
+  assert.deepEqual(placedImages(blocks).map(i => i.objectId), ['one', 'nine']);
+});

@@ -1,16 +1,17 @@
 import {fileURLToPath} from 'node:url';
 import {test,expect} from '@playwright/test';
-import {login,ready,inspect,assets,uid,startFromScratch,photoStatus,choose,chooseVisibility} from './helpers.mjs';
+import {login,ready,inspect,assets,uid,photoStatus,newProof,blocks,saveState,addFiles,publish} from './helpers.mjs';
 test('multiple proof uploads, retry, captions, cover and company portfolio review',async({page})=>{
   test.setTimeout(240000);
-  await login(page,5002,'builder1@demo.test');await page.goto('http://localhost:5002/user/proofs/new');await startFromScratch(page);
+  await login(page,5002,'builder1@demo.test');
   const title='QA image portfolio '+Date.now();
-  await page.getByLabel(/Project title/i).fill(title);await page.getByLabel(/Summary/).fill('A real upload regression for the portfolio gallery.');await page.getByRole('button',{name:'Next',exact:true}).click();
   let failures=0;await page.route('**/proofs/*/files/*/complete',async route=>{if(!failures++){await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{code:'QA_RETRY',message:'Try the upload again.'}})});}else await route.continue();});
-  await page.getByLabel('Upload proof files').setInputFiles(assets);await expect(page.locator('.evidence-tile')).toHaveCount(1);await expect(page.getByRole('button',{name:'Retry evidence-0.png'})).toBeVisible();await page.getByRole('button',{name:'Retry evidence-0.png'}).click();await expect(page.locator('.evidence-tile')).toHaveCount(2);await page.unroute('**/proofs/*/files/*/complete');
-  await page.getByLabel('Caption for evidence-0.png').fill('Chosen portfolio cover');await page.locator('.evidence-tile').filter({has:page.getByLabel('Caption for evidence-0.png')}).getByRole('button',{name:'Save caption'}).click();await expect(page.getByLabel('Caption for Chosen portfolio cover')).toBeVisible();
-  const selected=page.locator('.evidence-tile').filter({has:page.getByLabel('Caption for Chosen portfolio cover')});await selected.getByRole('button',{name:'Use as cover'}).click();await expect(page.locator('.evidence-tile').first()).toContainText('Chosen portfolio cover');await inspect(page,'proof-multiple-editor',390);
-  await page.getByRole('button',{name:'Next',exact:true}).click();await choose(page,'Category','Programming');await page.getByRole('button',{name:'TypeScript',exact:true}).click();await page.getByRole('button',{name:'Next',exact:true}).click();await chooseVisibility(page,'Public');await page.getByRole('button',{name:'Publish proof',exact:true}).click();await expect(page).toHaveURL(/\/user\/proofs\/[a-f0-9-]+$/);await page.getByRole('heading',{name:title,exact:true}).waitFor();const id=page.url().split('/').at(-1);
+  await newProof(page,title,'A real upload regression for the portfolio gallery.');
+  // Two images dropped together sit in one grid. The one that fails keeps its place and can be tried again.
+  await page.getByLabel('Upload proof files').setInputFiles(assets);await expect(blocks(page)).toHaveCount(1);await expect(page.getByRole('region',{name:/^Grid of 2/})).toBeVisible();
+  const retry=page.getByRole('button',{name:/^Try evidence-\d\.png again$/});await expect(retry).toHaveCount(1);await retry.click();await expect(retry).toHaveCount(0);await page.unroute('**/proofs/*/files/*/complete');
+  await page.getByLabel('Caption for image 1').fill('Chosen portfolio cover');await expect(saveState(page)).toHaveText('Draft saved');await inspect(page,'proof-multiple-editor',390);
+  const id=await publish(page,{cover:2});
   await page.getByRole('button',{name:/Open image 1/}).click();await expect(page.getByRole('dialog',{name:'Proof image gallery'})).toBeVisible();await page.keyboard.press('ArrowRight');await expect(page.locator('.media-lightbox-head')).toContainText('2 / 2');await page.keyboard.press('Escape');await expect(page.getByRole('dialog',{name:'Proof image gallery'})).not.toBeVisible();await expect(page.getByRole('button',{name:/Open image 1/})).toBeFocused();
   await login(page,5005,'orbit-commerce-owner@demo.test');await page.goto('http://localhost:5005/company/builders/'+uid(1,0));await page.getByRole('link',{name:'Open '+title,exact:true}).click();await page.getByRole('button',{name:/Open image 1/}).click();await inspect(page,'company-portfolio-gallery',390);await expect.poll(()=>page.locator('.media-lightbox').evaluate(el=>{const r=el.getBoundingClientRect();return Math.abs(r.left-(innerWidth-r.width)/2)<2;})).toBe(true);await page.keyboard.press('Escape');await page.getByRole('link',{name:'Back to profile',exact:true}).click();await page.getByRole('button',{name:'Featured',exact:true}).click();await page.getByRole('button',{name:'About',exact:true}).click();await expect(page.getByRole('heading',{name:'Experience',exact:true})).toBeVisible();
   const publicPage=await page.context().newPage();await publicPage.goto('http://localhost:5001/proofs');await publicPage.waitForLoadState('networkidle');await publicPage.getByRole('link',{name:new RegExp(title)}).first().locator('.proof-card-btn').click();await expect(publicPage).toHaveURL(/\/proofs\/qa-image-portfolio-/);await expect(publicPage.getByRole('button',{name:/Open image/})).toHaveCount(2);await publicPage.getByRole('button',{name:/Open image 1/}).click();await expect(publicPage.getByRole('dialog',{name:'Proof image gallery'})).toBeVisible();await inspect(publicPage,'public-uploaded-proof-gallery',390);await publicPage.close();
@@ -34,21 +35,17 @@ test('video evidence: upload, video block, YouTube embed, and playback on the pu
   // WebM because Playwright's Chromium has no H.264 decoder; the API's MP4/MOV checks are unit-tested.
   const video=fileURLToPath(new URL('../fixtures/evidence-video.webm',import.meta.url));
   const youTube='https://www.youtube.com/watch?v=dQw4w9WgXcQ',embed='iframe[src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"]';
-  await login(page,5002,'builder1@demo.test');await page.goto('http://localhost:5002/user/proofs/new');await startFromScratch(page);
+  await login(page,5002,'builder1@demo.test');
   const title='QA video proof '+Date.now();
-  await page.getByLabel(/Project title/i).fill(title);await page.getByLabel(/Summary/).fill('A real upload regression for video evidence.');await page.getByRole('button',{name:'Next',exact:true}).click();
-  // Evidence upload: the tile plays the video instead of showing a document icon.
-  await page.getByLabel('Upload proof files').setInputFiles(video);await expect(page.locator('.evidence-tile video')).toHaveCount(1);await expect(page.locator('.evidence-tile').first()).not.toContainText('Use as cover');
-  // Story blocks: a pasted YouTube link previews as a player, and a video can be uploaded into the story.
-  await page.getByRole('button',{name:'Video link',exact:true}).click();await page.getByLabel('Video link',{exact:true}).fill(youTube);await expect(page.locator('.video-block '+embed)).toHaveCount(1);
-  await page.getByLabel('Upload video block').setInputFiles(video);await expect(page.locator('.video-block video')).toHaveCount(1);
-  await page.getByRole('button',{name:'Next',exact:true}).click();await choose(page,'Category','Programming');await page.getByRole('button',{name:'TypeScript',exact:true}).click();await page.getByRole('button',{name:'Next',exact:true}).click();await chooseVisibility(page,'Public');await page.getByRole('button',{name:'Publish proof',exact:true}).click();await expect(page).toHaveURL(/\/user\/proofs\/[a-f0-9-]+$/);await page.getByRole('heading',{name:title,exact:true}).waitFor();const id=page.url().split('/').at(-1);
-  // The builder's own proof page: the story shows the uploaded video and the embed, the gallery shows the
-  // evidence video only (the story's file is not repeated), and the evidence manager has a tile for each upload.
-  await expect(page.locator('.proof-blocks video')).toHaveCount(1);await expect(page.locator('.proof-blocks '+embed)).toHaveCount(1);await expect(page.locator('.media-videos video')).toHaveCount(1);await expect(page.locator('.evidence-tile video')).toHaveCount(2);
+  await newProof(page,title,'A real upload regression for video evidence.');
+  // Dropped, pasted as a link, and added with the Video button: all three play on the canvas.
+  await page.getByLabel('Upload proof files').setInputFiles(video);await expect(page.locator('.pc-block video')).toHaveCount(1);
+  await page.getByRole('button',{name:'Link',exact:true}).first().click();await page.getByLabel('Link',{exact:true}).fill(youTube);await page.keyboard.press('Enter');await expect(page.locator('.pc-block '+embed)).toHaveCount(1);
+  await addFiles(page,'Video',video);await expect(page.locator('.pc-block video')).toHaveCount(2);await expect(saveState(page)).toHaveText('Draft saved');
+  const id=await publish(page);
+  await expect(page.locator('.proof-blocks video')).toHaveCount(2);await expect(page.locator('.proof-blocks '+embed)).toHaveCount(1);
   const publicPage=await page.context().newPage();await publicPage.goto('http://localhost:5001/proofs');await publicPage.waitForLoadState('networkidle');await publicPage.getByRole('link',{name:new RegExp(title)}).first().locator('.proof-card-btn').click();await expect(publicPage).toHaveURL(/\/proofs\/qa-video-proof-/);
-  // The public page has no evidence manager: one story video, one gallery video, one embed.
-  await expect(publicPage.locator('.proof-blocks video')).toHaveCount(1);await expect(publicPage.locator('.media-videos video')).toHaveCount(1);await expect(publicPage.locator(embed)).toHaveCount(1);
+  await expect(publicPage.locator('.proof-blocks video')).toHaveCount(2);await expect(publicPage.locator('.proof-blocks '+embed)).toHaveCount(1);
   // HAVE_METADATA or better: the signed link loaded and the browser decoded the file.
   for(const index of [0,1])await expect.poll(()=>publicPage.locator('video').nth(index).evaluate(el=>el.readyState),{timeout:20000}).toBeGreaterThanOrEqual(1);
   await expect(publicPage.getByText('Video unavailable')).toHaveCount(0);await inspect(publicPage,'public-uploaded-proof-video',390);
