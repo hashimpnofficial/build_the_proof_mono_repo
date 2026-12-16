@@ -1,3 +1,4 @@
+import { placedFiles } from '@/lib/content-blocks.js';
 import type { PublicProofEntity } from './proof-public.repository.js';
 
 export function toPublicProofDto(entity: PublicProofEntity) {
@@ -40,7 +41,7 @@ export function toPublicProofDto(entity: PublicProofEntity) {
       slug: s.skill.slug,
       name: s.skill.name,
     })),
-    files: entity.files.map(f => ({
+    files: placedFiles(entity.contentBlocks, entity.files).map(f => ({
       id: f.id,
       kind: f.kind,
       objectId: f.objectId,

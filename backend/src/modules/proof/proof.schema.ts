@@ -3,13 +3,19 @@ import { patchOf } from '@/lib/validators.js';
 import { ProofStatus, ProofVisibility } from '@prisma/client';
 export const proofIdParam = z.object({ id: z.string().guid() });
 const httpsUrl = z.string().url().max(2000).refine(url => new URL(url).protocol === 'https:', 'Use an HTTPS URL');
+const blockId = z.string().min(1).max(100);
+const caption = z.string().max(500).optional();
 export const contentBlock = z.discriminatedUnion('type', [
   z.object({ id: z.string().min(1).max(100), type: z.literal('heading'), value: z.string().max(300) }).strict(),
-  z.object({ id: z.string().min(1).max(100), type: z.literal('text'), value: z.string().max(10000) }).strict(),
+  z.object({ id: z.string().min(1).max(100), type: z.literal('text'), value: z.string().max(10000), heading: z.string().max(300).optional() }).strict(),
   z.object({ id: z.string().min(1).max(100), type: z.literal('image'), objectId: z.string().guid(), caption: z.string().max(500).optional() }).strict(),
   // A video block holds a link (url) or an uploaded file (objectId), never both. A discriminated
   // union member cannot carry a refinement, so proof.service.validateBlocks enforces that rule.
   z.object({ id: z.string().min(1).max(100), type: z.literal('video'), url: httpsUrl.optional(), objectId: z.string().guid().optional(), caption: z.string().max(500).optional() }).strict(),
+  z.object({ id: blockId, type: z.literal('grid'), items: z.array(z.object({ objectId: z.string().guid(), caption }).strict()).min(2).max(10) }).strict(),
+  // Any upload that is not an image or a video: PDFs, slides, spreadsheets, archives.
+  z.object({ id: blockId, type: z.literal('file'), objectId: z.string().guid(), caption }).strict(),
+  z.object({ id: blockId, type: z.literal('link'), url: httpsUrl, title: z.string().trim().max(120).optional(), note: z.string().trim().max(500).optional() }).strict(),
 ]);
 export const createProofBody = z.object({
   title: z.string().trim().max(100).default(''),
