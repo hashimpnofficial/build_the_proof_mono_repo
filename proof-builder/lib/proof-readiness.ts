@@ -6,6 +6,8 @@
  * must not be sent out. The UI uses it to explain why a proof cannot be picked, instead of letting
  * the builder find out from a failed request (BTP-QA-050).
  */
+import { composeBlocks, hasWork } from "./proof-blocks";
+
 export interface ProofReadinessInput {
   title: string;
   summary: string;
@@ -13,7 +15,7 @@ export interface ProofReadinessInput {
   skillCategory?: { id: string } | null;
   skills: unknown[];
   files: unknown[];
-  contentBlocks?: Array<{ type: string; value?: string; url?: string; objectId?: string }> | null;
+  contentBlocks?: unknown;
 }
 
 export function proofAttachIssues(proof: ProofReadinessInput): string[] {
@@ -22,12 +24,7 @@ export function proofAttachIssues(proof: ProofReadinessInput): string[] {
   if (!proof.summary || proof.summary.trim().length < 10) issues.push("add a summary (10+ characters)");
   if (!proof.skillCategory) issues.push("choose a skill category");
   if (!proof.skills || proof.skills.length === 0) issues.push("add at least one skill");
-  const blocks = (proof.contentBlocks ?? []).filter(
-    (block) =>
-      (typeof block.value === "string" && block.value.trim() !== "") ||
-      (block.type === "image" && Boolean(block.objectId)) ||
-      (block.type === "video" && (Boolean(block.objectId) || (typeof block.url === "string" && block.url !== ""))),
-  );
+  const blocks = composeBlocks({ contentBlocks: proof.contentBlocks }).filter(hasWork);
   if ((proof.files ?? []).length === 0 && blocks.length === 0) issues.push("add at least one piece of evidence");
   return issues;
 }

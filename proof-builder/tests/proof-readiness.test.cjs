@@ -1,13 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const ts = require('typescript');
-const source = fs.readFileSync(path.join(__dirname, '../lib/proof-readiness.ts'), 'utf8');
-const code = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
-const mod = {exports: {}};
-new Function('exports', 'module', code)(mod.exports, mod);
-const {proofAttachIssues} = mod.exports;
+const {load} = require('./load-ts.cjs');
+const {proofAttachIssues} = load('lib/proof-readiness.ts');
 
 const complete = () => ({
   title: 'A real project', summary: 'Built a thing that worked', description: 'd'.repeat(60),
@@ -33,4 +27,11 @@ test('an uploaded video block counts as evidence, like an image block', () => {
   assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{type: 'video', objectId: 'o1'}]}), []);
   assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{type: 'video', url: 'https://youtu.be/dQw4w9WgXcQ'}]}), []);
   assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{type: 'video'}]}), ['add at least one piece of evidence']);
+});
+
+test('canvas blocks count as evidence: a grid, a file, a link or a heading', () => {
+  for (const block of [{type: 'grid', items: [{objectId: 'a'}, {objectId: 'b'}]}, {type: 'file', objectId: 'a'}, {type: 'link', url: 'https://example.com'}, {type: 'text', value: '', heading: 'Why'}]) {
+    assert.deepEqual(proofAttachIssues({...complete(), files: [], contentBlocks: [{id: 'c-1', ...block}]}), [], block.type);
+  }
+  assert.equal(proofAttachIssues({...complete(), files: [], contentBlocks: [{id: 'c-1', type: 'text', value: ' '}]}).length, 1);
 });

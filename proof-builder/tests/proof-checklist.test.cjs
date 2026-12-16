@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '../lib/proof-checklist.ts')
 const code = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
 const mod = {exports: {}};
 new Function('exports', 'module', code)(mod.exports, mod);
-const {proofChecklist, CHECKLIST_STEP, MAX_PROOF_SKILLS, skillsForCategory} = mod.exports;
+const {proofChecklist, CHECKLIST_PLACE, MAX_PROOF_SKILLS, skillsForCategory} = mod.exports;
 
 const complete = () => ({
   title: 'A real project', summary: 'Built a thing that worked', skillCategoryId: 'cat', skillIds: ['s1'], hasEvidence: true,
@@ -57,7 +57,7 @@ test('a category offers its own skills; a typed category with none offers every 
   assert.deepEqual(skillsForCategory(skills, null).map(s => s.id), ['s1', 's2']);
 });
 
-test('every item points at an editor step, and the skill cap is 10', () => {
-  for (const item of proofChecklist(complete()).items) assert.ok([1, 2, 3].includes(CHECKLIST_STEP[item.id]), item.id);
+test('every item points at the place it is filled in, and the skill cap is 10', () => {
+  for (const item of proofChecklist(complete()).items) assert.ok(['canvas', 'publish'].includes(CHECKLIST_PLACE[item.id]), item.id);
   assert.equal(MAX_PROOF_SKILLS, 10);
 });

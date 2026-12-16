@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowUpRight, FileText, Link2 } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
+import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
@@ -56,7 +57,7 @@ function OpenRow({ Icon, title, detail, note, href, objectId }: { Icon: typeof F
     finally { setBusy(false); }
   }
   return (
-    <HStack gap={4} align="center" wrap="wrap" className="rounded-xl border border-border px-5 py-4">
+    <HStack gap={4} align="center" wrap="wrap" className="rounded-xl border border-border px-5 py-4 pointer-coarse:[&_.astryx-button]:min-h-11">
       <Icon size={26} aria-hidden="true" className="shrink-0 text-accent" />
       <VStack gap={0.5} className="min-w-0 flex-1 basis-48">
         <Text weight="semibold" wordBreak="break-word">{title}</Text>
@@ -83,7 +84,7 @@ export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
     <VStack gap={8} className="proof-blocks min-w-0">
       {shown.map(block => {
         switch (block.type) {
-          case "heading": return <Heading key={block.id} level={2} weight="semibold" wordBreak="break-word">{block.value}</Heading>;
+          case "heading": return <Heading key={block.id} level={2} weight="semibold" wordBreak="break-word" className="-mb-5">{block.value}</Heading>;
           case "text": return (
             <VStack key={block.id} gap={2} className="max-w-prose">
               {block.heading && <Heading level={2} weight="semibold" wordBreak="break-word">{block.heading}</Heading>}
@@ -93,13 +94,13 @@ export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
           case "image": return (
             <VStack key={block.id} as="figure" gap={2} className="m-0">
               <Picture item={block} onOpen={() => setActive(images.indexOf(block as GridItem))} />
-              {block.caption && <Text as="p" size="sm" color="secondary"><figcaption>{block.caption}</figcaption></Text>}
+              {block.caption && <figcaption><Text size="sm" color="secondary">{block.caption}</Text></figcaption>}
             </VStack>
           );
           case "grid": return (
-            <VStack key={block.id} className={`grid grid-cols-2 gap-3 ${block.items.length === 2 || block.items.length === 4 ? "" : "@2xl:grid-cols-3"}`}>
+            <Grid key={block.id} gap={3} columns={block.items.length === 2 || block.items.length === 4 ? 2 : { minWidth: 150, max: 3 }}>
               {block.items.map((item, index) => <Picture key={item.objectId ?? index} item={item} crop onOpen={() => setActive(images.indexOf(item))} />)}
-            </VStack>
+            </Grid>
           );
           case "video": return <VideoBlockView key={block.id} block={{ type: "video", objectId: block.objectId, url: block.objectId ? block.src : block.url, caption: block.caption }} />;
           case "file": return <OpenRow key={block.id} Icon={FileText} title={block.name ?? "Document"} detail={[block.name?.split(".").pop()?.toUpperCase(), fileSize(block.sizeBytes)].filter(Boolean).join(", ")} note={block.caption} objectId={block.objectId} />;
@@ -151,11 +152,14 @@ export function ShareButton({ href }: { href?: string }) {
   return <Button size="lg" label="Share" icon={<Link2 size={16} />} onClick={() => void copy()}><span role="status">{state === "copied" ? "Link copied" : state === "failed" ? "Could not copy" : "Share"}</span></Button>;
 }
 
-export function ProofShowcase({ proof, owner, actions, back, notice, status, report, more }: {
-  proof: ShowcaseProof; owner: ShowcaseOwner; actions?: React.ReactNode; back?: { href: string; label: string };
+export function ProofShowcase({ proof, blocks: given, owner, actions, back, notice, status, report, more }: {
+  proof: ShowcaseProof; owner: ShowcaseOwner;
+  /** Blocks to show instead of the saved ones: the editor's preview of work in progress. */
+  blocks?: ShowBlock[];
+  actions?: React.ReactNode; back?: { href: string; label: string };
   notice?: React.ReactNode; status?: React.ReactNode; report?: React.ReactNode; more?: React.ReactNode;
 }) {
-  const blocks = useMemo(() => composeBlocks({ contentBlocks: proof.contentBlocks, files: proof.files }), [proof.contentBlocks, proof.files]);
+  const blocks = useMemo(() => given ?? composeBlocks({ contentBlocks: proof.contentBlocks, files: proof.files }), [given, proof.contentBlocks, proof.files]);
   const facts = factsOf(proof), story = storyOf(proof), skills = proof.skills ?? [], tools = proof.tools ?? [];
   return (
     <VStack as="article" gap={4} className="proof-showcase @container w-full">
@@ -166,7 +170,7 @@ export function ProofShowcase({ proof, owner, actions, back, notice, status, rep
         <VStack className="contents @3xl:flex @3xl:min-w-0 @3xl:flex-col @3xl:gap-8">
           <VStack as="header" gap={2} className="order-1 min-w-0">
             <HStack gap={2} align="center" wrap="wrap">{proof.skillCategory && <Text weight="semibold" color="accent">{proof.skillCategory.name}</Text>}{status}</HStack>
-            <Heading level={1} type="display-1" weight="bold" textWrap="balance" wordBreak="break-word">{proof.title || "Untitled proof"}</Heading>
+            <Heading level={1} type="display-1" weight="bold" textWrap="balance" wordBreak="break-word" className="proof-title">{proof.title || "Untitled proof"}</Heading>
             {proof.summary && <Text as="p" size="lg" weight="normal" color="secondary" wordBreak="break-word" className="max-w-prose">{proof.summary}</Text>}
           </VStack>
           <VStack gap={8} className="order-3 min-w-0">
@@ -190,7 +194,7 @@ export function ProofShowcase({ proof, owner, actions, back, notice, status, rep
             </HStack>
             {owner.headline && <Text as="p" color="secondary">{owner.headline}</Text>}
             {/* The first action is the main one: it takes the full row. */}
-            {actions && <HStack gap={2} wrap="wrap" className="[&>*]:grow [&>*:first-child]:basis-full">{actions}</HStack>}
+            {actions && <HStack gap={2} wrap="wrap" className="[&>*]:grow [&>*:first-child]:basis-full pointer-coarse:[&>*]:min-h-11">{actions}</HStack>}
           </VStack>
           <VStack gap={5} className="order-4">
             {facts.length > 0 && (
@@ -203,8 +207,8 @@ export function ProofShowcase({ proof, owner, actions, back, notice, status, rep
                 ))}
               </VStack>
             )}
-            {skills.length > 0 && <VStack gap={2}><Heading level={2} accessibilityLevel={2} weight="semibold" className="type-card-title">Skills</Heading><HStack gap={2} wrap="wrap">{skills.map(skill => <Token key={skill.id} label={skill.name} color="blue" />)}</HStack></VStack>}
-            {tools.length > 0 && <VStack gap={2}><Heading level={2} accessibilityLevel={2} weight="semibold" className="type-card-title">Tools</Heading><Text as="p" wordBreak="break-word">{tools.join(", ")}</Text></VStack>}
+            {skills.length > 0 && <VStack gap={2}><Heading level={3} accessibilityLevel={2} weight="semibold">Skills</Heading><HStack gap={2} wrap="wrap">{skills.map(skill => <Token key={skill.id} label={skill.name} color="blue" />)}</HStack></VStack>}
+            {tools.length > 0 && <VStack gap={2}><Heading level={3} accessibilityLevel={2} weight="semibold">Tools</Heading><Text as="p" wordBreak="break-word">{tools.join(", ")}</Text></VStack>}
             {report}
           </VStack>
         </VStack>

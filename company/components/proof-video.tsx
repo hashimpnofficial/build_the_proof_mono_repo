@@ -43,7 +43,12 @@ export function UploadedVideoPlayer({ file, title }: { file: UploadedVideo; titl
       preload="metadata"
       aria-label={name}
       // Loaded, so a later expiry (a long session) may refresh the link again.
-      onLoadedMetadata={() => { retried.current = false; if (resumeAt.current && video.current) { video.current.currentTime = resumeAt.current; resumeAt.current = 0; } }}
+      onLoadedMetadata={() => {
+        retried.current = false;
+        // iPhone videos (HEVC) load with sound but no picture in browsers that cannot decode them.
+        if (video.current?.videoWidth === 0) { setState("unsupported"); return; }
+        if (resumeAt.current && video.current) { video.current.currentTime = resumeAt.current; resumeAt.current = 0; }
+      }}
       onError={() => void refresh()}
     />
   );

@@ -81,6 +81,11 @@ export function patchUpload(blocks: DraftBlock[], key: string, patch: MediaPatch
   });
 }
 
+/** Every upload that has not finished, including failed ones. */
+export function uploadsIn(blocks: DraftBlock[]): Upload[] {
+  return blocks.flatMap(block => (block.type === "grid" ? block.items.map(item => item.upload) : [block.upload])).filter((upload): upload is Upload => Boolean(upload));
+}
+
 export function pendingUploads(blocks: DraftBlock[]): { key: string; file: File }[] {
   const all = blocks.flatMap(block => (block.type === "grid" ? block.items.map(item => ({ key: item.key, upload: item.upload })) : [{ key: block.id, upload: block.upload }]));
   return all.flatMap(({ key, upload }) => (upload?.status === "waiting" ? [{ key, file: upload.file }] : []));

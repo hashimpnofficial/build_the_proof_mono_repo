@@ -24,11 +24,10 @@ export interface ChecklistItem {
   done: boolean;
 }
 
-/** The editor step where each item is filled in, so the builder can be taken straight to it. */
-export const CHECKLIST_STEP: Record<ChecklistId, 1 | 2 | 3> = {
-  title: 1, summary: 1,
-  evidence: 2,
-  category: 3, skills: 3,
+/** Where each item is filled in, so the builder can be taken straight to it: on the canvas, or in the Publish panel. */
+export const CHECKLIST_PLACE: Record<ChecklistId, "canvas" | "publish"> = {
+  title: "canvas", summary: "canvas", evidence: "canvas",
+  category: "publish", skills: "publish",
 };
 
 export const MAX_PROOF_SKILLS = 10;
@@ -48,11 +47,11 @@ export function skillsForCategory<T extends { categoryId: string }>(skills: read
 
 export function proofChecklist(input: ChecklistInput) {
   const items: ChecklistItem[] = [
-    { id: "title", label: "Descriptive title (5+ chars)", done: length(input.title) >= 5 },
-    { id: "summary", label: "Concise summary (10+ chars)", done: length(input.summary) >= 10 },
-    { id: "evidence", label: "At least one evidence file or link", done: input.hasEvidence },
-    { id: "category", label: "Skill domain / category", done: Boolean(input.skillCategoryId) },
-    { id: "skills", label: "At least one skill selected", done: (input.skillIds?.length ?? 0) > 0 },
+    { id: "title", label: "Title (5+ characters)", done: length(input.title) >= 5 },
+    { id: "summary", label: "Summary (10+ characters)", done: length(input.summary) >= 10 },
+    { id: "evidence", label: "Some of your work", done: input.hasEvidence },
+    { id: "category", label: "Category", done: Boolean(input.skillCategoryId) },
+    { id: "skills", label: "At least one skill", done: (input.skillIds?.length ?? 0) > 0 },
   ];
   const completedCount = items.filter(item => item.done).length;
   return { items, completedCount, total: items.length, canPublish: completedCount === items.length };
