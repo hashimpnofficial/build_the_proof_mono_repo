@@ -57,6 +57,11 @@ test('one proof, start to finish: the same order on the canvas, the owner page, 
   await accessible(page);
 
   const slug = (await page.getByRole('link', { name: 'Public page' }).getAttribute('href')).split('/').at(-1);
+  // Builders see their own published work in both feeds, beside everyone else's.
+  for (const feed of ['dashboard', 'explore']) {
+    await page.goto('http://localhost:5002/user/' + feed);
+    await expect(page.getByTestId('explore-card').filter({ hasText: title })).toHaveCount(1);
+  }
   await page.goto('http://localhost:5002/user/explore/' + slug);
   await expect.poll(() => order(page)).toEqual(['text', 'grid', 'link']);
   await page.goto('http://localhost:5001/proofs/' + slug);

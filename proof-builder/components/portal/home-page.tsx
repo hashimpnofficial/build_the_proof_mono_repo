@@ -24,9 +24,8 @@ const SHOWN = 20;
 export function HomePage({ data, profile }: { data: AppData; profile: User }) {
   const router = useRouter();
   const [q, setQ] = useState(""), [category, setCategory] = useState("");
-  // A few extra, because the viewer's own proofs are left out of the feed.
-  const feed = useCollection<PublicProofDto>("/public/proofs?limit=40&sort=publishedAt" + (category ? "&skillCategorySlug=" + encodeURIComponent(category) : ""));
-  const others = feed.items.filter(p => p.owner.username !== profile.username).slice(0, SHOWN);
+  // Everyone's public proofs, the viewer's own included, so they can see their work where others find it.
+  const feed = useCollection<PublicProofDto>("/public/proofs?limit=" + SHOWN + "&sort=publishedAt" + (category ? "&skillCategorySlug=" + encodeURIComponent(category) : ""));
   const shortcuts = builderShortcuts();
   const chip = (label: string, slug: string) => (
     <Button key={slug || "all"} label={label} variant={category === slug ? "primary" : "secondary"} aria-pressed={category === slug} onClick={() => setCategory(slug)}
@@ -66,9 +65,9 @@ export function HomePage({ data, profile }: { data: AppData; profile: User }) {
           <Button variant="ghost" label="See all proofs" href="/user/explore" endContent={<ArrowRight size={17} /> as never} className="text-accent!">See all</Button>
         </HStack>
         <State loading={feed.loading} error={feed.error} empty={false} onRetry={feed.reload} skeleton={<GridSkeleton label="Loading proofs" cards={10} height={210} minWidth={190} max={5} />} />
-        {!feed.loading && !feed.error && (others.length
-          ? <Grid columns={{ minWidth: 190, max: 5 }} gap={5}>{others.map(p => <ExploreCard key={p.id} proof={p} />)}</Grid>
-          : <HStack justify="center" paddingBlock={8}><EmptyState headingLevel={3} icon={<Sparkles size={30} />} title="No proofs here yet" description={category ? "Try another category." : "Published proofs from other builders will appear here."} /></HStack>)}
+        {!feed.loading && !feed.error && (feed.items.length
+          ? <Grid columns={{ minWidth: 190, max: 5 }} gap={5}>{feed.items.map(p => <ExploreCard key={p.id} proof={p} />)}</Grid>
+          : <HStack justify="center" paddingBlock={8}><EmptyState headingLevel={3} icon={<Sparkles size={30} />} title="No proofs here yet" description={category ? "Try another category." : "Published proofs will appear here."} /></HStack>)}
       </VStack>
     </VStack>
   );
