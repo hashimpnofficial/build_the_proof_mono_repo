@@ -19,7 +19,7 @@ export function MetricCard({ label, value, detail, icon: Icon }: { label: string
 }
 
 export function ProgressBar({ value, label }: { value: number; label?: string }) {
-  return <div>{label && <div style={{display:"flex",justifyContent:"space-between",marginBottom:7,fontSize:12}}><span>{label}</span><strong>{value}%</strong></div>}<div className="progress-track"><div className="progress-fill" style={{width:`${value}%`}}/></div></div>;
+  return <div>{label && <div style={{display:"flex",justifyContent:"space-between",marginBottom:7,fontSize: "var(--text-meta)"}}><span>{label}</span><strong>{value}%</strong></div>}<div className="progress-track"><div className="progress-fill" style={{width:`${value}%`}}/></div></div>;
 }
 
 export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: React.ReactNode }) {
@@ -31,7 +31,7 @@ export function EmptyState({ title, description, action }: { title: string; desc
 }
 
 export function MiniActivity({ title, body, meta, icon: Icon = MessageCircle }: { title: string; body: string; meta: string; icon?: LucideIcon }) {
-  return <div className="list-row"><div className="person"><span className="icon-box"><Icon size={17}/></span><div><div className="strong" style={{fontSize:13}}>{title}</div><div className="tiny">{body}</div></div></div><span className="tiny">{meta}</span></div>;
+  return <div className="list-row"><div className="person"><span className="icon-box"><Icon size={17}/></span><div><div className="strong" style={{fontSize: "var(--text-card-desc)"}}>{title}</div><div className="tiny">{body}</div></div></div><span className="tiny">{meta}</span></div>;
 }
 
 export function LoadingSkeleton() {

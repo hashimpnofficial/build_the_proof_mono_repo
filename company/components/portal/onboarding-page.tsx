@@ -147,13 +147,13 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontWeight: 700,
-                fontSize: 14,
+                fontWeight: 600,
+                fontSize: "var(--text-body)",
               }}
             >
               {step > s.num ? "✓" : s.num}
             </span>
-            <span style={{ fontWeight: 600, fontSize: 14 }}>{s.label}</span>
+            <span style={{ fontWeight: 600, fontSize: "var(--text-body)" }}>{s.label}</span>
           </div>
         ))}
       </div>
@@ -234,7 +234,7 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
               </div>
 
               <fieldset style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 16, display: "grid", gap: 14, margin: 0 }}>
-                <legend style={{ fontWeight: 700, padding: "0 6px" }}>Headquarters (optional)</legend>
+                <legend style={{ fontWeight: 600, padding: "0 6px" }}>Headquarters (optional)</legend>
                 <InputField label="Street address" value={hqAddress} onChange={setHqAddress} maxLength={200} placeholder="Building and street" />
                 <div className="form-grid">
                   <InputField label="City" value={hqCity} onChange={setHqCity} maxLength={120} />
@@ -282,12 +282,12 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
             <Zap size={32} />
           </div>
 
-          <h1 style={{ fontSize: 26, fontWeight: 800, margin: "0 0 10px" }}>Company Workspace Ready!</h1>
-          <p className="subtle" style={{ maxWidth: 560, margin: "0 auto 32px", fontSize: 15 }}>
+          <h1 style={{ margin: "0 0 10px" }}>Company Workspace Ready!</h1>
+          <p className="subtle" style={{ maxWidth: 560, margin: "0 auto 32px", fontSize: "var(--text-body)" }}>
             Welcome to Build The Proof, <strong>{displayName}</strong>. How would you like to begin discovering and hiring talent?
           </p>
           {notes.length > 0 && (
-            <p role="status" className="subtle" style={{ maxWidth: 560, margin: "-16px auto 24px", fontSize: 13 }}>
+            <p role="status" className="subtle" style={{ maxWidth: 560, margin: "-16px auto 24px", fontSize: "var(--text-card-desc)" }}>
               We could not save {notes.join(" and ")}. You can add {notes.length > 1 ? "them" : "it"} later in Company Profile.
             </p>
           )}
@@ -318,11 +318,11 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
               <div style={{ width: 40, height: 40, borderRadius: 10, background: "#e0e7ff", color: "#3730a3", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
                 <Briefcase size={22} />
               </div>
-              <h3 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 6px" }}>Post a Job</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+              <h3 style={{ margin: "0 0 6px" }}>Post a Job</h3>
+              <p style={{ margin: 0, fontSize: "var(--text-card-desc)", color: "#64748b" }}>
                 Publish an open position, collect candidate applications with attached work evidence, and manage the hiring pipeline.
               </p>
-              <div style={{ marginTop: 16, fontWeight: 600, fontSize: 13, color: "var(--teal, #0d9488)" }}>
+              <div style={{ marginTop: 16, fontWeight: 600, fontSize: "var(--text-card-desc)", color: "var(--teal, #0d9488)" }}>
                 Start job post →
               </div>
             </div>
@@ -343,11 +343,11 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
               <div style={{ width: 40, height: 40, borderRadius: 10, background: "#fef3c7", color: "#92400e", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
                 <Zap size={22} />
               </div>
-              <h3 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 6px" }}>Create a Challenge</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+              <h3 style={{ margin: "0 0 6px" }}>Create a Challenge</h3>
+              <p style={{ margin: 0, fontSize: "var(--text-card-desc)", color: "#64748b" }}>
                 Run a hands-on hackathon or sprint. Evaluate submitted solutions and hire top finishers directly.
               </p>
-              <div style={{ marginTop: 16, fontWeight: 600, fontSize: 13, color: "var(--teal, #0d9488)" }}>
+              <div style={{ marginTop: 16, fontWeight: 600, fontSize: "var(--text-card-desc)", color: "var(--teal, #0d9488)" }}>
                 Start challenge →
               </div>
             </div>

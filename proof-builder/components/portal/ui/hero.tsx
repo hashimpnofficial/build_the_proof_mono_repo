@@ -21,17 +21,19 @@ function Note({ lines }: { lines: string[] }) {
 }
 
 /** The banner at the top of a page: what the page is, one line of context, artwork and at most one action. */
-export function PageHero({ eyebrow, title, text, action, art, note, wash = "wash-panel", isCompact = false }: {
+export function PageHero({ eyebrow, title, text, action, art, note, wash = "wash-panel", isCompact = false, isPageTitle = false }: {
   eyebrow?: string; title: ReactNode; text: string; action?: ReactNode; art?: ReactNode; note?: string[]; wash?: string;
-  /** A shorter band with smaller type, for pages that should read quieter. */
+  /** A shorter band, for pages that should read quieter. */
   isCompact?: boolean;
+  /** A working page (Settings, Notifications): a shorter band with the plain page title size instead of the hero headline. */
+  isPageTitle?: boolean;
 }) {
   return (
-    <HStack as="header" data-testid="page-hero" align="center" justify="between" gap={4} className={`relative isolate overflow-hidden rounded-2xl px-5 lg:px-8 ${isCompact ? "py-5 lg:min-h-40" : "py-7 lg:min-h-56"} ${wash}`}>
+    <HStack as="header" data-testid="page-hero" align="center" justify="between" gap={4} className={`relative isolate overflow-hidden rounded-2xl px-5 lg:px-8 ${isCompact || isPageTitle ? "py-5 lg:min-h-40" : "py-7 lg:min-h-56"} ${wash}`}>
       <VStack gap={2} className={`z-10 ${art ? "md:max-w-[58%]" : "max-w-2xl"}`}>
-        {eyebrow && <Text weight="semibold">{eyebrow}</Text>}
-        <Heading level={1} type={isCompact ? "display-3" : "display-1"} weight="bold" textWrap="balance">{title}</Heading>
-        <Text as="p" type={isCompact ? undefined : "large"} color="secondary" textWrap="pretty" className="max-w-xl">{text}</Text>
+        {eyebrow && <Text className="type-eyebrow">{eyebrow}</Text>}
+        <Heading level={1} type={isPageTitle ? undefined : "display-1"} weight={isPageTitle ? "semibold" : "bold"} textWrap="balance">{title}</Heading>
+        <Text as="p" type={isPageTitle ? undefined : "large"} color="secondary" textWrap="pretty" className="max-w-xl">{text}</Text>
       </VStack>
       {art && <HStack aria-hidden="true" className={`pointer-events-none absolute inset-y-0 -z-10 hidden items-end md:flex ${note ? "end-4 xl:end-52" : "end-4"}`}>{art}</HStack>}
       {note && <Note lines={note} />}
@@ -45,7 +47,7 @@ export function CtaBanner({ icon, title, text, action }: { icon: ReactNode; titl
   return (
     <HStack as="section" aria-label={title} align="center" gap={5} wrap="wrap" className="wash-panel mt-2 overflow-hidden rounded-2xl px-6 py-5">
       <HStack aria-hidden="true" className="shrink-0">{icon}</HStack>
-      <VStack gap={1} className="min-w-60 flex-1"><Heading level={2} weight="bold">{title}</Heading><Text as="p" color="secondary">{text}</Text></VStack>
+      <VStack gap={1} className="min-w-60 flex-1"><Heading level={2} weight="semibold">{title}</Heading><Text as="p" color="secondary">{text}</Text></VStack>
       {action}
     </HStack>
   );

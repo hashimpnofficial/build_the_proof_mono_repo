@@ -23,7 +23,7 @@ export function NotificationsPage() {
   const readAll = <Button size="lg" label="Mark all as read" onClick={() => void post("/notifications/read-all", "Could not mark notifications read.")} className="bg-surface" />;
   return (
     <VStack gap={4}>
-      <PageHero eyebrow="Notifications" title="Your latest updates." text="Application activity and hiring conversations in one place." action={result.items.some(n => !n.readAt) ? readAll : undefined} />
+      <PageHero isPageTitle eyebrow="Notifications" title="Your latest updates." text="Application activity and hiring conversations in one place." action={result.items.some(n => !n.readAt) ? readAll : undefined} />
       {actionError && <Text as="p" className="text-error"><span role="alert">{actionError}</span></Text>}
       <State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload} emptyTitle="You’re all caught up" emptyText="Updates about your applications, messages and challenges appear here." />
       <VStack gap={2}>
@@ -32,7 +32,7 @@ export function NotificationsPage() {
             <HStack gap={4} align="center">
               <Bell size={20} aria-hidden="true" className={n.readAt ? "text-secondary" : "text-accent-bg"} />
               <VStack className="min-w-0 flex-1">
-                <Heading level={2} weight={n.readAt ? "normal" : "semibold"} className="text-base!"><NextLink href={n.href} className="hover:underline">{n.title}</NextLink></Heading>
+                <Heading level={2} weight={n.readAt ? "medium" : "semibold"} className="type-card-title"><NextLink href={n.href} className="hover:underline">{n.title}</NextLink></Heading>
                 <Text size="sm" color="secondary">{new Date(n.createdAt).toLocaleString()}</Text>
               </VStack>
               {!n.readAt && <Button label={"Mark read: " + n.title} onClick={() => void post("/notifications/" + n.id + "/read", "Could not mark notification read.")}>Mark read</Button>}

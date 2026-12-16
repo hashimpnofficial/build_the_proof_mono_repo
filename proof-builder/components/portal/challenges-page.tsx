@@ -82,7 +82,7 @@ function Spotlight({ c }: { c: ChallengeDto }) {
         : <HStack aria-hidden="true" className="absolute inset-y-0 end-40 -z-10 hidden items-end md:flex"><GlobeArt className="h-full w-auto" /></HStack>}
       <VStack gap={2} className="flex-1 md:max-w-[60%]">
         <Token label="Closing soon" color="blue" className="self-start" />
-        <Heading level={2} weight="bold" color="inherit">{c.title}</Heading>
+        <Heading level={2} weight="semibold" color="inherit">{c.title}</Heading>
         {c.brief?.objective && <Text as="p" color="inherit" maxLines={2} hasTruncateTooltip={false}>{c.brief.objective}</Text>}
         <HStack gap={5} wrap="wrap" className="gap-y-1 pt-1">{factsOf(c).map(f => <HStack key={f.label} gap={2} align="center">{f.icon}<Text size="sm" color="inherit">{f.label}</Text></HStack>)}</HStack>
       </VStack>
@@ -95,7 +95,7 @@ function Invitations({ items, isBusy, onRespond }: { items: Invitation[]; isBusy
   return (
     <Card padding={4}>
       <VStack gap={3}>
-        <Heading level={2} weight="bold">You’re invited to {items.length} challenge{items.length === 1 ? "" : "s"}</Heading>
+        <Heading level={2} weight="semibold">You’re invited to {items.length} challenge{items.length === 1 ? "" : "s"}</Heading>
         {items.map(i => (
           <HStack key={i.id} gap={3} align="center" wrap="wrap" className="border-t border-border pt-3">
             <VStack className="min-w-52 flex-1">

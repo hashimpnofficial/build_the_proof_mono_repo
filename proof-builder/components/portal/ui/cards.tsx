@@ -43,7 +43,7 @@ export function RecordCard({ media, badges, title, href, by, text, chips = [], f
         {media}
         <VStack gap={1.5} className="min-w-0 flex-1 sm:py-1">
           {badges && <HStack gap={1.5} wrap="wrap">{badges}</HStack>}
-          <Heading level={3} weight="bold"><NextLink href={href} className="hover:underline">{title}</NextLink></Heading>
+          <Heading level={3} weight="semibold"><NextLink href={href} className="hover:underline">{title}</NextLink></Heading>
           <Text weight="medium">{by}</Text>
           {text && <Text as="p" color="secondary" maxLines={2} hasTruncateTooltip={false} className="max-w-2xl">{text}</Text>}
           <Chips items={chips} />
@@ -63,7 +63,7 @@ export function StatTile({ icon, value, label }: { icon: ReactNode; value: React
   return (
     <HStack gap={3} align="center" className="rounded-2xl bg-muted px-4 py-3.5">
       <HStack aria-hidden="true" align="center" justify="center" className="size-10 shrink-0 rounded-md bg-surface">{icon}</HStack>
-      <VStack className="min-w-0"><Text type="large" weight="bold" hasTabularNumbers>{value}</Text><Text color="secondary" size="sm">{label}</Text></VStack>
+      <VStack className="min-w-0"><Text size="2xl" weight="semibold" hasTabularNumbers>{value}</Text><Text color="secondary" size="sm">{label}</Text></VStack>
     </HStack>
   );
 }

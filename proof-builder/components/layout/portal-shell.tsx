@@ -117,7 +117,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const help = <SideNavItem label="Need help?" href={publicAppHref("/contact")} icon={<HelpCircle size={20} strokeWidth={1.8} />} size="lg" />;
   const brand = (
     <NextLink href={`${config.base}/dashboard`} aria-label="Build The Proof, home" className="rounded-lg">
-      <HStack gap={2} align="center"><BrandMark /><Text weight="bold" className="text-[17px] leading-[1.12] whitespace-pre-line">{"Build\nThe Proof"}</Text></HStack>
+      <HStack gap={2} align="center"><BrandMark /><Text weight="semibold" className="type-card-title leading-tight! whitespace-pre-line">{"Build\nThe Proof"}</Text></HStack>
     </NextLink>
   );
   const toggleButton = <IconButton variant="ghost" size="lg" label={wide ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={wide} aria-controls="workspace-nav" icon={<PanelLeft size={20} strokeWidth={1.8} />} onClick={toggle} data-testid="sidebar-toggle" />;

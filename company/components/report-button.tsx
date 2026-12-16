@@ -39,16 +39,16 @@ export function ReportButton({ targetType, targetId, label = "Report" }: { targe
   if (done) return <span role="status" className="tiny" style={{ color: "#047857" }}>Thanks. Our team will review this.</span>;
   return (
     <span style={{ display: "inline-block" }}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)} style={{ background: "none", border: 0, padding: 0, font: "inherit", fontSize: 12, color: "#64748b", textDecoration: "underline", cursor: "pointer" }}>{label}</button>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)} style={{ background: "none", border: 0, padding: 0, font: "inherit", fontSize: "var(--text-pill)", color: "#64748b", textDecoration: "underline", cursor: "pointer" }}>{label}</button>
       {open && (
         <form onSubmit={submit} style={box} aria-label="Report">
-          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>Why are you reporting this?
+          <label style={{ display: "grid", gap: 4, fontSize: "var(--text-card-desc)" }}>Why are you reporting this?
             <select className="input" value={reason} onChange={e => setReason(e.target.value)}>{REASONS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
           </label>
-          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>Details (optional)
+          <label style={{ display: "grid", gap: 4, fontSize: "var(--text-card-desc)" }}>Details (optional)
             <textarea className="textarea" rows={3} maxLength={1000} value={details} onChange={e => setDetails(e.target.value)} placeholder="Anything that helps us review it" />
           </label>
-          {error && <p role="alert" style={{ margin: 0, color: "#b91c1c", fontSize: 13 }}>{error}</p>}
+          {error && <p role="alert" style={{ margin: 0, color: "#b91c1c", fontSize: "var(--text-card-desc)" }}>{error}</p>}
           <span style={{ display: "flex", gap: 8 }}>
             <button type="submit" className="btn btn-sm" disabled={busy}>{busy ? "Sending…" : "Send report"}</button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(false)}>Cancel</button>

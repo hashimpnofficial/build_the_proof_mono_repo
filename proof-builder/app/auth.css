@@ -15,11 +15,6 @@
 @media (min-height: 900px) and (min-width: 640px) {
   .auth-page { --auth-control: 52px; --auth-gap: 20px; --auth-pad-y: 42px; }
 }
-/* Large windows: everything inside the card and the sample cards grows together, as in the design. */
-@media (min-height: 900px) and (min-width: 1440px) {
-  .auth-split:has(.auth-aside) .auth-card > * { zoom: 1.16; }
-  .auth-samples { zoom: 1.08; }
-}
 .auth-page :is(h1, h2) { color: inherit; }
 .auth-split { display: grid; width: 100%; max-width: 1500px; margin-inline: auto; padding: 24px 16px; align-items: center; justify-items: center; }
 .auth-aside { display: none; }
@@ -29,10 +24,9 @@
   .auth-split:has(.auth-aside) .auth-card { max-width: none; }
   .auth-aside { display: flex; width: 100%; }
 }
-.auth-display { font-size: clamp(38px, 4.7vw, 72px); line-height: 1.02; letter-spacing: -0.025em; font-weight: 700; }
-@media (max-height: 899px) { .auth-display { font-size: clamp(38px, 4vw, 60px); } }
-.auth-lead { font-size: clamp(17px, 1.9vw, 29px); line-height: 1.35; }
-.auth-title { font-size: clamp(24px, 2.4vw, 36px); line-height: 1.2; letter-spacing: -0.02em; }
+.auth-display { font-family: var(--font-heading); font-size: var(--text-h1); line-height: var(--leading-h1); letter-spacing: var(--tracking-h1); font-weight: 700; }
+.auth-lead { font-size: var(--text-hero-sub); line-height: var(--leading-hero-sub); }
+.auth-title { font-family: var(--font-heading); font-size: var(--text-h2); font-weight: 600; line-height: var(--leading-h2); letter-spacing: var(--tracking-h2); }
 .auth-tile { border-radius: 14px; background: linear-gradient(135deg, var(--auth-tile-from, #0a74ff), var(--auth-tile-to, #0058ef)); color: #fff; }
 /* Sample-card tints. */
 .auth-note { background: linear-gradient(90deg, #e9fbee, #f4fef6); border-color: #cdf2d8; }

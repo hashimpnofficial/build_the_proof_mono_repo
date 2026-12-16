@@ -117,13 +117,13 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontWeight: 700,
-                fontSize: 14,
+                fontWeight: 600,
+                fontSize: "var(--text-body)",
               }}
             >
               {step > s.num ? "✓" : s.num}
             </span>
-            <span style={{ fontWeight: 600, fontSize: 14 }}>{s.label}</span>
+            <span style={{ fontWeight: 600, fontSize: "var(--text-body)" }}>{s.label}</span>
           </div>
         ))}
       </div>
@@ -139,7 +139,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
         <div className="card card-pad" style={{ background: "#fff", borderRadius: 16 }}>
           <div style={{ marginBottom: 24 }}>
             <span className="badge badge-info" style={{ marginBottom: 8, display: "inline-block" }}>Step 1 of 3</span>
-            <h1 style={{ fontSize: 24, fontWeight: 700, margin: "0 0 8px" }}>What is your primary craft?</h1>
+            <h1 style={{ margin: "0 0 8px" }}>What is your primary craft?</h1>
             <p className="subtle" style={{ margin: 0 }}>
               Select the domain where you produce your best work. You can add projects from any domain later.
             </p>
@@ -182,10 +182,10 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
                   </div>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: 16 }}>{d.label}</strong>
+                      <strong style={{ fontFamily: "var(--font-heading)", fontSize: "var(--text-h3)" }}>{d.label}</strong>
                       {isSelected && <CheckCircle2 size={18} color="#059669" />}
                     </div>
-                    <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>{d.description}</p>
+                    <p style={{ margin: "4px 0 0", fontSize: "var(--text-card-desc)", color: "#64748b" }}>{d.description}</p>
                   </div>
                 </div>
               );
@@ -219,7 +219,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
         <div className="card card-pad" style={{ background: "#fff", borderRadius: 16 }}>
           <div style={{ marginBottom: 24 }}>
             <span className="badge badge-info" style={{ marginBottom: 8, display: "inline-block" }}>Step 2 of 3</span>
-            <h1 style={{ fontSize: 24, fontWeight: 700, margin: "0 0 8px" }}>Set up your builder identity</h1>
+            <h1 style={{ margin: "0 0 8px" }}>Set up your builder identity</h1>
             <p className="subtle" style={{ margin: 0 }}>
               This profile will accompany every proof and opportunity application you submit.
             </p>
@@ -227,11 +227,11 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
 
           <div className="form-stack" style={{ display: "grid", gap: 16 }}>
             <div>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+              <label style={{ display: "block", fontSize: "var(--text-body)", fontWeight: 500, marginBottom: 6 }}>
                 Username <span style={{ color: "#dc2626" }}>*</span>
               </label>
               <div style={{ display: "flex", alignItems: "center" }}>
-                <span style={{ padding: "0 12px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRight: "none", borderRadius: "8px 0 0 8px", height: 42, display: "flex", alignItems: "center", color: "#64748b", fontSize: 14 }}>
+                <span style={{ padding: "0 12px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRight: "none", borderRadius: "8px 0 0 8px", height: 42, display: "flex", alignItems: "center", color: "#64748b", fontSize: "var(--text-body)" }}>
                   {publicAppHref("/builders/").replace(/^https?:\/\//, "")}
                 </span>
                 <input
@@ -246,7 +246,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+              <label style={{ display: "block", fontSize: "var(--text-body)", fontWeight: 500, marginBottom: 6 }}>
                 Professional Headline <span style={{ color: "#dc2626" }}>*</span>
               </label>
               <input
@@ -259,7 +259,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+              <label style={{ display: "block", fontSize: "var(--text-body)", fontWeight: 500, marginBottom: 6 }}>
                 Bio / About Your Work
               </label>
               <textarea
@@ -272,7 +272,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+              <label style={{ display: "block", fontSize: "var(--text-body)", fontWeight: 500, marginBottom: 6 }}>
                 Location
               </label>
               <input
@@ -329,8 +329,8 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
             <Sparkles size={32} />
           </div>
 
-          <h1 style={{ fontSize: 26, fontWeight: 800, margin: "0 0 10px" }}>Your builder profile is ready!</h1>
-          <p className="subtle" style={{ maxWidth: 520, margin: "0 auto 32px", fontSize: 15 }}>
+          <h1 style={{ margin: "0 0 10px" }}>Your builder profile is ready!</h1>
+          <p className="subtle" style={{ maxWidth: 520, margin: "0 auto 32px", fontSize: "var(--text-body)" }}>
             On Build The Proof, companies hire based on authentic evidence of your work. Create your first proof to demonstrate your capabilities with real artifacts, metrics, and decisions.
           </p>
 
@@ -352,8 +352,8 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
                 background: "#f8fafc",
               }}
             >
-              <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>What is a Proof?</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+              <h3 style={{ margin: "0 0 6px" }}>What is a Proof?</h3>
+              <p style={{ margin: 0, fontSize: "var(--text-card-desc)", color: "#64748b" }}>
                 A structured breakdown of a project: the problem, your exact contribution, decisions made, measurable results, and attached evidence files.
               </p>
             </div>
@@ -365,8 +365,8 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
                 background: "#f8fafc",
               }}
             >
-              <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>Live Challenges</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+              <h3 style={{ margin: "0 0 6px" }}>Live Challenges</h3>
+              <p style={{ margin: 0, fontSize: "var(--text-card-desc)", color: "#64748b" }}>
                 Work on real company problem statements, earn prizes, and get shortlisted by top engineering and marketing teams.
               </p>
             </div>
@@ -376,7 +376,7 @@ export function BuilderOnboarding({ profile, data, onComplete }: BuilderOnboardi
             <button
               type="button"
               className="btn btn-primary"
-              style={{ padding: "12px 24px", fontSize: 15 }}
+              style={{ padding: "12px 24px" }}
               disabled={busy}
               onClick={() => handleFinish("/user/proofs/new")}
             >

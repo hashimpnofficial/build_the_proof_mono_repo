@@ -39,16 +39,16 @@ export function ApplicationDetail({id}:{id:string}){
       {error && <p role="alert" className="notice notice-danger">{error}</p>}
       {app ? (
         <>
-          <PageHero eyebrow="Application" title={app.opportunity.title} text={app.opportunity.company.displayName} />
+          <PageHero isPageTitle eyebrow="Application" title={app.opportunity.title} text={app.opportunity.company.displayName} />
 
           {/* Canonical 5-Stage Stepper Tracker (B9) */}
           <div className="application-stepper-container">
             {app.withdrawnAt ? (
-              <div style={{ padding: '8px 4px', color: '#64748b', fontSize: 14 }}>
+              <div style={{ padding: '8px 4px', color: '#64748b', fontSize: "var(--text-body)" }}>
                 <strong>Application Withdrawn</strong> on {new Date(app.withdrawnAt).toLocaleDateString()}. This application is no longer active.
               </div>
             ) : app.stage === 'REJECTED' ? (
-              <div style={{ padding: '8px 4px', color: '#dc2626', fontSize: 14 }}>
+              <div style={{ padding: '8px 4px', color: '#dc2626', fontSize: "var(--text-body)" }}>
                 <strong>Application Closed:</strong> The company has concluded review for this role.
               </div>
             ) : (
@@ -85,7 +85,7 @@ export function ApplicationDetail({id}:{id:string}){
                 <div key={p.proofId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: '#f8fafc', borderRadius: 8 }}>
                   <div>
                     <strong>{p.snapshotTitle}</strong>
-                    <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>{p.snapshotSummary}</p>
+                    <p style={{ margin: 0, fontSize: "var(--text-card-desc)", color: '#64748b' }}>{p.snapshotSummary}</p>
                   </div>
                   {p.proofAvailable ? (
                     <a className="btn btn-secondary btn-sm" href={publicAppHref('/proofs/' + p.snapshotSlug)} target="_blank" rel="noreferrer">
@@ -98,7 +98,7 @@ export function ApplicationDetail({id}:{id:string}){
             {app.coverNote && (
               <div style={{ marginTop: 14 }}>
                 <h3>Cover Note</h3>
-                <p style={{ whiteSpace: 'pre-wrap', color: '#475569', fontSize: 14 }}>{app.coverNote}</p>
+                <p style={{ whiteSpace: 'pre-wrap', color: '#475569', fontSize: "var(--text-body)" }}>{app.coverNote}</p>
               </div>
             )}
           </section>
@@ -110,7 +110,7 @@ export function ApplicationDetail({id}:{id:string}){
                 {app.interviews.map(i => (
                   <div key={i.id} style={{ padding: '12px 16px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8 }}>
                     <strong>{formatEnumLabel(i.type)} Interview</strong> · {new Date(i.scheduledAt).toLocaleString()} ({i.durationMinutes} mins)
-                    {i.location && <p style={{ margin: '4px 0 0', fontSize: 13, color: '#166534' }}>Location: {i.location}</p>}
+                    {i.location && <p style={{ margin: '4px 0 0', fontSize: "var(--text-card-desc)", color: '#166534' }}>Location: {i.location}</p>}
                   </div>
                 ))}
               </div>
@@ -123,7 +123,7 @@ export function ApplicationDetail({id}:{id:string}){
             <h2>Application History</h2>
             <div style={{ display: 'grid', gap: 8 }}>
               {app.stageEvents.map(e => (
-                <div key={e.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '6px 0', borderBottom: '1px solid #f1f5f9' }}>
+                <div key={e.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: "var(--text-card-desc)", padding: '6px 0', borderBottom: '1px solid #f1f5f9' }}>
                   <span>Stage changed to <strong>{formatEnumLabel(e.toStage)}</strong></span>
                   <span style={{ color: '#64748b' }}>{new Date(e.createdAt).toLocaleDateString()}</span>
                 </div>
@@ -137,7 +137,7 @@ export function ApplicationDetail({id}:{id:string}){
               {confirmWithdraw ? (
                 <div className="withdrawal-prompt">
                   <strong>Are you sure you want to withdraw this application?</strong>
-                  <p style={{ margin: 0, fontSize: 13, color: '#7f1d1d' }}>
+                  <p style={{ margin: 0, fontSize: "var(--text-card-desc)", color: '#7f1d1d' }}>
                     Withdrawing will notify {app.opportunity.company.displayName} that you are no longer considering this role. This action cannot be reversed.
                   </p>
                   <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>

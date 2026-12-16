@@ -465,26 +465,26 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
             </div>
 
             {opportunity.compensation && (
-              <div style={{ padding: "12px 16px", background: "#f8fafc", borderRadius: 8, margin: "14px 0", fontSize: 14 }}>
+              <div style={{ padding: "12px 16px", background: "#f8fafc", borderRadius: 8, margin: "14px 0", fontSize: "var(--text-body)" }}>
                 <strong>Compensation:</strong> {opportunity.compensation.currency} {opportunity.compensation.min.toLocaleString()} – {opportunity.compensation.max.toLocaleString()} / {formatEnumLabel(opportunity.compensation.period)}
               </div>
             )}
 
             {opportunity.responsibilities && (
               <>
-                <h3 style={{ marginTop: 18, fontSize: 16 }}>Key Responsibilities</h3>
-                <p className="subtle" style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{opportunity.responsibilities}</p>
+                <h3 style={{ marginTop: 18 }}>Key Responsibilities</h3>
+                <p className="subtle" style={{ whiteSpace: "pre-wrap", lineHeight: "var(--leading-body)" }}>{opportunity.responsibilities}</p>
               </>
             )}
 
             {opportunity.requirements && (
               <>
-                <h3 style={{ marginTop: 18, fontSize: 16 }}>Requirements & Qualifications</h3>
-                <p className="subtle" style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{opportunity.requirements}</p>
+                <h3 style={{ marginTop: 18 }}>Requirements & Qualifications</h3>
+                <p className="subtle" style={{ whiteSpace: "pre-wrap", lineHeight: "var(--leading-body)" }}>{opportunity.requirements}</p>
               </>
             )}
 
-            <h3 style={{ marginTop: 18, fontSize: 16 }}>Relevant Skills Expected</h3>
+            <h3 style={{ marginTop: 18 }}>Relevant Skills Expected</h3>
             <div className="tag-row" style={{ marginTop: 8 }}>
               {opportunity.skills.map((s) => (
                 <span className="tag" key={s.slug}>{s.name}</span>
@@ -501,7 +501,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <StatusBadge value={mappedStage} />
                 </div>
-                <p className="subtle" style={{ fontSize: 13, margin: 0 }}>
+                <p className="subtle" style={{ fontSize: "var(--text-card-desc)", margin: 0 }}>
                   You have applied to this role. The hiring team is evaluating your portfolio.
                 </p>
                 <Link href="/user/applications" className="btn btn-secondary btn-sm" style={{ marginTop: 4 }}>
@@ -524,7 +524,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
 
                 <div className="field field-full">
                   <label>Attach Proofs (up to 5)</label>
-                  <p className="subtle" style={{ fontSize: 12, margin: "2px 0 8px" }}>
+                  <p className="subtle" style={{ fontSize: "var(--text-card-desc)", margin: "2px 0 8px" }}>
                     Select the work samples that prove your fitness for this specific position:
                   </p>
                   <div style={{ display: "grid", gap: 8 }}>
@@ -540,8 +540,8 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
                           {...buttonLikeProps(() => toggleProof(p.id), { pressed: isSelected, disabled: blocked })}
                         >
                           <div>
-                            <strong style={{ fontSize: 13 }}>{p.title || "Untitled proof"}</strong>
-                            <p className="subtle" style={{ fontSize: 11, margin: 0 }}>
+                            <strong style={{ fontSize: "var(--text-card-desc)" }}>{p.title || "Untitled proof"}</strong>
+                            <p className="subtle" style={{ fontSize: "var(--text-meta)", margin: 0 }}>
                               {blocked ? `Finish this proof first: ${issues.join(", ")}.` : p.skills.slice(0, 2).map((s) => s.name).join(", ")}
                             </p>
                           </div>
@@ -557,7 +557,7 @@ function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: s
                 </div>
 
                 {selectedProofIds.length > 0 && (
-                  <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, cursor: "pointer", lineHeight: 1.5 }}>
+                  <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: "var(--text-card-desc)", cursor: "pointer", lineHeight: "var(--leading-body)" }}>
                     <input
                       type="checkbox"
                       checked={shareConsent}

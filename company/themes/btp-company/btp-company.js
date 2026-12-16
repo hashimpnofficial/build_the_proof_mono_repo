@@ -19,60 +19,60 @@ export const btpCompanyTheme = {
   name: 'btp-company',
   __built: true,
   tokens: {
-    "--font-size-4xs": "0.375rem",
-    "--font-size-3xs": "0.4375rem",
-    "--font-size-2xs": "0.5rem",
-    "--font-size-xs": "0.625rem",
-    "--font-size-sm": "0.75rem",
-    "--font-size-base": "0.875rem",
-    "--font-size-lg": "1.0625rem",
-    "--font-size-xl": "1.25rem",
-    "--font-size-2xl": "1.5rem",
-    "--font-size-3xl": "1.8125rem",
-    "--font-size-4xl": "2.1875rem",
-    "--font-size-5xl": "2.625rem",
-    "--text-heading-1-size": "var(--font-size-2xl)",
-    "--text-heading-1-weight": "var(--font-weight-semibold)",
-    "--text-heading-1-leading": "1.3333",
-    "--text-heading-2-size": "var(--font-size-xl)",
-    "--text-heading-2-weight": "var(--font-weight-semibold)",
-    "--text-heading-2-leading": "1.4",
-    "--text-heading-3-size": "var(--font-size-lg)",
-    "--text-heading-3-weight": "var(--font-weight-bold)",
-    "--text-heading-3-leading": "1.4118",
-    "--text-heading-4-size": "var(--font-size-base)",
-    "--text-heading-4-weight": "var(--font-weight-bold)",
-    "--text-heading-4-leading": "1.4286",
-    "--text-heading-5-size": "var(--font-size-sm)",
-    "--text-heading-5-weight": "var(--font-weight-semibold)",
-    "--text-heading-5-leading": "1.6667",
-    "--text-heading-6-size": "var(--font-size-xs)",
-    "--text-heading-6-weight": "var(--font-weight-semibold)",
-    "--text-heading-6-leading": "1.6",
+    "--font-size-4xs": "var(--text-meta, 0.75rem)",
+    "--font-size-3xs": "var(--text-meta, 0.75rem)",
+    "--font-size-2xs": "var(--text-meta, 0.75rem)",
+    "--font-size-xs": "var(--text-meta, 0.75rem)",
+    "--font-size-sm": "var(--text-card-desc, 0.8125rem)",
+    "--font-size-base": "var(--text-body, 0.875rem)",
+    "--font-size-lg": "var(--text-h3, 1rem)",
+    "--font-size-xl": "var(--text-h2, 1.5rem)",
+    "--font-size-2xl": "var(--text-h2, 1.5rem)",
+    "--font-size-3xl": "var(--text-h2, 1.5rem)",
+    "--font-size-4xl": "var(--text-h1, 2.625rem)",
+    "--font-size-5xl": "var(--text-h1, 2.625rem)",
+    "--text-heading-1-size": "var(--text-h2, 1.5rem)",
+    "--text-heading-1-weight": "600",
+    "--text-heading-1-leading": "1.3",
+    "--text-heading-2-size": "var(--text-h2, 1.5rem)",
+    "--text-heading-2-weight": "600",
+    "--text-heading-2-leading": "1.3",
+    "--text-heading-3-size": "var(--text-h3, 1rem)",
+    "--text-heading-3-weight": "600",
+    "--text-heading-3-leading": "1.35",
+    "--text-heading-4-size": "var(--text-h3, 1rem)",
+    "--text-heading-4-weight": "600",
+    "--text-heading-4-leading": "1.35",
+    "--text-heading-5-size": "var(--text-h3, 1rem)",
+    "--text-heading-5-weight": "600",
+    "--text-heading-5-leading": "1.35",
+    "--text-heading-6-size": "var(--text-h3, 1rem)",
+    "--text-heading-6-weight": "600",
+    "--text-heading-6-leading": "1.35",
     "--text-body-size": "var(--font-size-base)",
     "--text-body-weight": "var(--font-weight-normal)",
-    "--text-body-leading": "1.4286",
-    "--text-large-size": "var(--font-size-lg)",
-    "--text-large-weight": "var(--font-weight-semibold)",
-    "--text-large-leading": "1.4118",
+    "--text-body-leading": "1.5",
+    "--text-large-size": "var(--text-hero-sub, 1rem)",
+    "--text-large-weight": "400",
+    "--text-large-leading": "1.5",
     "--text-label-size": "var(--font-size-base)",
     "--text-label-weight": "var(--font-weight-medium)",
     "--text-label-leading": "1.4286",
     "--text-code-size": "var(--font-size-base)",
     "--text-code-weight": "var(--font-weight-normal)",
     "--text-code-leading": "1.4286",
-    "--text-supporting-size": "var(--font-size-sm)",
+    "--text-supporting-size": "var(--text-card-desc, 0.8125rem)",
     "--text-supporting-weight": "var(--font-weight-normal)",
-    "--text-supporting-leading": "1.6667",
-    "--text-display-1-size": "var(--font-size-5xl)",
-    "--text-display-1-weight": "var(--font-weight-normal)",
-    "--text-display-1-leading": "1.2381",
-    "--text-display-2-size": "var(--font-size-4xl)",
-    "--text-display-2-weight": "var(--font-weight-normal)",
-    "--text-display-2-leading": "1.2571",
-    "--text-display-3-size": "var(--font-size-3xl)",
-    "--text-display-3-weight": "var(--font-weight-normal)",
-    "--text-display-3-leading": "1.3793",
+    "--text-supporting-leading": "1.45",
+    "--text-display-1-size": "var(--text-h1, 2.625rem)",
+    "--text-display-1-weight": "700",
+    "--text-display-1-leading": "1.15",
+    "--text-display-2-size": "var(--text-h1, 2.625rem)",
+    "--text-display-2-weight": "700",
+    "--text-display-2-leading": "1.15",
+    "--text-display-3-size": "var(--text-h2, 1.5rem)",
+    "--text-display-3-weight": "600",
+    "--text-display-3-leading": "1.3",
     "--duration-fast-min": "95ms",
     "--duration-fast": "125ms",
     "--duration-fast-max": "165ms",
@@ -92,8 +92,8 @@ export const btpCompanyTheme = {
     "--_astryx-pre-tempo-duration-slow": "700ms",
     "--_astryx-pre-tempo-duration-slow-max": "935ms",
     "--_astryx-motion-tempo": "1",
-    "--font-family-body": "Figtree, system-ui, sans-serif",
-    "--font-family-heading": "Figtree, system-ui, sans-serif",
+    "--font-family-body": "Inter, system-ui, sans-serif",
+    "--font-family-heading": "\"Plus Jakarta Sans\", system-ui, sans-serif",
     "--font-family-code": "ui-monospace, \"SF Mono\", Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
     "--color-syntax-keyword": "light-dark(#6b187c, #efa8ff)",
     "--color-syntax-string": "light-dark(#0b5615, #a4d6a3)",
@@ -243,13 +243,15 @@ export const btpCompanyTheme = {
         "fontFamily": "var(--font-family-heading)",
         "fontSize": "var(--text-heading-3-size)",
         "fontWeight": "var(--text-heading-3-weight)",
-        "lineHeight": "var(--text-heading-3-leading)"
+        "lineHeight": "var(--text-heading-3-leading)",
+        "letterSpacing": "-0.01em"
       },
       "level:4": {
         "fontFamily": "var(--font-family-heading)",
         "fontSize": "var(--text-heading-4-size)",
         "fontWeight": "var(--text-heading-4-weight)",
-        "lineHeight": "var(--text-heading-4-leading)"
+        "lineHeight": "var(--text-heading-4-leading)",
+        "letterSpacing": "-0.01em"
       },
       "level:5": {
         "fontFamily": "var(--font-family-heading)",
@@ -266,12 +268,14 @@ export const btpCompanyTheme = {
       "type:display-1": {
         "fontFamily": "var(--font-family-heading)",
         "fontSize": "var(--text-display-1-size)",
-        "lineHeight": "var(--text-display-1-leading)"
+        "lineHeight": "var(--text-display-1-leading)",
+        "letterSpacing": "-0.025em"
       },
       "type:display-2": {
         "fontFamily": "var(--font-family-heading)",
         "fontSize": "var(--text-display-2-size)",
-        "lineHeight": "var(--text-display-2-leading)"
+        "lineHeight": "var(--text-display-2-leading)",
+        "letterSpacing": "-0.025em"
       },
       "type:display-3": {
         "fontFamily": "var(--font-family-heading)",
@@ -279,7 +283,7 @@ export const btpCompanyTheme = {
         "lineHeight": "var(--text-display-3-leading)"
       },
       "base": {
-        "letterSpacing": "-0.02em"
+        "letterSpacing": "-0.015em"
       }
     },
     "text": {
@@ -348,6 +352,11 @@ export const btpCompanyTheme = {
       "variant:destructive": {
         "backgroundColor": "var(--color-error-muted)",
         "color": "var(--color-on-error-muted)"
+      },
+      "base": {
+        "fontSize": "var(--text-pill, 0.8125rem)",
+        "fontWeight": "600",
+        "lineHeight": "1.2"
       },
       "variant:secondary": {
         "@light": {
@@ -484,7 +493,9 @@ export const btpCompanyTheme = {
     },
     "token": {
       "base": {
-        "borderRadius": "9999px"
+        "borderRadius": "9999px",
+        "fontSize": "var(--text-meta, 0.75rem)",
+        "fontWeight": "500"
       },
       "color:blue": {
         "@light": {
@@ -576,6 +587,28 @@ export const btpCompanyTheme = {
             }
           }
         }
+      },
+      {
+        "when": {
+          "pointer": "coarse",
+          "width": {
+            "below": "lg"
+          }
+        },
+        "value": {
+          "tokens": {
+            "--text-heading-3-weight": "600",
+            "--text-heading-4-weight": "600",
+            "--text-heading-5-weight": "600",
+            "--text-heading-6-weight": "600",
+            "--text-heading-1-weight": "600",
+            "--text-display-1-weight": "700",
+            "--text-heading-2-weight": "600",
+            "--text-display-2-weight": "700",
+            "--text-display-3-weight": "600",
+            "--text-large-weight": "400"
+          }
+        }
       }
     ]
   },
@@ -586,11 +619,11 @@ export const btpCompanyTheme = {
         "ratio": 1.2
       },
       "body": {
-        "family": "Figtree",
+        "family": "Inter",
         "fallbacks": "system-ui, sans-serif"
       },
       "heading": {
-        "family": "Figtree",
+        "family": "Plus Jakarta Sans",
         "fallbacks": "system-ui, sans-serif",
         "weights": {
           "3": "bold",
