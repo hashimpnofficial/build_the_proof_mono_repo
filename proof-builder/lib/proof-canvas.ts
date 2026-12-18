@@ -71,7 +71,7 @@ export function blockForLink(raw: string): DraftBlock | null {
   return toEmbedUrl(url) ? { id: newId(), type: "video", url } : { id: newId(), type: "link", url };
 }
 
-type MediaPatch = { objectId?: string; src?: string | null; upload?: Upload };
+type MediaPatch = { objectId?: string; src?: string | null; ratio?: number; upload?: Upload };
 
 /** Updates one upload, wherever it sits. A single block's key is its id. */
 export function patchUpload(blocks: DraftBlock[], key: string, patch: MediaPatch): DraftBlock[] {
@@ -102,16 +102,14 @@ export function splitGrid(blocks: DraftBlock[], id: string): DraftBlock[] {
   return blocks.flatMap(block => (block.type === "grid" && block.id === id ? block.items.map(({ key, ...item }): DraftBlock => ({ id: key, type: "image", ...item, ...(block.gap ? { gap: true } : {}) })) : [block]));
 }
 
-const isPicture = (block: DraftBlock) => block.type === "image" || block.type === "grid";
-
-/** Puts space between the proof's images, or takes it away. */
+/** Puts space between everything in the proof, or takes it away. */
 export function setGap(blocks: DraftBlock[], isOn: boolean): DraftBlock[] {
-  return blocks.map(block => (isPicture(block) ? ({ ...block, gap: isOn || undefined } as DraftBlock) : block));
+  return blocks.map(block => ({ ...block, gap: isOn || undefined }));
 }
 
-/** Blocks on their way into a proof, spaced like the images already in it. */
+/** Blocks on their way into a proof, spaced like the ones already in it. */
 export function withCurrentGap(added: DraftBlock[], existing: DraftBlock[]): DraftBlock[] {
-  return existing.some(isPicture) ? setGap(added, hasGap(existing)) : added;
+  return existing.length ? setGap(added, hasGap(existing)) : added;
 }
 
 /** Uploaded images in the proof, in order: the ones a cover can be chosen from. */
@@ -129,17 +127,17 @@ const optional = (key: string, value: string | undefined, max: number) => { cons
 /** The blocks as the server stores them. Unfinished uploads and blank text are left out, not refused. */
 export function toSavedBlocks(blocks: DraftBlock[]): SavedBlock[] {
   return blocks.flatMap((block): SavedBlock[] => {
-    const { id, type } = block, gap = "gap" in block && block.gap ? { gap: true } : {};
+    const { id, type } = block, gap = block.gap ? { gap: true } : {}, shape = (item: { ratio?: number }) => (item.ratio ? { ratio: item.ratio } : {});
     switch (block.type) {
-      case "heading": return block.value.trim() ? [{ id, type, value: block.value.slice(0, 300) }] : [];
-      case "text": return block.value.trim() || block.heading?.trim() ? [{ id, type, value: block.value.slice(0, 10000), ...optional("heading", block.heading, 300) }] : [];
-      case "link": return [{ id, type, url: block.url, ...optional("title", block.title, 120), ...optional("note", block.note, 500) }];
+      case "heading": return block.value.trim() ? [{ id, type, value: block.value.slice(0, 300), ...gap }] : [];
+      case "text": return block.value.trim() || block.heading?.trim() ? [{ id, type, value: block.value.slice(0, 10000), ...optional("heading", block.heading, 300), ...gap }] : [];
+      case "link": return [{ id, type, url: block.url, ...optional("title", block.title, 120), ...optional("note", block.note, 500), ...gap }];
       case "grid": {
-        const items = block.items.filter(item => item.objectId).map(item => ({ objectId: item.objectId, ...optional("caption", item.caption, 500) }));
+        const items = block.items.filter(item => item.objectId).map(item => ({ objectId: item.objectId, ...optional("caption", item.caption, 500), ...shape(item) }));
         return items.length > 1 ? [{ id, type, items, ...gap }] : items.length === 1 ? [{ id, type: "image", ...items[0], ...gap }] : [];
       }
-      case "video": if (!block.objectId && block.url) return [{ id, type, url: block.url, ...optional("caption", block.caption, 500) }]; // falls through
-      default: return block.objectId ? [{ id, type, objectId: block.objectId, ...optional("caption", block.caption, 500), ...gap }] : [];
+      case "video": if (!block.objectId && block.url) return [{ id, type, url: block.url, ...optional("caption", block.caption, 500), ...gap }]; // falls through
+      default: return block.objectId ? [{ id, type, objectId: block.objectId, ...optional("caption", block.caption, 500), ...(block.type === "image" ? shape(block) : {}), ...gap }] : [];
     }
   });
 }

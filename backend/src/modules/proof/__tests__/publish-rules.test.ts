@@ -10,13 +10,15 @@ const link = { kind: 'LINK', objectId: null, object: null };
 const ready = { title: 'Pocket budget', summary: 'Budgeting for flatmates', description: '', skillCategoryId: 'c', skills: [{}], files: [link], contentBlocks: [] };
 
 describe('publish rules', () => {
-  it('publishes without a description: title, summary, category, a skill and evidence are enough', () => {
+  it('publishes with a skill and some work: no title, summary, category or description is needed', () => {
     expect(() => assertPublishable(ready as never)).not.toThrow();
-    expect(() => assertPublishable({ ...ready, description: null } as never)).not.toThrow();
+    for (const patch of [{ description: null }, { title: '' }, { title: 'abc' }, { summary: '' }, { skillCategoryId: null }, { title: '', summary: '', skillCategoryId: null }]) {
+      expect(() => assertPublishable({ ...ready, ...patch } as never)).not.toThrow();
+    }
   });
 
   it('still requires the rest', () => {
-    for (const patch of [{ title: 'abc' }, { summary: 'short' }, { skillCategoryId: null }, { skills: [] }, { files: [] }]) {
+    for (const patch of [{ skills: [] }, { files: [] }]) {
       expect(() => assertPublishable({ ...ready, ...patch } as never)).toThrow();
     }
   });

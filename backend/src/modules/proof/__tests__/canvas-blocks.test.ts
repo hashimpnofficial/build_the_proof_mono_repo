@@ -44,11 +44,16 @@ describe('canvas block schema', () => {
     expect([1, 2, 10, 11].map(n => valid({ id: 'g', type: 'grid', items: items(n) }))).toEqual([false, true, true, false]);
   });
 
-  it('takes a gap choice on images and grids only', () => {
-    expect(valid({ id: 'g', type: 'grid', items: items(2), gap: true })).toBe(true);
-    expect(valid({ id: 'i', type: 'image', objectId: ONE, gap: true })).toBe(true);
-    expect(valid({ id: 'i', type: 'image', objectId: ONE, gap: 12 })).toBe(false);
-    expect(valid({ id: 't', type: 'text', value: 'Hi', gap: true })).toBe(false);
+  it('takes a gap choice on every kind of block', () => {
+    for (const block of [{ type: 'grid', items: items(2) }, { type: 'image', objectId: ONE }, { type: 'video', objectId: ONE }, { type: 'file', objectId: ONE }, { type: 'link', url: 'https://example.com' }, { type: 'text', value: 'Hi' }, { type: 'heading', value: 'Hi' }]) {
+      expect(valid({ id: 'c-1', ...block, gap: true }), block.type).toBe(true);
+      expect(valid({ id: 'c-1', ...block, gap: 12 }), block.type).toBe(false);
+    }
+  });
+
+  it('keeps the shape of an image, as a sensible number', () => {
+    const image = (ratio: unknown) => valid({ id: 'i', type: 'image', objectId: ONE, ratio }), grid = (ratio: unknown) => valid({ id: 'g', type: 'grid', items: [{ objectId: ONE, ratio }, { objectId: TWO }] });
+    for (const check of [image, grid]) expect([0.8, 1.7778, 0, -1, 1e9, '0.8', Number.NaN].map(check)).toEqual([true, true, false, false, false, false, false]);
   });
 
   it('rejects plain http links, long titles and unknown keys', () => {

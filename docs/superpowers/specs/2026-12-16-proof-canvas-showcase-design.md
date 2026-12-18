@@ -30,7 +30,11 @@ Now a builder places the work on one page, and everyone sees that same page.
 | `file` | `objectId`, `caption?` | New. Anything that is not an image or video. |
 | `link` | `url` (https), `title?` (120), `note?` (500) | New. |
 
-**Gap between images (added 2026-12-18).** Images touch by default, inside a grid and between neighbouring image and grid blocks. One switch on the canvas, "Gap between images", puts 12px between them for the whole proof. It is stored as `gap: true` on every image and grid block, so it needs no migration and travels into snapshots. Proofs saved before this have no choice stored, so their images touch. Grid rows always fill the width.
+**Gap between items (added 2026-12-18).** Everything on the page touches by default: images in a grid, and one item under another. One switch on the canvas, "Gap between items", puts 12px between them for the whole proof. It is stored as `gap: true` on every block, so it needs no migration and travels into snapshots. Text keeps room of its own.
+
+**Grids never crop (added 2026-12-18).** As on Behance, each image keeps its shape and the images in a row share one height. Rows are chosen from the images' shapes, in order, with fewer per row on a phone. The shape is saved as `ratio` (width divided by height) at upload, on grid items and image blocks; older images are measured in the browser.
+
+**Publishing (changed 2026-12-18).** A proof needs some work and one skill. Title, summary and category are optional; without a title it is published as "Untitled proof".
 
 The server checks every file in a block, including each grid item: it must be READY, uploaded by this person, and belong to this proof.
 

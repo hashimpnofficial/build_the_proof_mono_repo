@@ -14,17 +14,21 @@ export type ProofFileLike = {
 };
 /** What a page needs to show a stored file. `src` is a signed address, so it is never saved. */
 export type Media = { objectId?: string; src?: string | null; name?: string; mimeType?: string | null; sizeBytes?: number | null };
-export type GridItem = Media & { caption?: string };
-export type ShowBlock =
+/** `ratio` is the width divided by the height, saved at upload so a page can hold the right space before the image loads. */
+export type GridItem = Media & { caption?: string; ratio?: number };
+/** `gap` is one choice for the whole proof, kept on every block so that it travels with them into snapshots. */
+export type ShowBlock = { gap?: boolean } & (
   | { id: string; type: "heading"; value: string }
   | { id: string; type: "text"; value: string; heading?: string }
-  | ({ id: string; type: "image"; caption?: string; gap?: boolean } & Media)
+  | ({ id: string; type: "image"; caption?: string; ratio?: number } & Media)
   | ({ id: string; type: "video"; url?: string; caption?: string } & Media)
-  | { id: string; type: "grid"; items: GridItem[]; gap?: boolean }
+  | { id: string; type: "grid"; items: GridItem[] }
   | ({ id: string; type: "file"; caption?: string } & Media)
-  | { id: string; type: "link"; url: string; title?: string; note?: string };
+  | { id: string; type: "link"; url: string; title?: string; note?: string }
+);
 
 const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value : undefined);
+const shape = (value: unknown) => (typeof value === "number" && value >= 0.01 && value <= 100 ? { ratio: value } : {});
 const isImageFile = (file: ProofFileLike) => (file.mimeType ? file.mimeType.startsWith("image/") : file.presentation === "IMAGE" || /\.(png|jpe?g|webp|gif|avif)(?:\?|$)/i.test(file.url ?? ""));
 
 /** True once the canvas has saved this proof: its blocks are then the whole page. */
@@ -43,17 +47,17 @@ function readBlock(raw: unknown, files: Map<string, ProofFileLike>): ShowBlock |
   const id = String(block.id ?? ""), value = typeof block.value === "string" ? block.value : "", caption = text(block.caption);
   const objectId = text(block.objectId), url = text(block.url), gap = block.gap === true ? { gap: true } : {};
   switch (block.type) {
-    case "heading": return { id, type: "heading", value };
+    case "heading": return { id, type: "heading", value, ...gap };
     case "text":
-    case "paragraph": return { id, type: "text", value, heading: text(block.heading) };
-    case "image": return objectId ? { id, type: "image", caption, ...gap, ...media(objectId, url, files) } : null;
-    case "video": return objectId ? { id, type: "video", caption, ...media(objectId, url, files) } : url ? { id, type: "video", url, caption } : null;
-    case "file": return objectId ? { id, type: "file", caption, ...media(objectId, url, files) } : null;
-    case "link": return url ? { id, type: "link", url, title: text(block.title), note: text(block.note) } : null;
+    case "paragraph": return { id, type: "text", value, heading: text(block.heading), ...gap };
+    case "image": return objectId ? { id, type: "image", caption, ...shape(block.ratio), ...gap, ...media(objectId, url, files) } : null;
+    case "video": return objectId ? { id, type: "video", caption, ...gap, ...media(objectId, url, files) } : url ? { id, type: "video", url, caption, ...gap } : null;
+    case "file": return objectId ? { id, type: "file", caption, ...gap, ...media(objectId, url, files) } : null;
+    case "link": return url ? { id, type: "link", url, title: text(block.title), note: text(block.note), ...gap } : null;
     case "grid": {
       const items = (Array.isArray(block.items) ? block.items : []).flatMap((item: Record<string, unknown> | null) => {
         const itemId = text(item?.objectId);
-        return itemId ? [{ caption: text(item?.caption), ...media(itemId, item?.url, files) }] : [];
+        return itemId ? [{ caption: text(item?.caption), ...shape(item?.ratio), ...media(itemId, item?.url, files) }] : [];
       });
       return items.length ? { id, type: "grid", items, ...gap } : null;
     }
@@ -98,19 +102,42 @@ export function hasWork(block: ShowBlock): boolean {
   }
 }
 
-/**
- * Whether the builder asked for space between images; without that they touch. It is one choice for
- * the whole proof, kept on each image and grid block so that it travels with them into snapshots.
- */
-export function hasGap(blocks: { type: string; gap?: boolean }[]): boolean {
-  return blocks.some(block => (block.type === "image" || block.type === "grid") && block.gap === true);
+/** Whether the builder asked for space between the items on the page. Without that they touch. */
+export function hasGap(blocks: { gap?: boolean }[]): boolean {
+  return blocks.some(block => block.gap === true);
 }
 
-/** How many of a grid's 6 columns an image takes: rows of three, then rows of two, so no row ends in a hole. */
-export function gridSpan(index: number, count: number): 2 | 3 | 6 {
-  if (count === 1) return 6;
-  const rowsOfTwo = (3 - (count % 3)) % 3;
-  return index < count - rowsOfTwo * 2 ? 2 : 3;
+/** The combined shape a row aims for, and how many images it takes before they get too small to read. */
+const ROW = { wide: { shape: 2.4, max: 3 }, narrow: { shape: 1.6, max: 2 } };
+
+/**
+ * How many images go in each row of a grid. Images keep their shape and order: a row's images share
+ * one height and fill the width, so this picks the rows whose heights come out closest to a good size.
+ */
+export function gridRows(ratios: number[], width: "wide" | "narrow"): number[] {
+  const { shape, max } = ROW[width], best: { cost: number; rows: number[] }[] = [];
+  best[ratios.length] = { cost: 0, rows: [] };
+  for (let start = ratios.length - 1; start >= 0; start--) {
+    let sum = 0;
+    for (let end = start + 1; end <= ratios.length; end++) {
+      sum += ratios[end - 1]!;
+      // Narrow images, such as phone screenshots, may go past the usual number while they still fit.
+      if (end - start > max && sum > shape) break;
+      const rest = best[end]!, cost = rest.cost + Math.log(sum / shape) ** 2;
+      // On a tie the fuller row goes first.
+      if (!best[start] || cost <= best[start].cost + 1e-9) best[start] = { cost, rows: [end - start, ...rest.rows] };
+    }
+  }
+  return best[0]!.rows;
+}
+
+/** Each image's share of its row, as a CSS width that leaves room for the gaps. The last 1% is given back by growing, so rounding never wraps a row. */
+export function gridWidths(ratios: number[], width: "wide" | "narrow", gap: number): string[] {
+  let start = 0;
+  return gridRows(ratios, width).flatMap(size => {
+    const row = ratios.slice(start, start += size), sum = row.reduce((total, ratio) => total + ratio, 0);
+    return row.map(ratio => `calc((100% - ${(size - 1) * gap}px) * ${(ratio / sum * 0.99).toFixed(5)})`);
+  });
 }
 
 export function fileSize(bytes: number | null | undefined): string {

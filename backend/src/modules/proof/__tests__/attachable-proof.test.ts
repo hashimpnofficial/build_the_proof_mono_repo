@@ -33,17 +33,23 @@ describe('what a builder may attach to an application or challenge (BTP-QA-050)'
   });
 
   it('rejects a draft that has not met the publish checklist, and says what is missing', async () => {
-    vi.mocked(repo.findById).mockResolvedValue(completeProof({ summary: 'too short' }) as never);
+    vi.mocked(repo.findById).mockResolvedValue(completeProof({ skills: [] }) as never);
     await expect(getAttachableProof('p1', 'owner', tx)).rejects.toMatchObject({
       code: 'PROOF_NOT_ATTACHABLE',
       status: 422,
-      details: { failures: expect.arrayContaining([expect.stringMatching(/Summary/)]) },
+      details: { failures: expect.arrayContaining([expect.stringMatching(/skill/)]) },
     });
   });
 
   it('accepts a proof without a description', async () => {
     vi.mocked(repo.findById).mockResolvedValue(completeProof({ description: '' }) as never);
     await expect(getAttachableProof('p1', 'owner', tx)).resolves.toMatchObject({ proofId: 'p1' });
+  });
+
+  it('accepts a proof without a title, and gives the company something to call it', async () => {
+    vi.mocked(repo.findById).mockResolvedValue(completeProof({ title: ' ', summary: '', skillCategoryId: null }) as never);
+    const result = await getAttachableProof('p1', 'owner', tx);
+    expect([result.snapshotTitle, result.snapshot.title]).toEqual(['Untitled proof', 'Untitled proof']);
   });
 
   it('rejects a proof with no evidence', async () => {

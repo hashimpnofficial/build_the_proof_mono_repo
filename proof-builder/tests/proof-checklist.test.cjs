@@ -13,31 +13,21 @@ const complete = () => ({
   title: 'A real project', summary: 'Built a thing that worked', skillCategoryId: 'cat', skillIds: ['s1'], hasEvidence: true,
 });
 
-test('a finished proof completes all 5 items and can be published', () => {
-  const result = proofChecklist(complete());
-  assert.equal(result.total, 5);
-  assert.equal(result.completedCount, 5);
+test('some work and a skill are all it takes to publish', () => {
+  const result = proofChecklist({hasEvidence: true, skillIds: ['s1']});
+  assert.deepEqual(result.items.map(i => i.id), ['evidence', 'skills']);
   assert.equal(result.canPublish, true);
 });
 
-test('a bare draft has nothing done and cannot be published', () => {
-  const result = proofChecklist({hasEvidence: false});
-  assert.equal(result.completedCount, 0);
-  assert.equal(result.canPublish, false);
-});
-
-test('there is no pre-selected category: without one the checklist item is not done', () => {
-  const result = proofChecklist({...complete(), skillCategoryId: null});
-  assert.equal(result.items.find(i => i.id === 'category').done, false);
-  assert.equal(result.canPublish, false);
+test('a title, summary and category are suggested, never required', () => {
+  const bare = proofChecklist({hasEvidence: true, skillIds: ['s1'], title: '  '});
+  assert.deepEqual(bare.suggested, ['title', 'summary', 'category']);
+  assert.deepEqual(proofChecklist({...complete(), title: 'abc'}).suggested, []);
 });
 
 test('the publish gate and the checklist cannot disagree: every missing item blocks publishing', () => {
-  const breakers = {
-    title: {title: 'abc'}, summary: {summary: 'short'}, category: {skillCategoryId: null},
-    skills: {skillIds: []}, evidence: {hasEvidence: false},
-  };
-  for (const [id, patch] of Object.entries(breakers)) {
+  assert.equal(proofChecklist({hasEvidence: false}).completedCount, 0);
+  for (const [id, patch] of Object.entries({skills: {skillIds: []}, evidence: {hasEvidence: false}})) {
     const result = proofChecklist({...complete(), ...patch});
     assert.equal(result.items.find(i => i.id === id).done, false, id);
     assert.equal(result.canPublish, false, `${id} must block publishing`);

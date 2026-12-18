@@ -153,14 +153,24 @@ a.explore-owner:hover { color: var(--primary); }
 .pc-paper { display: flex; flex-direction: column; gap: 20px; padding: 40px 48px; }
 .pc-title, .pc-summary, .pc-quiet { display: block; width: 100%; border: 0; border-radius: 8px; background: transparent; color: var(--color-text-primary); outline-offset: 4px; }
 .pc-title, .pc-summary { field-sizing: content; padding: 0; resize: none; overflow: hidden; }
-.pc-title { font-family: var(--font-heading); font-size: var(--text-h1); font-weight: 700; line-height: var(--leading-h1); letter-spacing: var(--tracking-h1); }
+.pc-title { padding-bottom: .12em; font-family: var(--font-heading); font-size: var(--text-h1); font-weight: 700; line-height: var(--leading-h1); letter-spacing: var(--tracking-h1); }
 .pc-summary { font-size: var(--text-hero-sub); line-height: var(--leading-hero-sub); color: var(--color-text-secondary); }
 .pc-quiet { min-height: 44px; padding: 8px; font-size: var(--text-input); line-height: var(--leading-input); }
 .pc-text { field-sizing: content; min-height: 88px; resize: vertical; font-size: var(--text-hero-sub); line-height: var(--leading-hero-sub); }
 .pc-heading { font-family: var(--font-heading); font-size: var(--text-h2); font-weight: 600; line-height: var(--leading-h2); }
 :is(.pc-title, .pc-summary, .pc-quiet)::placeholder { color: var(--color-text-secondary); opacity: 1; }
 :is(.pc-title, .pc-summary, .pc-quiet, .pc-add, .pc-check, .pc-dock-add, .pc-cover, .pc-inline-link):focus-visible { outline: 2px solid var(--color-accent); }
-.pc-block { padding: 8px; border-width: 1px; border-style: solid; border-radius: 16px; background: var(--color-background-surface); }
+.pc-block { position: relative; background: var(--color-background-surface); }
+.pc-block:not([data-media]) { padding: 8px; }
+/* The frame is drawn over the block, so it takes no room between blocks. */
+.pc-block::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; pointer-events: none; }
+.pc-block:is(:hover, :focus-within)::after { border-color: var(--color-accent); }
+.pc-block.has-failed::after { border-color: var(--color-error); }
+/* Over a picture, the buttons float and appear when the block is pointed at or reached by keyboard. */
+[data-media] > .pc-tools { position: absolute; inset: 8px 8px auto; z-index: 2; }
+[data-media] > .pc-tools, .pc-float { border: 1px solid var(--color-border); background: var(--color-background-surface); transition: opacity .15s; }
+[data-media] > .pc-tools { border-radius: 12px; }
+@media (hover: hover) { .pc-block[data-media]:not(:hover, :focus-within, .has-failed) :is(.pc-tools, .pc-float) { opacity: 0; } }
 .pc-upload { position: absolute; inset: auto 8px 8px; padding: 10px 14px; border: 1px solid var(--color-border-emphasized); border-radius: 12px; background: var(--color-background-surface); }
 .pc-add, .pc-dock-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: transparent; cursor: pointer; }
 .pc-add { min-height: 76px; border: 1px solid var(--color-border); border-radius: 12px; transition: border-color .15s, background-color .15s; }
@@ -190,4 +200,4 @@ a.explore-owner:hover { color: var(--primary); }
 @media (max-width: 640px) { .pc-paper { padding: 20px 16px; } }
 /* Below 16px, iOS zooms the page when a box is tapped. */
 @media (max-width: 767px) { .pc-summary, .pc-text { font-size: var(--text-input); } }
-@media (prefers-reduced-motion: reduce) { .pc-add { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pc-add, .pc-tools, .pc-float { transition: none; } }

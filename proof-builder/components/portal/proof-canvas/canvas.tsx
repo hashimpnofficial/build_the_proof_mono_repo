@@ -67,25 +67,17 @@ function LinkBox({ draft, adder, at }: { draft: ProofDraft; adder: Adder; at: nu
   );
 }
 
-/** The line between two blocks. Opens a small menu so work can go exactly there. */
-function AddHere({ adder, at }: { adder: Adder; at: number }) {
-  const isOpen = adder.menuAt === at;
-  return (
-    <VStack gap={2}>
-      <HStack gap={3} align="center" className="before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-        <Button size="lg" variant="ghost" label={`Add something at position ${at + 1}`} aria-expanded={isOpen} onClick={() => adder.setMenuAt(isOpen ? null : at)}>+ Add here</Button>
-      </HStack>
-      {isOpen && <HStack gap={2} wrap="wrap" justify="center" role="group" aria-label="What to add here" className="pb-2">{ADD_KINDS.map(({ kind, label, Icon }) => <Button key={kind} size="lg" label={label} icon={<Icon size={16} />} onClick={() => adder.add(kind, at)} />)}</HStack>}
-    </VStack>
-  );
+/** What can go at one place. Opened from a block's own + button, or from the line after the last block. */
+function AddMenu({ adder, at }: { adder: Adder; at: number }) {
+  return <HStack gap={2} wrap="wrap" justify="center" role="group" aria-label="What to add here" className="py-3">{ADD_KINDS.map(({ kind, label, Icon }) => <Button key={kind} size="lg" label={label} icon={<Icon size={16} />} onClick={() => adder.add(kind, at)} />)}</HStack>;
 }
 
 export function Canvas({ draft, adder, onImport }: { draft: ProofDraft; adder: Adder; onImport?: () => void }) {
   const { values, blocks, change } = draft;
   const [isOver, setOver] = useState(false), [dragged, setDragged] = useState<number | null>(null);
   const isEmpty = blocks.length === 0;
-  // Spacing only means something once there are two images for it to sit between.
-  const canSpace = blocks.reduce((sum, block) => sum + (block.type === "grid" ? block.items.length : block.type === "image" ? 1 : 0), 0) > 1;
+  // Spacing only means something once there are two things for it to sit between.
+  const canSpace = blocks.length > 1 || blocks[0]?.type === "grid", isSpaced = hasGap(blocks), end = blocks.length;
 
   function drop(event: React.DragEvent, at?: number) {
     if (!hasFiles(event)) return;
@@ -107,9 +99,9 @@ export function Canvas({ draft, adder, onImport }: { draft: ProofDraft; adder: A
       onDrop={drop}
       className={`pc-paper ${isOver || dragged !== null ? "is-dragging" : ""} min-w-0 rounded-2xl border bg-surface outline-none ${isOver ? "border-accent bg-accent-muted" : "border-border"}`}>
       <VStack gap={2}>
-        <textarea id="proof-title" className="pc-title" aria-label="Project title" aria-required="true" rows={1} maxLength={100} placeholder="Name your project" value={values.title}
+        <textarea id="proof-title" className="pc-title" aria-label="Project title" rows={1} maxLength={100} placeholder="Name your project (optional)" value={values.title}
           onChange={event => change("title", event.target.value.replace(/\n/g, " "))} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); document.getElementById("proof-summary")?.focus(); } }} />
-        <textarea id="proof-summary" className="pc-summary" aria-label="Summary" aria-required="true" rows={2} maxLength={200} placeholder="Sum it up in a line or two: what you made and the problem it solved" value={values.summary}
+        <textarea id="proof-summary" className="pc-summary" aria-label="Summary" rows={2} maxLength={200} placeholder="Sum it up in a line or two: what you made and the problem it solved (optional)" value={values.summary}
           onChange={event => change("summary", event.target.value.replace(/\n/g, " "))} />
       </VStack>
 
@@ -135,21 +127,30 @@ export function Canvas({ draft, adder, onImport }: { draft: ProofDraft; adder: A
 
       {canSpace && (
         <HStack className="rounded-xl border border-border px-4 py-3">
-          <Switch width="100%" label="Gap between images" description={hasGap(blocks) ? "Images sit a little apart." : "Images touch, with no space between them."} labelPosition="start" labelSpacing="spread" value={hasGap(blocks)} onChange={draft.setGap} />
+          <Switch width="100%" label="Gap between items" description={isSpaced ? "Everything sits a little apart." : "Everything touches, with no space in between."} labelPosition="start" labelSpacing="spread" value={isSpaced} onChange={draft.setGap} />
         </HStack>
       )}
 
-      <VStack gap={2} as="ol" className="m-0 list-none p-0">
+      <VStack gap={isSpaced ? 3 : 0} as="ol" className="m-0 list-none p-0">
         {adder.linkAt === 0 && <li><LinkBox draft={draft} adder={adder} at={0} /></li>}
         {blocks.map((block, index) => (
-          <VStack as="li" key={block.id} gap={2}
+          <VStack as="li" key={block.id} gap={0}
             onDragOver={(event: React.DragEvent) => { if (dragged !== null || hasFiles(event)) event.preventDefault(); }}
             onDrop={(event: React.DragEvent) => { if (dragged === null) { drop(event, index + 1); return; } event.preventDefault(); event.stopPropagation(); draft.move(dragged, index); setDragged(null); }}>
-            <BlockFrame draft={draft} block={block} index={index} isDragged={dragged === index} onDrag={setDragged} />
-            {adder.linkAt === index + 1 ? <LinkBox draft={draft} adder={adder} at={index + 1} /> : <AddHere adder={adder} at={index + 1} />}
+            <BlockFrame draft={draft} block={block} index={index} isDragged={dragged === index} onDrag={setDragged} isAdding={adder.menuAt === index + 1 && index + 1 < end} onAddBelow={() => adder.setMenuAt(adder.menuAt === index + 1 ? null : index + 1)} />
+            {index + 1 < end && adder.menuAt === index + 1 && <AddMenu adder={adder} at={index + 1} />}
+            {adder.linkAt === index + 1 && <VStack className="py-3"><LinkBox draft={draft} adder={adder} at={index + 1} /></VStack>}
           </VStack>
         ))}
       </VStack>
+      {!isEmpty && adder.linkAt !== end && (
+        <VStack gap={0}>
+          <HStack gap={3} align="center" className="before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+            <Button size="lg" variant="ghost" label={`Add something at position ${end + 1}`} aria-expanded={adder.menuAt === end} onClick={() => adder.setMenuAt(adder.menuAt === end ? null : end)}>+ Add here</Button>
+          </HStack>
+          {adder.menuAt === end && <AddMenu adder={adder} at={end} />}
+        </VStack>
+      )}
     </VStack>
   );
 }

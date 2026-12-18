@@ -13,7 +13,10 @@ test('a complete proof has nothing missing', () => {
 });
 test('a bare draft lists everything it still needs', () => {
   const issues = proofAttachIssues({title: '', summary: '', description: '', skillCategory: null, skills: [], files: [], contentBlocks: []});
-  assert.equal(issues.length, 5);
+  assert.deepEqual(issues, ['add at least one skill', 'add at least one piece of evidence']);
+});
+test('a title, summary and category are not required, matching the server', () => {
+  assert.deepEqual(proofAttachIssues({...complete(), title: '', summary: '', skillCategory: null}), []);
 });
 test('a description is not required, matching the server', () => {
   assert.deepEqual(proofAttachIssues({...complete(), description: ''}), []);
