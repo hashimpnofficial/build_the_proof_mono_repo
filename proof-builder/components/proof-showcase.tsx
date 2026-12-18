@@ -10,7 +10,6 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowUpRight, FileText, Link2 } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
-import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
@@ -19,7 +18,7 @@ import { Token } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
 import { freshFileUrl, ImageLightbox, MediaImage, type GalleryFile } from "@/components/media-gallery";
 import { VideoBlockView } from "@/components/proof-video";
-import { composeBlocks, fileSize, hasWork, proofTypeLabel, type GridItem, type Media, type ProofFileLike, type ShowBlock } from "@/lib/proof-blocks";
+import { composeBlocks, fileSize, gridSpan, hasGap, hasWork, proofTypeLabel, type GridItem, type Media, type ProofFileLike, type ShowBlock } from "@/lib/proof-blocks";
 
 type Maybe = string | null | undefined;
 export type ShowcaseProof = {
@@ -33,10 +32,21 @@ export type ShowcaseOwner = { name: string; username?: Maybe; avatarUrl?: Maybe;
 
 const asGalleryFile = (item: Media & { caption?: string }): GalleryFile => ({ objectId: item.objectId, url: item.src ?? null, mimeType: item.mimeType, label: item.caption, filename: item.name });
 
-function Picture({ item, number, onOpen, crop = false }: { item: GridItem; number: number; onOpen: (index: number) => void; crop?: boolean }) {
+/**
+ * A grid of images: two across in a narrow column, three in a wide one. Needs an @container around it.
+ * Not the "grid" class: the builder app has an older global .grid rule that forces an 18px gap.
+ */
+export const GRID = "[display:grid] grid-cols-2 @md:grid-cols-6";
+export function gridCell(index: number, count: number): string {
+  const wide = { 2: "@md:col-span-2", 3: "@md:col-span-3", 6: "@md:col-span-6" }[gridSpan(index, count)];
+  return `min-w-0 ${index === count - 1 && count % 2 ? "col-span-2" : "col-span-1"} ${wide}`;
+}
+
+/** Images that touch have square corners, and their focus ring sits inside so a neighbour cannot cover it. */
+function Picture({ item, number, onOpen, isSpaced, crop = false, className = "" }: { item: GridItem; number: number; onOpen: (index: number) => void; isSpaced: boolean; crop?: boolean; className?: string }) {
   return (
     <button type="button" aria-label={`Open image ${number}${item.caption ? `: ${item.caption}` : ""}`} onClick={() => onOpen(number - 1)}
-      className={`block w-full cursor-zoom-in overflow-hidden rounded-xl bg-muted p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&_img]:block [&_img]:w-full ${crop ? "aspect-4/3 [&_img]:h-full [&_img]:object-cover" : ""}`}>
+      className={`block w-full cursor-zoom-in overflow-hidden ${isSpaced ? "rounded-xl focus-visible:outline-offset-2" : "focus-visible:-outline-offset-3! focus-visible:outline-accent!"} bg-muted p-0 focus-visible:outline-3 focus-visible:outline-accent ${className} [&_img]:block [&_img]:w-full ${crop ? "aspect-4/3 [&_img]:h-full [&_img]:object-cover" : ""}`}>
       <MediaImage file={asGalleryFile(item)} thumbnail />
     </button>
   );
@@ -74,15 +84,27 @@ function OpenRow({ Icon, title, detail, note, href, objectId }: { Icon: typeof F
 
 const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 
+/** Neighbouring images and grids belong together; anything else stands alone. */
+function runsOf(blocks: ShowBlock[]): ShowBlock[][] {
+  const isPicture = (block?: ShowBlock) => block?.type === "image" || block?.type === "grid", runs: ShowBlock[][] = [];
+  for (const block of blocks) {
+    const last = runs.at(-1);
+    if (last && isPicture(block) && isPicture(last[0])) last.push(block); else runs.push([block]);
+  }
+  return runs;
+}
+
 /** The work itself, in order. Every image on the page shares one full-screen viewer. */
 export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
   const [active, setActive] = useState<number | null>(null);
   const shown = blocks.filter(hasWork);
   const images = shown.flatMap(block => (block.type === "image" ? [block as GridItem] : block.type === "grid" ? block.items : []));
+  const isSpaced = hasGap(shown);
   if (!shown.length) return null;
   return (
-    <VStack gap={8} className="proof-blocks min-w-0">
-      {shown.map(block => {
+    <VStack gap={8} className="proof-blocks @container min-w-0">
+      {runsOf(shown).map(run => {
+        const block = run[0]!;
         switch (block.type) {
           case "heading": return <Heading key={block.id} level={2} weight="semibold" wordBreak="break-word" className="-mb-5">{block.value}</Heading>;
           case "text": return (
@@ -91,16 +113,22 @@ export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
               {block.value.trim() && <Text as="p" size="lg" weight="normal" wordBreak="break-word" className="whitespace-pre-wrap leading-relaxed">{block.value}</Text>}
             </VStack>
           );
-          case "image": return (
-            <VStack key={block.id} as="figure" gap={2} className="m-0">
-              <Picture item={block} number={images.indexOf(block as GridItem) + 1} onOpen={setActive} />
-              {block.caption && <figcaption><Text size="sm" color="secondary">{block.caption}</Text></figcaption>}
-            </VStack>
-          );
+          case "image":
           case "grid": return (
-            <Grid key={block.id} gap={3} columns={block.items.length === 2 || block.items.length === 4 ? 2 : { minWidth: 150, max: 3 }}>
-              {block.items.map((item, index) => <Picture key={item.objectId ?? index} item={item} crop number={images.indexOf(item) + 1} onOpen={setActive} />)}
-            </Grid>
+            <VStack key={block.id} gap={isSpaced ? 3 : 0} data-images={isSpaced ? "spaced" : "touching"} className={isSpaced ? undefined : "overflow-hidden rounded-xl"}>
+              {run.map(picture => (picture.type === "grid"
+                ? (
+                  <VStack key={picture.id} gap={isSpaced ? 3 : 0} className={GRID}>
+                    {picture.items.map((item, index) => <Picture key={item.objectId ?? index} item={item} crop isSpaced={isSpaced} number={images.indexOf(item) + 1} onOpen={setActive} className={gridCell(index, picture.items.length)} />)}
+                  </VStack>
+                )
+                : picture.type === "image" && (
+                  <VStack key={picture.id} as="figure" gap={0} className="m-0">
+                    <Picture item={picture} isSpaced={isSpaced} number={images.indexOf(picture as GridItem) + 1} onOpen={setActive} />
+                    {picture.caption && <figcaption className={isSpaced ? "pt-2" : "px-1 pb-4 pt-2"}><Text size="sm" color="secondary">{picture.caption}</Text></figcaption>}
+                  </VStack>
+                )))}
+            </VStack>
           );
           case "video": return <VideoBlockView key={block.id} block={{ type: "video", objectId: block.objectId, url: block.objectId ? block.src : block.url, caption: block.caption }} />;
           case "file": return <OpenRow key={block.id} Icon={FileText} title={block.name ?? "Document"} detail={[block.name?.split(".").pop()?.toUpperCase(), fileSize(block.sizeBytes)].filter(Boolean).join(", ")} note={block.caption} objectId={block.objectId} />;

@@ -42,6 +42,7 @@ test('one proof, start to finish: the same order on the canvas, the owner page, 
   await expect.poll(() => kinds(page)).toEqual(['text', 'grid', 'link']);
   await expect(saveState(page)).toHaveText('Draft saved');
   expect(created).toHaveLength(1);
+  await expect(page.getByRole('switch', { name: 'Gap between images' })).not.toBeChecked();
 
   // A refresh reopens the same draft.
   await page.reload();
@@ -66,6 +67,9 @@ test('one proof, start to finish: the same order on the canvas, the owner page, 
   await expect.poll(() => order(page)).toEqual(['text', 'grid', 'link']);
   await page.goto('http://localhost:5001/proofs/' + slug);
   await expect.poll(() => order(page)).toEqual(['text', 'grid', 'link']);
+  // Images touch unless the builder asks for a gap.
+  const space = () => page.locator('.proof-blocks [data-images] button').evaluateAll(([a, b]) => Math.round(b.getBoundingClientRect().left - a.getBoundingClientRect().right));
+  expect(await space()).toBe(0);
   await accessible(page);
 
   // A live page changes only on Update: not while typing, and not when a new file uploads.
@@ -78,8 +82,11 @@ test('one proof, start to finish: the same order on the canvas, the owner page, 
   const live = async () => (await (await page.request.get('http://localhost:4000/api/v1/public/proofs/' + slug)).json()).data;
   let shown = await live();
   expect([shown.title, shown.contentBlocks.length, shown.files.length]).toEqual([title, 3, 2]);
+  await page.getByRole('switch', { name: 'Gap between images' }).click();
   await page.getByRole('button', { name: 'Update the live page' }).click();
   await expect(saveState(page)).toHaveText('Live page is up to date');
   shown = await live();
   expect([shown.title, shown.contentBlocks.length, shown.files.length]).toEqual([title + ' revised', 4, 3]);
+  await page.goto('http://localhost:5001/proofs/' + slug);
+  await expect.poll(space).toBe(12);
 });

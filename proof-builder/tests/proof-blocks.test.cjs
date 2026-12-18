@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./load-ts.cjs');
-const { composeBlocks, isCanvasLayout, hasWork, fileSize } = load('lib/proof-blocks.ts');
+const { composeBlocks, isCanvasLayout, hasWork, hasGap, gridSpan, fileSize } = load('lib/proof-blocks.ts');
 
 const file = (objectId, mimeType, extra = {}) => ({ id: 'f-' + objectId, kind: 'FILE', objectId, url: 'https://files.test/' + objectId, mimeType, filename: objectId + '.x', label: null, sizeBytes: 2048, ...extra });
 const link = (url, label) => ({ id: 'l-' + url, kind: 'LINK', objectId: null, url, label });
@@ -57,6 +57,23 @@ test('blocks take their address, name and size from the file, and keep their own
 test('an older "paragraph" reads as text, and an unknown or broken block is skipped', () => {
   assert.deepEqual(brief(composeBlocks({ contentBlocks: [{ id: 'p', type: 'paragraph', value: 'Hi' }, { id: 'z', type: 'hologram' }, null, 'text', { id: 'g', type: 'grid' }] })), ['text:Hi']);
   assert.deepEqual(composeBlocks({ contentBlocks: null, files: undefined }), []);
+});
+
+test('images have a gap only when the builder chose one', () => {
+  const page = gap => composeBlocks({ contentBlocks: [{ id: 'c-1', type: 'grid', items: [{ objectId: 'one' }, { objectId: 'two' }], gap }, { id: 'c-2', type: 'image', objectId: 'three', gap }] });
+  assert.equal(hasGap(page(undefined)), false);
+  assert.equal(hasGap(page('yes')), false);
+  assert.equal(hasGap(page(true)), true);
+  assert.equal(hasGap([]), false);
+});
+
+test('every row of a grid fills the full width, whatever the number of images', () => {
+  const rows = count => {
+    const spans = Array.from({ length: count }, (_, i) => gridSpan(i, count)), out = [];
+    while (spans.length) { let sum = 0, n = 0; while (sum < 6 && spans.length) { sum += spans.shift(); n += 1; } assert.equal(sum, 6, count + ' images'); out.push(n); }
+    return out.join();
+  };
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(rows), ['1', '2', '3', '2,2', '3,2', '3,3', '3,2,2', '3,3,2', '3,3,3', '3,3,2,2']);
 });
 
 test('hasWork: words, a link or a file, but not blank text', () => {

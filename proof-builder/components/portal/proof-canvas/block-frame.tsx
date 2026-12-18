@@ -2,12 +2,12 @@
 /** One block on the canvas: its handle and buttons, and the right way to edit what it holds. */
 import { ArrowDown, ArrowUp, FileText, GripVertical, Link2, X } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
-import { Grid } from "@astryxdesign/core/Grid";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { MediaImage } from "@/components/media-gallery";
+import { GRID, gridCell } from "@/components/proof-showcase";
 import { UploadedVideoPlayer, VideoLink } from "@/components/proof-video";
 import { fileSize, type Media } from "@/lib/proof-blocks";
 import type { DraftBlock, Upload } from "@/lib/proof-canvas";
@@ -28,9 +28,9 @@ function UploadNote({ upload, name, onRetry }: { upload: Upload; name?: string; 
   );
 }
 
-function Picture({ item, upload, crop, onRetry }: { item: Media & { caption?: string }; upload?: Upload; crop?: boolean; onRetry: () => void }) {
+function Picture({ item, upload, crop, isFlush, onRetry }: { item: Media & { caption?: string }; upload?: Upload; crop?: boolean; isFlush?: boolean; onRetry: () => void }) {
   return (
-    <VStack className={`relative overflow-hidden rounded-lg bg-muted [&_img]:block [&_img]:w-full ${crop ? "aspect-4/3 [&_img]:h-full [&_img]:object-cover" : "min-h-24"} ${upload ? "[&_img]:opacity-45" : ""}`}>
+    <VStack className={`relative overflow-hidden ${isFlush ? "" : "rounded-lg"} bg-muted [&_img]:block [&_img]:w-full ${crop ? "aspect-4/3 [&_img]:h-full [&_img]:object-cover" : "min-h-24"} ${upload ? "[&_img]:opacity-45" : ""}`}>
       <MediaImage file={{ objectId: item.objectId, url: item.src ?? null, mimeType: item.mimeType, label: item.caption, filename: item.name }} thumbnail />
       {upload && <UploadNote upload={upload} name={item.name} onRetry={onRetry} />}
     </VStack>
@@ -52,15 +52,15 @@ function BlockBody({ draft, block }: { draft: ProofDraft; block: DraftBlock }) {
     );
     case "image": return <VStack><Picture item={block} upload={block.upload} onRetry={() => draft.retry(block.id, block.upload!.file)} /><Caption value={block.caption} onChange={caption => set({ caption })} /></VStack>;
     case "grid": return (
-      <Grid columns={{ minWidth: 150, max: 3 }} gap={2}>
+      <VStack className="@container"><VStack gap={block.gap ? 3 : 0} className={`${GRID} ${block.gap ? "" : "overflow-hidden rounded-lg"}`}>
         {block.items.map((item, index) => (
-          <VStack key={item.key} className="relative">
-            <Picture item={item} upload={item.upload} crop onRetry={() => draft.retry(item.key, item.upload!.file)} />
+          <VStack key={item.key} className={`relative ${gridCell(index, block.items.length)}`}>
+            <Picture item={item} upload={item.upload} crop isFlush={!block.gap} onRetry={() => draft.retry(item.key, item.upload!.file)} />
             <HStack className="absolute end-1 top-1 rounded-lg bg-surface"><IconButton label={`Remove image ${index + 1} from the grid`} Icon={X} onClick={() => draft.removeItem(block.id, item.key)} /></HStack>
             <Caption label={`Caption for image ${index + 1}`} value={item.caption} onChange={caption => set({ items: block.items.map(other => (other.key === item.key ? { ...other, caption } : other)) })} />
           </VStack>
         ))}
-      </Grid>
+      </VStack></VStack>
     );
     case "video": return (
       <VStack>

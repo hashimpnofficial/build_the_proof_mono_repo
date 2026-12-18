@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('./load-ts.cjs');
 const canvas = load('lib/proof-canvas.ts');
 const { isCanvasLayout } = load('lib/proof-blocks.ts');
-const { blocksForFiles, blockForLink, checkFiles, draftFrom, moveBlock, patchUpload, pendingUploads, placedImages, splitGrid, toSavedBlocks } = canvas;
+const { blocksForFiles, blockForLink, checkFiles, draftFrom, moveBlock, patchUpload, pendingUploads, placedImages, setGap, splitGrid, toSavedBlocks, withCurrentGap } = canvas;
 
 const MB = 1024 * 1024;
 const file = (name, type = 'image/png', size = 1000) => ({ name, type, size });
@@ -90,6 +90,27 @@ test('blocks move within bounds, and a grid splits in place', () => {
   const split = splitGrid([blocks[0], ...grid, blocks[1]], grid[0].id);
   assert.deepEqual(split.map(b => b.type), ['heading', 'image', 'image', 'heading']);
   assert.deepEqual(split.slice(1, 3).map(b => b.objectId), ['one', 'two']);
+});
+
+test('images are saved without a gap until the builder asks for one', () => {
+  const blocks = [...finish(drop(images(2)), ['one', 'two']), { id: 'c-i', type: 'image', objectId: 'three' }, { id: 'c-t', type: 'text', value: 'Hi' }];
+  assert.ok(toSavedBlocks(blocks).every(block => !('gap' in block)));
+  const spaced = setGap(blocks, true);
+  assert.deepEqual(toSavedBlocks(spaced).map(block => block.gap), [true, true, undefined]);
+  assert.deepEqual(toSavedBlocks(setGap(spaced, false)), toSavedBlocks(blocks));
+});
+
+test('the gap choice stays with a split grid and with a grid saved as one image', () => {
+  const [grid] = setGap(drop(images(2)), true);
+  assert.deepEqual(toSavedBlocks(finish([grid], ['one'])).map(b => [b.type, b.gap]), [['image', true]]);
+  assert.deepEqual(splitGrid(finish([grid], ['one', 'two']), grid.id).map(b => b.gap), [true, true]);
+});
+
+test('images added or brought back follow the choice in force now', () => {
+  const flush = drop(images(2)), spaced = setGap(drop(images(2)), true), text = [{ id: 'c-t', type: 'text', value: 'Hi' }];
+  assert.equal(withCurrentGap(flush, spaced)[0].gap, true);
+  assert.equal(withCurrentGap(spaced, flush)[0].gap, undefined);
+  assert.equal(withCurrentGap(spaced, text)[0].gap, true, 'with no other images, a block keeps its own choice');
 });
 
 test('a cover can only be an image that is in the proof', () => {

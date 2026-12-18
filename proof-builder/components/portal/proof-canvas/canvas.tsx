@@ -5,9 +5,11 @@ import { Github, UploadCloud } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
+import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
+import { hasGap } from "@/lib/proof-blocks";
 import { FILE_ACCEPT, IMAGE_ACCEPT } from "@/lib/proof-canvas";
 import { VIDEO_ACCEPT } from "@/lib/video";
 import { ADD_KINDS, type AddKind } from "./add-panel";
@@ -82,6 +84,8 @@ export function Canvas({ draft, adder, onImport }: { draft: ProofDraft; adder: A
   const { values, blocks, change } = draft;
   const [isOver, setOver] = useState(false), [dragged, setDragged] = useState<number | null>(null);
   const isEmpty = blocks.length === 0;
+  // Spacing only means something once there are two images for it to sit between.
+  const canSpace = blocks.reduce((sum, block) => sum + (block.type === "grid" ? block.items.length : block.type === "image" ? 1 : 0), 0) > 1;
 
   function drop(event: React.DragEvent, at?: number) {
     if (!hasFiles(event)) return;
@@ -127,6 +131,12 @@ export function Canvas({ draft, adder, onImport }: { draft: ProofDraft; adder: A
             {onImport && <Button size="lg" label="A GitHub repository" icon={<Github size={16} />} onClick={onImport} />}
           </HStack>
         </VStack>
+      )}
+
+      {canSpace && (
+        <HStack className="rounded-xl border border-border px-4 py-3">
+          <Switch width="100%" label="Gap between images" description={hasGap(blocks) ? "Images sit a little apart." : "Images touch, with no space between them."} labelPosition="start" labelSpacing="spread" value={hasGap(blocks)} onChange={draft.setGap} />
+        </HStack>
       )}
 
       <VStack gap={2} as="ol" className="m-0 list-none p-0">
