@@ -269,9 +269,9 @@ export function buildDraft(facts: RepoFacts, skills: { skillIds: string[]; categ
   };
 
   const missing: MissingField[] = [];
-  if (draft.title.length < 5) missing.push({ field: 'title', label: 'A title (at least 5 characters)', required: true });
-  if (draft.summary.length < 10) missing.push({ field: 'summary', label: 'A one-line summary', required: true });
-  if (!draft.skillCategoryId) missing.push({ field: 'category', label: 'A skill category', required: true });
+  if (draft.title.length < 5) missing.push({ field: 'title', label: 'A title', required: false });
+  if (draft.summary.length < 10) missing.push({ field: 'summary', label: 'A one-line summary', required: false });
+  if (!draft.skillCategoryId) missing.push({ field: 'category', label: 'A skill category', required: false });
   if (draft.skillIds.length === 0) missing.push({ field: 'skills', label: 'At least one skill', required: true });
   missing.push({ field: 'clientType', label: 'Who it was for (personal, client, employer…)', required: false });
   return { draft, missing };

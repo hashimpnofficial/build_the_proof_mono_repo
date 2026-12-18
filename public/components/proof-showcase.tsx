@@ -6,7 +6,7 @@
  * page in its ThemeRoot. Layout follows the container, not the window, so the editor can preview
  * the phone layout inside a narrow box.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, FileText, Link2 } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -18,7 +18,7 @@ import { Token } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
 import { freshFileUrl, ImageLightbox, MediaImage, type GalleryFile } from "@/components/media-gallery";
 import { VideoBlockView } from "@/components/proof-video";
-import { composeBlocks, fileSize, gridSpan, hasGap, hasWork, proofTypeLabel, type GridItem, type Media, type ProofFileLike, type ShowBlock } from "@/lib/proof-blocks";
+import { composeBlocks, fileSize, gridWidths, hasGap, hasWork, proofTypeLabel, type GridItem, type Media, type ProofFileLike, type ShowBlock } from "@/lib/proof-blocks";
 
 type Maybe = string | null | undefined;
 export type ShowcaseProof = {
@@ -32,28 +32,59 @@ export type ShowcaseOwner = { name: string; username?: Maybe; avatarUrl?: Maybe;
 
 const asGalleryFile = (item: Media & { caption?: string }): GalleryFile => ({ objectId: item.objectId, url: item.src ?? null, mimeType: item.mimeType, label: item.caption, filename: item.name });
 
+/** Space between items when the builder asks for it: step 3 of the spacing scale, in pixels. */
+const GAP = 12;
+/** One image's place in a grid: its own shape, in rows for a narrow column and a wide one. Needs an @container around the grid. */
+export const GRID_TILE = "min-w-0 basis-(--narrow) @md:basis-(--wide)";
+
 /**
- * A grid of images: two across in a narrow column, three in a wide one. Needs an @container around it.
- * Not the "grid" class: the builder app has an older global .grid rule that forces an 18px gap.
+ * Lays out a grid without cropping anything: every image keeps its shape, and the images in a row
+ * share one height. An image saved without its shape is measured as soon as the browser knows it.
  */
-export const GRID = "[display:grid] grid-cols-2 @md:grid-cols-6";
-export function gridCell(index: number, count: number): string {
-  const wide = { 2: "@md:col-span-2", 3: "@md:col-span-3", 6: "@md:col-span-6" }[gridSpan(index, count)];
-  return `min-w-0 ${index === count - 1 && count % 2 ? "col-span-2" : "col-span-1"} ${wide}`;
+export function useGrid(items: GridItem[], isSpaced: boolean) {
+  const ref = useRef<HTMLElement>(null), [measured, setMeasured] = useState<Record<string, number>>({});
+  const keys = items.map((item, index) => item.objectId ?? item.src ?? String(index));
+  const waiting = keys.filter((key, index) => !items[index]!.ratio && !measured[key]).join();
+  useEffect(() => {
+    if (!waiting) return;
+    const read = () => {
+      const found: Record<string, number> = {};
+      ref.current?.querySelectorAll<HTMLElement>("[data-image]").forEach(tile => {
+        const image = tile.querySelector("img");
+        if (image?.naturalWidth && waiting.split(",").includes(tile.dataset.image!)) found[tile.dataset.image!] = image.naturalWidth / image.naturalHeight;
+      });
+      if (Object.keys(found).length) setMeasured(old => ({ ...old, ...found }));
+    };
+    read();
+    // The size is known long before a large image has finished loading, and no event says when.
+    const timer = setInterval(read, 200);
+    return () => clearInterval(timer);
+  }, [waiting]);
+  const ratios = items.map((item, index) => item.ratio ?? measured[keys[index]!] ?? 1), gap = isSpaced ? GAP : 0;
+  const wide = gridWidths(ratios, "wide", gap), narrow = gridWidths(ratios, "narrow", gap);
+  return {
+    ref,
+    tiles: ratios.map((ratio, index) => ({ key: keys[index]!, ratio, style: { "--wide": wide[index], "--narrow": narrow[index], flexGrow: ratio * 100 } as React.CSSProperties })),
+  };
 }
 
 /** Images that touch have square corners, and their focus ring sits inside so a neighbour cannot cover it. */
-function Picture({ item, number, onOpen, isSpaced, crop = false, className = "" }: { item: GridItem; number: number; onOpen: (index: number) => void; isSpaced: boolean; crop?: boolean; className?: string }) {
+function Picture({ item, number, onOpen, isSpaced, tile }: { item: GridItem; number: number; onOpen: (index: number) => void; isSpaced: boolean; tile?: ReturnType<typeof useGrid>["tiles"][number] }) {
   return (
-    <button type="button" aria-label={`Open image ${number}${item.caption ? `: ${item.caption}` : ""}`} onClick={() => onOpen(number - 1)}
-      className={`block w-full cursor-zoom-in overflow-hidden ${isSpaced ? "rounded-xl focus-visible:outline-offset-2" : "focus-visible:-outline-offset-3! focus-visible:outline-accent!"} bg-muted p-0 focus-visible:outline-3 focus-visible:outline-accent ${className} [&_img]:block [&_img]:w-full ${crop ? "aspect-4/3 [&_img]:h-full [&_img]:object-cover" : ""}`}>
+    <button type="button" data-image={tile?.key} aria-label={`Open image ${number}${item.caption ? `: ${item.caption}` : ""}`} onClick={() => onOpen(number - 1)} style={{ ...tile?.style, aspectRatio: tile?.ratio ?? item.ratio }}
+      className={`block cursor-zoom-in overflow-hidden ${tile ? GRID_TILE : "w-full"} ${isSpaced ? "rounded-xl focus-visible:outline-offset-2" : "focus-visible:-outline-offset-3! focus-visible:outline-accent!"} bg-muted p-0 focus-visible:outline-3 focus-visible:outline-accent [&_img]:block [&_img]:w-full ${tile || item.ratio ? "[&_img]:h-full [&_img]:object-cover" : ""}`}>
       <MediaImage file={asGalleryFile(item)} thumbnail />
     </button>
   );
 }
 
+function PictureGrid({ items, numberOf, onOpen, isSpaced }: { items: GridItem[]; numberOf: (item: GridItem) => number; onOpen: (index: number) => void; isSpaced: boolean }) {
+  const { ref, tiles } = useGrid(items, isSpaced);
+  return <HStack ref={ref} wrap="wrap" align="stretch" gap={isSpaced ? 3 : 0}>{items.map((item, index) => <Picture key={tiles[index]!.key + index} item={item} tile={tiles[index]} isSpaced={isSpaced} number={numberOf(item)} onOpen={onOpen} />)}</HStack>;
+}
+
 /** A document or a link, as one row that opens in a new tab. */
-function OpenRow({ Icon, title, detail, note, href, objectId }: { Icon: typeof FileText; title: string; detail?: string; note?: string; href?: string; objectId?: string }) {
+function OpenRow({ Icon, title, detail, note, href, objectId, isSpaced }: { isSpaced: boolean; Icon: typeof FileText; title: string; detail?: string; note?: string; href?: string; objectId?: string }) {
   const [error, setError] = useState(false), [busy, setBusy] = useState(false);
   async function open() {
     // The tab has to open during the click; a browser blocks one opened after the address arrives.
@@ -67,7 +98,7 @@ function OpenRow({ Icon, title, detail, note, href, objectId }: { Icon: typeof F
     finally { setBusy(false); }
   }
   return (
-    <HStack gap={4} align="center" wrap="wrap" className="rounded-xl border border-border px-5 py-4 pointer-coarse:[&_.astryx-button]:min-h-11">
+    <HStack gap={4} align="center" wrap="wrap" className={`px-5 py-4 ${isSpaced ? "rounded-xl border border-border" : "border-b border-border bg-muted last:border-b-0"} pointer-coarse:[&_.astryx-button]:min-h-11`}>
       <Icon size={26} aria-hidden="true" className="shrink-0 text-accent" />
       <VStack gap={0.5} className="min-w-0 flex-1 basis-48">
         <Text weight="semibold" wordBreak="break-word">{title}</Text>
@@ -84,16 +115,6 @@ function OpenRow({ Icon, title, detail, note, href, objectId }: { Icon: typeof F
 
 const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 
-/** Neighbouring images and grids belong together; anything else stands alone. */
-function runsOf(blocks: ShowBlock[]): ShowBlock[][] {
-  const isPicture = (block?: ShowBlock) => block?.type === "image" || block?.type === "grid", runs: ShowBlock[][] = [];
-  for (const block of blocks) {
-    const last = runs.at(-1);
-    if (last && isPicture(block) && isPicture(last[0])) last.push(block); else runs.push([block]);
-  }
-  return runs;
-}
-
 /** The work itself, in order. Every image on the page shares one full-screen viewer. */
 export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
   const [active, setActive] = useState<number | null>(null);
@@ -102,37 +123,31 @@ export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
   const isSpaced = hasGap(shown);
   if (!shown.length) return null;
   return (
-    <VStack gap={8} className="proof-blocks @container min-w-0">
-      {runsOf(shown).map(run => {
-        const block = run[0]!;
+    <VStack gap={isSpaced ? 3 : 0} data-spacing={isSpaced ? "spaced" : "touching"} className={`proof-blocks @container min-w-0 ${isSpaced ? "" : "overflow-hidden rounded-xl"}`}>
+      {shown.map(block => {
         switch (block.type) {
-          case "heading": return <Heading key={block.id} level={2} weight="semibold" wordBreak="break-word" className="-mb-5">{block.value}</Heading>;
+          // Words keep a little room of their own, so they never press against a picture.
+          case "heading": return <Heading key={block.id} level={2} weight="semibold" wordBreak="break-word" className="pb-1 pt-6">{block.value}</Heading>;
           case "text": return (
-            <VStack key={block.id} gap={2} className="max-w-prose">
+            <VStack key={block.id} gap={2} className="max-w-prose py-6">
               {block.heading && <Heading level={2} weight="semibold" wordBreak="break-word">{block.heading}</Heading>}
               {block.value.trim() && <Text as="p" size="lg" weight="normal" wordBreak="break-word" className="whitespace-pre-wrap leading-relaxed">{block.value}</Text>}
             </VStack>
           );
-          case "image":
-          case "grid": return (
-            <VStack key={block.id} gap={isSpaced ? 3 : 0} data-images={isSpaced ? "spaced" : "touching"} className={isSpaced ? undefined : "overflow-hidden rounded-xl"}>
-              {run.map(picture => (picture.type === "grid"
-                ? (
-                  <VStack key={picture.id} gap={isSpaced ? 3 : 0} className={GRID}>
-                    {picture.items.map((item, index) => <Picture key={item.objectId ?? index} item={item} crop isSpaced={isSpaced} number={images.indexOf(item) + 1} onOpen={setActive} className={gridCell(index, picture.items.length)} />)}
-                  </VStack>
-                )
-                : picture.type === "image" && (
-                  <VStack key={picture.id} as="figure" gap={0} className="m-0">
-                    <Picture item={picture} isSpaced={isSpaced} number={images.indexOf(picture as GridItem) + 1} onOpen={setActive} />
-                    {picture.caption && <figcaption className={isSpaced ? "pt-2" : "px-1 pb-4 pt-2"}><Text size="sm" color="secondary">{picture.caption}</Text></figcaption>}
-                  </VStack>
-                )))}
+          case "image": return (
+            <VStack key={block.id} as="figure" gap={0} className="m-0">
+              <Picture item={block} isSpaced={isSpaced} number={images.indexOf(block as GridItem) + 1} onOpen={setActive} />
+              {block.caption && <figcaption className={isSpaced ? "pt-2" : "px-1 pb-4 pt-2"}><Text size="sm" color="secondary">{block.caption}</Text></figcaption>}
             </VStack>
           );
-          case "video": return <VideoBlockView key={block.id} block={{ type: "video", objectId: block.objectId, url: block.objectId ? block.src : block.url, caption: block.caption }} />;
-          case "file": return <OpenRow key={block.id} Icon={FileText} title={block.name ?? "Document"} detail={[block.name?.split(".").pop()?.toUpperCase(), fileSize(block.sizeBytes)].filter(Boolean).join(", ")} note={block.caption} objectId={block.objectId} />;
-          case "link": return <OpenRow key={block.id} Icon={Link2} title={block.title ?? hostOf(block.url)} detail={block.url} note={block.note} href={block.url} />;
+          case "grid": return <PictureGrid key={block.id} items={block.items} numberOf={item => images.indexOf(item) + 1} onOpen={setActive} isSpaced={isSpaced} />;
+          case "video": return (
+            <VStack key={block.id} gap={0} className={`[&_figcaption]:pb-4 [&_figure]:m-0! ${isSpaced ? "" : "[&_.media-embed]:rounded-none! [&_.media-video]:rounded-none!"}`}>
+              <VideoBlockView block={{ type: "video", objectId: block.objectId, url: block.objectId ? block.src : block.url, caption: block.caption }} />
+            </VStack>
+          );
+          case "file": return <OpenRow key={block.id} isSpaced={isSpaced} Icon={FileText} title={block.name ?? "Document"} detail={[block.name?.split(".").pop()?.toUpperCase(), fileSize(block.sizeBytes)].filter(Boolean).join(", ")} note={block.caption} objectId={block.objectId} />;
+          case "link": return <OpenRow key={block.id} isSpaced={isSpaced} Icon={Link2} title={block.title ?? hostOf(block.url)} detail={block.url} note={block.note} href={block.url} />;
         }
       })}
       <ImageLightbox images={images.map(asGalleryFile)} active={active} onActive={setActive} />

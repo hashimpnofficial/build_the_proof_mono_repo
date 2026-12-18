@@ -47,12 +47,14 @@ export function skillsForCategory<T extends { categoryId: string }>(skills: read
 
 export function proofChecklist(input: ChecklistInput) {
   const items: ChecklistItem[] = [
-    { id: "title", label: "Title (5+ characters)", done: length(input.title) >= 5 },
-    { id: "summary", label: "Summary (10+ characters)", done: length(input.summary) >= 10 },
     { id: "evidence", label: "Some of your work", done: input.hasEvidence },
-    { id: "category", label: "Category", done: Boolean(input.skillCategoryId) },
     { id: "skills", label: "At least one skill", done: (input.skillIds?.length ?? 0) > 0 },
   ];
+  // Worth filling in, because they help people find the proof, but never a reason to stop it being published.
+  const suggested: ChecklistId[] = [];
+  if (!length(input.title)) suggested.push("title");
+  if (!length(input.summary)) suggested.push("summary");
+  if (!input.skillCategoryId) suggested.push("category");
   const completedCount = items.filter(item => item.done).length;
-  return { items, completedCount, total: items.length, canPublish: completedCount === items.length };
+  return { items, suggested, completedCount, total: items.length, canPublish: completedCount === items.length };
 }

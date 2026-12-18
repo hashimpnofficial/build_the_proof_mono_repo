@@ -92,11 +92,11 @@ test('blocks move within bounds, and a grid splits in place', () => {
   assert.deepEqual(split.slice(1, 3).map(b => b.objectId), ['one', 'two']);
 });
 
-test('images are saved without a gap until the builder asks for one', () => {
+test('items are saved without a gap until the builder asks for one', () => {
   const blocks = [...finish(drop(images(2)), ['one', 'two']), { id: 'c-i', type: 'image', objectId: 'three' }, { id: 'c-t', type: 'text', value: 'Hi' }];
   assert.ok(toSavedBlocks(blocks).every(block => !('gap' in block)));
   const spaced = setGap(blocks, true);
-  assert.deepEqual(toSavedBlocks(spaced).map(block => block.gap), [true, true, undefined]);
+  assert.deepEqual(toSavedBlocks(spaced).map(block => block.gap), [true, true, true]);
   assert.deepEqual(toSavedBlocks(setGap(spaced, false)), toSavedBlocks(blocks));
 });
 
@@ -106,11 +106,19 @@ test('the gap choice stays with a split grid and with a grid saved as one image'
   assert.deepEqual(splitGrid(finish([grid], ['one', 'two']), grid.id).map(b => b.gap), [true, true]);
 });
 
-test('images added or brought back follow the choice in force now', () => {
-  const flush = drop(images(2)), spaced = setGap(drop(images(2)), true), text = [{ id: 'c-t', type: 'text', value: 'Hi' }];
+test('items added or brought back follow the choice in force now', () => {
+  const flush = drop(images(2)), spaced = setGap(drop(images(2)), true);
   assert.equal(withCurrentGap(flush, spaced)[0].gap, true);
   assert.equal(withCurrentGap(spaced, flush)[0].gap, undefined);
-  assert.equal(withCurrentGap(spaced, text)[0].gap, true, 'with no other images, a block keeps its own choice');
+  assert.equal(withCurrentGap(spaced, [])[0].gap, true, 'with nothing else there, a block keeps its own choice');
+});
+
+test('the shape of an image is saved with it, in a grid, split up or alone', () => {
+  const [first] = pendingUploads(drop(images(2))), blocks = drop(images(2)), keys = pendingUploads(blocks).map(p => p.key);
+  assert.ok(first);
+  const shaped = finish(keys.reduce((all, key, i) => patchUpload(all, key, { ratio: [0.8, 1.5][i] }), blocks), ['one', 'two']);
+  assert.deepEqual(toSavedBlocks(shaped)[0].items, [{ objectId: 'one', ratio: 0.8 }, { objectId: 'two', ratio: 1.5 }]);
+  assert.deepEqual(toSavedBlocks(splitGrid(shaped, shaped[0].id)).map(b => [b.type, b.ratio]), [['image', 0.8], ['image', 1.5]]);
 });
 
 test('a cover can only be an image that is in the proof', () => {

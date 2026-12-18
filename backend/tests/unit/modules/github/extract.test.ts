@@ -154,7 +154,7 @@ describe('buildDraft', () => {
     const { draft, missing } = buildDraft(facts({ readme: null, description: null, topics: [], manifests: [], languages: {}, contributors: null, homepage: null }), { skillIds: [], categoryId: null });
     expect(draft.title).toBe('Pocket Budget');
     expect(draft.links).toEqual([{ url: 'https://github.com/ada/pocket-budget', label: 'GitHub repository' }]);
-    expect(missing.filter(m => m.required).map(m => m.field)).toEqual(['summary', 'category', 'skills']);
+    expect(missing.filter(m => m.required).map(m => m.field)).toEqual(['skills']);
   });
 
   it('ignores a non-HTTPS homepage and a generic README title', () => {

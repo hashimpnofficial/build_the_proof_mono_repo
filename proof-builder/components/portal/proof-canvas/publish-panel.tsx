@@ -28,7 +28,7 @@ const VISIBILITY = [
   { value: "PRIVATE", label: "Private", text: "Only you. Attach it to applications when you choose.", Icon: Lock },
 ] as const;
 const OTHER_CATEGORY = "__other__";
-const NEEDED: Record<ChecklistId, string> = { title: "a title (5+ characters)", summary: "a summary (10+ characters)", evidence: "some of your work", category: "a category", skills: "a skill" };
+const NEEDED: Record<ChecklistId, string> = { title: "a title", summary: "a summary", evidence: "some of your work", category: "a category", skills: "a skill" };
 const splitTools = (text: string) => text.split(",").map(tool => tool.trim().slice(0, 100)).filter(Boolean);
 
 function Part({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
@@ -66,11 +66,11 @@ function CategoryPart({ draft, catalogue }: { draft: ProofDraft; catalogue: Cata
     finally { setBusy(false); }
   }
   return (
-    <Part title="Category" id="publish-category">
-      <Selector label="Category" isLabelHidden isRequired size="lg" width="100%" placeholder="Choose a category"
+    <Part title="Category (optional)" id="publish-category">
+      <Selector label="Category" isLabelHidden isOptional size="lg" width="100%" placeholder="Choose a category"
         options={[...catalogue.categories.map(category => ({ value: category.id, label: category.name })), { value: OTHER_CATEGORY, label: "Other (add your own)" }]}
         value={isOther ? OTHER_CATEGORY : values.skillCategoryId ?? undefined}
-        onChange={value => { setError(""); setOther(value === OTHER_CATEGORY); change("skillCategoryId", value === OTHER_CATEGORY ? null : value); }} />
+        onChange={value => { setError(""); setOther(value === OTHER_CATEGORY); change("skillCategoryId", value === OTHER_CATEGORY ? null : value ?? null); }} />
       {isOther && (
         <HStack gap={2} align="end" wrap="wrap">
           <TextInput label="Name your category" size="lg" placeholder="e.g. Data science" value={name} onChange={value => { setName(value.slice(0, 40)); setError(""); }} onEnter={() => void add()} containerClassName="min-w-48 flex-1" status={error ? { type: "error", message: error } : undefined} />
@@ -150,7 +150,7 @@ export function PublishPanel({ draft, catalogue, isOpen, onOpenChange, onPublish
         <HStack gap={3} align="center" justify="between" wrap="wrap" className="sticky bottom-0 border-t border-border bg-surface px-6 py-4">
           <VStack gap={1} className="min-w-0 flex-1 basis-40">
             {draft.error && <Text as="p" size="sm" className="text-error"><span role="alert">{draft.error}</span></Text>}
-            {missing.length === 0 ? <Text as="p" size="sm" color="secondary">Everything needed is in.</Text> : (
+            {missing.length === 0 ? <Text as="p" size="sm" color="secondary">Everything needed is in.{checklist.suggested.length > 0 && ` Optional, but it helps people find this: ${checklist.suggested.map(id => NEEDED[id]).join(", ")}.`}</Text> : (
               <Text as="p" size="sm" color="secondary">Still needed: {missing.map((item, index) => (
                 <span key={item.id}>{index > 0 && ", "}{CHECKLIST_PLACE[item.id] === "canvas" ? <button type="button" className="pc-inline-link" onClick={() => onGo(item.id)}>{NEEDED[item.id]}</button> : NEEDED[item.id]}</span>
               ))}</Text>

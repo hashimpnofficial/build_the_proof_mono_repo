@@ -213,10 +213,17 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
     setError(problem ?? "");
     if (problem) return problem;
     const preview = (file: File) => { const url = URL.createObjectURL(file); previews.current.push(url); return url; };
-    insert(apart ? files.flatMap(file => blocksForFiles([file], preview)) : blocksForFiles(files, preview), at);
+    const added = apart ? files.flatMap(file => blocksForFiles([file], preview)) : blocksForFiles(files, preview);
+    insert(added, at);
     void pump();
+    // Each image's shape is saved with it, so the finished page can lay itself out before the image arrives.
+    for (const { key: uploadKey, src } of added.flatMap(block => (block.type === "grid" ? block.items : block.type === "image" ? [{ key: block.id, src: block.src }] : []))) {
+      const image = new Image();
+      image.onload = () => { if (image.naturalHeight) setUpload(uploadKey, { ratio: Math.min(100, Math.max(0.01, Number((image.naturalWidth / image.naturalHeight).toFixed(4)))) }); };
+      image.src = src!;
+    }
     return null;
-  }, [insert, pump]);
+  }, [insert, pump, setUpload]);
 
   const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const offerUndo = useCallback((removed: Removed) => {

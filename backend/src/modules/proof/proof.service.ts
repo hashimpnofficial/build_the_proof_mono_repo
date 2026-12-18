@@ -14,11 +14,14 @@ import { contentBlock, type CreateProofInput } from './proof.schema.js';
 
 type FileService = ReturnType<typeof createFileService>;
 
+/** What viewers see when the builder gave no title. */
+const UNTITLED = 'Untitled proof';
+
 export async function getAttachableProof(proofId: string, ownerId: string, tx: Prisma.TransactionClient = prisma) {
   await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${proofId} FOR SHARE`;
   const proof = await repo.findById(proofId, tx);
   if (!proof || proof.ownerId !== ownerId) throw new NotFoundError('PROOF_NOT_FOUND');
-  if (proof.status === 'ARCHIVED' || !proof.title.trim()) throw new ValidationError('PROOF_NOT_ATTACHABLE');
+  if (proof.status === 'ARCHIVED') throw new ValidationError('PROOF_NOT_ATTACHABLE');
   // Companies receive a snapshot, so it must meet the same bar as a publishable proof. Without this
   // a half-finished draft that could never be published could still be sent out (BTP-QA-050).
   try {
@@ -28,8 +31,9 @@ export async function getAttachableProof(proofId: string, ownerId: string, tx: P
     throw error;
   }
   const files = placedFiles(proof.contentBlocks, proof.files).filter(f => f.kind === 'LINK' || f.object?.status === 'READY');
+  const title = proof.title.trim() || UNTITLED;
   const snapshot = {
-    title: proof.title, summary: proof.summary, description: proof.description,
+    title, summary: proof.summary, description: proof.description,
     roleTitle: proof.roleTitle, challenge: proof.challenge, contribution: proof.contribution,
     outcome: proof.outcome, approach: proof.approach, solution: proof.solution,
     keyOutcomes: proof.keyOutcomes, methods: proof.methods, tools: proof.tools,
@@ -38,7 +42,7 @@ export async function getAttachableProof(proofId: string, ownerId: string, tx: P
     contentBlocks: proof.contentBlocks, skills: proof.skills.map(s => ({ id:s.skill.id, name:s.skill.name })),
     files: files.map(f => ({ id:f.id,kind:f.kind,label:f.label,description:f.description,presentation:f.presentation,sortOrder:f.sortOrder,mimeType:f.object?.mimeType??null,filename:f.object?.originalName??null,url:f.url,objectId:f.objectId })),
   } satisfies Prisma.InputJsonObject;
-  return { proofId: proof.id, snapshotTitle: proof.title, snapshotSummary: proof.summary,
+  return { proofId: proof.id, snapshotTitle: title, snapshotSummary: proof.summary,
     snapshotSlug: proof.slug, snapshotPublishedAt: proof.publishedAt, snapshot,
     evidenceObjectIds: files.flatMap(f => f.objectId ? [f.objectId] : []), consentedAt: new Date() };
 }
@@ -57,9 +61,7 @@ function blockHasWork(value: Prisma.JsonValue, readyIds: Set<string | null>): bo
 export function assertPublishable(proof: NonNullable<Awaited<ReturnType<typeof repo.findById>>>) {
   const failures: string[] = [];
 
-  if (!proof.title || proof.title.length < 5) failures.push('Title must be at least 5 characters');
-  if (!proof.summary || proof.summary.length < 10) failures.push('Summary must be at least 10 characters');
-  if (!proof.skillCategoryId) failures.push('Skill category is required');
+  // A title, summary and category help people find a proof, but none of them is needed to publish.
   if (!proof.skills || proof.skills.length === 0) failures.push('At least one skill is required');
   // A LINK item is always "ready" once created; a FILE item is only ready
   // once its underlying storage object has cleared magic-byte inspection —
@@ -207,8 +209,10 @@ export function createProofService(deps: { fileService: FileService }) {
     }
 
     await validateBlocks(data.contentBlocks, id, actor);
+    const isLive = proof.status === 'PUBLISHED' || proof.status === 'FEATURED';
     const updated = await repo.update(id, {
       ...data,
+      ...(isLive && data.title !== undefined && !data.title.trim() ? { title: UNTITLED } : {}),
       timelineStart: data.timelineStart ? new Date(data.timelineStart) : undefined,
       timelineEnd: data.timelineEnd ? new Date(data.timelineEnd) : undefined,
     },tx);
@@ -352,6 +356,7 @@ export function createProofService(deps: { fileService: FileService }) {
     enforceTransition(proof.status, 'submit');
 
     assertPublishable(proof);
+    if (!proof.title.trim()) await repo.update(proofId, { title: UNTITLED }, tx);
 
     return repo.submitProof(proofId, actor.userId,tx);
     });

@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./load-ts.cjs');
-const { composeBlocks, isCanvasLayout, hasWork, hasGap, gridSpan, fileSize } = load('lib/proof-blocks.ts');
+const { composeBlocks, isCanvasLayout, hasWork, hasGap, gridRows, fileSize } = load('lib/proof-blocks.ts');
 
 const file = (objectId, mimeType, extra = {}) => ({ id: 'f-' + objectId, kind: 'FILE', objectId, url: 'https://files.test/' + objectId, mimeType, filename: objectId + '.x', label: null, sizeBytes: 2048, ...extra });
 const link = (url, label) => ({ id: 'l-' + url, kind: 'LINK', objectId: null, url, label });
@@ -59,21 +59,30 @@ test('an older "paragraph" reads as text, and an unknown or broken block is skip
   assert.deepEqual(composeBlocks({ contentBlocks: null, files: undefined }), []);
 });
 
-test('images have a gap only when the builder chose one', () => {
+test('items have a gap only when the builder chose one', () => {
   const page = gap => composeBlocks({ contentBlocks: [{ id: 'c-1', type: 'grid', items: [{ objectId: 'one' }, { objectId: 'two' }], gap }, { id: 'c-2', type: 'image', objectId: 'three', gap }] });
   assert.equal(hasGap(page(undefined)), false);
   assert.equal(hasGap(page('yes')), false);
   assert.equal(hasGap(page(true)), true);
   assert.equal(hasGap([]), false);
+  assert.equal(hasGap(composeBlocks({ contentBlocks: [{ id: 'c-1', type: 'text', value: 'Hi', gap: true }] })), true);
 });
 
-test('every row of a grid fills the full width, whatever the number of images', () => {
-  const rows = count => {
-    const spans = Array.from({ length: count }, (_, i) => gridSpan(i, count)), out = [];
-    while (spans.length) { let sum = 0, n = 0; while (sum < 6 && spans.length) { sum += spans.shift(); n += 1; } assert.equal(sum, 6, count + ' images'); out.push(n); }
-    return out.join();
-  };
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(rows), ['1', '2', '3', '2,2', '3,2', '3,3', '3,2,2', '3,3,2', '3,3,3', '3,3,2,2']);
+test('an image keeps its shape when one was saved, and a broken one is ignored', () => {
+  const [grid, image] = composeBlocks({ contentBlocks: [{ id: 'c-1', type: 'grid', items: [{ objectId: 'one', ratio: 0.8 }, { objectId: 'two', ratio: -3 }, { objectId: 'three', ratio: 'wide' }] }, { id: 'c-2', type: 'image', objectId: 'four', ratio: 1.5 }] });
+  assert.deepEqual(grid.items.map(i => i.ratio), [0.8, undefined, undefined]);
+  assert.equal(image.ratio, 1.5);
+});
+
+test('grid rows suit the images: posters sit side by side, wide ones are not squeezed, order is kept', () => {
+  const rows = (ratio, count, width) => gridRows(Array(count).fill(ratio), width).join();
+  assert.deepEqual([2, 3, 4, 5, 6, 7, 10].map(n => rows(0.8, n, 'wide')), ['2', '3', '2,2', '3,2', '3,3', '3,2,2', '3,3,2,2'], 'posters');
+  assert.deepEqual([2, 3, 4].map(n => rows(16 / 9, n, 'wide')), ['2', '2,1', '2,2'], 'landscape');
+  assert.equal(rows(0.46, 4, 'wide'), '4', 'phone screenshots');
+  assert.deepEqual([2, 3, 4].map(n => rows(0.8, n, 'narrow')), ['2', '2,1', '2,2'], 'posters on a phone');
+  assert.equal(rows(16 / 9, 3, 'narrow'), '1,1,1', 'landscape on a phone');
+  assert.deepEqual(gridRows([], 'wide'), []);
+  for (const width of ['wide', 'narrow']) for (let n = 1; n <= 10; n++) assert.equal(gridRows(Array.from({ length: n }, (_, i) => 0.4 + i / 4), width).reduce((a, b) => a + b, 0), n);
 });
 
 test('hasWork: words, a link or a file, but not blank text', () => {

@@ -42,7 +42,7 @@ test('one proof, start to finish: the same order on the canvas, the owner page, 
   await expect.poll(() => kinds(page)).toEqual(['text', 'grid', 'link']);
   await expect(saveState(page)).toHaveText('Draft saved');
   expect(created).toHaveLength(1);
-  await expect(page.getByRole('switch', { name: 'Gap between images' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Gap between items' })).not.toBeChecked();
 
   // A refresh reopens the same draft.
   await page.reload();
@@ -67,9 +67,12 @@ test('one proof, start to finish: the same order on the canvas, the owner page, 
   await expect.poll(() => order(page)).toEqual(['text', 'grid', 'link']);
   await page.goto('http://localhost:5001/proofs/' + slug);
   await expect.poll(() => order(page)).toEqual(['text', 'grid', 'link']);
-  // Images touch unless the builder asks for a gap.
-  const space = () => page.locator('.proof-blocks [data-images] button').evaluateAll(([a, b]) => Math.round(b.getBoundingClientRect().left - a.getBoundingClientRect().right));
-  expect(await space()).toBe(0);
+  // Items touch unless the builder asks for a gap, across a grid and down the page.
+  const space = () => page.locator('.proof-blocks').evaluate(el => { const box = e => e.getBoundingClientRect(), [a, b] = [...el.querySelectorAll('[data-image]')].map(box), [c, d] = [...el.children].map(box); return [b.left - a.right, d.top - c.bottom].map(Math.round); });
+  expect(await space()).toEqual([0, 0]);
+  // Nothing is cropped: every image is shown in its own shape.
+  const cropped = await page.locator('.proof-blocks img').evaluateAll(all => all.filter(i => Math.abs(i.clientWidth / i.clientHeight / (i.naturalWidth / i.naturalHeight) - 1) > 0.02).length);
+  expect(cropped).toBe(0);
   await accessible(page);
 
   // A live page changes only on Update: not while typing, and not when a new file uploads.
@@ -82,11 +85,29 @@ test('one proof, start to finish: the same order on the canvas, the owner page, 
   const live = async () => (await (await page.request.get('http://localhost:4000/api/v1/public/proofs/' + slug)).json()).data;
   let shown = await live();
   expect([shown.title, shown.contentBlocks.length, shown.files.length]).toEqual([title, 3, 2]);
-  await page.getByRole('switch', { name: 'Gap between images' }).click();
+  await page.getByRole('switch', { name: 'Gap between items' }).click();
   await page.getByRole('button', { name: 'Update the live page' }).click();
   await expect(saveState(page)).toHaveText('Live page is up to date');
   shown = await live();
   expect([shown.title, shown.contentBlocks.length, shown.files.length]).toEqual([title + ' revised', 4, 3]);
   await page.goto('http://localhost:5001/proofs/' + slug);
-  await expect.poll(space).toBe(12);
+  await expect.poll(space).toEqual([12, 12]);
+});
+
+test('a proof publishes with only its work and a skill', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await page.goto('http://localhost:5002/user/proofs/new');
+  await ready(page);
+  await page.getByLabel('Upload proof files').setInputFiles(assets[0]);
+  await expect(saveState(page)).toHaveText('Draft saved', { timeout: 30000 });
+  await page.getByRole('button', { name: 'Open the publish panel' }).click();
+  const go = page.getByRole('button', { name: 'Publish proof', exact: true });
+  await expect(go).toBeDisabled();
+  await page.getByRole('group', { name: 'Who can see this proof?' }).getByText('Private', { exact: true }).click();
+  // Without a category the suggestions are only the first of every skill, so search for one.
+  await page.getByRole('combobox', { name: 'Add skill' }).fill('TypeScript');
+  await page.getByRole('option', { name: 'TypeScript', exact: true }).click();
+  await go.click();
+  await expect(page).toHaveURL(/\/user\/proofs\/[a-f0-9-]+$/);
+  await expect(page.locator('.proof-showcase h1')).toHaveText('Untitled proof');
 });
