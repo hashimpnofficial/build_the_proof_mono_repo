@@ -16,6 +16,8 @@
   .auth-page { --auth-control: 52px; --auth-gap: 20px; --auth-pad-y: 42px; }
 }
 .auth-page :is(h1, h2) { color: inherit; }
+/* The heading font's space is very narrow, and tight letter spacing narrows it further: words ran together. */
+.auth-page :is(.auth-display, .auth-title, .type-card-title) { word-spacing: .09em; }
 .auth-split { display: grid; width: 100%; max-width: 1500px; margin-inline: auto; padding: 24px 16px; align-items: center; justify-items: center; }
 .auth-aside { display: none; }
 .auth-card { width: 100%; max-width: 480px; padding: var(--auth-pad-y) var(--auth-pad-x); border-radius: 20px; box-shadow: 0 18px 50px rgba(32, 70, 160, .10), 0 2px 8px rgba(32, 70, 160, .05); }

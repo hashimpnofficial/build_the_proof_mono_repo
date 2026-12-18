@@ -9,7 +9,8 @@ export function WrongWorkspace({ role, expected }: { role: string; expected: str
   const [busy, setBusy] = useState(false);
   const [error,setError] = useState("");
   const destination = role === "user" ? roleAppHref("user", "/dashboard") : role === "company" ? roleAppHref("company", "/dashboard") : "/login";
-  return <EmptyState title="Wrong workspace" description={`This account belongs to the ${role} workspace. Open it, or sign in with a ${expected} account to use this workspace.`}
-    action={<div style={{display:"flex", flexWrap:"wrap", gap:12}}><Link className="btn" href={destination}>Open my workspace</Link><button className="btn btn-secondary" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{await logout();window.location.assign("/login");}catch(e){setError(e instanceof Error?e.message:"Sign out failed. Retry.");setBusy(false);}}}>{busy ? "Signing out..." : "Sign in with another account"}</button>{error&&<p role="alert">{error}</p>}</div>}
+  const isBuilder = role === "user";
+  return <EmptyState title={isBuilder ? "You’re signed in as a builder" : "Wrong workspace"} description={isBuilder ? "This is the Company Portal. Sign in with a company account to use it, or go back to your builder workspace." : `This account cannot open this workspace. Sign in with a ${expected} account to use it.`}
+    action={<div style={{display:"flex", flexWrap:"wrap", justifyContent:"center", gap:12}}><button className="btn" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{await logout();window.location.assign("/login");}catch(e){setError(e instanceof Error?e.message:"Sign out failed. Retry.");setBusy(false);}}}>{busy ? "Signing out..." : `Sign in with a ${expected} account`}</button><Link className="btn btn-secondary" href={destination}>{isBuilder ? "Go to my builder workspace" : "Open my workspace"}</Link>{error&&<p role="alert">{error}</p>}</div>}
   />;
 }

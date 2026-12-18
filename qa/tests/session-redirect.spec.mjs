@@ -42,6 +42,16 @@ test('a signed-in company user lands on the company dashboard, even from the bui
   }
 });
 
+test('a signed-in builder can get from the company login to a company account', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await page.goto('http://localhost:5005/login');
+  await expect(page.getByRole('heading', { name: 'signed in as a builder' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('link', { name: 'Go to my builder workspace' })).toHaveAttribute('href', 'http://localhost:5002/user/dashboard');
+  await page.getByRole('button', { name: 'Sign in with a company account' }).click();
+  await expect(page).toHaveURL('http://localhost:5005/login');
+  await expect(page.getByTestId('login-email')).toBeVisible();
+});
+
 test('a return target on the login page is left alone for the page to honour', async ({ page }) => {
   await login(page, 5002, 'builder1@demo.test');
   await page.goto('http://localhost:5002/login?next=/user/proofs');
