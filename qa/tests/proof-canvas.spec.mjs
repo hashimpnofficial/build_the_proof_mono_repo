@@ -104,7 +104,9 @@ test('a proof publishes with only its work and a skill', async ({ page }) => {
   const go = page.getByRole('button', { name: 'Publish proof', exact: true });
   await expect(go).toBeDisabled();
   await page.getByRole('group', { name: 'Who can see this proof?' }).getByText('Private', { exact: true }).click();
-  await page.getByRole('button', { name: 'TypeScript', exact: true }).click();
+  // Without a category the suggestions are only the first of every skill, so search for one.
+  await page.getByRole('combobox', { name: 'Add skill' }).fill('TypeScript');
+  await page.getByRole('option', { name: 'TypeScript', exact: true }).click();
   await go.click();
   await expect(page).toHaveURL(/\/user\/proofs\/[a-f0-9-]+$/);
   await expect(page.locator('.proof-showcase h1')).toHaveText('Untitled proof');

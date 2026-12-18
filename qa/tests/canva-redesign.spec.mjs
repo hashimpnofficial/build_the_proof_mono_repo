@@ -22,15 +22,14 @@ for (const [port, email] of [[5005, 'orbit-commerce-owner@demo.test']]) {
   });
 }
 
-test('required proof fields are announced as required', async ({ page }) => {
+test('only a skill is announced as required on a proof; the title and summary are optional', async ({ page }) => {
   await login(page, 5002, 'builder1@demo.test');
   await page.goto('http://localhost:5002/user/proofs/new');
   await ready(page);
-  for (const name of [/Project title/i, /Summary/i]) {
-    const field = page.getByLabel(name).first();
-    const required = await field.evaluate(el => el.required || el.getAttribute('aria-required') === 'true');
-    expect(required, String(name)).toBe(true);
-  }
+  const required = field => field.evaluate(el => el.required || el.getAttribute('aria-required') === 'true');
+  for (const name of [/Project title/i, /Summary/i]) expect(await required(page.getByLabel(name).first()), String(name)).toBe(false);
+  await page.getByRole('button', { name: 'Open the publish panel' }).click();
+  expect(await required(page.getByRole('combobox', { name: 'Add skill' }))).toBe(true);
 });
 
 test('type and who it was made for offer the agreed choices, and the story fields are gone', async ({ page }) => {
