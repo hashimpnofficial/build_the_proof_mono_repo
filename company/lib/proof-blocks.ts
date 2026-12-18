@@ -18,9 +18,9 @@ export type GridItem = Media & { caption?: string };
 export type ShowBlock =
   | { id: string; type: "heading"; value: string }
   | { id: string; type: "text"; value: string; heading?: string }
-  | ({ id: string; type: "image"; caption?: string } & Media)
+  | ({ id: string; type: "image"; caption?: string; gap?: boolean } & Media)
   | ({ id: string; type: "video"; url?: string; caption?: string } & Media)
-  | { id: string; type: "grid"; items: GridItem[] }
+  | { id: string; type: "grid"; items: GridItem[]; gap?: boolean }
   | ({ id: string; type: "file"; caption?: string } & Media)
   | { id: string; type: "link"; url: string; title?: string; note?: string };
 
@@ -41,12 +41,12 @@ function readBlock(raw: unknown, files: Map<string, ProofFileLike>): ShowBlock |
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const block = raw as Record<string, unknown>;
   const id = String(block.id ?? ""), value = typeof block.value === "string" ? block.value : "", caption = text(block.caption);
-  const objectId = text(block.objectId), url = text(block.url);
+  const objectId = text(block.objectId), url = text(block.url), gap = block.gap === true ? { gap: true } : {};
   switch (block.type) {
     case "heading": return { id, type: "heading", value };
     case "text":
     case "paragraph": return { id, type: "text", value, heading: text(block.heading) };
-    case "image": return objectId ? { id, type: "image", caption, ...media(objectId, url, files) } : null;
+    case "image": return objectId ? { id, type: "image", caption, ...gap, ...media(objectId, url, files) } : null;
     case "video": return objectId ? { id, type: "video", caption, ...media(objectId, url, files) } : url ? { id, type: "video", url, caption } : null;
     case "file": return objectId ? { id, type: "file", caption, ...media(objectId, url, files) } : null;
     case "link": return url ? { id, type: "link", url, title: text(block.title), note: text(block.note) } : null;
@@ -55,7 +55,7 @@ function readBlock(raw: unknown, files: Map<string, ProofFileLike>): ShowBlock |
         const itemId = text(item?.objectId);
         return itemId ? [{ caption: text(item?.caption), ...media(itemId, item?.url, files) }] : [];
       });
-      return items.length ? { id, type: "grid", items } : null;
+      return items.length ? { id, type: "grid", items, ...gap } : null;
     }
     default: return null;
   }
@@ -96,6 +96,21 @@ export function hasWork(block: ShowBlock): boolean {
     case "video": return Boolean(block.objectId ?? text(block.url));
     default: return Boolean(block.objectId);
   }
+}
+
+/**
+ * Whether the builder asked for space between images; without that they touch. It is one choice for
+ * the whole proof, kept on each image and grid block so that it travels with them into snapshots.
+ */
+export function hasGap(blocks: { type: string; gap?: boolean }[]): boolean {
+  return blocks.some(block => (block.type === "image" || block.type === "grid") && block.gap === true);
+}
+
+/** How many of a grid's 6 columns an image takes: rows of three, then rows of two, so no row ends in a hole. */
+export function gridSpan(index: number, count: number): 2 | 3 | 6 {
+  if (count === 1) return 6;
+  const rowsOfTwo = (3 - (count % 3)) % 3;
+  return index < count - rowsOfTwo * 2 ? 2 : 3;
 }
 
 export function fileSize(bytes: number | null | undefined): string {

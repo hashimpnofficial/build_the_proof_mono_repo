@@ -152,6 +152,7 @@ export interface ProofBlock {
   url?: string;
   objectId?: string;
   caption?: string;
+  gap?: boolean;
 }
 
 export interface ProofDto {

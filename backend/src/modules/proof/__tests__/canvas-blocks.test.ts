@@ -44,6 +44,13 @@ describe('canvas block schema', () => {
     expect([1, 2, 10, 11].map(n => valid({ id: 'g', type: 'grid', items: items(n) }))).toEqual([false, true, true, false]);
   });
 
+  it('takes a gap choice on images and grids only', () => {
+    expect(valid({ id: 'g', type: 'grid', items: items(2), gap: true })).toBe(true);
+    expect(valid({ id: 'i', type: 'image', objectId: ONE, gap: true })).toBe(true);
+    expect(valid({ id: 'i', type: 'image', objectId: ONE, gap: 12 })).toBe(false);
+    expect(valid({ id: 't', type: 'text', value: 'Hi', gap: true })).toBe(false);
+  });
+
   it('rejects plain http links, long titles and unknown keys', () => {
     expect(valid({ id: 'l', type: 'link', url: 'http://example.com' })).toBe(false);
     expect(valid({ id: 'l', type: 'link', url: 'https://example.com', title: 'x'.repeat(121) })).toBe(false);
@@ -107,12 +114,12 @@ describe('what viewers receive', () => {
   it('signs grid images and file blocks', async () => {
     const resolve = vi.fn(async (id: string) => `https://files.test/${id}`);
     const dto = await withProofMedia({ files: [], contentBlocks: [
-      { id: 'g', type: 'grid', items: [{ objectId: ONE, caption: 'First' }, { objectId: TWO }] },
+      { id: 'g', type: 'grid', items: [{ objectId: ONE, caption: 'First' }, { objectId: TWO }], gap: true },
       { id: 'f', type: 'file', objectId: ONE },
       { id: 'l', type: 'link', url: 'https://example.com' },
     ] }, resolve);
     expect(dto.contentBlocks).toEqual([
-      { id: 'g', type: 'grid', items: [{ objectId: ONE, caption: 'First', url: `https://files.test/${ONE}` }, { objectId: TWO, url: `https://files.test/${TWO}` }] },
+      { id: 'g', type: 'grid', items: [{ objectId: ONE, caption: 'First', url: `https://files.test/${ONE}` }, { objectId: TWO, url: `https://files.test/${TWO}` }], gap: true },
       { id: 'f', type: 'file', objectId: ONE, url: `https://files.test/${ONE}` },
       { id: 'l', type: 'link', url: 'https://example.com' },
     ]);

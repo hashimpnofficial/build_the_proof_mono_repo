@@ -2,7 +2,7 @@
  * What the canvas editor does to a proof's blocks, kept apart from the screen so it can be tested:
  * turning dropped files and pasted links into blocks, tracking uploads, and deciding what is saved.
  */
-import { CANVAS_ID_PREFIX, type GridItem, type ShowBlock } from "./proof-blocks";
+import { CANVAS_ID_PREFIX, hasGap, type GridItem, type ShowBlock } from "./proof-blocks";
 import { toEmbedUrl } from "./video";
 
 const MB = 1024 * 1024;
@@ -17,7 +17,7 @@ export const IMAGE_ACCEPT = ".png,.jpg,.jpeg,.webp";
 /** A file on its way up. A failed one keeps its file, so it can be tried again. */
 export type Upload = { file: File; status: "waiting" | "uploading" | "failed"; error?: string };
 export type DraftItem = GridItem & { key: string; upload?: Upload };
-export type DraftBlock = (Exclude<ShowBlock, { type: "grid" }> & { upload?: Upload }) | { id: string; type: "grid"; items: DraftItem[] };
+export type DraftBlock = (Exclude<ShowBlock, { type: "grid" }> & { upload?: Upload }) | { id: string; type: "grid"; items: DraftItem[]; gap?: boolean };
 export type SavedBlock = { id: string; type: ShowBlock["type"] } & Record<string, unknown>;
 
 export const newId = () => CANVAS_ID_PREFIX + crypto.randomUUID();
@@ -99,7 +99,19 @@ export function moveBlock(blocks: DraftBlock[], from: number, to: number): Draft
 }
 
 export function splitGrid(blocks: DraftBlock[], id: string): DraftBlock[] {
-  return blocks.flatMap(block => (block.type === "grid" && block.id === id ? block.items.map(({ key, ...item }): DraftBlock => ({ id: key, type: "image", ...item })) : [block]));
+  return blocks.flatMap(block => (block.type === "grid" && block.id === id ? block.items.map(({ key, ...item }): DraftBlock => ({ id: key, type: "image", ...item, ...(block.gap ? { gap: true } : {}) })) : [block]));
+}
+
+const isPicture = (block: DraftBlock) => block.type === "image" || block.type === "grid";
+
+/** Puts space between the proof's images, or takes it away. */
+export function setGap(blocks: DraftBlock[], isOn: boolean): DraftBlock[] {
+  return blocks.map(block => (isPicture(block) ? ({ ...block, gap: isOn || undefined } as DraftBlock) : block));
+}
+
+/** Blocks on their way into a proof, spaced like the images already in it. */
+export function withCurrentGap(added: DraftBlock[], existing: DraftBlock[]): DraftBlock[] {
+  return existing.some(isPicture) ? setGap(added, hasGap(existing)) : added;
 }
 
 /** Uploaded images in the proof, in order: the ones a cover can be chosen from. */
@@ -117,17 +129,17 @@ const optional = (key: string, value: string | undefined, max: number) => { cons
 /** The blocks as the server stores them. Unfinished uploads and blank text are left out, not refused. */
 export function toSavedBlocks(blocks: DraftBlock[]): SavedBlock[] {
   return blocks.flatMap((block): SavedBlock[] => {
-    const { id, type } = block;
+    const { id, type } = block, gap = "gap" in block && block.gap ? { gap: true } : {};
     switch (block.type) {
       case "heading": return block.value.trim() ? [{ id, type, value: block.value.slice(0, 300) }] : [];
       case "text": return block.value.trim() || block.heading?.trim() ? [{ id, type, value: block.value.slice(0, 10000), ...optional("heading", block.heading, 300) }] : [];
       case "link": return [{ id, type, url: block.url, ...optional("title", block.title, 120), ...optional("note", block.note, 500) }];
       case "grid": {
         const items = block.items.filter(item => item.objectId).map(item => ({ objectId: item.objectId, ...optional("caption", item.caption, 500) }));
-        return items.length > 1 ? [{ id, type, items }] : items.length === 1 ? [{ id, type: "image", ...items[0] }] : [];
+        return items.length > 1 ? [{ id, type, items, ...gap }] : items.length === 1 ? [{ id, type: "image", ...items[0], ...gap }] : [];
       }
       case "video": if (!block.objectId && block.url) return [{ id, type, url: block.url, ...optional("caption", block.caption, 500) }]; // falls through
-      default: return block.objectId ? [{ id, type, objectId: block.objectId, ...optional("caption", block.caption, 500) }] : [];
+      default: return block.objectId ? [{ id, type, objectId: block.objectId, ...optional("caption", block.caption, 500), ...gap }] : [];
     }
   });
 }

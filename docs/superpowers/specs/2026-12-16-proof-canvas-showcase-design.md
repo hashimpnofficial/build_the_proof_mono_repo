@@ -26,9 +26,11 @@ Now a builder places the work on one page, and everyone sees that same page.
 | `text` | `value`, `heading?` (300) | `heading` is new. |
 | `image` | `objectId`, `caption?` | Unchanged. |
 | `video` | `url` or `objectId`, `caption?` | Unchanged. |
-| `grid` | `items`: 2 to 10 of `{objectId, caption?}` | New. Images only. |
+| `grid` | `items`: 2 to 10 of `{objectId, caption?}`, `gap?` | New. Images only. |
 | `file` | `objectId`, `caption?` | New. Anything that is not an image or video. |
 | `link` | `url` (https), `title?` (120), `note?` (500) | New. |
+
+**Gap between images (added 2026-12-18).** Images touch by default, inside a grid and between neighbouring image and grid blocks. One switch on the canvas, "Gap between images", puts 12px between them for the whole proof. It is stored as `gap: true` on every image and grid block, so it needs no migration and travels into snapshots. Proofs saved before this have no choice stored, so their images touch. Grid rows always fill the width.
 
 The server checks every file in a block, including each grid item: it must be READY, uploaded by this person, and belong to this proof.
 

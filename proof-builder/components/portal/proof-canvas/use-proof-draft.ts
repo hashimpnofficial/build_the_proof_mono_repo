@@ -12,7 +12,7 @@ import { createProof, removeEvidence, reorderEvidence, submitProofForReview, upd
 import type { GithubImport } from "@/lib/github";
 import { createSaveQueue, type SaveState } from "@/lib/proof-autosave";
 import { composeBlocks, hasWork, isCanvasLayout, proofTypeLabel } from "@/lib/proof-blocks";
-import { blockForLink, blocksForFiles, checkFiles, draftFrom, moveBlock, newId, patchUpload, pendingUploads, placedImages, placedObjectIds, splitGrid, toSavedBlocks, uploadsIn, type DraftBlock } from "@/lib/proof-canvas";
+import { blockForLink, blocksForFiles, checkFiles, draftFrom, moveBlock, newId, patchUpload, pendingUploads, placedImages, placedObjectIds, setGap, splitGrid, toSavedBlocks, uploadsIn, withCurrentGap, type DraftBlock } from "@/lib/proof-canvas";
 import { proofChecklist } from "@/lib/proof-checklist";
 import { isImage } from "@/components/media-gallery";
 import type { ProofDto } from "@/types";
@@ -201,7 +201,7 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
 
   const insert = useCallback((added: DraftBlock[], at?: number) => changeBlocks(all => {
     const index = at ?? all.length;
-    return [...all.slice(0, index), ...added, ...all.slice(index)];
+    return [...all.slice(0, index), ...withCurrentGap(added, all), ...all.slice(index)];
   }), [changeBlocks]);
 
   /** Dropped images sit together in a grid unless `apart` asks for one block each. Returns why, if they cannot be added. */
@@ -277,6 +277,7 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
     updateBlock: useCallback((id: string, patch: object) => changeBlocks(all => all.map(block => (block.id === id ? ({ ...block, ...patch } as DraftBlock) : block))), [changeBlocks]),
     move: useCallback((from: number, to: number) => changeBlocks(all => moveBlock(all, from, to)), [changeBlocks]),
     split: useCallback((id: string) => changeBlocks(all => splitGrid(all, id)), [changeBlocks]),
+    setGap: useCallback((isOn: boolean) => changeBlocks(all => setGap(all, isOn)), [changeBlocks]),
     retry: useCallback((uploadKey: string, file: File) => { changeBlocks(all => patchUpload(all, uploadKey, { upload: { file, status: "waiting" } })); void pump(); }, [changeBlocks, pump]),
   };
 }
