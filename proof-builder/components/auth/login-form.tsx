@@ -1,19 +1,24 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, FileCheck2, LogIn } from "lucide-react";
+import { Briefcase, FileCheck2, LayoutGrid, LogIn } from "lucide-react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
-import { Divider } from "@astryxdesign/core/Divider";
-import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import { AuthAside, AuthField, AuthHeader, AuthLayout, AuthPassword } from "./auth-layout";
-import { BuilderPreview } from "./auth-preview";
+import { AudienceTabs, AuthFrame, AuthLegal, AuthOr, type FrameCard } from "./auth-frame";
+import { AuthField, AuthPassword } from "./auth-layout";
 import { GoogleSignIn } from "./google-signin";
 import { ApiError, apiClient, setAccessToken } from "@/lib/api/client";
 import { publicAppHref, roleAppHref } from "@/lib/role-apps";
 import { resolveLoginNext } from "@/lib/login-next";
+
+/* What the floating cards say: things the workspace does, no companies, people or results. */
+const CARDS: FrameCard[] = [
+  { icon: <FileCheck2 size={19} />, title: "Publish proofs", tone: "blue" },
+  { icon: <LayoutGrid size={19} />, title: "Build a portfolio", tone: "violet" },
+  { icon: <Briefcase size={19} />, title: "Apply to jobs", tone: "green" },
+];
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -46,9 +51,11 @@ export function LoginForm() {
   }
 
   return (
-    <AuthLayout aside={<AuthAside icon={<FileCheck2 size={30} />} name="Proof Builder Workspace" line1="Turn your work" before="into" accent="verified" after="proof." text="Access your projects, submissions, and portfolio." preview={<BuilderPreview />} />}>
-      <VStack className="gap-(--auth-gap)">
-        <AuthHeader icon={<FileCheck2 size={26} />} name="Proof Builder Workspace" homeHref={publicAppHref("/")} title="Sign in to your account" text="Access your projects, submissions, and portfolio." />
+    <AuthFrame photo="/images/auth-builder.webp" line="Turn your work" accent="into proof." cards={CARDS} back={{ href: publicAppHref("/"), label: "Back to Build The Proof" }}>
+      <VStack className="auth-fields gap-(--auth-gap)">
+        <div><h1 className="auth-frame-title">Sign in to your account</h1><p className="auth-frame-text">Access your projects, submissions, and portfolio.</p></div>
+        <AudienceTabs active="builder" hrefs={{ builder: roleAppHref("user", "/dashboard"), company: roleAppHref("company", "/dashboard") }} />
+        {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && <><div className="auth-google"><GoogleSignIn app="builder" /></div><AuthOr /></>}
         {error && <Banner role="alert" status="error" title={error} />}
         <form onSubmit={handleSubmit} className="flex flex-col gap-(--auth-gap)">
           <AuthField id="email" testId="login-email" type="email" label="Email address" placeholder="you@example.com" autoComplete="username" value={email} onChange={setEmail} />
@@ -56,19 +63,11 @@ export function LoginForm() {
           {needsCode && (
             <AuthField id="otp" testId="login-otp" label="Verification code" description="Open your authenticator app and enter the current code, or use one of your saved recovery codes." placeholder="6-digit code or a recovery code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={otp} onChange={setOtp} />
           )}
-          <VStack className="gap-3 pt-1">
-            <Button type="submit" data-testid="login-submit" variant="primary" size="lg" label={busy ? "Signing in…" : "Sign in"} icon={<LogIn size={20} />} isLoading={busy} className="auth-primary h-(--auth-control) w-full rounded-full" />
-            <GoogleSignIn app="builder" />
-          </VStack>
+          <Button type="submit" data-testid="login-submit" variant="primary" size="lg" label={busy ? "Signing in…" : "Sign in"} icon={<LogIn size={20} />} isLoading={busy} className="auth-primary h-(--auth-control) w-full rounded-full" />
         </form>
-        <Divider />
-        <VStack align="center" className="gap-3">
-          <Text as="p" color="secondary">Don&apos;t have an account? <Link href={publicAppHref("/signup")} weight="semibold">Sign up</Link></Text>
-          <Button href={roleAppHref("company", "/dashboard")} variant="secondary" size="lg" label="Looking for Company Portal? Switch here" className="h-11 w-full bg-muted">
-            <HStack as="span" gap={2} align="center" className="text-sm">Looking for Company Portal? Switch here <ArrowRight size={15} aria-hidden="true" /></HStack>
-          </Button>
-        </VStack>
+        <Text as="p" color="secondary" justify="center">Don&apos;t have an account? <Link href={publicAppHref("/signup")} weight="semibold">Sign up</Link></Text>
+        <AuthLegal verb="signing in" termsHref={publicAppHref("/terms")} privacyHref={publicAppHref("/privacy")} />
       </VStack>
-    </AuthLayout>
+    </AuthFrame>
   );
 }

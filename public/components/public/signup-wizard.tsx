@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { GoogleSignIn } from "@/components/auth/google-signin";
-import { ArrowRight, BriefcaseBusiness, Check, FileCheck2, GraduationCap } from "lucide-react";
+import { ArrowRight, Bookmark, BriefcaseBusiness, Check, FileCheck2, FileText, GraduationCap, LayoutGrid } from "lucide-react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
@@ -10,11 +10,9 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
-import { Theme } from "@astryxdesign/core/theme";
 import { VStack } from "@astryxdesign/core/VStack";
-import { CandidatesArt, PortfolioArt } from "@/components/auth/auth-art";
-import { JoinControl, JoinField, JoinPassword, Points, Tile } from "@/components/auth/auth-ui";
-import { themes } from "@/src/astryx-themes";
+import { AudienceTabs, AuthFrame, AuthLegal, AuthOr, type FrameCard } from "@/components/auth/auth-frame";
+import { JoinControl, JoinField, JoinPassword, Tile } from "@/components/auth/auth-ui";
 import { roleAppHref } from "@/lib/role-apps";
 import { PASSWORD_HINT, passwordProblem } from "@/lib/password-rule";
 import { formatEnumLabel } from "@/lib/utils";
@@ -35,7 +33,7 @@ import {
 } from "@/lib/api/auth-client";
 
 type Role = "BUILDER" | "COMPANY_USER";
-type Step = "role" | "account" | "survey" | "details" | "done";
+type Step = "account" | "survey" | "details" | "done";
 const OTHER_FIELD = "__other__";
 
 const HEARD_ABOUT_OPTIONS: { value: string; label: string }[] = [
@@ -72,16 +70,15 @@ function redirectToCompanyInvite(role: string): boolean {
 }
 
 export function SignupWizard() {
-  const [step, setStep] = useState<Step>("role");
-  const [role, setRole] = useState<Role | null>(null);
+  const [step, setStep] = useState<Step>("account");
+  const [role, setRole] = useState<Role>("BUILDER");
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [highlight, setHighlight] = useState<Role>("BUILDER");
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
-    if(params.get('role')==='COMPANY_USER'){setRole('COMPANY_USER');setStep('account');}
+    if(params.get('role')==='COMPANY_USER')setRole('COMPANY_USER');
     resumeSignupSession().then(session=>{if(!session)return;const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))return;if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setEmail(me.email);setDisplayName(me.displayName);if(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length){window.location.replace(roleAppHref(me.role==='COMPANY_USER'?'company':'user','/dashboard'));return;}setStep(me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));
   },[]);
 
@@ -156,9 +153,9 @@ export function SignupWizard() {
     }
 
     try {
-      const result = await registerAccount({ email, password, displayName, role: role! });
+      const result = await registerAccount({ email, password, displayName, role });
       setAccessToken(result.accessToken);
-      if (redirectToCompanyInvite(role!)) return;
+      if (redirectToCompanyInvite(role)) return;
       setStep("survey");
     } catch (err) {
       setError(errorMessage(err));
@@ -253,39 +250,24 @@ export function SignupWizard() {
     </VStack>;
   }
 
-  const choose = (next: Role) => { setRole(next); setStep("account"); };
-
-  return <VStack as="main" id="main-content" className={`join-page gap-7 ${step === "role" ? "max-w-[1120px]" : "max-w-2xl"}`}>
+  const hiring = role === "COMPANY_USER";
+  return <div className="public-auth"><AuthFrame {...(hiring ? COMPANY_SIDE : BUILDER_SIDE)} back={{ href: "/", label: "Back to Build The Proof" }}>
+    <VStack className={"join-fields gap-5" + (step === "details" ? " auth-wide" : "")}>
     <Stepper step={step}/>
     {error && <Banner role="alert" status="error" title={error} />}
 
-    {step === "role" && <>
-      <VStack align="center" className="gap-2 text-center">
-        <Heading level={1} weight="bold" justify="center" className="join-title">Join <Text type="inherit" weight="bold" className="join-blue">Build The Proof</Text></Heading>
-        <Text as="p" color="secondary" justify="center" className="join-lead">Choose the account that fits your purpose.</Text>
-      </VStack>
-      <div className="join-panel grid gap-4 p-3 md:grid-cols-2 md:gap-6 md:p-6">
-        <RoleCard active={highlight === "BUILDER"} onHighlight={() => setHighlight("BUILDER")} onChoose={() => choose("BUILDER")} icon={<FileCheck2 size={32}/>} art={<PortfolioArt/>} name="Proof Builder" action="Continue as Proof Builder"
-          text="Publish real work and build a portfolio companies can trust." points={["Create your portfolio", "Add projects & submissions", "Showcase your skills"]}/>
-        <Theme theme={themes["btp-company"]} mode="light">
-          <RoleCard navy active={highlight === "COMPANY_USER"} onHighlight={() => setHighlight("COMPANY_USER")} onChoose={() => choose("COMPANY_USER")} icon={<BriefcaseBusiness size={32}/>} art={<CandidatesArt/>} name="Company" action="Continue as Company"
-            text="Post roles and hire people through evidence, not claims." points={["Create company profile", "Post job openings", "Review candidates"]}/>
-        </Theme>
-      </div>
-      <HStack align="center" justify="center" className="gap-6"><span aria-hidden="true" className="join-rule"/><Text as="p" color="secondary">Already have an account? <Link href="/login" weight="semibold">Sign in</Link></Text><span aria-hidden="true" className="join-rule join-rule-end"/></HStack>
-    </>}
-
-    {step === "account" && <StepCard title="Create your account" text={<>{role === "COMPANY_USER" ? "Company" : "Proof Builder"} account &middot; <button type="button" className="text-accent underline" onClick={() => setStep("role")}>change</button></>}>
+    {step === "account" && <StepCard title="Create your account" text={hiring ? "Post roles and hire people through real proof." : "Publish real work and build a portfolio companies can trust."}>
+      <AudienceTabs active={hiring ? "company" : "builder"} onChange={next => setRole(next === "company" ? "COMPANY_USER" : "BUILDER")} />
+      {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && <><div className="auth-google"><GoogleSignIn app={role==='COMPANY_USER'?'company':'builder'} onSuccess={result=>{setViaGoogle(true);setAccessToken(result.accessToken);setDisplayName(result.user.displayName);setEmail(result.user.email);resumeSignupSession().then(session=>{if(!session)throw new Error('Please sign in again.');const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))throw new Error('This account uses a different portal.');if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setStep(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length?'done':me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));}}/></div><AuthOr /></>}
       <form className="flex flex-col gap-4" onSubmit={handleAccountSubmit}>
         <JoinField id="displayName" label="Full name" required autoComplete="name" value={displayName} onChange={setDisplayName}/>
         <JoinField id="email" type="email" label="Email" required autoComplete="username" value={email} onChange={setEmail}/>
         <JoinPassword id="password" label="Password" required minLength={8} value={password} onChange={setPassword} hint={PASSWORD_HINT}/>
         <JoinPassword id="confirmPassword" label="Confirm Password" required minLength={8} value={confirmPassword} onChange={setConfirmPassword} toggleName="confirm password"/>
-        <VStack className="gap-3 pt-1">
-          <SubmitButton busy={busy} label="Continue" busyLabel="Creating account…"/>
-          <GoogleSignIn app={role==='COMPANY_USER'?'company':'builder'} onSuccess={result=>{setViaGoogle(true);setAccessToken(result.accessToken);setDisplayName(result.user.displayName);setEmail(result.user.email);resumeSignupSession().then(session=>{if(!session)throw new Error('Please sign in again.');const me=session.user;if(!['BUILDER','COMPANY_USER'].includes(me.role))throw new Error('This account uses a different portal.');if(redirectToCompanyInvite(me.role))return;setAccessToken(session.accessToken);setRole(me.role);setStep(me.onboardingCompletedAt||me.builderProfile||me.companyMemberships?.length?'done':me.onboardingStep>0?'details':'survey');}).catch(e=>setError(errorMessage(e)));}}/>
-        </VStack>
+        <SubmitButton busy={busy} label="Continue" busyLabel="Creating account…"/>
       </form>
+      <Text as="p" color="secondary" justify="center">Already have an account? <Link href="/login" weight="semibold">Sign in</Link></Text>
+      <AuthLegal verb="signing up" termsHref="/terms" privacyHref="/privacy" />
     </StepCard>}
 
     {step === "survey" && <StepCard title="A couple of quick questions">
@@ -364,7 +346,8 @@ export function SignupWizard() {
         <VStack className="sm:col-span-2"><SubmitButton busy={busy} label="Finish setting up" busyLabel="Creating company…"/></VStack>
       </form>
     </StepCard>}
-  </VStack>;
+    </VStack>
+  </AuthFrame></div>;
 }
 
 function SubmitButton({ busy, disabled, label, busyLabel }: { busy: boolean; disabled?: boolean; label: string; busyLabel: string }) {
@@ -372,40 +355,22 @@ function SubmitButton({ busy, disabled, label, busyLabel }: { busy: boolean; dis
 }
 
 function StepCard({ title, text, children }: { title: string; text?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <Card padding={0} className="join-form">
-      <VStack className="gap-5 p-5 sm:p-9">
-        <VStack className="gap-1"><Heading level={1} weight="bold" className="text-3xl tracking-tight">{title}</Heading>{text && <Text as="p" color="secondary">{text}</Text>}</VStack>
-        {children}
-      </VStack>
-    </Card>
-  );
+  return <VStack className="gap-4"><div><h1 className="auth-frame-title">{title}</h1>{text && <p className="auth-frame-text">{text}</p>}</div>{children}</VStack>;
 }
 
-/** One account type. The highlight follows the pointer and keyboard focus; one click on the card or its button continues. */
-function RoleCard({ active, navy, onHighlight, onChoose, icon, art, name, text, points, action }: {
-  active: boolean; navy?: boolean; onHighlight: () => void; onChoose: () => void; icon: React.ReactNode; art: React.ReactNode; name: string; text: string; points: string[]; action: string;
-}) {
-  return (
-    <VStack className="join-choice" data-active={active ? "true" : undefined} onMouseEnter={onHighlight} onFocus={onHighlight}>
-      {/* Mouse shortcut: keyboard and screen readers use the button below. */}
-      <button type="button" aria-hidden="true" tabIndex={-1} className="absolute inset-0 z-10" onClick={onChoose}/>
-      {active && <HStack as="span" aria-hidden="true" align="center" justify="center" className="absolute end-4 top-3 size-8 rounded-full bg-[#0062ff] text-white"><Check size={18} strokeWidth={3}/></HStack>}
-      <HStack aria-hidden="true" className="join-choice-art hidden lg:flex">{art}</HStack>
-      <VStack className="relative h-full gap-4 p-5 sm:p-7">
-        <Tile icon={icon} navy={navy}/>
-        <VStack className="gap-1.5 lg:max-w-[58%]"><Heading level={2} weight="bold" className="join-card-name">{name}</Heading><Text as="p" color="secondary" textWrap="pretty" className="join-card-text">{text}</Text></VStack>
-        <Points items={points}/>
-        <HStack className="relative z-20 mt-auto pt-2">
-          <Button type="button" variant={active ? "primary" : "secondary"} size="lg" label={action} onClick={onChoose} className={`h-13 w-full rounded-full ${active ? navy ? "auth-navy" : "auth-violet" : ""}`}><HStack as="span" gap={3} align="center" className="text-base font-semibold">{action}<ArrowRight size={18} aria-hidden="true"/></HStack></Button>
-        </HStack>
-      </VStack>
-    </VStack>
-  );
-}
+/* What the photo side says for each account type: things the product does, no companies, people or results. */
+const BUILDER_SIDE = { photo: "/images/auth-builder.webp", line: "Turn your work", accent: "into proof.", cards: [
+  { icon: <FileCheck2 size={19} />, title: "Publish proofs", tone: "blue" },
+  { icon: <LayoutGrid size={19} />, title: "Build a portfolio", tone: "violet" },
+  { icon: <BriefcaseBusiness size={19} />, title: "Apply to jobs", tone: "green" },
+] satisfies FrameCard[] };
+const COMPANY_SIDE = { photo: "/images/auth-company.webp", line: "Hire through", accent: "real proof.", cards: [
+  { icon: <FileText size={19} />, title: "Review real work", tone: "blue" },
+  { icon: <BriefcaseBusiness size={19} />, title: "Post a job", tone: "amber" },
+  { icon: <Bookmark size={19} />, title: "Shortlist talent", tone: "violet" },
+] satisfies FrameCard[] };
 
 const STEPS: { key: Step; label: string }[] = [
-  { key: "role", label: "Account Type" },
   { key: "account", label: "Account" },
   { key: "survey", label: "About You" },
   { key: "details", label: "Details" },

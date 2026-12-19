@@ -1,4 +1,4 @@
-/** Original decorative artwork for the sign-in and sign-up cards. Sample shapes only: no real people, companies or results. */
+/** Original decorative artwork for the workspace cards on the sign-in page. Sample shapes only: no real people, companies or results. */
 const svg = { fill: "none", "aria-hidden": true, focusable: false } as const;
 const font = { fontFamily: "var(--font-family-body)" } as const;
 
@@ -61,37 +61,6 @@ export function CompanyWorkspaceArt() {
         <text x="102" y="290" fontSize="14" fontWeight="600" fill="#0b0b45">Your Hires</text><rect x="102" y="304" width="56" height="6" rx="3" fill="#e3e9f6" /><rect x="102" y="317" width="38" height="6" rx="3" fill="#eef2fa" />
         {[14, 24, 35, 48].map((h, i) => <rect key={h} x={198 + i * 18} y={332 - h} width="11" height={h} rx="2.5" fill="url(#cw-b)" />)}
       </g>
-    </svg>
-  );
-}
-
-/** A portfolio page with a code badge. */
-export function PortfolioArt() {
-  return (
-    <svg {...svg} viewBox="0 0 186 190" className="h-auto w-full">
-      <defs><Shadow id="pa-s" /><linearGradient id="pa-i" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#a9d2ff" /><stop offset="1" stopColor="#4d90ff" /></linearGradient><linearGradient id="pa-f" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff" /><stop offset="1" stopColor="#dfeaff" /></linearGradient></defs>
-      <ellipse cx="130" cy="110" rx="112" ry="96" fill="#e8f0ff" opacity=".7" />
-      <path d="M2 170h184" stroke="#c9d9f7" strokeWidth="4" strokeLinecap="round" />
-      <rect x="22" y="10" width="200" height="160" rx="12" fill="#fff" stroke="#dde8fb" filter="url(#pa-s)" /><path d="M22 22a12 12 0 0112-12h188v24H22z" fill="#d9e7ff" />
-      <circle cx="36" cy="22" r="4" fill="#9a6bff" /><circle cx="49" cy="22" r="4" fill="#fff" /><circle cx="62" cy="22" r="4" fill="#4aa8ff" />
-      <rect x="38" y="50" width="12" height="42" rx="6" fill="#eef3fd" /><rect x="60" y="50" width="50" height="42" rx="7" fill="url(#pa-i)" /><path d="M64 88l13-17 9 10 6-7 14 14z" fill="#1f6bf2" />
-      {[[122, 54, 46], [122, 69, 66], [122, 84, 40], [38, 108, 44], [38, 124, 76], [38, 140, 64]].map(([x, y, w]) => <rect key={`${x}-${y}`} x={x} y={y} width={w} height="7" rx="3.5" fill="#dfe8fb" />)}
-      <g filter="url(#pa-s)"><rect x="106" y="112" width="66" height="60" rx="12" fill="url(#pa-f)" stroke="#e3ecfd" /></g>
-      <path d="M128 131l-11 11 11 11M150 131l11 11-11 11M143 128l-8 28" stroke="#0062ff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** A shortlist of people with a briefcase badge. */
-export function CandidatesArt() {
-  return (
-    <svg {...svg} viewBox="0 0 200 200" className="h-auto w-full">
-      <defs><Shadow id="ca-s" /><linearGradient id="ca-b" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#3d8bff" /><stop offset="1" stopColor="#0052ea" /></linearGradient></defs>
-      <circle cx="112" cy="104" r="96" fill="#e9eefc" opacity=".8" />
-      <rect x="16" y="18" width="168" height="168" rx="14" fill="#fbfcff" stroke="#e0e8f9" filter="url(#ca-s)" />
-      {(["blue", "rose", "sand"] as const).map((tone, i) => <g key={tone}><Person x={52} y={56 + i * 47} r={17} tone={tone} />{[[40, 0], [76, 12], [54, 22]].map(([w, dy]) => <rect key={dy} x="80" y={44 + i * 47 + dy} width={w} height="6" rx="3" fill={dy ? "#e1e8f8" : "#cfdaf5"} />)}</g>)}
-      <g filter="url(#ca-s)"><rect x="136" y="128" width="46" height="44" rx="11" fill="url(#ca-b)" /></g>
-      <path d="M147 145h24a2 2 0 012 2v12a3 3 0 01-3 3h-22a3 3 0 01-3-3v-12a2 2 0 012-2zM154 145v-3a2 2 0 012-2h6a2 2 0 012 2v3M145 152h28" stroke="#fff" strokeWidth="2.2" strokeLinejoin="round" />
     </svg>
   );
 }

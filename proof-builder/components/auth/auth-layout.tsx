@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import NextLink from "next/link";
 import { Eye, EyeOff } from "./auth-brand";
 import { Card } from "@astryxdesign/core/Card";
@@ -15,58 +15,17 @@ import { VStack } from "@astryxdesign/core/VStack";
  * each app supplies its own name and icons (auth-brand), preview cards and wording.
  */
 
-/** Large pale curves behind the page. */
-function Backdrop() {
-  const id = useId();
+/** One centred card, for the forgot and reset password pages. Sign-in uses AuthFrame. */
+export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <svg viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 size-full">
-      <defs><linearGradient id={id} x1="640" y1="160" x2="1120" y2="880" gradientUnits="userSpaceOnUse"><stop stopColor="#c6daff" stopOpacity=".5" /><stop offset="1" stopColor="#e3edff" stopOpacity="0" /></linearGradient></defs>
-      <path d="M1180 -20C800 20 540 260 540 560c0 210 130 390 340 480h676V-20z" fill={`url(#${id})`} />
-      <path d="M-20 818c300 10 520 120 600 226M-20 866c240 14 380 90 452 178" stroke="#b9cffb" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-/** The page: preview panel on the left from 1024px, the card on the right (centred when there is no panel). */
-export function AuthLayout({ aside, children }: { aside?: ReactNode; children: ReactNode }) {
-  return (
-    <VStack as="main" id="main-content" justify="center" className="auth-page relative isolate min-h-dvh overflow-hidden">
-      <Backdrop />
-      <HStack className="auth-split">
-        {aside && <VStack className="auth-aside">{aside}</VStack>}
-        <Card padding={0} className="auth-card">{children}</Card>
-      </HStack>
+    <VStack as="main" id="main-content" justify="center" align="center" className="auth-page min-h-dvh">
+      <Card padding={0} className="auth-card">{children}</Card>
     </VStack>
   );
 }
 
 export function Tile({ icon, className = "size-12" }: { icon: ReactNode; className?: string }) {
   return <HStack as="span" aria-hidden="true" align="center" justify="center" className={`auth-tile shrink-0 ${className}`}>{icon}</HStack>;
-}
-
-/** Left panel: workspace name, headline with one highlighted word, one line of context and sample cards. */
-export function AuthAside({ icon, name, line1, before, accent, after, text, preview }: {
-  icon: ReactNode; name: string; line1: string; before?: string; accent: string; after?: string; text: string; preview: ReactNode;
-}) {
-  return (
-    <VStack className="w-full gap-6 xl:ps-5">
-      <HStack gap={4} align="center"><Tile icon={icon} className="size-14" /><Text weight="semibold" size="lg" className="type-card-title">{name}</Text></HStack>
-      <VStack className="gap-4">
-        <Text as="p" className="auth-display">
-          {line1}<br />
-          {before && <>{before} </>}
-          <Text type="inherit" className="relative inline-block whitespace-nowrap text-[#0062ff]">
-            {accent}
-            <svg viewBox="0 0 250 18" fill="none" aria-hidden="true" preserveAspectRatio="none" className="absolute inset-x-0 -bottom-[.17em] h-[.24em] w-full"><path d="M3 14C70 2 170 -1 248 9 170 5 80 8 5 18 2 18 1 15 3 14z" fill="#3b86ff" /></svg>
-          </Text>
-          {after && <> {after}</>}
-        </Text>
-        <Text as="p" color="secondary" className="auth-lead">{text}</Text>
-      </VStack>
-      {/* Sample cards: decoration only, so they are hidden from assistive tech and cannot be clicked. */}
-      <HStack aria-hidden="true" className="auth-samples pointer-events-none w-full select-none pt-2">{preview}</HStack>
-    </VStack>
-  );
 }
 
 /** Top of the card: workspace badge (links to the public site), title and one line of help. */
