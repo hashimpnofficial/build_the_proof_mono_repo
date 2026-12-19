@@ -12,3 +12,10 @@ for (const file of ['app/auth.css', 'components/auth/auth-layout.tsx', 'componen
     assert.equal(read(`proof-builder/${file}`), read(`company/${file}`));
   });
 }
+
+// Sign-in (two apps) and sign-up (the public site) are one design, so its frame has three copies.
+for (const file of ['app/auth-frame.css', 'components/auth/auth-frame.tsx']) {
+  test(`builder, company and public ship the same ${file}`, () => {
+    for (const app of ['company', 'public']) assert.equal(read(`${app}/${file}`), read(`proof-builder/${file}`), app);
+  });
+}

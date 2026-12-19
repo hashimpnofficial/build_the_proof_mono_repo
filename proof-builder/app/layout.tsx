@@ -9,6 +9,7 @@ import "./canvas.css";
 import "./social.css";
 import "./workspace.css";
 import "./auth.css";
+import "./auth-frame.css";
 import { ThemeRoot } from "@/components/layout/theme-root";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 

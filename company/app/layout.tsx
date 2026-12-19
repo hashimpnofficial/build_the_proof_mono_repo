@@ -7,6 +7,8 @@ import "./chat.css";
 import "./portfolio.css";
 import "./canvas.css";
 import "./hiring.css";
+import "./auth.css";
+import "./auth-frame.css";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 
 export const metadata: Metadata = {

@@ -104,33 +104,45 @@ test('public sign-in: each card opens its workspace, and help links work', async
   await expect(page).toHaveURL(new RegExp(`^${BUILDER}`));
 });
 
-test('sign-up: the highlight follows the pointer and one click continues', async ({ page }) => {
+test('sign-in: the tabs lead to the other account type, and the photo is only for wide screens', async ({ page }) => {
+  for (const [base, here, there, other] of [[BUILDER, 'I’m a Builder', 'I’m a Company', COMPANY], [COMPANY, 'I’m a Company', 'I’m a Builder', BUILDER]]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${base}/login`); await ready(page);
+    const tabs = page.getByRole('group', { name: 'Account type' });
+    await expect(tabs.getByRole('link', { name: here })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.auth-photo')).toBeVisible();
+    await expect(page.locator('.auth-photo-line')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await page.setViewportSize({ width: 390, height: 844 }); await expect(page.locator('.auth-photo')).toBeHidden();
+    await tabs.getByRole('link', { name: there }).click();
+    await expect(page).toHaveURL(new RegExp(`^${other}`)); await expect(page.getByTestId('login-email')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Account type' }).getByRole('link', { name: there })).toHaveAttribute('aria-current', 'page');
+  }
+});
+
+test('a signed-out workspace address shows the same styled sign-in page as /login', async ({ page }) => {
+  for (const base of [`${COMPANY}/company`, `${BUILDER}/user`]) {
+    await page.goto(`${base}/dashboard`); await expect(page.getByTestId('login-email')).toBeVisible();
+    await expect(page.locator('.auth-frame')).toHaveCSS('border-radius', '24px');
+    expect((await page.getByTestId('login-submit').boundingBox()).height).toBeGreaterThan(44);
+  }
+});
+
+test('sign-up: the tabs switch the account type with mouse or keyboard and keep what was typed', async ({ page }) => {
   await page.goto(`${PUBLIC}/signup`); await ready(page);
-  const active = page.locator('.join-choice[data-active=true]');
-  await expect(active).toContainText('Continue as Proof Builder');
-  await page.getByRole('button', { name: 'Continue as Company' }).hover();
-  await expect(active).toContainText('Continue as Company');
-  await page.getByRole('button', { name: 'Continue as Company' }).click();
+  const builder = page.getByRole('button', { name: 'I’m a Builder' }), company = page.getByRole('button', { name: 'I’m a Company' });
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
-  await expect(page.getByText('Company account')).toBeVisible();
   await expect(page.locator('[aria-current=step]')).toContainText('Account');
-  await page.getByRole('button', { name: 'change', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Join Build The Proof' })).toBeVisible();
+  await expect(builder).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Full name').fill('QA person');
+  await company.click(); await expect(company).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Post roles and hire people')).toBeVisible();
+  await builder.focus(); await page.keyboard.press('Enter'); await expect(builder).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Full name')).toHaveValue('QA person');
 });
 
-test('sign-up: works from the keyboard', async ({ page }) => {
-  await page.goto(`${PUBLIC}/signup`); await ready(page);
-  await page.getByRole('button', { name: 'Continue as Proof Builder' }).focus();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Continue as Company' })).toBeFocused();
-  await expect(page.locator('.join-choice[data-active=true]')).toContainText('Continue as Company');
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('Company account')).toBeVisible();
-});
-
-test('sign-up: a company link skips the first step, and mismatched passwords are caught', async ({ page }) => {
+test('sign-up: a company link starts on the company tab, and mismatched passwords are caught', async ({ page }) => {
   await page.goto(`${PUBLIC}/signup?role=COMPANY_USER`); await ready(page);
-  await expect(page.getByText('Company account')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'I’m a Company' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Full name').fill('QA person');
   await page.getByLabel('Email', { exact: true }).fill('qa-mismatch@demo.test');
   await page.getByLabel('Password', { exact: true }).fill('Some-pass-word-1');

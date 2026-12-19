@@ -26,3 +26,10 @@ Source: the owner's review document "Company Signup" (2026-12-19). Two pull requ
 ## Approaches considered
 - *One card per proof in Find Talent*: closest to Explore, but repeats builders and needs a new search endpoint. Not chosen.
 - *Sharing the builder app's Astryx components with the portal*: the portal pages do not load that theme. The look is rebuilt with the portal's own styles.
+
+## Sign-in and sign-up
+- One frame for company sign-in, builder sign-in and sign-up: photo and floating cards on the left, form on the right, Builder / Company tabs. `auth-frame.tsx` and `auth-frame.css` have three identical copies; `proof-builder/tests/auth-shared.test.cjs` checks them.
+- On sign-in the tabs are links, because the two sign-ins are separate apps. On sign-up they switch in place and replace the old "Account type" step.
+- The photos are crops of the generated workplace images in `backend/prisma/demo/assets` (fictional people). They are CSS backgrounds shown from 1024px, so phones do not download them.
+- No LinkedIn or Microsoft buttons: the API does not support them.
+- A signed-out visit to `/company/...` used to show the sign-in form without its theme or styles. It now renders the same page as `/login`.

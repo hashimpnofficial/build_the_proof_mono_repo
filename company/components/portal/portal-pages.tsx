@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
+import { ThemeRoot } from "@/components/layout/theme-root";
 import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { useWorkspace } from "@/lib/workspace";
 import { BuilderProfilePage } from "./builder-profile-page";
@@ -22,7 +23,8 @@ export function PortalPage({segments}:{segments:string[]}){
   const workspace=useWorkspace(),{auth,data,loading,error,sectionErrors,capabilities}=workspace;
   const page=segments[0]??"dashboard";
   if(auth.loading||loading)return <Skeleton/>;
-  if(!auth.profile)return <LoginForm/>;
+  // Signed out on a workspace address: the same sign-in page as /login, theme included.
+  if(!auth.profile)return <ThemeRoot><LoginForm/></ThemeRoot>;
   if(auth.profile.role!=="company")return <WrongWorkspace role={auth.profile.role??"unknown"} expected="company"/>;
   if(error)return <Empty title="Could not load your workspace" description={error} action={<button className="btn" onClick={workspace.refresh}>Try again</button>}/>;
   // Someone whose company was deleted still needs their account settings (to delete the account).

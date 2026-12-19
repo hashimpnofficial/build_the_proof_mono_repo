@@ -1,4 +1,5 @@
 import "../../auth.css";
+import "../../auth-frame.css";
 import { JoinBackdrop } from "@/components/auth/auth-ui";
 import { ThemeRoot } from "@/components/layout/theme-root";
 
