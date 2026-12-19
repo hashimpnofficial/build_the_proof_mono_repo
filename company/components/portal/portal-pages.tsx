@@ -14,7 +14,8 @@ import { SettingsWorkspace } from "./settings-page";
 import { ChallengeEditor, ChallengeManagement, ChallengeList } from "./challenges-page";
 import { MessagesWorkspace } from "./messages-page";
 import { NotificationsPage } from "./notifications-page";
-import { OfficesPage, OpportunitiesPage, OpportunityDetailPage } from "./legacy-pages";
+import { OfficesPage, OpportunityDetailPage } from "./legacy-pages";
+import { OpportunitiesPage } from "./opportunities-page";
 import { Empty, Feedback, Skeleton } from "./ui";
 import { CompanyOnboarding } from "./onboarding-page";
 export function PortalPage({segments}:{segments:string[]}){

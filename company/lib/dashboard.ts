@@ -8,14 +8,14 @@ export function changeText(c: Change): string {
   return c.thisMonth + " this month · " + versus;
 }
 
-/** Same gates as the nav: posting and challenge creation need recruiting rights. */
-export function companyShortcuts(caps: { challenges?: boolean; savedTalent?: boolean }, recruit: boolean): Shortcut[] {
+/** Same gates as the nav: posting and messaging need recruiting rights. Challenges are started from their own page. */
+export function companyShortcuts(caps: { savedTalent?: boolean; messages?: boolean }, recruit: boolean): Shortcut[] {
   const list: (Shortcut | false)[] = [
     recruit && { key: "job", label: "Post a job", href: "/company/opportunities/new", tone: "blue" },
-    recruit && !!caps.challenges && { key: "challenge", label: "Create challenge", href: "/company/challenges/new", tone: "amber" },
     { key: "talent", label: "Find talent", href: "/company/talent", tone: "violet" },
     { key: "applications", label: "Applications", href: "/company/applications", tone: "green" },
     !!caps.savedTalent && { key: "saved", label: "Saved talent", href: "/company/saved-talent", tone: "cyan" },
+    recruit && !!caps.messages && { key: "messages", label: "Messages", href: "/company/messages", tone: "amber" },
     { key: "profile", label: "Company profile", href: "/company/profile", tone: "red" },
   ];
   return list.filter((s): s is Shortcut => Boolean(s));

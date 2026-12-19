@@ -6,7 +6,7 @@ import { apiClient } from "./api/client";
 export interface PageResult<T>{data:T[];meta:{nextCursor:string|null;hasMore:boolean;totalCount?:number}}
 export interface TalentCandidate {
   unavailable?:boolean;id:string;name:string;username:string;headline:string|null;location:string|null;avatarUrl:string|null;
-  years:number;skills:{name:string;slug:string}[];saved:boolean;savedTag?:string|null;allowMessages?:boolean;proofCount:number;
+  years:number;skills:{name:string;slug:string}[];saved:boolean;savedTag?:string|null;savedAt?:string|null;allowMessages?:boolean;proofCount:number;
   proofs:{id:string;slug:string;title:string;thumbnailUrl:string|null}[];
   availability?:"OPEN_TO_WORK"|"OPEN_TO_OFFERS"|"NOT_AVAILABLE"|null;profileType?:"STUDENT"|"EXPERIENCED"|null;
   topProof?:{title:string;line:string}|null;
@@ -76,5 +76,5 @@ export function usePagedCollection<T extends {id:string}>(url:string,enabled=tru
     }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not load more.');}
     finally{if(!controller.signal.aborted)setBusy(false);}
   }
-  return {items,cursor,error,loading,busy,more};
+  return {items,setItems,cursor,error,loading,busy,more};
 }

@@ -6,6 +6,7 @@ import "./workspace.css";
 import "./chat.css";
 import "./portfolio.css";
 import "./canvas.css";
+import "./hiring.css";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 
 export const metadata: Metadata = {

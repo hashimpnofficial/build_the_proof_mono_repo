@@ -2,15 +2,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Bookmark, Briefcase, Building2, FileText, Search, Zap, type LucideIcon } from "@/lib/icons";
+import { ArrowRight, Bookmark, Briefcase, Building2, Calendar, FileText, MessageSquare, Search, Users, type LucideIcon } from "@/lib/icons";
 import { useWorkspace, canRecruit } from "@/lib/workspace";
 import { useResource } from "@/lib/workspace-api";
 import { changeText, companyShortcuts, type Change } from "@/lib/dashboard";
-import { Feedback, Panel, Skeleton, Empty } from "./ui";
+import { jobStatusLabel } from "@/lib/jobs";
+import { Feedback, Skeleton, Empty } from "./ui";
+import { applicants, JobIcon, shortDay } from "./opportunities-page";
 import { StatusBadge } from "@/components/common";
 
 type Summary = { applications: number; shortlisted: number; interviews: number; hired: number; opportunities: number; change?: { applications: Change; shortlisted: Change; interviews: Change; hired: Change }; recent: { id: string; title: string; status: string; createdAt: string; _count: { applications: number } }[] };
-const ICONS: Record<string, LucideIcon> = { job: Briefcase, challenge: Zap, talent: Search, applications: FileText, saved: Bookmark, profile: Building2 };
+const ICONS: Record<string, LucideIcon> = { job: Briefcase, talent: Search, applications: FileText, saved: Bookmark, messages: MessageSquare, profile: Building2 };
 
 export function DashboardPage() {
   const { data, capabilities } = useWorkspace(), company = data.company!;
@@ -56,11 +58,12 @@ export function DashboardPage() {
           </dl>
         </section>
       )}
-      <Panel title="Recent opportunities" description="Your latest roles and their hiring activity." action={<Link className="text-link" href="/company/opportunities">View all <ArrowRight size={16} /></Link>}>
+      <section aria-labelledby="recent-title">
+        <div className="home-head recent-head"><div><h2 id="recent-title">Recent opportunities</h2><p className="subtle">Your latest roles and their hiring activity.</p></div><Link className="text-link" href="/company/opportunities">View all <ArrowRight size={16} /></Link></div>
         {stats?.recent.length
-          ? <div className="opportunity-rows">{stats.recent.map(o => <Link href={"/company/opportunities/" + o.id} className="opportunity-row" key={o.id}><span className="icon-box"><Briefcase size={20} /></span><div><strong>{o.title}</strong><small>{new Date(o.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</small></div><StatusBadge value={o.status} /><span>{o._count.applications} applicants</span><ArrowRight size={18} /></Link>)}</div>
+          ? <ul className="recent-jobs">{stats.recent.slice(0, 3).map(o => <li key={o.id}><Link href={"/company/opportunities/" + o.id} className="recent-job"><JobIcon text={o.title} /><div><h3>{o.title}</h3><p className="job-facts"><span><Calendar size={15} />{shortDay(o.createdAt)}</span><span><Users size={15} />{applicants(o._count.applications)}</span><StatusBadge value={jobStatusLabel(o.status)} /></p></div><span className="recent-job-go" aria-hidden="true"><ArrowRight size={17} /></span></Link></li>)}</ul>
           : !result.loading && <Empty title="Start your first hiring search" description="Create a role to receive and review applications." action={recruit && <Link className="btn" href="/company/opportunities/new">Post a job</Link>} />}
-      </Panel>
+      </section>
     </div>
   );
 }

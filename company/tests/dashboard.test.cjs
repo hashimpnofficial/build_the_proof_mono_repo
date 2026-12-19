@@ -16,14 +16,15 @@ test('month-over-month line reads naturally in all three cases', () => {
   assert.equal(changeText({thisMonth: 1, lastMonth: 3}), '1 this month · −2 vs last month');
 });
 test('a company that cannot recruit only gets browsing shortcuts', () => {
-  assert.deepEqual(keys(companyShortcuts({challenges: true, savedTalent: false}, false)), ['talent', 'applications', 'profile']);
+  assert.deepEqual(keys(companyShortcuts({challenges: true, savedTalent: false, messages: true}, false)), ['talent', 'applications', 'profile']);
 });
 test('a recruiter with every capability gets every shortcut, posting first', () => {
-  const s = companyShortcuts({challenges: true, savedTalent: true}, true);
-  assert.deepEqual(keys(s), ['job', 'challenge', 'talent', 'applications', 'saved', 'profile']);
+  const s = companyShortcuts({challenges: true, savedTalent: true, messages: true}, true);
+  assert.deepEqual(keys(s), ['job', 'talent', 'applications', 'saved', 'messages', 'profile']);
   assert.equal(s[0].href, '/company/opportunities/new');
-  assert.equal(s[1].href, '/company/challenges/new');
 });
-test('challenge creation needs both the capability and recruiting rights', () => {
-  assert.equal(keys(companyShortcuts({challenges: false, savedTalent: true}, true)).includes('challenge'), false);
+test('creating a challenge is not a home shortcut, and Messages needs the capability', () => {
+  const s = companyShortcuts({challenges: true, savedTalent: true, messages: false}, true);
+  assert.equal(s.some(x => x.href.includes('challenges')), false);
+  assert.equal(keys(s).includes('messages'), false);
 });
