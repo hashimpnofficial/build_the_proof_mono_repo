@@ -88,7 +88,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       id: u.id, name: u.displayName, username: u.builderProfile!.username, headline: u.builderProfile!.headline, location: u.builderProfile!.location,
       avatarUrl: u.builderProfile!.avatarObjectId ? await files.resolveUrl(u.builderProfile!.avatarObjectId) : null,
       years: result.rows.find(r=>r.id===u.id)!.years, skills: u.builderProfile!.skills.map(s => ({ name: s.skill.name, slug: s.skill.slug })),
-      saved: u.savedTalent.length > 0, savedTag: u.savedTalent[0]?.sourceTag ?? null,
+      saved: u.savedTalent.length > 0, savedTag: u.savedTalent[0]?.sourceTag ?? null, savedAt: u.savedTalent[0]?.createdAt ?? null,
       availability: u.builderProfile!.availability, profileType: u.builderProfile!.builderType,
       topProof: u.proofs[0] ? { title: u.proofs[0].title, line: (u.proofs[0].outcome || u.proofs[0].summary).slice(0, 140) } : null,
       allowMessages: u.builderProfile?.allowMessages ?? true, proofCount: result.rows.find(r=>r.id===u.id)!.proofCount,

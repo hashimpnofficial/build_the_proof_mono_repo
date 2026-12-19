@@ -116,7 +116,6 @@ export function SignupWizard() {
   const [skillIds, setSkillIds] = useState<string[]>([]);
 
   // Company details
-  const [legalName, setLegalName] = useState("");
   const [companyDisplayName, setCompanyDisplayName] = useState("");
   const [industry, setIndustry] = useState("");
   const [sizeBand, setSizeBand] = useState("");
@@ -226,7 +225,7 @@ export function SignupWizard() {
     setError("");
     try {
       await createCompanyAccount(accessToken!, {
-        legalName,
+        legalName: companyDisplayName, // The server keeps a legal name; people are only asked for one name.
         displayName: companyDisplayName,
         ...(industry ? { industry } : {}),
         ...(sizeBand ? { sizeBand } : {}),
@@ -350,7 +349,6 @@ export function SignupWizard() {
     {step === "details" && role === "COMPANY_USER" && <StepCard title="Tell us about your company">
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleCompanyDetailsSubmit}>
         <JoinField id="companyDisplayName" label="Company name" required value={companyDisplayName} onChange={setCompanyDisplayName} className="sm:col-span-2"/>
-        <JoinField id="legalName" label="Legal name" required value={legalName} onChange={setLegalName} className="sm:col-span-2"/>
         <JoinControl id="industry" label="Industry (optional)">
           <select id="industry" className="join-control" value={industry} onChange={(e) => setIndustry(e.target.value)}>
             <option value="">Not specified</option>

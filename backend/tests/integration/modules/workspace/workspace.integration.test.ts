@@ -27,7 +27,7 @@ afterAll(async()=>{if(routes){const {prisma}=await import('@/lib/prisma.js');awa
 describe('workspace on PostgreSQL after migration',()=>{
  it('keeps saved talent scoped and redacts newly private profiles',async()=>{
   expect((await request(app(recruiter)).put('/companies/'+companyId+'/saved-talent/'+builderId)).status).toBe(200);
-  const visible=await request(app(recruiter)).get('/companies/'+companyId+'/talent?saved=true');expect(visible.status).toBe(200);expect(visible.body.data[0].name).toBe('Builder');
+  const visible=await request(app(recruiter)).get('/companies/'+companyId+'/talent?saved=true');expect(visible.status).toBe(200);expect(visible.body.data[0].name).toBe('Builder');expect(Number.isNaN(Date.parse(visible.body.data[0].savedAt))).toBe(false);
   expect((await request(app(recruiter)).get('/companies/'+otherCompanyId+'/talent?saved=true')).status).toBe(403);
   await db.prisma.builderProfile.update({where:{userId:builderId},data:{visibility:'PRIVATE'}});
   const hidden=await request(app(recruiter)).get('/companies/'+companyId+'/talent?saved=true');expect(hidden.body.data[0]).toMatchObject({name:'Unavailable profile',username:'',proofs:[],unavailable:true});

@@ -5,6 +5,7 @@ import { Briefcase, Zap } from "@/lib/icons";
 import { createCompany, createOffice, updateCareerPage, uploadCompanyLogo } from "@/lib/data";
 import { apiClient } from "@/lib/api/client";
 import { formatEnumLabel } from "@/lib/utils";
+import { COUNTRIES } from "@/lib/office";
 import { InputField, Panel, Feedback } from "./ui";
 
 interface CompanyOnboardingProps {
@@ -29,12 +30,6 @@ const INDUSTRIES = [
   "OTHER",
 ];
 
-const COUNTRIES: Array<[string, string]> = [
-  ["IN", "India"], ["US", "United States"], ["GB", "United Kingdom"], ["AE", "United Arab Emirates"], ["SG", "Singapore"],
-  ["CA", "Canada"], ["AU", "Australia"], ["DE", "Germany"], ["FR", "France"], ["NL", "Netherlands"],
-  ["IE", "Ireland"], ["SA", "Saudi Arabia"], ["ZA", "South Africa"], ["NG", "Nigeria"], ["KE", "Kenya"],
-];
-
 const SIZES: Array<[string, string]> = [
   ["", "Choose company size"],
   ["SIZE_1_10", "1–10 employees"],
@@ -52,7 +47,6 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
 
   // Form values
   const [displayName, setDisplayName] = useState("");
-  const [legalName, setLegalName] = useState("");
   const [industry, setIndustry] = useState("TECHNOLOGY");
   const [sizeBand, setSizeBand] = useState("SIZE_11_50");
   const [website, setWebsite] = useState("");
@@ -70,8 +64,8 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
 
   async function handleCreateOrg(e: React.FormEvent) {
     e.preventDefault();
-    if (!displayName.trim() || !legalName.trim()) {
-      setError("Please provide both display name and legal name.");
+    if (!displayName.trim()) {
+      setError("Please enter your company name.");
       return;
     }
     setBusy(true);
@@ -79,7 +73,7 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
     try {
       const company = await createCompany({
         displayName: displayName.trim(),
-        legalName: legalName.trim(),
+        legalName: displayName.trim(), // The server keeps a legal name; people are only asked for one name.
         industry: industry || undefined,
         sizeBand: sizeBand || undefined,
         website: website.trim() || undefined,
@@ -168,26 +162,15 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
             description="Set up your company profile to start hiring builders based on real proof of work."
           >
             <div className="form-stack">
-              <div className="form-grid">
-                <InputField
-                  label="Display Name (Brand Name)"
-                  value={displayName}
-                  onChange={setDisplayName}
-                  placeholder="e.g. Acme Corp"
-                  required
-                  maxLength={120}
-                  hint="How your company is shown publicly across roles and challenges."
-                />
-                <InputField
-                  label="Legal Entity Name"
-                  value={legalName}
-                  onChange={setLegalName}
-                  placeholder="e.g. Acme Technologies Inc."
-                  required
-                  maxLength={200}
-                  hint="Used for formal contracts and company records."
-                />
-              </div>
+              <InputField
+                label="Company name"
+                value={displayName}
+                onChange={setDisplayName}
+                placeholder="e.g. Acme Corp"
+                required
+                maxLength={120}
+                hint="How your company is shown publicly across roles and challenges."
+              />
 
               <div className="form-grid">
                 <InputField
@@ -254,7 +237,7 @@ export function CompanyOnboarding({ onComplete }: CompanyOnboardingProps) {
               />
 
               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
-                <button type="submit" className="btn btn-primary" disabled={busy || !displayName.trim() || !legalName.trim()}>
+                <button type="submit" className="btn btn-primary" disabled={busy || !displayName.trim()}>
                   {busy ? "Creating Workspace…" : "Save & Continue →"}
                 </button>
               </div>
