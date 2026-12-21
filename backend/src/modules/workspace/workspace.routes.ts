@@ -15,6 +15,7 @@ import type { createFileService } from '@/modules/file/file.service.js';
 import { assertCompanyAccess, canReadConversation, challengeResultsDelayed, challengeTransition, CHALLENGE_VISIBLE_STATUSES, isChallengePublic, participationStatus } from './workspace.policy.js';
 import { talentPage } from './talent.repository.js';
 import { notify, notifyChallengeOpened } from './workspace.notifications.js';
+import { beforeDirectMessage, otherSide, requestState } from './direct-messages.js';
 import { attachmentUploadBody, challengeBody, challengePatchBody, messageBody, notificationPreferences, pageQuery } from './workspace.schema.js';
 
 type FileService = ReturnType<typeof createFileService>;
@@ -686,26 +687,38 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     if (companyId) assertCompanyAccess(req.auth!,companyId,true);
     else if (req.auth!.platformRole !== 'BUILDER') throw new ForbiddenError('FORBIDDEN');
     const q = z.string().max(100).parse(req.query.q ?? '');
-    const source = z.enum(['all','applicants','saved','others']).parse(req.query.source ?? 'all');
+    const source = z.enum(['all','applicants','saved','others','builders','requests']).parse(req.query.source ?? 'all');
     const me = req.auth!.userId;
     void touchPresence(me);
     // Applicants: people who applied to this company (or, for builders, companies they applied to).
-    // Saved: conversations the viewer starred. Others: everything that is not an applicant.
+    // Saved: conversations the viewer starred. Others: hiring chats that are not with an applicant.
     const applicantFilter = companyId
       ? { builder: { applications: { some: { opportunity: { companyId }, withdrawnAt: null } } } }
       : { company: { opportunities: { some: { applications: { some: { builderId: me, withdrawnAt: null } } } } } };
+    // Builder chats: a request sent to me waits under Requests until I answer it, and one I deleted is gone.
+    const receivedRequest = { kind: 'DIRECT', acceptedAt: null, declinedAt: null, startedById: { not: me }, messages: { some: {} } } satisfies Prisma.ConversationWhereInput;
+    const notInInbox = { kind: 'DIRECT', OR: [{ declinedAt: { not: null } }, { acceptedAt: null, startedById: { not: me } }] } satisfies Prisma.ConversationWhereInput;
+    const bySource: Record<typeof source, Prisma.ConversationWhereInput[]> = {
+      all: companyId ? [] : [{ NOT: notInInbox }],
+      applicants: [applicantFilter],
+      saved: [{ stars: { some: { userId: me } } }, ...(companyId ? [] : [{ NOT: notInInbox }])],
+      others: [{ kind: 'HIRING' }, { NOT: applicantFilter }],
+      builders: [{ kind: 'DIRECT', declinedAt: null, OR: [{ acceptedAt: { not: null } }, { startedById: me }] }],
+      requests: [receivedRequest],
+    };
+    const mine: Prisma.ConversationWhereInput = companyId ? { companyId } : { OR: [{ builderId: me }, { peerId: me }] };
+    const person = { displayName: true, id: true, lastSeenAt: true, builderProfile: { select: { headline: true, username: true, avatarObjectId: true } } } as const;
     const rows = await prisma.conversation.findMany({
-      where: { ...(companyId ? {companyId} : {builderId:me}),
-        ...(source === 'saved' ? { stars: { some: { userId: me } } } : {}),
-        ...(source === 'applicants' ? applicantFilter : {}),
-        ...(source === 'others' ? { NOT: applicantFilter } : {}),
-        ...(q ? { OR: [
-          {builder:{displayName:{contains:q,mode:'insensitive'}}},
-          {company:{displayName:{contains:q,mode:'insensitive'}}},
-        ] } : {}),
-      },
+      where: { AND: [mine, ...bySource[source],
+        ...(q ? [{ OR: [
+          {builder:{displayName:{contains:q,mode:'insensitive' as const}}},
+          {peer:{displayName:{contains:q,mode:'insensitive' as const}}},
+          {company:{displayName:{contains:q,mode:'insensitive' as const}}},
+        ] }] : []),
+      ] },
       include: {
-        builder:{select:{displayName:true,id:true,lastSeenAt:true,builderProfile:{select:{headline:true,username:true}}}},
+        builder:{select:person},
+        peer:{select:person},
         company:{select:{displayName:true,slug:true}},
         messages:{take:1,orderBy:[{createdAt:'desc'},{id:'desc'}],include:{attachments:{select:{id:true}}}},
         reads:{where:{userId:me}},
@@ -714,20 +727,33 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       orderBy:[{updatedAt:'desc'},{id:'desc'}], ...pageOptions(req),
     });
     const recent = new Date(Date.now() - PRESENCE_WINDOW_MS);
-    const staffOnline = companyId ? new Set<string>() : new Set((await prisma.companyMember.findMany({
-      where: { companyId: { in: rows.map(r => r.companyId) }, status: 'ACTIVE', role: { in: ['RECRUITER','ADMIN','OWNER'] }, user: { lastSeenAt: { gt: recent } } },
+    const hiringCompanies = rows.flatMap(r => r.companyId ? [r.companyId] : []);
+    const staffOnline = companyId || !hiringCompanies.length ? new Set<string>() : new Set((await prisma.companyMember.findMany({
+      where: { companyId: { in: hiringCompanies }, status: 'ACTIVE', role: { in: ['RECRUITER','ADMIN','OWNER'] }, user: { lastSeenAt: { gt: recent } } },
       select: { companyId: true },
     })).map(m => m.companyId));
-    const enriched = await Promise.all(rows.map(async ({ stars, builder, ...row }) => ({
-      ...row,
-      builder: { displayName: builder.displayName, id: builder.id, builderProfile: builder.builderProfile },
-      starred: stars.length > 0,
-      online: companyId ? Boolean(builder.lastSeenAt && builder.lastSeenAt > recent) : staffOnline.has(row.companyId),
-      unread: await prisma.conversationMessage.count({
-        where: { conversationId:row.id, senderId:{not:req.auth!.userId}, createdAt:{gt:row.reads[0]?.readAt ?? new Date(0)} },
-      }),
-    })));
-    res.json(page(enriched,pagination(req).limit));
+    const enriched = await Promise.all(rows.map(async ({ stars, builder, peer, ...row }) => {
+      // In a builder chat the other side is whichever builder is not the viewer.
+      const other = row.kind === 'DIRECT' ? (builder.id === me ? peer : builder) : null;
+      return {
+        ...row,
+        builder: { displayName: builder.displayName, id: builder.id, builderProfile: builder.builderProfile && { headline: builder.builderProfile.headline, username: builder.builderProfile.username } },
+        peer: other && {
+          id: other.id, displayName: other.displayName, username: other.builderProfile?.username ?? null, headline: other.builderProfile?.headline ?? null,
+          avatarUrl: other.builderProfile?.avatarObjectId ? await files.resolveUrl(other.builderProfile.avatarObjectId) : null,
+        },
+        request: requestState(row, me),
+        starred: stars.length > 0,
+        online: other ? Boolean(other.lastSeenAt && other.lastSeenAt > recent) : companyId ? Boolean(builder.lastSeenAt && builder.lastSeenAt > recent) : staffOnline.has(row.companyId!),
+        unread: await prisma.conversationMessage.count({
+          where: { conversationId:row.id, senderId:{not:req.auth!.userId}, createdAt:{gt:row.reads[0]?.readAt ?? new Date(0)} },
+        }),
+      };
+    }));
+    const body = page(enriched,pagination(req).limit);
+    if (companyId) return res.json(body);
+    const requests = await prisma.conversation.count({ where: { AND: [mine, receivedRequest] } });
+    res.json({ ...body, meta: { ...body.meta, requests } });
   });
   router.get('/conversations/:conversationId/messages', requireAuth, async (req,res) => {
     const item=await conversation(req);
@@ -743,14 +769,21 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       if(existing)return existing;
       // Per-sender limit across all conversations; a retry of an already stored message is exempt (handled above).
       if(await tx.conversationMessage.count({where:{senderId,createdAt:{gt:new Date(Date.now()-60_000)}}})>=MESSAGES_PER_MINUTE)throw new RateLimitError('RATE_LIMITED');
+      // Builder chats start as a request; read the row again now that it is locked.
+      const direct=item.kind==='DIRECT'?await beforeDirectMessage(tx,await tx.conversation.findUniqueOrThrow({where:{id:item.id}}),senderId):null;
       const objects=attachmentObjectIds.length?await tx.storageObject.findMany({where:{id:{in:attachmentObjectIds},purpose:'MESSAGE_ATTACHMENT',status:'READY',uploadedById:senderId,key:{startsWith:`conversations/${item.id}/attachments/`}}}):[];
       if(objects.length!==attachmentObjectIds.length||(objects.length&&await tx.messageAttachment.count({where:{objectId:{in:attachmentObjectIds}}})>0))throw new ValidationError('VALIDATION_FAILED',{message:'An attachment is missing, still uploading, or already used.'});
       const last=await tx.conversationMessage.findFirst({where:{conversationId:item.id},orderBy:{createdAt:'desc'},select:{createdAt:true}});
       const createdAt=new Date(Math.max(Date.now(),(last?.createdAt.getTime()??0)+1));
       const message=await tx.conversationMessage.create({data:{...input,conversationId:item.id,senderId,createdAt,attachments:{create:objects.map(o=>({objectId:o.id,filename:o.originalName,mimeType:o.mimeType,sizeBytes:o.sizeBytes}))}},include:{attachments:true}});
       await tx.conversation.update({where:{id:item.id},data:{updatedAt:message.createdAt}});
-      const users=senderId===item.builderId?(await tx.companyMember.findMany({where:{companyId:item.companyId,status:'ACTIVE',role:{in:['RECRUITER','ADMIN','OWNER']}},select:{userId:true}})).map(m=>m.userId):[item.builderId];
-      await notify(tx,users,'messages','New hiring message',senderId===item.builderId?'/company/messages?conversation='+item.id:'/user/messages?conversation='+item.id,senderId===item.builderId?item.companyId:null);
+      if(direct){
+        const name=await displayNameOf(tx,senderId);
+        await notify(tx,[otherSide(item,senderId)],'messages',direct.isRequest?`${name} wants to message you`:`New message from ${name}`,(direct.isRequest?'/user/messages?source=requests&conversation=':'/user/messages?conversation=')+item.id,null);
+      }else{
+        const users=senderId===item.builderId?(await tx.companyMember.findMany({where:{companyId:item.companyId!,status:'ACTIVE',role:{in:['RECRUITER','ADMIN','OWNER']}},select:{userId:true}})).map(m=>m.userId):[item.builderId];
+        await notify(tx,users,'messages','New hiring message',senderId===item.builderId?'/company/messages?conversation='+item.id:'/user/messages?conversation='+item.id,senderId===item.builderId?item.companyId:null);
+      }
       return message;
     }); res.status(201).json(ok(await withAttachmentUrls(result)));
   });
@@ -817,8 +850,8 @@ export async function workspaceFileVisible(objectId: string, actor: Actor | null
   const challenge=await prisma.companyChallenge.findFirst({where:{resourceObjectIds:{has:objectId}},include:{company:true}});
   if(challenge && ((isChallengePublic(challenge.status)&&challenge.visibility==='PUBLIC'&&!challenge.company.isSuspended)||(actor&&hasCompanyRole(actor,challenge.companyId,'VIEWER'))))return true;
   if(actor){
-    const message=await prisma.messageAttachment.findUnique({where:{objectId},select:{message:{select:{conversation:{select:{builderId:true,companyId:true}}}}}});
-    if(message&&(message.message.conversation.builderId===actor.userId||hasCompanyRole(actor,message.message.conversation.companyId,'RECRUITER')))return true;
+    const message=await prisma.messageAttachment.findUnique({where:{objectId},select:{message:{select:{conversation:{select:{builderId:true,companyId:true,peerId:true}}}}}});
+    if(message&&canReadConversation(actor,message.message.conversation))return true;
     const attachments=await prisma.applicationProof.findMany({where:{evidenceObjectIds:{has:objectId}},select:{application:{select:{builderId:true,opportunity:{select:{companyId:true}}}}}});
     if(attachments.some(a=>a.application.builderId===actor.userId||hasCompanyRole(actor,a.application.opportunity.companyId,'VIEWER')))return true;
     const submissions=await prisma.challengeSubmission.findMany({where:{evidenceObjectIds:{has:objectId}},select:{builderId:true,challenge:{select:{companyId:true}}}});

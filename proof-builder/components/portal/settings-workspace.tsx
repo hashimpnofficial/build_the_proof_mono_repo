@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, Bell, CircleHelp, Eye, EyeOff, Link2, Lock, Mail, MessageSquare, Phone, SlidersHorizontal, UserRound, UserRoundPen, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bell, CircleHelp, Eye, EyeOff, Link2, Lock, Mail, MessageSquare, MessagesSquare, Phone, SlidersHorizontal, UserRound, UserRoundPen, type LucideIcon } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card as Surface } from "@astryxdesign/core/Card";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -43,7 +43,7 @@ type Visibility = "PUBLIC" | "COMPANY_ONLY" | "PRIVATE";
 type Me = { id: string; email: string; displayName: string; signInMethods: { password: boolean; google: boolean }; twoFactorEnabled?: boolean };
 type RawProfile = {
   username: string; headline: string | null; bio: string | null; location: string | null; phone: string | null;
-  visibility: Visibility; showEmail: boolean; showPhone: boolean; allowMessages: boolean; primarySkillCategoryId: string | null;
+  visibility: Visibility; showEmail: boolean; showPhone: boolean; allowMessages: boolean; allowBuilderMessages?: boolean; primarySkillCategoryId: string | null;
   availability: "OPEN_TO_WORK" | "OPEN_TO_OFFERS" | "NOT_AVAILABLE" | null;
 };
 type Prefs = { applications: boolean; messages: boolean; challenges: boolean; email: boolean };
@@ -175,7 +175,7 @@ function PasswordInput({ label, placeholder, value, onChange, autoComplete }: { 
 /** Who can see the profile. Each choice saves as soon as it changes, and goes back if saving fails. */
 function VisibilityCard({ raw, onChanged, action }: { raw: RawProfile; onChanged: () => void; action?: ReactNode }) {
   const saver = useSaver();
-  const [view, setView] = useState({ visibility: raw.visibility, showEmail: raw.showEmail, showPhone: raw.showPhone, allowMessages: raw.allowMessages });
+  const [view, setView] = useState({ visibility: raw.visibility, showEmail: raw.showEmail, showPhone: raw.showPhone, allowMessages: raw.allowMessages, allowBuilderMessages: raw.allowBuilderMessages ?? true });
   async function change(patch: Partial<typeof view>) {
     const before = view;
     setView({ ...view, ...patch });
@@ -183,7 +183,7 @@ function VisibilityCard({ raw, onChanged, action }: { raw: RawProfile; onChanged
     if (ok) onChanged(); else setView(before);
   }
   const row = "border-t border-border pt-4";
-  const toggle = (key: "showEmail" | "showPhone" | "allowMessages", label: string, hint: string, Icon: LucideIcon) => (
+  const toggle = (key: "showEmail" | "showPhone" | "allowMessages" | "allowBuilderMessages", label: string, hint: string, Icon: LucideIcon) => (
     <HStack gap={4} align="center" className={row}><Icon size={19} strokeWidth={1.8} aria-hidden="true" className="shrink-0" /><Switch width="100%" label={label} description={hint} labelPosition="start" labelSpacing="spread" value={view[key]} isDisabled={saver.busy} onChange={checked => void change({ [key]: checked })} /></HStack>
   );
   return (
@@ -196,6 +196,7 @@ function VisibilityCard({ raw, onChanged, action }: { raw: RawProfile; onChanged
       {toggle("showEmail", "Show email address", "Display your email on your profile.", Mail)}
       {toggle("showPhone", "Show phone number", "Display your phone number on your profile.", Phone)}
       {toggle("allowMessages", "Allow messages", "Let companies start a conversation with you about roles and challenges.", MessageSquare)}
+      {toggle("allowBuilderMessages", "Allow messages from builders", "Let other builders send you a message request. You accept or delete each one.", MessagesSquare)}
       <Status message={saver.message} error={saver.error} />
     </Card>
   );

@@ -7,8 +7,10 @@ export function assertCompanyAccess(actor: Actor, companyId: string, write = fal
   if (!hasCompanyRole(actor, companyId, write ? 'RECRUITER' : 'VIEWER')) throw new ForbiddenError('COMPANY_FORBIDDEN');
 }
 
-export function canReadConversation(actor: Actor, conversation: { companyId: string; builderId: string }) {
-  return actor.userId === conversation.builderId || hasCompanyRole(actor, conversation.companyId, 'RECRUITER');
+/** A hiring chat is open to its builder and the company's recruiters; a direct chat to its two builders. */
+export function canReadConversation(actor: Actor, conversation: { companyId: string | null; builderId: string; peerId?: string | null }) {
+  if (actor.userId === conversation.builderId || (conversation.peerId && actor.userId === conversation.peerId)) return true;
+  return Boolean(conversation.companyId && hasCompanyRole(actor, conversation.companyId, 'RECRUITER'));
 }
 
 export function experienceYears(entries: Array<{ startDate: Date; endDate: Date | null }>, now = new Date()) {

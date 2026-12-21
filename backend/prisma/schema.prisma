@@ -241,6 +241,7 @@ model User {
   builderFollowers           BuilderFollow[]         @relation("BuilderFollowed")
   builderFollowing           BuilderFollow[]         @relation("BuilderFollower")
   conversations              Conversation[]
+  peerConversations          Conversation[]          @relation("ConversationPeer")
   conversationStars          ConversationStar[]
   messages                   ConversationMessage[]
   conversationReads          ConversationRead[]
@@ -916,6 +917,8 @@ model BuilderProfile {
   showEmail      Boolean           @default(false)
   showPhone      Boolean           @default(false)
   allowMessages  Boolean           @default(true)
+  /// Whether other builders may send a message request.
+  allowBuilderMessages Boolean     @default(true)
   visibility     ProfileVisibility @default(PUBLIC)
   resumeObjectId String?
 
@@ -1210,21 +1213,38 @@ model ChallengeSubmission {
   @@map("challenge_submissions")
 }
 
+/// HIRING: a company and a builder. DIRECT: two builders, stored with builderId below peerId.
+enum ConversationKind {
+  HIRING
+  DIRECT
+}
+
 model Conversation {
-  id        String                @id @default(uuid())
-  companyId String
-  company   Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  builderId String
-  builder   User                  @relation(fields: [builderId], references: [id], onDelete: Cascade)
-  createdAt DateTime              @default(now())
-  updatedAt DateTime              @updatedAt
-  messages  ConversationMessage[]
-  reads     ConversationRead[]
-  stars     ConversationStar[]
+  id          String                @id @default(uuid())
+  kind        ConversationKind      @default(HIRING)
+  /// Set for HIRING only.
+  companyId   String?
+  company     Company?              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  builderId   String
+  builder     User                  @relation(fields: [builderId], references: [id], onDelete: Cascade)
+  /// The other builder, for DIRECT only.
+  peerId      String?
+  peer        User?                 @relation("ConversationPeer", fields: [peerId], references: [id], onDelete: Cascade)
+  /// DIRECT: who sent the request, and whether the other builder accepted or deleted it.
+  startedById String?
+  acceptedAt  DateTime?
+  declinedAt  DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  messages    ConversationMessage[]
+  reads       ConversationRead[]
+  stars       ConversationStar[]
 
   @@unique([companyId, builderId])
+  @@unique([builderId, peerId])
   @@index([companyId, updatedAt])
   @@index([builderId, updatedAt])
+  @@index([peerId, updatedAt])
   @@map("conversations")
 }
 

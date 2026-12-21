@@ -17,3 +17,12 @@
 .chat-staged button { display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; color: #64748b; padding: 0; }
 .chat-attach { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #475569; cursor: pointer; flex: 0 0 auto; }
 .chat-attach:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+
+/* Builder-to-builder requests */
+.chat-tabs{flex-wrap:wrap;row-gap:8px}
+.chat-tabs .chat-tab-count{display:inline-block;min-width:18px;margin-left:6px;padding:1px 6px;border-radius:999px;background:#ed334c;color:white;font-size:var(--text-meta);font-weight:600;line-height:var(--leading-meta);text-align:center}
+.chat-request{display:grid;gap:12px;padding:14px 20px;border-top:1px solid #e1e9f4;background:#f5f9ff;color:#10153b;font-size:var(--text-card-desc);line-height:var(--leading-card-desc)}
+.chat-request p{margin:0}
+.chat-request-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.chat-request-actions .btn{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.chat-waiting{margin:0;padding:12px 20px;border-top:1px solid #e1e9f4;background:#f7f8fb;color:#596587;font-size:var(--text-card-desc);line-height:var(--leading-card-desc)}

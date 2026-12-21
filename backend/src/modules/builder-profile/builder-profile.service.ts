@@ -72,6 +72,7 @@ export async function createProfile(actor: Actor, data: CreateProfileBody) {
     ...(data.showEmail !== undefined ? { showEmail: data.showEmail } : {}),
     ...(data.showPhone !== undefined ? { showPhone: data.showPhone } : {}),
     ...(data.allowMessages !== undefined ? { allowMessages: data.allowMessages } : {}),
+    ...(data.allowBuilderMessages !== undefined ? { allowBuilderMessages: data.allowBuilderMessages } : {}),
     ...(data.visibility !== undefined ? { visibility: data.visibility } : {}),
     ...(data.availability !== undefined ? { availability: data.availability } : {}),
   });
@@ -112,6 +113,7 @@ export async function updateProfile(actor: Actor, data: UpdateProfileBody) {
     ...(data.showEmail !== undefined ? { showEmail: data.showEmail } : {}),
     ...(data.showPhone !== undefined ? { showPhone: data.showPhone } : {}),
     ...(data.allowMessages !== undefined ? { allowMessages: data.allowMessages } : {}),
+    ...(data.allowBuilderMessages !== undefined ? { allowBuilderMessages: data.allowBuilderMessages } : {}),
     ...(data.visibility !== undefined ? { visibility: data.visibility } : {}),
     ...(data.primarySkillCategoryId !== undefined ? { primarySkillCategoryId: data.primarySkillCategoryId } : {}),
     ...(data.availability !== undefined ? { availability: data.availability } : {}),

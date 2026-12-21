@@ -72,6 +72,7 @@ import { createBuilderProfileRoutes } from '@/modules/builder-profile/builder-pr
 import { createBuilderPortfolioController } from '@/modules/builder-profile/builder-portfolio.controller.js';
 import { createBuilderPortfolioRoutes } from '@/modules/builder-profile/builder-portfolio.routes.js';
 import { createBuilderFollowRoutes } from '@/modules/builder-profile/builder-follow.routes.js';
+import { createDirectMessageRoutes } from '@/modules/workspace/direct-messages.js';
 import { createBuilderResumeService } from '@/modules/builder-profile/builder-resume.service.js';
 import { createBuilderResumeController } from '@/modules/builder-profile/builder-resume.controller.js';
 import { createBuilderResumeRoutes } from '@/modules/builder-profile/builder-resume.routes.js';
@@ -247,6 +248,7 @@ const githubService = createGithubService({
 const apiRoutes = Router();
 apiRoutes.use(createContactRoutes(env.CONTACT_EMAIL));
 apiRoutes.use(createWorkspaceRoutes(fileService, env.WORKSPACE_ENABLED));
+apiRoutes.use(createDirectMessageRoutes());
 apiRoutes.use(createModerationRoutes());
 apiRoutes.use(createBookmarkRoutes(fileService.resolveUrl));
 apiRoutes.use('/auth', createAuthRoutes(authController, {sessionOrigin: sessionOrigin(env.CORS_ORIGINS), ...(process.env.LOCAL_DEMO==='1' && env.NODE_ENV==='development' && ['localhost','127.0.0.1','[::1]'].includes(new URL(env.DATABASE_URL).hostname) && new URL(env.DATABASE_URL).pathname==='/build_proof_demo' ? {login:createLoginRateLimiter({limit:1000}),refresh:createRefreshRateLimiter({limit:3000})} : {})}));

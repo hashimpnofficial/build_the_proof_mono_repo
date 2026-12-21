@@ -6,7 +6,7 @@ import { ConflictError, NotFoundError, RateLimitError, ValidationError } from '@
 import { hasCompanyRole } from '@/lib/policy.js';
 import { requireAuth, requirePlatformRole } from '@/middleware/authorize.js';
 import { validate } from '@/middleware/validate.js';
-import { CHALLENGE_VISIBLE_STATUSES } from '@/modules/workspace/workspace.policy.js';
+import { CHALLENGE_VISIBLE_STATUSES, canReadConversation } from '@/modules/workspace/workspace.policy.js';
 
 const REPORTS_PER_HOUR = 10;
 
@@ -46,8 +46,8 @@ export function createModerationRoutes() {
       if (!challenge) throw new NotFoundError('NOT_FOUND');
       if (hasCompanyRole(actor, challenge.companyId, 'VIEWER')) throw new ValidationError('VALIDATION_FAILED', { message: 'You cannot report your own company\'s challenge.' });
     } else {
-      const message = await prisma.conversationMessage.findUnique({ where: { id: input.targetId }, select: { senderId: true, conversation: { select: { builderId: true, companyId: true } } } });
-      const mayRead = message && (message.conversation.builderId === actor.userId || hasCompanyRole(actor, message.conversation.companyId, 'RECRUITER'));
+      const message = await prisma.conversationMessage.findUnique({ where: { id: input.targetId }, select: { senderId: true, conversation: { select: { builderId: true, companyId: true, peerId: true } } } });
+      const mayRead = message && canReadConversation(actor, message.conversation);
       if (!message || !mayRead) throw new NotFoundError('NOT_FOUND');
       if (message.senderId === actor.userId) throw new ValidationError('VALIDATION_FAILED', { message: 'You cannot report your own message.' });
     }

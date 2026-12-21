@@ -199,7 +199,8 @@ export type ShowcaseAction = {
 };
 /** Following the owner: a toggle where the viewer is signed in, a link to sign in where not. */
 export type ShowcaseFollow = { followed: boolean; followers?: number; busy?: boolean; onPress?: () => void; href?: string };
-export type ShowcaseMessage = { busy?: boolean; onPress?: () => void; href?: string };
+/** Messaging the owner. With options, Message opens a menu of ways to do it (as a builder, as a company). */
+export type ShowcaseMessage = { busy?: boolean; onPress?: () => void; href?: string; options?: { label: string; href: string }[] };
 export type MoreWork = { key: string; title: string; href: string; imageUrl?: string | null };
 
 /** Behance's blue, which is also the brand blue. */
@@ -266,6 +267,18 @@ function ProfileAction({ owner }: { owner: ShowcaseOwner }) {
   );
 }
 
+function MessageMenu({ options }: { options: NonNullable<ShowcaseMessage["options"]> }) {
+  return (
+    <DropdownMenu alignment="end" items={options.map(option => ({ label: option.label, href: option.href }))}
+      renderTrigger={props => (
+        <button type="button" {...props} aria-label="Message" className={`${TAP} cursor-pointer`}>
+          <span aria-hidden="true" className={`${CIRCLE} border-border bg-surface text-primary`}><Mail size={18} /></span>
+          <span className={LABEL}>Message</span>
+        </button>
+      )} />
+  );
+}
+
 function MoreActions({ items }: { items: ShowcaseAction[] }) {
   return (
     <DropdownMenu alignment="end" items={items.map(item => ({ label: item.name ?? item.label, isDisabled: item.disabled || item.busy, ...(item.href ? { href: item.href } : { onClick: item.onPress }) }))}
@@ -313,7 +326,8 @@ export function ProofShowcase({ proof, blocks: given, owner, back, notice, statu
   const published = proof.publishedAt ? longDate(proof.publishedAt) : null;
   const rail = [
     follow ? <FollowAction key="follow" owner={owner} follow={follow} /> : owner.href ? <ProfileAction key="profile" owner={owner} /> : null,
-    message ? <RoundAction key="message" action={{ key: "message", label: "Message", icon: Mail, ...message }} /> : null,
+    message?.options?.length ? <MessageMenu key="message" options={message.options} />
+      : message ? <RoundAction key="message" action={{ key: "message", label: "Message", icon: Mail, href: message.href, onPress: message.onPress, busy: message.busy }} /> : null,
     ...actions.map(action => <RoundAction key={action.key} action={action} />),
     share ? <ShareAction key="share" href={share === true ? undefined : share} /> : null,
     overflow.length ? <MoreActions key="more" items={overflow} /> : null,

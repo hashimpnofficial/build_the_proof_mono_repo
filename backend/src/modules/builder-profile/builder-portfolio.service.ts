@@ -77,6 +77,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     showEmail: profile.showEmail,
     showPhone: profile.showPhone,
     allowMessages: profile.allowMessages,
+    allowBuilderMessages: profile.allowBuilderMessages,
     followers: follow.followers,
     following,
     followed: follow.followed,

@@ -9,13 +9,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, Award, Bookmark, Check, Eye, FileText, Grid3x3, Link2,
-  Lock, MapPin, Medal, PenLine, Plus, Search, Share2, Sparkles, Star, Trophy, UserRound,
+  Lock, MapPin, Medal, MessageSquare, PenLine, Plus, Search, Share2, Sparkles, Star, Trophy, UserRound,
 } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
 import { formatEnumLabel } from "@/lib/utils";
 import { ProofShowcase } from "@/components/proof-showcase";
 import { useFollow } from "./use-follow";
+import { useDirectChat } from "./use-direct-chat";
 import { DetailSkeleton, ListSkeleton } from "@/components/common/skeleton";
 import { EmptyState } from "@/components/common";
 import { More, State, useBookmarks, useCollection, useDebounced } from "./collections";
@@ -70,6 +71,7 @@ export function ExploreProofPage({ slug, viewer }: { slug: string; viewer: User 
   const counted = useRef("");
   const mine = proof?.owner.username === viewer.username;
   const follow = useFollow(proof && !mine ? proof.owner.username : null, proof?.owner);
+  const chat = useDirectChat();
   useEffect(() => {
     let live = true;
     setProof(null); setError(""); setMore([]);
@@ -87,13 +89,15 @@ export function ExploreProofPage({ slug, viewer }: { slug: string; viewer: User 
   if (error) return <EmptyState title="Proof unavailable" description={error} action={<Link className="btn btn-secondary" href="/user/explore"><ArrowLeft size={16} /> Back to Explore</Link>} />;
   if (!proof) return <DetailSkeleton />;
   const by = profileHref(proof.owner.username);
-  const saved = bookmarks.items.some(b => b.id === proof.id), problem = bookmarks.error || follow.error;
+  const saved = bookmarks.items.some(b => b.id === proof.id), problem = bookmarks.error || follow.error || chat.error;
+  const ownerName = proof.owner.username;
   return <ProofShowcase
     proof={proof}
     owner={{ name: proof.owner.displayName, username: proof.owner.username, avatarUrl: proof.owner.avatarUrl, href: by }}
     back={{ href: "/user/explore", label: "Explore" }}
     notice={problem ? <p role="alert" className="notice notice-danger">{problem}</p> : undefined}
-    // Builders cannot message each other yet, so there is no Message here.
+    // A first message to a builder is a request they accept; the owner can turn these off.
+    message={!mine && ownerName && proof.owner.allowBuilderMessages !== false ? { busy: chat.busy, onPress: () => void chat.start(ownerName) } : undefined}
     follow={!mine && proof.owner.username ? { followed: follow.followed, followers: follow.followers, busy: follow.busy, onPress: () => void follow.toggle() } : undefined}
     actions={mine ? [] : [{
       key: "save", label: saved ? "Saved" : "Save", icon: Bookmark, primary: true, pressed: saved, busy: bookmarks.busy === proof.id,
@@ -121,6 +125,10 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
   const [tab, setTab] = useState<Tab>("proofs"), [copied, setCopied] = useState(false), [bioOpen, setBioOpen] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
   const follow = useFollow(!isOwner && profile ? profile.username : null, profile ?? undefined);
+  const chat = useDirectChat();
+  // Message on the public site sends a builder here after sign-in, to confirm.
+  const [askMessage, setAskMessage] = useState(false);
+  useEffect(() => { setAskMessage(!isOwner && new URLSearchParams(window.location.search).get("message") === "1"); }, [isOwner, username]);
   // Follow on the public site sends a visitor here after sign-in, to confirm.
   const [askFollow, setAskFollow] = useState(false);
   useEffect(() => { setAskFollow(!isOwner && new URLSearchParams(window.location.search).get("follow") === "1"); }, [isOwner, username]);
@@ -170,7 +178,12 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
       <button type="button" className="btn btn-primary" disabled={follow.busy} onClick={() => void confirmFollow()}>Follow</button>{" "}
       <button type="button" className="btn btn-secondary" onClick={() => setAskFollow(false)}>Not now</button>
     </div>}
-    {follow.error && <p role="alert" className="notice notice-danger">{follow.error}</p>}
+    {askMessage && profile.allowBuilderMessages !== false && <div className="notice" role="status">
+      <span>Message {name}? Your first message is sent as a request.</span>{" "}
+      <button type="button" className="btn btn-primary" disabled={chat.busy} onClick={() => void chat.start(profile.username)}>Write a message</button>{" "}
+      <button type="button" className="btn btn-secondary" onClick={() => setAskMessage(false)}>Not now</button>
+    </div>}
+    {(follow.error || chat.error) && <p role="alert" className="notice notice-danger">{follow.error || chat.error}</p>}
     {isOwner && profile.visibility !== "PUBLIC" && <p className="sp-private-note" role="status"><Lock size={16} aria-hidden="true" /> Your profile is {profile.visibility === "PRIVATE" ? "private, so only you can see it" : "visible to companies only, so other builders can't see it"}. <Link href="/user/settings">Change visibility</Link></p>}
     <header className="sp-profile-head">
       <Avatar url={profile.avatarUrl} name={name} size="xl" />
@@ -184,6 +197,7 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
               <Link className="btn" href="/user/proofs/new"><Plus size={16} /> New proof</Link>
             </> : <>
               <button type="button" className={`btn ${follow.followed ? "btn-secondary" : "btn-primary"}`} aria-pressed={follow.followed} disabled={follow.busy} onClick={() => void follow.toggle()}>{follow.followed ? <Check size={16} /> : <Plus size={16} />} {follow.followed ? "Following" : "Follow"}</button>
+              {profile.allowBuilderMessages !== false && <button type="button" className="btn btn-secondary" disabled={chat.busy} onClick={() => void chat.start(profile.username)}><MessageSquare size={16} /> Message</button>}
               <a className="btn btn-secondary" href={publicAppHref("/builders/" + profile.username)} target="_blank" rel="noreferrer"><Link2 size={16} /> View public page</a>
             </>}
           </div>
