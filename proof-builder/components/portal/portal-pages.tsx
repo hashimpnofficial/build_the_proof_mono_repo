@@ -2,17 +2,22 @@
 "use client";
 import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton";
 import { useCollection } from "./collections";
-import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
-import { ProofShowcase, ShareButton } from "@/components/proof-showcase";
+import { ProofShowcase, type ShowcaseAction } from "@/components/proof-showcase";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Fragment } from "react";
 import {
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   CheckCircle2,
+  ExternalLink,
+  Pencil,
+  Send,
+  Trash2,
 } from "lucide-react";
 import {
   EmptyState,
@@ -69,6 +74,7 @@ const SettingsWorkspace = dynamic(() => import("./settings-workspace").then(m =>
 const BuilderProfilePage = dynamic(() => import("./social-pages").then(m => m.BuilderProfilePage), { loading });
 const ExplorePage = dynamic(() => import("./social-pages").then(m => m.ExplorePage), { loading });
 const ExploreProofPage = dynamic(() => import("./social-pages").then(m => m.ExploreProofPage), { loading });
+const FollowingPage = dynamic(() => import("./social-pages").then(m => m.FollowingPage), { loading });
 
 export function PortalPage({ segments }: { segments: string[] }) {
   const authProfile = useAuthProfile();
@@ -128,6 +134,7 @@ export function PortalPage({ segments }: { segments: string[] }) {
   if (page === "applications" && segments[1]) return <ApplicationDetail id={segments[1]} />;
   if (page === "applications") return <ApplicationsPage />;
   if (page === "bookmarks") return <BookmarksPage />;
+  if (page === "following") return <FollowingPage />;
   if (page === "settings") return <SettingsWorkspace profile={profile} />;
   return <Unknown />;
 }
@@ -154,6 +161,17 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   const editable = ["DRAFT","PUBLISHED","FEATURED"].includes(proof.status);
   const isLive = proof.status === "PUBLISHED" || proof.status === "FEATURED";
   const publicUrl = publicAppHref(`/proofs/${proof.slug}`);
+  const shared = isLive && proof.visibility !== "PRIVATE";
+  const actions: ShowcaseAction[] = [
+    ...(editable ? [{ key: "edit", label: proof.status === "DRAFT" ? "Continue editing" : "Edit", icon: Pencil, href: `/user/proofs/${proof.id}?edit=1`, primary: true, endName: "Edit this proof" }] : []),
+    ...(proof.status === "ARCHIVED" ? [{ key: "restore", label: "Restore", icon: ArchiveRestore, onPress: () => void moveTo("restore"), primary: true, busy, endName: "Restore this proof" }] : []),
+    ...(proof.status === "DRAFT" ? [{ key: "publish", label: busy ? "Publishing…" : "Publish", name: "Publish proof", icon: Send, onPress: () => void submit(), busy }] : []),
+    ...(shared ? [{ key: "public", label: "Public page", icon: ExternalLink, href: publicUrl }] : []),
+  ];
+  const overflow: ShowcaseAction[] = editable ? [
+    { key: "archive", label: "Archive", icon: Archive, onPress: () => void moveTo("archive"), disabled: busy },
+    { key: "delete", label: "Delete", icon: Trash2, onPress: () => void handleDelete(), disabled: busy },
+  ] : [];
 
   async function submit() {
     setBusy(true);
@@ -210,14 +228,9 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
       back={{ href: "/user/proofs", label: "My proofs" }}
       status={<><Token label={formatEnumLabel(proof.status)} color={isLive ? "green" : proof.status === "DRAFT" ? "yellow" : "default"} /><Token label={formatEnumLabel(proof.visibility)} /></>}
       notice={failure ? <Text as="p" className="notice notice-danger"><span role="alert">{failure}</span></Text> : message ? <Text as="p" className="notice notice-success"><span role="status">{message}</span></Text> : undefined}
-      actions={<>
-        {editable && <Button size="lg" variant="primary" label={proof.status === "DRAFT" ? "Continue editing" : "Edit"} href={`/user/proofs/${proof.id}?edit=1`} />}
-        {proof.status === "ARCHIVED" && <Button size="lg" variant="primary" label="Restore" isDisabled={busy} onClick={() => void moveTo("restore")} />}
-        {proof.status === "DRAFT" && <Button size="lg" label="Publish proof" isDisabled={busy} onClick={() => void submit()}>{busy ? "Publishing…" : "Publish"}</Button>}
-        {isLive && proof.visibility !== "PRIVATE" && <><ShareButton href={publicUrl} /><Button size="lg" label="Public page" href={publicUrl} /></>}
-        {editable && <Button size="lg" label="Archive" isDisabled={busy} onClick={() => void moveTo("archive")} />}
-        {editable && <Button size="lg" variant="ghost" label="Delete" isDisabled={busy} onClick={() => void handleDelete()} />}
-      </>}
+      actions={actions}
+      overflow={overflow}
+      share={shared ? publicUrl : undefined}
     />
   );
 }

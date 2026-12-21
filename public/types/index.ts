@@ -124,7 +124,7 @@ export interface PublicProofDto {
   contentBlocks?: ProofContentBlock[];
   publishedAt: string | null;
   status: string;
-  owner: { displayName?:string;avatarUrl?:string|null; username: string | null; avatarObjectId: string | null; visibility: string };
+  owner: { id?: string; displayName?:string;avatarUrl?:string|null; username: string | null; avatarObjectId: string | null; visibility: string; allowMessages?: boolean; followers?: number; followed?: boolean };
   skills: { id: string; slug: string; name: string }[];
   files: { mimeType?:string|null;filename?:string|null;sizeBytes?:number|null; id: string; kind: "FILE" | "LINK"; description?:string|null; presentation?:string; url?:string|null; objectId: string | null; label: string | null; sortOrder: number }[];
   metrics: { views: number; bookmarks: number; shares: number };

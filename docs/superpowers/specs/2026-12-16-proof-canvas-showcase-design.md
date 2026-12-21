@@ -60,6 +60,16 @@ An older live proof has no mark yet. Before its first new upload, the editor sav
 
 ## Showcase page
 
+**Behance layout (changed 2026-12-21).** Mockup: https://claude.ai/artifact/6SAwes7AvwSAJ9PSksuSGp. The page follows a Behance project page, measured on behance.net:
+- A small header (40px avatar, title, owner), then the work in one white column up to 1232px, with square corners.
+- A rail of round actions beside the work that stays in view: Follow (the owner's avatar), Message, the page's own actions (the main one in blue), Share, and More. On a narrow page the same buttons sit in a row under the header.
+- Where the work ends: a black band with a big button for the main action, the title, views and saves, and the date and category; then a #191919 band with "More by" the owner.
+- Below, bordered cards: About (the summary and the older story fields) on the left; Builder, project facts, Tools and Skills on the right, then Report.
+- Follow is real: `builder_follows`, `PUT`/`DELETE /builders/:username/follow` (builders only, not yourself), `GET /me/following`, and a once-per-pair "followed you" notice. The public site sends Follow to the builder app (`?follow=1`) and Message to the company app. Builders cannot message each other, so the builder app shows no Message.
+
+Earlier version (2026-12-16):
+
+
 - Work on the left; builder, actions, facts, skills and tools on the right, staying in view. On a phone, the builder and actions follow the summary, and the facts follow the work.
 - Empty fields are hidden and nothing is invented. Old story fields appear after the blocks.
 - Actions by page: the owner has Edit, Publish, Share, Archive and Delete; Explore has Save and View profile; public has Save, Share and Report; companies have Message, Save talent and Share. Company snapshots keep their notice.

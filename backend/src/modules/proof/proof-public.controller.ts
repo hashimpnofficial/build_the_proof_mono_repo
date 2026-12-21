@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { ok, okList } from '@/lib/response.js';
 import * as service from './proof-public.service.js';
 import { toPublicProofDto } from './proof-public.mapper.js';
+import { followState } from '@/modules/builder-profile/builder-follow.routes.js';
 import type { ListPublicProofsQuery } from './proof-public.schema.js';
 
 export function createProofPublicController(resolve:MediaResolver=async()=>null) {
@@ -16,7 +17,9 @@ export function createProofPublicController(resolve:MediaResolver=async()=>null)
     async getPublicProofBySlug(req: Request, res: Response) {
       const { slug } = req.params as { slug: string };
       const proof = await service.getPublicProofBySlug(slug);
-      res.status(200).json(ok({...await withProofMedia(toPublicProofDto(proof),resolve),owner:{...toPublicProofDto(proof).owner,avatarUrl:proof.owner.builderProfile?.avatarObjectId?await resolve(proof.owner.builderProfile.avatarObjectId):null}}));
+      // The page shows the owner's follower count and, for a signed-in viewer, whether they follow.
+      const follow = await followState(proof.ownerId, req.auth?.userId);
+      res.status(200).json(ok({...await withProofMedia(toPublicProofDto(proof),resolve),owner:{...toPublicProofDto(proof).owner,...follow,avatarUrl:proof.owner.builderProfile?.avatarObjectId?await resolve(proof.owner.builderProfile.avatarObjectId):null}}));
     },
 
     async recordView(req: Request, res: Response) {

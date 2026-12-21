@@ -1,20 +1,22 @@
+/* eslint-disable @next/next/no-img-element -- the other work's pictures are signed API URLs. */
 "use client";
 /**
- * The page a finished proof is shown on: the work in the builder's order, with the person and the
- * facts beside it. Copies live in proof-builder, public and company; keep them identical
+ * The page a finished proof is shown on, laid out like a Behance project: a small header, the work,
+ * a rail of round actions beside it, a black band where the work ends, the owner's other work, and
+ * the facts in cards. Copies live in proof-builder, public and company; keep them identical
  * (proof-builder/tests/showcase-copies.test.cjs). Each app passes in its own actions, and wraps the
  * page in its ThemeRoot. Layout follows the container, not the window, so the editor can preview
  * the phone layout inside a narrow box.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, FileText, Link2 } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowUpRight, Bookmark, Check, Ellipsis, Eye, FileText, Link2, LoaderCircle, Mail, Plus, Share, type LucideIcon } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
-import { Token } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
 import { freshFileUrl, ImageLightbox, MediaImage, type GalleryFile } from "@/components/media-gallery";
 import { VideoBlockView } from "@/components/proof-video";
@@ -25,7 +27,7 @@ export type ShowcaseProof = {
   title: string; summary?: Maybe; description?: Maybe; contentBlocks?: unknown; files?: ProofFileLike[] | null;
   skillCategory?: { name: string } | null; skills?: { id: string; name: string }[]; tools?: string[] | null;
   roleTitle?: Maybe; proofType?: Maybe; clientType?: Maybe; clientName?: Maybe; durationText?: Maybe;
-  timelineStart?: Maybe; timelineEnd?: Maybe; publishedAt?: Maybe; metrics?: { views: number } | null;
+  timelineStart?: Maybe; timelineEnd?: Maybe; publishedAt?: Maybe; metrics?: { views: number; bookmarks?: number } | null;
   challenge?: Maybe; approach?: Maybe; contribution?: Maybe; solution?: Maybe; methods?: Maybe; outcome?: Maybe; keyOutcomes?: Maybe;
 };
 export type ShowcaseOwner = { name: string; username?: Maybe; avatarUrl?: Maybe; headline?: Maybe; href?: string | null };
@@ -123,13 +125,13 @@ export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
   const isSpaced = hasGap(shown);
   if (!shown.length) return null;
   return (
-    <VStack gap={isSpaced ? 3 : 0} data-spacing={isSpaced ? "spaced" : "touching"} className={`proof-blocks @container min-w-0 ${isSpaced ? "" : "overflow-hidden rounded-xl"}`}>
+    <VStack gap={isSpaced ? 3 : 0} data-spacing={isSpaced ? "spaced" : "touching"} className="proof-blocks @container min-w-0">
       {shown.map(block => {
         switch (block.type) {
           // Words keep a little room of their own, so they never press against a picture.
-          case "heading": return <Heading key={block.id} level={2} weight="semibold" wordBreak="break-word" className="pb-1 pt-6">{block.value}</Heading>;
+          case "heading": return <Heading key={block.id} level={2} weight="semibold" wordBreak="break-word" className="mx-auto w-full max-w-prose px-5 pb-1 pt-8">{block.value}</Heading>;
           case "text": return (
-            <VStack key={block.id} gap={2} className="max-w-prose py-6">
+            <VStack key={block.id} gap={2} className="mx-auto w-full max-w-prose px-5 py-10 @4xl:py-16">
               {block.heading && <Heading level={2} weight="semibold" wordBreak="break-word">{block.heading}</Heading>}
               {block.value.trim() && <Text as="p" size="lg" weight="normal" wordBreak="break-word" className="whitespace-pre-wrap leading-relaxed">{block.value}</Text>}
             </VStack>
@@ -169,8 +171,6 @@ function factsOf(proof: ShowcaseProof): [string, string][] {
     ["Type", proof.proofType === "OTHER" ? null : proofTypeLabel(proof.proofType)],
     ["Made for", [proof.clientName, proof.clientType].filter(value => value?.trim()).join(", ")],
     ["Time", projectDates(proof)],
-    ["Published", proof.publishedAt ? new Date(proof.publishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null],
-    ["Views", proof.metrics ? proof.metrics.views.toLocaleString() : null],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1]?.trim()));
 }
@@ -185,78 +185,255 @@ function storyOf(proof: ShowcaseProof): [string, string][] {
   return rows.filter((row): row is [string, string] => Boolean(row[1]?.trim()));
 }
 
+/** One button on the side rail, or in the row that replaces it on a narrow page. */
+export type ShowcaseAction = {
+  key: string; label: string; icon: LucideIcon;
+  /** The accessible name, when it should say more than the label under the circle. */
+  name?: string;
+  href?: string; external?: boolean; onPress?: () => void;
+  /** The main action: a blue circle, repeated as the big button where the work ends. */
+  primary?: boolean;
+  /** Name of that big button, so it does not repeat the rail button's name. */
+  endName?: string;
+  pressed?: boolean; busy?: boolean; disabled?: boolean;
+};
+/** Following the owner: a toggle where the viewer is signed in, a link to sign in where not. */
+export type ShowcaseFollow = { followed: boolean; followers?: number; busy?: boolean; onPress?: () => void; href?: string };
+export type ShowcaseMessage = { busy?: boolean; onPress?: () => void; href?: string };
+export type MoreWork = { key: string; title: string; href: string; imageUrl?: string | null };
+
+/** Behance's blue, which is also the brand blue. */
+const BLUE = "bg-[#0062ff] text-white";
+const LABEL = "max-w-16 @4xl:max-w-[76px] text-center text-[11px] font-bold leading-tight text-secondary";
+const CIRCLE = "grid size-12 shrink-0 place-items-center rounded-full border transition-transform duration-150 group-hover:scale-105";
+const TAP = "group flex w-16 @4xl:w-[76px] flex-col items-center gap-2 border-0 bg-transparent p-0 text-inherit no-underline focus-visible:rounded-lg focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
+const OVERLINE = "text-[11px] font-bold uppercase tracking-[0.04em] text-secondary";
+const CARD = "flex flex-col gap-3 rounded-[3px] border border-border bg-surface p-5 @4xl:p-[30px]";
+
+function Tap({ href, external, name, pressed, busy, disabled, onPress, children }: { href?: string; external?: boolean; name?: string; pressed?: boolean; busy?: boolean; disabled?: boolean; onPress?: () => void; children: React.ReactNode }) {
+  if (href) return <a href={href} aria-label={name} className={TAP} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>{children}</a>;
+  return <button type="button" aria-label={name} aria-pressed={pressed} aria-busy={busy || undefined} disabled={disabled || busy} onClick={onPress} className={`${TAP} cursor-pointer`}>{children}</button>;
+}
+
+function RoundAction({ action }: { action: ShowcaseAction }) {
+  const { icon: Icon, primary, busy } = action;
+  return (
+    <Tap href={action.href} external={action.external} name={action.name} pressed={action.pressed} busy={busy} disabled={action.disabled} onPress={action.onPress}>
+      <span aria-hidden="true" className={`${CIRCLE} ${primary ? `border-transparent ${BLUE}` : "border-border bg-surface text-primary"}`}>
+        {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Icon size={18} fill={primary && action.pressed ? "currentColor" : "none"} />}
+      </span>
+      <span className={LABEL}>{action.label}</span>
+    </Tap>
+  );
+}
+
 /** Copies an address (this page's, unless told otherwise) and says so. */
-export function ShareButton({ href }: { href?: string }) {
+function ShareAction({ href }: { href?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   async function copy() {
     try { await navigator.clipboard.writeText(href ?? window.location.href); setState("copied"); } catch { setState("failed"); }
     window.setTimeout(() => setState("idle"), 2500);
   }
-  return <Button size="lg" label="Share" icon={<Link2 size={16} />} onClick={() => void copy()}><span role="status">{state === "copied" ? "Link copied" : state === "failed" ? "Could not copy" : "Share"}</span></Button>;
+  return (
+    <Tap name="Share" onPress={() => void copy()}>
+      <span aria-hidden="true" className={`${CIRCLE} border-border bg-surface text-primary`}><Share size={18} /></span>
+      <span role="status" className={LABEL}>{state === "copied" ? "Link copied" : state === "failed" ? "Could not copy" : "Share"}</span>
+    </Tap>
+  );
 }
 
-export function ProofShowcase({ proof, blocks: given, owner, actions, back, notice, status, report, more }: {
+function FollowAction({ owner, follow }: { owner: ShowcaseOwner; follow: ShowcaseFollow }) {
+  const { followed } = follow;
+  return (
+    <Tap href={follow.href} name={`${followed ? "Following" : "Follow"} ${owner.name}`} pressed={follow.href ? undefined : followed} busy={follow.busy} onPress={follow.onPress}>
+      <span aria-hidden="true" className="relative transition-transform duration-150 group-hover:scale-105">
+        <Avatar src={owner.avatarUrl ?? undefined} name={owner.name} alt="" size={48} tooltip={false} />
+        <span className={`absolute -bottom-0.5 -right-1 grid size-5 place-items-center rounded-full border-2 border-body ${BLUE}`}>
+          {followed ? <Check size={11} strokeWidth={3.5} /> : <Plus size={11} strokeWidth={3.5} />}
+        </span>
+      </span>
+      <span className={LABEL}>{followed ? "Following" : "Follow"}</span>
+    </Tap>
+  );
+}
+
+function ProfileAction({ owner }: { owner: ShowcaseOwner }) {
+  return (
+    <Tap href={owner.href ?? undefined} name={`${owner.name}'s profile`}>
+      <span aria-hidden="true" className="transition-transform duration-150 group-hover:scale-105"><Avatar src={owner.avatarUrl ?? undefined} name={owner.name} alt="" size={48} tooltip={false} /></span>
+      <span className={LABEL}>Profile</span>
+    </Tap>
+  );
+}
+
+function MoreActions({ items }: { items: ShowcaseAction[] }) {
+  return (
+    <DropdownMenu alignment="end" items={items.map(item => ({ label: item.name ?? item.label, isDisabled: item.disabled || item.busy, ...(item.href ? { href: item.href } : { onClick: item.onPress }) }))}
+      renderTrigger={props => (
+        <button type="button" {...props} aria-label="More actions" className={`${TAP} cursor-pointer`}>
+          <span aria-hidden="true" className={`${CIRCLE} border-border bg-surface text-primary`}><Ellipsis size={18} /></span>
+          <span className={LABEL}>More</span>
+        </button>
+      )} />
+  );
+}
+
+/** A pill that follows the owner, or opens their profile where following is not offered. */
+function FollowPill({ owner, follow }: { owner: ShowcaseOwner; follow?: ShowcaseFollow }) {
+  const pill = `inline-flex min-h-8 items-center rounded-full px-4 text-xs font-semibold no-underline ${BLUE} focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11`;
+  if (follow?.href) return <a href={follow.href} className={pill}>Follow</a>;
+  if (follow) return <button type="button" aria-pressed={follow.followed} disabled={follow.busy} onClick={follow.onPress} className={`${pill} cursor-pointer border-0`}>{follow.followed ? "Following" : "Follow"}</button>;
+  return owner.href ? <a href={owner.href} className={pill}>View profile</a> : null;
+}
+
+const longDate = (date: string) => new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+
+export function ProofShowcase({ proof, blocks: given, owner, back, notice, status, report, actions = [], overflow = [], share, follow, message, moreWork = [] }: {
   proof: ShowcaseProof; owner: ShowcaseOwner;
   /** Blocks to show instead of the saved ones: the editor's preview of work in progress. */
   blocks?: ShowBlock[];
-  actions?: React.ReactNode; back?: { href: string; label: string };
-  notice?: React.ReactNode; status?: React.ReactNode; report?: React.ReactNode; more?: React.ReactNode;
+  back?: { href: string; label: string };
+  notice?: React.ReactNode; status?: React.ReactNode; report?: React.ReactNode;
+  /** The page's own actions, in rail order. Follow and Message come first, Share and More last. */
+  actions?: ShowcaseAction[]; overflow?: ShowcaseAction[];
+  /** Adds Share. A string is the address to copy; true copies this page's. */
+  share?: string | true;
+  follow?: ShowcaseFollow; message?: ShowcaseMessage;
+  /** The owner's other proofs, for the dark band under the work. */
+  moreWork?: MoreWork[];
 }) {
   const blocks = useMemo(() => given ?? composeBlocks({ contentBlocks: proof.contentBlocks, files: proof.files }), [given, proof.contentBlocks, proof.files]);
   const facts = factsOf(proof), story = storyOf(proof), skills = proof.skills ?? [], tools = proof.tools ?? [];
+  const title = proof.title || "Untitled proof", main = actions.find(action => action.primary);
+  const views = proof.metrics?.views, saves = proof.metrics?.bookmarks, followers = follow?.followers;
+  const stats = [
+    views != null && { key: "views", Icon: Eye, text: `${views.toLocaleString()} ${views === 1 ? "view" : "views"}` },
+    saves != null && { key: "saves", Icon: Bookmark, text: `${saves.toLocaleString()} ${saves === 1 ? "save" : "saves"}` },
+  ].filter(Boolean) as { key: string; Icon: LucideIcon; text: string }[];
+  const published = proof.publishedAt ? longDate(proof.publishedAt) : null;
+  const rail = [
+    follow ? <FollowAction key="follow" owner={owner} follow={follow} /> : owner.href ? <ProfileAction key="profile" owner={owner} /> : null,
+    message ? <RoundAction key="message" action={{ key: "message", label: "Message", icon: Mail, ...message }} /> : null,
+    ...actions.map(action => <RoundAction key={action.key} action={action} />),
+    share ? <ShareAction key="share" href={share === true ? undefined : share} /> : null,
+    overflow.length ? <MoreActions key="more" items={overflow} /> : null,
+  ].filter(Boolean);
+  const hasAbout = Boolean(proof.summary?.trim()) || story.length > 0;
+
   return (
-    <VStack as="article" gap={4} className="proof-showcase @container w-full">
-      {back && <Link href={back.href} color="secondary" weight="medium" className="self-start"><HStack as="span" gap={2} align="center" className="min-h-11"><ArrowLeft size={18} aria-hidden="true" />{back.label}</HStack></Link>}
-      {notice}
-      {/* One column: title, person, work, facts. Two columns: title and work, with person and facts staying in view beside them. */}
-      <VStack className="flex flex-col gap-8 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_18.5rem] @3xl:items-start @3xl:gap-12">
-        <VStack className="contents @3xl:flex @3xl:min-w-0 @3xl:flex-col @3xl:gap-8">
-          <VStack as="header" gap={2} className="order-1 min-w-0">
-            <HStack gap={2} align="center" wrap="wrap">{proof.skillCategory && <Text weight="semibold" color="accent">{proof.skillCategory.name}</Text>}{status}</HStack>
-            <Heading level={1} type="display-1" weight="bold" textWrap="balance" wordBreak="break-word" className="proof-title">{proof.title || "Untitled proof"}</Heading>
-            {proof.summary && <Text as="p" size="lg" weight="normal" color="secondary" wordBreak="break-word" className="max-w-prose">{proof.summary}</Text>}
-          </VStack>
-          <VStack gap={8} className="order-3 min-w-0">
+    <VStack as="article" gap={0} className="proof-showcase @container w-full">
+      <HStack gap={6} justify="center" align="start" className="w-full">
+        <VStack gap={0} className="min-w-0 max-w-[1232px] flex-1">
+          {back && <Link href={back.href} color="secondary" weight="medium" size="sm" className="self-start"><HStack as="span" gap={1.5} align="center" className="min-h-9 pointer-coarse:min-h-11"><ArrowLeft size={14} aria-hidden="true" />{back.label}</HStack></Link>}
+          {notice}
+          {/* Behance's header: a small avatar, the title, and the owner under it. */}
+          <HStack as="header" gap={3} align="center" className="py-3 @4xl:pb-5">
+            <Avatar src={owner.avatarUrl ?? undefined} name={owner.name} alt="" size={40} tooltip={false} />
+            <VStack gap={0.5} className="min-w-0 flex-1">
+              <HStack gap={2} align="center" wrap="wrap">
+                <Heading level={1} weight="bold" wordBreak="break-word" className="proof-title m-0 text-base! leading-tight!">{title}</Heading>
+                {status}
+              </HStack>
+              <Text size="sm" wordBreak="break-word">
+                {owner.href ? <Link href={owner.href} color="primary" weight="medium" size="sm">{owner.name}</Link> : owner.name}
+                {owner.username && <Text as="span" size="sm" color="secondary"> · @{owner.username}</Text>}
+              </Text>
+            </VStack>
+          </HStack>
+          {rail.length > 0 && <nav aria-label="Proof actions" className="flex flex-wrap gap-x-2 gap-y-4 pb-5 @4xl:hidden">{rail}</nav>}
+
+          <VStack gap={0} className="min-w-0 bg-surface">
             <ProofBlocks blocks={blocks} />
-            {story.map(([title, text]) => (
-              <VStack as="section" key={title} gap={2} className="max-w-prose">
-                <Heading level={2} weight="semibold">{title}</Heading>
-                <Text as="p" size="lg" weight="normal" wordBreak="break-word" className="whitespace-pre-wrap leading-relaxed">{text}</Text>
-              </VStack>
-            ))}
-          </VStack>
-        </VStack>
-        <VStack as="aside" aria-label="About this proof" className="contents @3xl:sticky @3xl:top-24 @3xl:flex @3xl:flex-col @3xl:gap-6">
-          <VStack gap={4} className="order-2">
-            <HStack gap={3} align="center">
-              <Avatar src={owner.avatarUrl ?? undefined} name={owner.name} size={60} tooltip={false} />
-              <VStack className="min-w-0">
-                {owner.href ? <Link href={owner.href} color="primary" weight="semibold" size="lg">{owner.name}</Link> : <Text weight="semibold" size="lg">{owner.name}</Text>}
-                {owner.username && <Text color="secondary" wordBreak="break-all">@{owner.username}</Text>}
-              </VStack>
-            </HStack>
-            {owner.headline && <Text as="p" color="secondary">{owner.headline}</Text>}
-            {/* The first action is the main one: it takes the full row. */}
-            {actions && <HStack gap={2} wrap="wrap" className="[&>*]:grow [&>*:first-child]:basis-full pointer-coarse:[&>*]:min-h-11">{actions}</HStack>}
-          </VStack>
-          <VStack gap={5} className="order-4">
-            {facts.length > 0 && (
-              <VStack as="dl" className="m-0 border-t border-border">
-                {facts.map(([label, value]) => (
-                  <HStack key={label} gap={4} justify="between" className="border-b border-border py-2.5">
-                    <dt><Text color="secondary">{label}</Text></dt>
-                    <dd className="m-0 min-w-0 text-end"><Text weight="medium" wordBreak="break-word">{value}</Text></dd>
-                  </HStack>
-                ))}
+
+            {/* Where the work ends: the main action, the title again and the numbers. */}
+            <VStack gap={3} align="center" className="bg-black px-6 pb-10 pt-12 text-center text-white">
+              {main && (
+                <Tap href={main.href} external={main.external} name={main.endName ?? main.name ?? main.label} pressed={main.pressed} busy={main.busy} disabled={main.disabled} onPress={main.onPress}>
+                  <span aria-hidden="true" className={`grid size-16 place-items-center rounded-full transition-transform duration-150 group-hover:scale-105 @4xl:size-[75px] ${BLUE}`}>
+                    {main.busy ? <LoaderCircle size={28} className="animate-spin" /> : <main.icon size={28} fill={main.pressed ? "currentColor" : "none"} />}
+                  </span>
+                </Tap>
+              )}
+              <p className="m-0 text-[21px] font-bold leading-tight text-white! @4xl:text-2xl">{title}</p>
+              {stats.length > 0 && <HStack gap={4} justify="center" wrap="wrap" className="text-sm text-[#b5b5b5]!">{stats.map(({ key, Icon, text }) => <HStack key={key} as="span" gap={1.5} align="center"><Icon size={15} aria-hidden="true" />{text}</HStack>)}</HStack>}
+              {(published || proof.skillCategory) && <p className="m-0 text-[13px] text-[#a3a3a3]!">{[published && "Published: " + published, proof.skillCategory?.name].filter(Boolean).join(" · ")}</p>}
+            </VStack>
+
+            {moreWork.length > 0 && (
+              <VStack as="section" aria-labelledby="more-by" gap={5} className="bg-[#191919] px-4 pb-12 pt-8 text-white @4xl:px-[50px] @4xl:pt-10">
+                <HStack gap={3} align="center">
+                  <span className="shrink-0 rounded-full bg-surface"><Avatar src={owner.avatarUrl ?? undefined} name={owner.name} alt="" size={48} tooltip={false} /></span>
+                  <VStack gap={1.5} align="start" className="min-w-0">
+                    <h2 id="more-by" className="m-0 text-base! font-bold leading-tight text-white!">More by {owner.name}</h2>
+                    <FollowPill owner={owner} follow={follow} />
+                  </VStack>
+                </HStack>
+                <div className="[display:grid] grid-cols-1 gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3">
+                  {moreWork.slice(0, 3).map(item => (
+                    <a key={item.key} href={item.href} className="group flex min-w-0 flex-col gap-2 text-white no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                      <span className="block aspect-[4/3] overflow-hidden bg-[#2b2b2b]">
+                        {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" className="block size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /> : <span className="grid size-full place-items-center text-[#8a8a8a]"><FileText size={30} aria-hidden="true" /></span>}
+                      </span>
+                      <span className="text-sm font-semibold leading-snug text-white!">{item.title}</span>
+                    </a>
+                  ))}
+                </div>
               </VStack>
             )}
-            {skills.length > 0 && <VStack gap={2}><Heading level={3} accessibilityLevel={2} weight="semibold">Skills</Heading><HStack gap={2} wrap="wrap">{skills.map(skill => <Token key={skill.id} label={skill.name} color="blue" />)}</HStack></VStack>}
-            {tools.length > 0 && <VStack gap={2}><Heading level={3} accessibilityLevel={2} weight="semibold">Tools</Heading><Text as="p" wordBreak="break-word">{tools.join(", ")}</Text></VStack>}
-            {report}
+
+            {/* Behance's comments column holds the summary and the older story here; the facts sit beside it. */}
+            <div className="flex flex-col gap-5 px-4 pb-10 pt-8 @4xl:flex-row @4xl:items-start @4xl:justify-end @4xl:px-[8%] @4xl:pt-16">
+              {hasAbout && (
+                <VStack as="section" aria-label="About" className={`order-2 min-w-0 @4xl:order-1 @4xl:flex-1 ${CARD} gap-5!`}>
+                  <span className={OVERLINE}>About</span>
+                  {proof.summary?.trim() && <Text as="p" size="lg" weight="normal" wordBreak="break-word" className="m-0 leading-relaxed">{proof.summary}</Text>}
+                  {story.map(([heading, text]) => (
+                    <VStack key={heading} gap={1.5}>
+                      <Heading level={2} weight="semibold" className="text-[17px]! leading-snug!">{heading}</Heading>
+                      <Text as="p" color="secondary" wordBreak="break-word" className="m-0 whitespace-pre-wrap leading-relaxed">{text}</Text>
+                    </VStack>
+                  ))}
+                </VStack>
+              )}
+              <VStack as="aside" aria-label="About this proof" gap={5} className="order-1 min-w-0 @4xl:order-2 @4xl:w-[385px] @4xl:shrink-0">
+                <VStack className={CARD}>
+                  <span className={OVERLINE}>Builder</span>
+                  <HStack gap={3} align="center">
+                    <Avatar src={owner.avatarUrl ?? undefined} name={owner.name} alt="" size={40} tooltip={false} />
+                    <VStack gap={0} className="min-w-0 flex-1">
+                      <Text weight="semibold" size="lg" wordBreak="break-word">{owner.href ? <Link href={owner.href} color="primary" weight="semibold" size="lg">{owner.name}</Link> : owner.name}</Text>
+                      {owner.headline && <Text size="sm" color="secondary" wordBreak="break-word">{owner.headline}</Text>}
+                      {followers != null && <Text size="sm" color="secondary">{followers.toLocaleString()} {followers === 1 ? "follower" : "followers"}</Text>}
+                    </VStack>
+                    <FollowPill owner={owner} follow={follow} />
+                  </HStack>
+                </VStack>
+                <VStack className={CARD}>
+                  <Text weight="bold" wordBreak="break-word">{title}</Text>
+                  {facts.length > 0 && (
+                    <dl className="m-0 [display:grid] grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+                      {facts.map(([label, value]) => <Fragment key={label}><dt className="text-secondary">{label}</dt><dd className="m-0 min-w-0 break-words">{value}</dd></Fragment>)}
+                    </dl>
+                  )}
+                  {(stats.length > 0 || published) && <Text as="p" size="sm" color="secondary" className="m-0">{[...stats.map(stat => stat.text), published && "Published " + published].filter(Boolean).join(" · ")}</Text>}
+                  {proof.skillCategory && <Text as="p" size="sm" color="secondary" className="m-0">Category: {proof.skillCategory.name}</Text>}
+                </VStack>
+                {(tools.length > 0 || skills.length > 0) && (
+                  <VStack className={CARD}>
+                    {tools.length > 0 && <><Heading level={3} accessibilityLevel={2} className={`${OVERLINE} m-0`}>Tools</Heading>
+                      <HStack gap={2} wrap="wrap">{tools.map(tool => <span key={tool} className="rounded bg-[#191919] px-4 py-2.5 text-sm font-semibold text-white">{tool}</span>)}</HStack></>}
+                    {skills.length > 0 && <><Heading level={3} accessibilityLevel={2} className={`${OVERLINE} m-0 ${tools.length ? "pt-2" : ""}`}>Skills</Heading>
+                      <HStack gap={2} wrap="wrap">{skills.map(skill => <span key={skill.id} className="rounded-full border border-border-emphasized px-3.5 py-1.5 text-[13px]">{skill.name}</span>)}</HStack></>}
+                  </VStack>
+                )}
+                {report && <HStack justify="end" className="text-xs">{report}</HStack>}
+              </VStack>
+            </div>
           </VStack>
         </VStack>
-      </VStack>
-      {more && <VStack as="section" gap={5} className="mt-8 border-t border-border pt-8">{more}</VStack>}
+        {/* The side rail: it stays in view while the work scrolls past. */}
+        {rail.length > 0 && <nav aria-label="Proof actions" className="sticky top-6 hidden w-[76px] shrink-0 flex-col items-center gap-5 pt-[60px] @4xl:flex">{rail}</nav>}
+      </HStack>
     </VStack>
   );
 }

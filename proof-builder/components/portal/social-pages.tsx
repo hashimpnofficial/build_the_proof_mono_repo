@@ -8,15 +8,14 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, Award, Bookmark, BookmarkCheck, Check, Eye, FileText, Grid3x3, Link2,
+  ArrowLeft, Award, Bookmark, Check, Eye, FileText, Grid3x3, Link2,
   Lock, MapPin, Medal, PenLine, Plus, Search, Share2, Sparkles, Star, Trophy, UserRound,
 } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
 import { formatEnumLabel } from "@/lib/utils";
-import { ProofShowcase, ShareButton } from "@/components/proof-showcase";
-import { Button } from "@astryxdesign/core/Button";
-import { Heading } from "@astryxdesign/core/Heading";
+import { ProofShowcase } from "@/components/proof-showcase";
+import { useFollow } from "./use-follow";
 import { DetailSkeleton, ListSkeleton } from "@/components/common/skeleton";
 import { EmptyState } from "@/components/common";
 import { More, State, useBookmarks, useCollection, useDebounced } from "./collections";
@@ -69,6 +68,8 @@ export function ExploreProofPage({ slug, viewer }: { slug: string; viewer: User 
   const [proof, setProof] = useState<PublicProofDto | null>(null), [error, setError] = useState(""), [more, setMore] = useState<PublicProofDto[]>([]);
   const bookmarks = useBookmarks("proof");
   const counted = useRef("");
+  const mine = proof?.owner.username === viewer.username;
+  const follow = useFollow(proof && !mine ? proof.owner.username : null, proof?.owner);
   useEffect(() => {
     let live = true;
     setProof(null); setError(""); setMore([]);
@@ -85,19 +86,22 @@ export function ExploreProofPage({ slug, viewer }: { slug: string; viewer: User 
   }, [slug]);
   if (error) return <EmptyState title="Proof unavailable" description={error} action={<Link className="btn btn-secondary" href="/user/explore"><ArrowLeft size={16} /> Back to Explore</Link>} />;
   if (!proof) return <DetailSkeleton />;
-  const by = profileHref(proof.owner.username), mine = proof.owner.username === viewer.username;
-  const saved = bookmarks.items.some(b => b.id === proof.id);
+  const by = profileHref(proof.owner.username);
+  const saved = bookmarks.items.some(b => b.id === proof.id), problem = bookmarks.error || follow.error;
   return <ProofShowcase
     proof={proof}
     owner={{ name: proof.owner.displayName, username: proof.owner.username, avatarUrl: proof.owner.avatarUrl, href: by }}
     back={{ href: "/user/explore", label: "Explore" }}
-    notice={bookmarks.error ? <p role="alert" className="notice notice-danger">{bookmarks.error}</p> : undefined}
-    actions={<>
-      {!mine && <Button size="lg" variant="primary" label={saved ? "Saved" : "Save"} aria-pressed={saved} icon={saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />} isDisabled={bookmarks.busy === proof.id} onClick={() => void bookmarks.toggle(proof.id, "/user/explore/" + proof.slug)} />}
-      {by && <Button size="lg" label="View profile" icon={<UserRound size={16} />} href={by} />}
-      <ShareButton href={publicAppHref("/proofs/" + proof.slug)} />
-    </>}
-    more={more.length > 0 ? <><Heading level={2} weight="semibold">More from {proof.owner.displayName}</Heading><div className="explore-grid">{more.map(p => <ExploreCard proof={p} key={p.id} />)}</div></> : undefined}
+    notice={problem ? <p role="alert" className="notice notice-danger">{problem}</p> : undefined}
+    // Builders cannot message each other yet, so there is no Message here.
+    follow={!mine && proof.owner.username ? { followed: follow.followed, followers: follow.followers, busy: follow.busy, onPress: () => void follow.toggle() } : undefined}
+    actions={mine ? [] : [{
+      key: "save", label: saved ? "Saved" : "Save", icon: Bookmark, primary: true, pressed: saved, busy: bookmarks.busy === proof.id,
+      endName: saved ? "Remove this proof from saved" : "Save this proof",
+      onPress: () => void bookmarks.toggle(proof.id, "/user/explore/" + proof.slug),
+    }]}
+    share={publicAppHref("/proofs/" + proof.slug)}
+    moreWork={more.map(p => ({ key: p.id, title: p.title, href: "/user/explore/" + encodeURIComponent(p.slug), imageUrl: p.thumbnailUrl }))}
   />;
 }
 
@@ -116,6 +120,10 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
   const [profile, setProfile] = useState<PublicBuilderProfileDto | null>(null), [error, setError] = useState(""), [notFound, setNotFound] = useState(false);
   const [tab, setTab] = useState<Tab>("proofs"), [copied, setCopied] = useState(false), [bioOpen, setBioOpen] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const follow = useFollow(!isOwner && profile ? profile.username : null, profile ?? undefined);
+  // Follow on the public site sends a visitor here after sign-in, to confirm.
+  const [askFollow, setAskFollow] = useState(false);
+  useEffect(() => { setAskFollow(!isOwner && new URLSearchParams(window.location.search).get("follow") === "1"); }, [isOwner, username]);
   useEffect(() => {
     let live = true;
     setProfile(null); setError(""); setNotFound(false); setTab("proofs");
@@ -150,7 +158,19 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
   ];
   const longBio = (profile.bio?.length ?? 0) > 220;
 
+  const followers = isOwner ? profile.followers ?? 0 : follow.followers;
+  async function confirmFollow() {
+    if (!follow.followed) await follow.toggle();
+    setAskFollow(false); window.history.replaceState(null, "", window.location.pathname);
+  }
+
   return <div className="sp-profile">
+    {askFollow && !follow.followed && <div className="notice" role="status">
+      <span>Follow {name}?</span>{" "}
+      <button type="button" className="btn btn-primary" disabled={follow.busy} onClick={() => void confirmFollow()}>Follow</button>{" "}
+      <button type="button" className="btn btn-secondary" onClick={() => setAskFollow(false)}>Not now</button>
+    </div>}
+    {follow.error && <p role="alert" className="notice notice-danger">{follow.error}</p>}
     {isOwner && profile.visibility !== "PUBLIC" && <p className="sp-private-note" role="status"><Lock size={16} aria-hidden="true" /> Your profile is {profile.visibility === "PRIVATE" ? "private, so only you can see it" : "visible to companies only, so other builders can't see it"}. <Link href="/user/settings">Change visibility</Link></p>}
     <header className="sp-profile-head">
       <Avatar url={profile.avatarUrl} name={name} size="xl" />
@@ -162,12 +182,17 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
               <Link className="btn btn-secondary" href="/user/settings"><PenLine size={16} /> Edit profile</Link>
               <button type="button" className="btn btn-secondary" onClick={() => void share()}>{copied ? <Check size={16} /> : <Share2 size={16} />} {copied ? "Link copied" : "Share profile"}</button>
               <Link className="btn" href="/user/proofs/new"><Plus size={16} /> New proof</Link>
-            </> : <a className="btn btn-secondary" href={publicAppHref("/builders/" + profile.username)} target="_blank" rel="noreferrer"><Link2 size={16} /> View public page</a>}
+            </> : <>
+              <button type="button" className={`btn ${follow.followed ? "btn-secondary" : "btn-primary"}`} aria-pressed={follow.followed} disabled={follow.busy} onClick={() => void follow.toggle()}>{follow.followed ? <Check size={16} /> : <Plus size={16} />} {follow.followed ? "Following" : "Follow"}</button>
+              <a className="btn btn-secondary" href={publicAppHref("/builders/" + profile.username)} target="_blank" rel="noreferrer"><Link2 size={16} /> View public page</a>
+            </>}
           </div>
         </div>
         <ul className="sp-profile-stats">
           <li><strong>{profile.stats.proofCount.toLocaleString()}</strong> {profile.stats.proofCount === 1 ? "proof" : "proofs"}</li>
           <li><strong>{compact(profile.stats.totalViews)}</strong> views</li>
+          <li><strong>{compact(followers)}</strong> {followers === 1 ? "follower" : "followers"}</li>
+          {isOwner && <li><Link href="/user/following"><strong>{compact(profile.following ?? 0)}</strong> following</Link></li>}
           <li><button type="button" onClick={() => openTab("achievements")}><strong>{profile.stats.badgeCount}</strong> {profile.stats.badgeCount === 1 ? "badge" : "badges"}</button></li>
           {profile.stats.wins > 0 && <li><strong>{profile.stats.wins}</strong> {profile.stats.wins === 1 ? "win" : "wins"}</li>}
         </ul>
@@ -233,5 +258,32 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
             <span className="sp-grid-shade" aria-hidden="true"><strong>{d.title || "Untitled"}</strong><span>Continue editing</span></span>
           </Link></li>)}</ul><More collection={drafts} /></>)}
     </div>
+  </div>;
+}
+
+type FollowedBuilder = { username: string; displayName: string; headline: string | null; avatarUrl: string | null; followedAt: string };
+
+function FollowingRow({ builder }: { builder: FollowedBuilder }) {
+  const follow = useFollow(builder.username, { followed: true });
+  return <li className="sp-following-row">
+    <Link href={profileHref(builder.username) ?? "#"} className="sp-following-who">
+      <Avatar url={builder.avatarUrl} name={builder.displayName} size="md" />
+      <span><strong>{builder.displayName}</strong>{builder.headline && <span>{builder.headline}</span>}</span>
+    </Link>
+    <button type="button" className={`btn ${follow.followed ? "btn-secondary" : "btn-primary"}`} aria-pressed={follow.followed} aria-label={`${follow.followed ? "Following" : "Follow"} ${builder.displayName}`} disabled={follow.busy} onClick={() => void follow.toggle()}>{follow.followed ? "Following" : "Follow"}</button>
+    {follow.error && <p role="alert" className="notice notice-danger">{follow.error}</p>}
+  </li>;
+}
+
+/** /user/following: the builders you follow, newest first. */
+export function FollowingPage() {
+  const result = useCollection<FollowedBuilder>("/me/following?limit=24");
+  return <div className="sp-following">
+    <h1>Following</h1>
+    {result.loading ? <ListSkeleton label="Loading the builders you follow" />
+      : result.error ? <State loading={false} error={result.error} empty={false} onRetry={result.reload} />
+      : !result.items.length ? <div className="live-state"><UserRound size={32} aria-hidden="true" /><h2>You don’t follow anyone yet</h2><p>Open a proof in Explore and press Follow on its builder.</p><Link className="btn" href="/user/explore">Go to Explore</Link></div>
+      : <ul className="sp-following-list">{result.items.map(b => <FollowingRow key={b.username} builder={b} />)}</ul>}
+    <More collection={result} />
   </div>;
 }
