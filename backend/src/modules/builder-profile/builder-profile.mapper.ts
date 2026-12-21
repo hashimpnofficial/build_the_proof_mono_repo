@@ -20,6 +20,7 @@ export function toProfileDto(profile: ProfileWithRelations) {
     showEmail: profile.showEmail,
     showPhone: profile.showPhone,
     allowMessages: profile.allowMessages,
+    allowBuilderMessages: profile.allowBuilderMessages,
     visibility: profile.visibility,
     resumeObjectId: profile.resumeObjectId,
     builderType: profile.builderType,
@@ -70,6 +71,7 @@ export function toPublicProfileDto(profile: ProfileWithRelations) {
     phone: profile.showPhone ? profile.phone : null,
     avatarObjectId: profile.avatarObjectId,
     allowMessages: profile.allowMessages,
+    allowBuilderMessages: profile.allowBuilderMessages,
     visibility: profile.visibility,
     resumeObjectId: profile.resumeObjectId,
     skills: profile.skills.map(s => ({

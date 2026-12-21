@@ -11,6 +11,7 @@ export const createProfileBody = z.object({
   showEmail: z.boolean().optional(),
   showPhone: z.boolean().optional(),
   allowMessages: z.boolean().optional(),
+  allowBuilderMessages: z.boolean().optional(),
   availability: z.nativeEnum(AvailabilityStatus).nullable().optional(),
   visibility: z.nativeEnum(ProfileVisibility).optional(),
   resumeObjectId: z.string().guid().optional(),

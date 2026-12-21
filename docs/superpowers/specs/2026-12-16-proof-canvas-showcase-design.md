@@ -65,7 +65,7 @@ An older live proof has no mark yet. Before its first new upload, the editor sav
 - A rail of round actions beside the work that stays in view: Follow (the owner's avatar), Message, the page's own actions (the main one in blue), Share, and More. On a narrow page the same buttons sit in a row under the header.
 - Where the work ends: a black band with a big button for the main action, the title, views and saves, and the date and category; then a #191919 band with "More by" the owner.
 - Below, bordered cards: About (the summary and the older story fields) on the left; Builder, project facts, Tools and Skills on the right, then Report.
-- Follow is real: `builder_follows`, `PUT`/`DELETE /builders/:username/follow` (builders only, not yourself), `GET /me/following`, and a once-per-pair "followed you" notice. The public site sends Follow to the builder app (`?follow=1`) and Message to the company app. Builders cannot message each other, so the builder app shows no Message.
+- Follow is real: `builder_follows`, `PUT`/`DELETE /builders/:username/follow` (builders only, not yourself), `GET /me/following`, and a once-per-pair "followed you" notice. The public site sends Follow to the builder app (`?follow=1`) and Message to the company app. Since 2026-12-22 builders can message each other: the first message is a request the other builder accepts or deletes (a deleted request stops that builder), there is a separate "Allow messages from builders" switch, and the public site's Message asks whether you are a builder or a company.
 
 Earlier version (2026-12-16):
 

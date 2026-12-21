@@ -69,6 +69,8 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   ALREADY_SAVED: 'You have already saved this proof.',
   CANNOT_SAVE_OWN_PROOF: 'You cannot save your own proof.',
   CANNOT_FOLLOW_SELF: 'You cannot follow yourself.',
+  CANNOT_MESSAGE_SELF: 'You cannot message yourself.',
+  REQUEST_PENDING: 'Wait for this builder to accept your message before sending another.',
   PROOF_ANALYTICS_FORBIDDEN: 'You do not have permission to view analytics for this proof.',
   CANNOT_CREATE_PROOF: 'You do not have permission to create a proof.',
   CANNOT_EDIT_PROOF: 'You do not have permission to edit this proof.',

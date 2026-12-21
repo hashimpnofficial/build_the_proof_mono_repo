@@ -2,7 +2,8 @@
 import { ListSkeleton } from "@/components/common/skeleton";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, MessageSquare, Paperclip, Search, Send, Star, X } from "lucide-react";
+import NextLink from "next/link";
+import { ArrowLeft, Check, MessageSquare, Paperclip, Search, Send, Star, Trash2, X } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { uploadMedia } from "@/lib/media-upload";
 import { ReportButton } from "@/components/report-button";
@@ -12,8 +13,13 @@ type Attachment = { id: string; objectId: string; filename: string; mimeType: st
 type Message = { id: string; senderId: string; text: string; clientMessageId: string; createdAt: string; attachments?: Attachment[] };
 type Conversation = {
   id: string; builderId: string; unread: number; starred: boolean; online: boolean;
+  /** HIRING: with a company. DIRECT: with another builder, who is `peer`. */
+  kind?: "HIRING" | "DIRECT";
   builder: { displayName: string; builderProfile: { headline: string | null; username: string } | null };
-  company: { displayName: string; slug?: string };
+  company: { displayName: string; slug?: string } | null;
+  peer?: { id: string; displayName: string; username: string | null; headline: string | null; avatarUrl: string | null } | null;
+  /** A builder chat that has not been accepted yet: one I sent, or one sent to me. */
+  request?: "sent" | "received" | null;
   messages: (Message & { attachments?: { id: string }[] })[];
 };
 type Staged = { objectId: string; filename: string; sizeBytes: number };
@@ -21,7 +27,9 @@ type Staged = { objectId: string; filename: string; sizeBytes: number };
 const IS_COMPANY = false;
 const starProps = (on: boolean) => ({ fill: on ? "currentColor" : "none" });
 const publicCompany = (slug: string) => publicAppHref("/companies/" + slug);
-const TABS: [string, string][] = [["all", "All"], ["applicants", IS_COMPANY ? "Applicants" : "Applied"], ["saved", "Saved"], ["others", "Others"]];
+const TABS: [string, string][] = IS_COMPANY
+  ? [["all", "All"], ["applicants", "Applicants"], ["saved", "Saved"], ["others", "Others"]]
+  : [["all", "All"], ["applicants", "Applied"], ["builders", "Builders"], ["requests", "Requests"], ["saved", "Saved"], ["others", "Others"]];
 const MAX_FILES = 5;
 const kb = (n: number) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
 const initials = (name: string) => name.split(" ").map(s => s[0]).slice(0, 2).join("");
@@ -30,12 +38,14 @@ function sendError(e: unknown) {
   const status = (e as { status?: number } | null)?.status;
   if (status === 429) return "You are sending messages too quickly. Wait a minute and try again.";
   if (status === 403) return "This person is not accepting messages.";
+  if (status === 409) return "Wait for this builder to accept your message before sending another.";
   return e instanceof Error ? e.message : "Message could not be sent. Your text is saved below.";
 }
 
 export function ConversationWorkspace({ companyId, userId, builderId }: { companyId?: string; userId: string; profileBase?: string; builderId?: string }) {
   const params = useSearchParams(), router = useRouter();
-  const [selected, setSelected] = useState(params.get("conversation") ?? ""), [query, setQuery] = useState(""), [source, setSource] = useState("all");
+  const [selected, setSelected] = useState(params.get("conversation") ?? ""), [query, setQuery] = useState(""), [source, setSource] = useState(params.get("source") ?? "all");
+  const [requests, setRequests] = useState(0), [reload, setReload] = useState(0), [answering, setAnswering] = useState(false), [confirmDelete, setConfirmDelete] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]), [listCursor, setListCursor] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]), [messageCursor, setMessageCursor] = useState<string | null>(null);
   const [error, setError] = useState(""), [text, setText] = useState(""), [sending, setSending] = useState(false), [loading, setLoading] = useState(true);
@@ -61,19 +71,19 @@ export function ConversationWorkspace({ companyId, userId, builderId }: { compan
       if (document.hidden) return;
       try {
         const r = await apiClient(listUrl);
-        if (!cancelled) { setConversations(r.data); setListCursor(r.meta.nextCursor); setError(""); }
+        if (!cancelled) { setConversations(r.data); setListCursor(r.meta.nextCursor); setRequests(r.meta.requests ?? 0); setError(""); }
       } catch (e) { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load conversations."); }
       finally { if (!cancelled) setLoading(false); }
     }
     setLoading(true);
     const debounce = setTimeout(poll, 200), timer = setInterval(poll, 30000);
     return () => { cancelled = true; clearTimeout(debounce); clearInterval(timer); };
-  }, [listUrl]);
+  }, [listUrl, reload]);
 
   useEffect(() => {
     if (!selected) { setMessages([]); return; }
     let cancelled = false, initialized = false;
-    setMessages([]); setMessageCursor(null); setPending(null); setText(""); setError(""); setStaged([]);
+    setMessages([]); setMessageCursor(null); setPending(null); setText(""); setError(""); setStaged([]); setConfirmDelete(false);
     async function poll() {
       if (document.hidden) return;
       try {
@@ -134,28 +144,49 @@ export function ConversationWorkspace({ companyId, userId, builderId }: { compan
     } catch (e) { setError(e instanceof Error ? e.message : "Could not update this conversation."); }
   }
 
-  const nameOf = (c: Conversation) => IS_COMPANY ? c.builder.displayName : c.company.displayName;
-  const active = conversations.find(c => c.id === selected), name = active ? nameOf(active) : "Hiring conversation";
+  /** Accepts a request someone sent me, or deletes it so they cannot write again. */
+  async function answer(c: Conversation, accept: boolean) {
+    setAnswering(true); setError("");
+    try {
+      await apiClient("/conversations/" + c.id + (accept ? "/accept" : "/decline"), { method: "POST" });
+      // An accepted chat moves out of Requests, so follow it to Builders.
+      if (accept) { setConversations(old => old.map(x => x.id === c.id ? { ...x, request: null } : x)); setSource("builders"); }
+      else { setConversations(old => old.filter(x => x.id !== c.id)); setSelected(""); router.replace("?source=requests", { scroll: false }); }
+      setConfirmDelete(false); setReload(n => n + 1);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not update this request."); }
+    finally { setAnswering(false); }
+  }
+
+  const nameOf = (c: Conversation) => IS_COMPANY ? c.builder.displayName : c.peer?.displayName ?? c.company?.displayName ?? "Conversation";
+  const aboutOf = (c: Conversation) => IS_COMPANY ? c.builder.builderProfile?.headline : c.kind === "DIRECT"
+    ? (c.request === "received" ? "Wants to message you" : c.request === "sent" ? "Request sent" : c.peer?.headline || "Builder")
+    : "Hiring team";
+  const active = conversations.find(c => c.id === selected), name = active ? nameOf(active) : "Conversation";
   const preview = (c: Conversation) => c.messages[0]?.text || (c.messages[0]?.attachments?.length ? "Sent an attachment" : "Start a conversation");
-  const profileLink = !active ? null : IS_COMPANY ? (active.builder.builderProfile?.username ? "/company/builders/" + active.builderId : null) : (active.company.slug ? publicCompany(active.company.slug) : null);
+  const profileLink = !active ? null : IS_COMPANY ? (active.builder.builderProfile?.username ? "/company/builders/" + active.builderId : null)
+    : active.kind === "DIRECT" ? (active.peer?.username ? "/user/builders/" + encodeURIComponent(active.peer.username) : null)
+    : (active.company?.slug ? publicCompany(active.company.slug) : null);
+  const direct = active?.kind === "DIRECT";
+  // A request I sent holds one message until it is accepted.
+  const waiting = direct && active?.request === "sent" && messages.some(m => m.senderId === userId);
 
   return (
     <div className={"workspace-chat" + (selected ? " thread-open" : "")}>
       <aside className="chat-list">
         <div className="chat-list-heading">
           <h2>Conversations</h2>
-          <div className="chat-tabs">{TABS.map(([key, label]) => <button type="button" aria-pressed={source === key} className={source === key ? "active" : ""} key={key} onClick={() => setSource(key)}>{label}</button>)}</div>
+          <div className="chat-tabs">{TABS.map(([key, label]) => <button type="button" aria-pressed={source === key} className={source === key ? "active" : ""} key={key} onClick={() => setSource(key)}>{label}{key === "requests" && requests > 0 && <b className="chat-tab-count" aria-label={requests + " waiting"}>{requests}</b>}</button>)}</div>
           <div className="chat-search"><Search size={17} /><input value={query} onChange={e => setQuery(e.target.value)} aria-label="Search conversations" placeholder="Search conversations…" /></div>
         </div>
         <div className="chat-conversations">
           {loading ? <ListSkeleton rows={6} label="Loading conversations" /> : conversations.length ? conversations.map(c => (
             <button type="button" key={c.id} className={"chat-conversation" + (selected === c.id ? " active" : "")} onClick={() => choose(c.id)}>
               <span className="chat-avatar">{initials(nameOf(c))}{c.online && <i className="presence-dot" aria-label="Online" />}</span>
-              <span><strong>{nameOf(c)}{c.starred && <Star size={13} {...starProps(true)} aria-label="Starred" />}</strong><small>{IS_COMPANY ? c.builder.builderProfile?.headline : "Hiring team"}</small><p>{preview(c)}</p></span>
+              <span><strong>{nameOf(c)}{c.starred && <Star size={13} {...starProps(true)} aria-label="Starred" />}</strong><small>{aboutOf(c)}</small><p>{preview(c)}</p></span>
               {c.unread > 0 && <b>{c.unread}</b>}
             </button>
           )) : (
-            <div className="chat-empty"><MessageSquare size={30} /><strong>{source === "all" && !query ? "No conversations yet" : "Nothing here"}</strong><p>{source !== "all" || query ? "No conversations match this view." : IS_COMPANY ? "Start a conversation from a candidate’s talent card." : "Hiring conversations will appear here when a company contacts you."}</p></div>
+            <div className="chat-empty"><MessageSquare size={30} /><strong>{source === "all" && !query ? "No conversations yet" : "Nothing here"}</strong><p>{source === "requests" && !query ? "When a builder you don’t know messages you, it waits here until you accept it." : source !== "all" || query ? "No conversations match this view." : IS_COMPANY ? "Start a conversation from a candidate’s talent card." : "Messages from companies and other builders appear here. Press Message on a builder’s profile or proof to start one."}</p></div>
           )}
           {listCursor && <button type="button" className="chat-more" onClick={async () => { try { const r = await apiClient(listUrl + "&cursor=" + listCursor); setConversations(old => [...old, ...r.data]); setListCursor(r.meta.nextCursor); } catch (e) { setError(e instanceof Error ? e.message : "Could not load conversations."); } }}>Load more conversations</button>}
         </div>
@@ -166,9 +197,9 @@ export function ConversationWorkspace({ companyId, userId, builderId }: { compan
             <header className="chat-thread-heading">
               <button type="button" className="chat-back" aria-label="Back to conversations" onClick={() => setSelected("")}><ArrowLeft size={21} /></button>
               <span className="chat-avatar">{initials(name)}{active?.online && <i className="presence-dot" aria-label="Online" />}</span>
-              <div><strong>{name}</strong><small>{active?.online ? "Online now" : IS_COMPANY ? active?.builder.builderProfile?.headline : "Company hiring team"}</small></div>
+              <div><strong>{name}</strong><small>{active?.online ? "Online now" : IS_COMPANY ? active?.builder.builderProfile?.headline : direct ? active?.peer?.headline || "Builder" : "Company hiring team"}</small></div>
               {active && <button type="button" className={"chat-star" + (active.starred ? " on" : "")} aria-pressed={active.starred} aria-label={active.starred ? "Remove from Saved" : "Save conversation"} onClick={() => void toggleStar(active)}><Star size={19} {...starProps(active.starred)} /></button>}
-              {profileLink && <a href={profileLink} target="_blank" rel="noreferrer">View profile ↗</a>}
+              {profileLink && (direct ? <NextLink href={profileLink}>View profile</NextLink> : <a href={profileLink} target="_blank" rel="noreferrer">View profile ↗</a>)}
             </header>
             <div className="chat-messages" ref={scroller} aria-live="polite">
               {messageCursor && <button type="button" className="chat-more" onClick={async () => { try { const el = scroller.current, oldHeight = el?.scrollHeight ?? 0; const r = await apiClient("/conversations/" + selected + "/messages?limit=50&cursor=" + messageCursor); setMessages(old => [...(r.data as Message[]).reverse(), ...old]); setMessageCursor(r.meta.nextCursor); requestAnimationFrame(() => { if (el) el.scrollTop = el.scrollHeight - oldHeight; }); } catch (e) { setError(e instanceof Error ? e.message : "Could not load earlier messages."); } }}>Load earlier messages</button>}
@@ -179,21 +210,35 @@ export function ConversationWorkspace({ companyId, userId, builderId }: { compan
                   {m.senderId !== userId && <ReportButton targetType="MESSAGE" targetId={m.id} label="Report message" />}
                   <time dateTime={m.createdAt}>{new Date(m.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
                 </article>
-              )) : <div className="chat-empty"><MessageSquare size={36} /><strong>Start the conversation</strong><p>{IS_COMPANY ? "Introduce your company and the opportunity." : "Say hello and ask about the role."}</p></div>}
+              )) : <div className="chat-empty"><MessageSquare size={36} /><strong>Start the conversation</strong><p>{IS_COMPANY ? "Introduce your company and the opportunity." : direct ? "Say hello. Your first message is sent as a request, and they choose whether to accept it." : "Say hello and ask about the role."}</p></div>}
             </div>
+            {active?.request === "received" && (
+              <div className="chat-request" role="region" aria-label="Message request">
+                <p><strong>{name}</strong> wants to message you. Accept to reply, or delete it so they can’t message you again.</p>
+                {confirmDelete ? <div className="chat-request-actions">
+                  <span>Delete this request? {name} won’t be able to message you.</span>
+                  <button type="button" className="btn btn-danger" disabled={answering} onClick={() => void answer(active, false)}>Delete request</button>
+                  <button type="button" className="btn btn-secondary" disabled={answering} onClick={() => setConfirmDelete(false)}>Keep it</button>
+                </div> : <div className="chat-request-actions">
+                  <button type="button" className="btn btn-primary" disabled={answering} onClick={() => void answer(active, true)}><Check size={16} aria-hidden="true" /> Accept</button>
+                  <button type="button" className="btn btn-secondary" disabled={answering} onClick={() => setConfirmDelete(true)}><Trash2 size={16} aria-hidden="true" /> Delete</button>
+                </div>}
+              </div>
+            )}
+            {waiting && <p className="chat-waiting" role="status">Waiting for {name} to accept your message. You can write again once they do.</p>}
             {error && <div className="chat-error" role="alert">{error}{pending && !sending && <button type="button" onClick={() => send(true)}>Retry message</button>}</div>}
             {staged.length > 0 && <ul className="chat-staged" aria-label="Files to send">{staged.map(s => <li key={s.objectId}><Paperclip size={14} /> {s.filename} <small>{kb(s.sizeBytes)}</small><button type="button" aria-label={"Remove " + s.filename} onClick={() => setStaged(old => old.filter(x => x.objectId !== s.objectId))}><X size={14} /></button></li>)}</ul>}
             <form className="chat-composer" onSubmit={e => { e.preventDefault(); void send(); }}>
               <label className="chat-attach" aria-label="Attach files" title="Attach files (PDF, images or Word, up to 10 MB each)">
                 <Paperclip size={20} />
-                <input type="file" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.docx" disabled={sending || uploading || staged.length >= MAX_FILES} onChange={e => { void attach(e.target.files); e.target.value = ""; }} />
+                <input type="file" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.docx" disabled={sending || uploading || waiting || staged.length >= MAX_FILES} onChange={e => { void attach(e.target.files); e.target.value = ""; }} />
               </label>
-              <textarea aria-label="Message" placeholder={uploading ? "Uploading…" : "Type a message…"} value={text} maxLength={5000} rows={2} onChange={e => { setText(e.target.value); setPending(null); }} disabled={sending} />
-              <button type="submit" aria-label="Send message" disabled={sending || uploading || (!text.trim() && !staged.length)}><Send size={22} /></button>
+              <textarea aria-label="Message" placeholder={uploading ? "Uploading…" : waiting ? "Waiting for them to accept…" : "Type a message…"} value={text} maxLength={5000} rows={2} onChange={e => { setText(e.target.value); setPending(null); }} disabled={sending || waiting} />
+              <button type="submit" aria-label="Send message" disabled={sending || uploading || waiting || (!text.trim() && !staged.length)}><Send size={22} /></button>
             </form>
           </>
         ) : (
-          <div className="chat-empty"><MessageSquare size={42} /><h2>Your hiring conversations</h2><p>Select a conversation to read and reply.</p>{error && <p role="alert">{error}</p>}</div>
+          <div className="chat-empty"><MessageSquare size={42} /><h2>Your conversations</h2><p>Select a conversation to read and reply.</p>{error && <p role="alert">{error}</p>}</div>
         )}
       </section>
     </div>

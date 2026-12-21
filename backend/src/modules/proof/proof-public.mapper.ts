@@ -34,6 +34,7 @@ export function toPublicProofDto(entity: PublicProofEntity) {
       id: entity.ownerId,
       displayName: entity.owner.displayName,
       allowMessages: entity.owner.builderProfile?.allowMessages ?? false,
+      allowBuilderMessages: entity.owner.builderProfile?.allowBuilderMessages ?? false,
       username: entity.owner.builderProfile?.username ?? null,
       avatarObjectId: entity.owner.builderProfile?.avatarObjectId ?? null,
       visibility: entity.owner.builderProfile?.visibility ?? 'PUBLIC',

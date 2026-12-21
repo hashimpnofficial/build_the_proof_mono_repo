@@ -1818,6 +1818,11 @@ export function ProofDetailPage({ slug }: { slug: string }) {
   if (loading) return <main id="main-content" className="container page-section"><LoadingSkeleton/></main>;
   if(error)return <main id="main-content" className="container page-section"><p role="alert">{error}</p><button className="btn" onClick={()=>setRetry(v=>v+1)}>Try again</button></main>;
   if (!proof) return <NotFoundCard/>;
+  // Visitors are not signed in here, so Message asks who they are: builders write from the builder app, companies from theirs.
+  const messageOptions = [
+    ...(proof.owner.username && proof.owner.allowBuilderMessages ? [{ label: "Message as a builder", href: roleAppHref("user", `/builders/${encodeURIComponent(proof.owner.username)}?message=1`) }] : []),
+    ...(proof.owner.id && proof.owner.allowMessages ? [{ label: "Message as a company", href: roleAppHref("company", `/builders/${proof.owner.id}`) }] : []),
+  ];
   return (
     <ThemeRoot>
       <main id="main-content" className="container page-section compact">
@@ -1827,7 +1832,7 @@ export function ProofDetailPage({ slug }: { slug: string }) {
           back={{ href: "/proofs", label: "All proofs" }}
           // Visitors are not signed in here: Follow and Save continue in the builder app, Message in the company app.
           follow={proof.owner.username ? { followed: false, followers: proof.owner.followers, href: roleAppHref("user", `/builders/${encodeURIComponent(proof.owner.username)}?follow=1`) } : undefined}
-          message={proof.owner.id && proof.owner.allowMessages ? { href: roleAppHref("company", `/builders/${proof.owner.id}`) } : undefined}
+          message={messageOptions.length ? { options: messageOptions } : undefined}
           actions={[{ key: "save", label: "Save", name: "Save proof", icon: Bookmark, primary: true, endName: "Save this proof", href: roleAppHref("user", `/bookmarks?saveProof=${proof.id}`) }]}
           share
           moreWork={more.map(p => ({ key: p.id, title: p.title, href: `/proofs/${encodeURIComponent(p.slug)}`, imageUrl: p.thumbnailUrl }))}
