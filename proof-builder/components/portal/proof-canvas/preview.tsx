@@ -27,7 +27,7 @@ export function Preview({ draft, catalogue, isOpen, onOpenChange }: { draft: Pro
           </SegmentedControl></HStack>
           <Button size="lg" variant="primary" label="Close preview" onClick={() => onOpenChange(false)} />
         </HStack>
-        <VStack className={`mx-auto w-full bg-surface px-5 py-8 ${width === "phone" ? "pc-phone max-w-sm border-x border-border" : "max-w-7xl sm:px-10"}`}>
+        <VStack className={`mx-auto w-full bg-body px-5 py-8 ${width === "phone" ? "pc-phone max-w-sm border-x border-border" : "max-w-7xl sm:px-10"}`}>
           <ProofShowcase
             proof={{
               ...values,

@@ -238,6 +238,8 @@ model User {
   opportunityInvitesReceived OpportunityInvite[]     @relation("OpportunityInviteBuilder")
   opportunityInvitesSent     OpportunityInvite[]     @relation("OpportunityInviteSender")
   companyFollows             CompanyFollow[]
+  builderFollowers           BuilderFollow[]         @relation("BuilderFollowed")
+  builderFollowing           BuilderFollow[]         @relation("BuilderFollower")
   conversations              Conversation[]
   conversationStars          ConversationStar[]
   messages                   ConversationMessage[]
@@ -1313,6 +1315,20 @@ model OpportunityInvite {
   @@index([builderId, status, createdAt])
   @@index([companyId, createdAt])
   @@map("opportunity_invites")
+}
+
+/// One builder following another. Removed with either account.
+model BuilderFollow {
+  id         String   @id @default(uuid())
+  builderId  String
+  builder    User     @relation("BuilderFollowed", fields: [builderId], references: [id], onDelete: Cascade)
+  followerId String
+  follower   User     @relation("BuilderFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([builderId, followerId])
+  @@index([followerId, createdAt])
+  @@map("builder_follows")
 }
 
 model CompanyFollow {

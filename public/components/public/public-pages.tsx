@@ -2,9 +2,8 @@
 "use client";
 import { CardGridSkeleton } from "@/components/common/skeleton";
 import { publicApiClient } from "@/lib/api/client";
-import { Button } from "@astryxdesign/core/Button";
 import { ThemeRoot } from "@/components/layout/theme-root";
-import { ProofShowcase, ShareButton } from "@/components/proof-showcase";
+import { ProofShowcase } from "@/components/proof-showcase";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -1795,6 +1794,7 @@ export function ProofsPage() {
 
 export function ProofDetailPage({ slug }: { slug: string }) {
   const [proof, setProof] = useState<PublicProofDto | null>(null);
+  const [more, setMore] = useState<PublicProofDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error,setError]=useState("");
   const [retry,setRetry]=useState(0);
@@ -1806,6 +1806,9 @@ export function ProofDetailPage({ slug }: { slug: string }) {
         if (cancelled) return;
         setProof(result);
         recordProofView(slug);
+        // The owner's other work fills the dark band under the proof. It is extra, so a failure is ignored.
+        if (result.owner.username) getPublicBuilderProofs(result.owner.username)
+          .then(page => { if (!cancelled) setMore(page.items.filter(p => p.slug !== slug).slice(0, 3)); }).catch(() => {});
       })
       .catch(e => { if (!cancelled) {setProof(null);if(e?.status!==404)setError("Could not load this proof. Please try again.");} })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -1822,11 +1825,12 @@ export function ProofDetailPage({ slug }: { slug: string }) {
           proof={proof}
           owner={{ name: proof.owner.displayName || proof.owner.username || "Proof builder", username: proof.owner.username, avatarUrl: proof.owner.avatarUrl, href: proof.owner.username ? `/builders/${proof.owner.username}` : null }}
           back={{ href: "/proofs", label: "All proofs" }}
-          actions={<>
-            <Button size="lg" variant="primary" label="Save proof" icon={<Bookmark size={16} />} href={roleAppHref("user", `/bookmarks?saveProof=${proof.id}`)} />
-            {proof.owner.username && <Button size="lg" label="View profile" href={`/builders/${proof.owner.username}`} />}
-            <ShareButton />
-          </>}
+          // Visitors are not signed in here: Follow and Save continue in the builder app, Message in the company app.
+          follow={proof.owner.username ? { followed: false, followers: proof.owner.followers, href: roleAppHref("user", `/builders/${encodeURIComponent(proof.owner.username)}?follow=1`) } : undefined}
+          message={proof.owner.id && proof.owner.allowMessages ? { href: roleAppHref("company", `/builders/${proof.owner.id}`) } : undefined}
+          actions={[{ key: "save", label: "Save", name: "Save proof", icon: Bookmark, primary: true, endName: "Save this proof", href: roleAppHref("user", `/bookmarks?saveProof=${proof.id}`) }]}
+          share
+          moreWork={more.map(p => ({ key: p.id, title: p.title, href: `/proofs/${encodeURIComponent(p.slug)}`, imageUrl: p.thumbnailUrl }))}
           report={<ReportButton targetType="PROOF" targetId={proof.id} label="Report this proof" />}
         />
       </main>

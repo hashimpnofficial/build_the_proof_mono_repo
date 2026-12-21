@@ -71,6 +71,7 @@ import { createBuilderProfileController } from '@/modules/builder-profile/builde
 import { createBuilderProfileRoutes } from '@/modules/builder-profile/builder-profile.routes.js';
 import { createBuilderPortfolioController } from '@/modules/builder-profile/builder-portfolio.controller.js';
 import { createBuilderPortfolioRoutes } from '@/modules/builder-profile/builder-portfolio.routes.js';
+import { createBuilderFollowRoutes } from '@/modules/builder-profile/builder-follow.routes.js';
 import { createBuilderResumeService } from '@/modules/builder-profile/builder-resume.service.js';
 import { createBuilderResumeController } from '@/modules/builder-profile/builder-resume.controller.js';
 import { createBuilderResumeRoutes } from '@/modules/builder-profile/builder-resume.routes.js';
@@ -267,6 +268,7 @@ apiRoutes.use('/builder-profile/resume', createBuilderResumeRoutes(builderResume
 apiRoutes.use('/builder-profile/avatar', createBuilderAvatarRoutes(fileService));
 apiRoutes.use('/builder-profile', createBuilderProfileRoutes(builderProfileController));
 apiRoutes.use(createBuilderPortfolioRoutes(builderPortfolioController));
+apiRoutes.use(createBuilderFollowRoutes(fileService.resolveUrl));
 setApplicationLogoResolver(fileService.resolveUrl);
 apiRoutes.use(applicationRoutes);
 apiRoutes.use('/proof-templates', proofTemplateRoutes);

@@ -326,7 +326,7 @@ export interface PublicProofDto {
   skillCategory: { id: string; name: string; slug: string } | null;
   skills: { id: string; slug: string; name: string }[];
   files: ProofFileDto[];
-  owner: { displayName: string; username: string | null; avatarUrl?: string | null };
+  owner: { id?: string; displayName: string; username: string | null; avatarUrl?: string | null; allowMessages?: boolean; followers?: number; followed?: boolean };
   metrics: { views: number; bookmarks: number; shares: number };
 }
 
@@ -342,6 +342,8 @@ export interface PublicBuilderProfileDto {
   avatarUrl: string | null; visibility: "PUBLIC" | "COMPANY_ONLY" | "PRIVATE";
   email: string | null; phone: string | null;
   stats: { proofCount: number; totalViews: number; badgeCount: number; wins: number };
+  /** Who follows this builder, whom they follow, and whether the viewer is one of their followers. */
+  followers?: number; following?: number; followed?: boolean;
   badges: PublicBadgeDto[];
   challengeHistory: { id: string; status: string; winnerRank: number | null; submittedAt: string; proofTitle: string; challenge: { id: string; title: string; resultsPublishedAt: string | null; company: { displayName: string; slug: string } } }[];
   skills: { slug: string; name: string; publishedProofCount: number }[];

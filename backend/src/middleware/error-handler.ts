@@ -68,6 +68,7 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   REVIEW_REASON_REQUIRED: 'A reason is required for this review action.',
   ALREADY_SAVED: 'You have already saved this proof.',
   CANNOT_SAVE_OWN_PROOF: 'You cannot save your own proof.',
+  CANNOT_FOLLOW_SELF: 'You cannot follow yourself.',
   PROOF_ANALYTICS_FORBIDDEN: 'You do not have permission to view analytics for this proof.',
   CANNOT_CREATE_PROOF: 'You do not have permission to create a proof.',
   CANNOT_EDIT_PROOF: 'You do not have permission to edit this proof.',

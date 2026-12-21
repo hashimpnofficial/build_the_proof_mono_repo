@@ -2,6 +2,7 @@ import { NotFoundError } from '@/lib/errors.js';
 import type { Actor } from '@/types/actor.js';
 import { prisma } from '@/lib/prisma.js';
 import * as repo from './builder-portfolio.repository.js';
+import { followState } from './builder-follow.routes.js';
 
 export async function getPublicProfile(username: string, actor: Actor | null) {
   const profile = await prisma.builderProfile.findUnique({
@@ -57,6 +58,10 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     prisma.builderBadge.count({ where: { builderId: profile.userId, type: 'CHALLENGE_WINNER' } }),
   ]);
   const skillCountMap = Object.fromEntries(skillCounts.map(s => [s.slug, s.count]));
+  const [follow, following] = await Promise.all([
+    followState(profile.userId, actor?.userId),
+    prisma.builderFollow.count({ where: { followerId: profile.userId, builder: { status: 'ACTIVE', builderProfile: { visibility: 'PUBLIC' } } } }),
+  ]);
 
   // Build safe DTO
   return {
@@ -72,6 +77,9 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     showEmail: profile.showEmail,
     showPhone: profile.showPhone,
     allowMessages: profile.allowMessages,
+    followers: follow.followers,
+    following,
+    followed: follow.followed,
     email: profile.showEmail ? profile.user.email : null,
     phone: profile.showPhone ? profile.phone : null,
     visibility: profile.visibility,

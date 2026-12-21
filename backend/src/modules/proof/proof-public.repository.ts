@@ -11,6 +11,7 @@ const PUBLIC_PROOF_INCLUDE = {
           username: true,
           avatarObjectId: true,
           visibility: true,
+          allowMessages: true,
         }
       }
     }
