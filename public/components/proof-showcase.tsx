@@ -204,10 +204,10 @@ export type MoreWork = { key: string; title: string; href: string; imageUrl?: st
 
 /** Behance's blue, which is also the brand blue. */
 const BLUE = "bg-[#0062ff] text-white";
-const LABEL = "max-w-16 @4xl:max-w-[76px] text-center text-[11px] font-bold leading-tight text-secondary";
+const LABEL = "max-w-16 @4xl:max-w-[76px] text-center text-[length:var(--text-meta)] font-bold leading-tight text-secondary";
 const CIRCLE = "grid size-12 shrink-0 place-items-center rounded-full border transition-transform duration-150 group-hover:scale-105";
 const TAP = "group flex w-16 @4xl:w-[76px] flex-col items-center gap-2 border-0 bg-transparent p-0 text-inherit no-underline focus-visible:rounded-lg focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
-const OVERLINE = "text-[11px] font-bold uppercase tracking-[0.04em] text-secondary";
+const OVERLINE = "text-[length:var(--text-meta)] font-bold uppercase tracking-[0.04em] text-secondary";
 const CARD = "flex flex-col gap-3 rounded-[3px] border border-border bg-surface p-5 @4xl:p-[30px]";
 
 function Tap({ href, external, name, pressed, busy, disabled, onPress, children }: { href?: string; external?: boolean; name?: string; pressed?: boolean; busy?: boolean; disabled?: boolean; onPress?: () => void; children: React.ReactNode }) {
@@ -354,9 +354,9 @@ export function ProofShowcase({ proof, blocks: given, owner, back, notice, statu
                   </span>
                 </Tap>
               )}
-              <p className="m-0 text-[21px] font-bold leading-tight text-white! @4xl:text-2xl">{title}</p>
+              <p className="m-0 text-xl font-bold leading-tight text-white! @4xl:text-2xl">{title}</p>
               {stats.length > 0 && <HStack gap={4} justify="center" wrap="wrap" className="text-sm text-[#b5b5b5]!">{stats.map(({ key, Icon, text }) => <HStack key={key} as="span" gap={1.5} align="center"><Icon size={15} aria-hidden="true" />{text}</HStack>)}</HStack>}
-              {(published || proof.skillCategory) && <p className="m-0 text-[13px] text-[#a3a3a3]!">{[published && "Published: " + published, proof.skillCategory?.name].filter(Boolean).join(" · ")}</p>}
+              {(published || proof.skillCategory) && <p className="m-0 text-[length:var(--text-body)] text-[#a3a3a3]!">{[published && "Published: " + published, proof.skillCategory?.name].filter(Boolean).join(" · ")}</p>}
             </VStack>
 
             {moreWork.length > 0 && (
@@ -389,7 +389,7 @@ export function ProofShowcase({ proof, blocks: given, owner, back, notice, statu
                   {proof.summary?.trim() && <Text as="p" size="lg" weight="normal" wordBreak="break-word" className="m-0 leading-relaxed">{proof.summary}</Text>}
                   {story.map(([heading, text]) => (
                     <VStack key={heading} gap={1.5}>
-                      <Heading level={2} weight="semibold" className="text-[17px]! leading-snug!">{heading}</Heading>
+                      <Heading level={2} weight="semibold" className="text-lg! leading-snug!">{heading}</Heading>
                       <Text as="p" color="secondary" wordBreak="break-word" className="m-0 whitespace-pre-wrap leading-relaxed">{text}</Text>
                     </VStack>
                   ))}
@@ -423,7 +423,7 @@ export function ProofShowcase({ proof, blocks: given, owner, back, notice, statu
                     {tools.length > 0 && <><Heading level={3} accessibilityLevel={2} className={`${OVERLINE} m-0`}>Tools</Heading>
                       <HStack gap={2} wrap="wrap">{tools.map(tool => <span key={tool} className="rounded bg-[#191919] px-4 py-2.5 text-sm font-semibold text-white">{tool}</span>)}</HStack></>}
                     {skills.length > 0 && <><Heading level={3} accessibilityLevel={2} className={`${OVERLINE} m-0 ${tools.length ? "pt-2" : ""}`}>Skills</Heading>
-                      <HStack gap={2} wrap="wrap">{skills.map(skill => <span key={skill.id} className="rounded-full border border-border-emphasized px-3.5 py-1.5 text-[13px]">{skill.name}</span>)}</HStack></>}
+                      <HStack gap={2} wrap="wrap">{skills.map(skill => <span key={skill.id} className="rounded-full border border-border-emphasized px-3.5 py-1.5 text-[length:var(--text-pill)]">{skill.name}</span>)}</HStack></>}
                   </VStack>
                 )}
                 {report && <HStack justify="end" className="text-xs">{report}</HStack>}
