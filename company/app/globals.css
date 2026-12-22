@@ -189,7 +189,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .cover-indigo { background: linear-gradient(135deg, #1a237e, #3f51b5); }
 .proof-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); }
 .program-card { padding: 22px; }
-.program-card-top { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .program-card h3 { margin: 17px 0 8px; font-size: var(--text-h3); font-weight: 600; line-height: var(--leading-h3); }
 .program-stats { display: flex; gap: 16px; margin-top: 18px; color: var(--muted); font-size: var(--text-meta); font-weight: 500; line-height: var(--leading-meta); }
 
@@ -245,11 +244,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .list-row:first-child { border-top: 0; padding-top: 0; }
 .progress-track { height: 8px; overflow: hidden; border-radius: 99px; background: #e8eaed; }
 .progress-fill { height: 100%; border-radius: inherit; background: var(--portal-accent, var(--primary)); }
-.data-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: white; }
-.data-table { width: 100%; border-collapse: collapse; min-width: 760px; }
-.data-table th { padding: 12px 14px; background: #f1f3f4; color: var(--muted); text-align: left; font-size: var(--text-meta); font-weight: 500; line-height: var(--leading-meta); text-transform: uppercase; }
-.data-table td { padding: 14px; border-top: 1px solid var(--border); font-size: var(--text-card-desc); line-height: var(--leading-card-desc); vertical-align: middle; }
-.data-table tr:hover td { background: var(--surface); }
 .timeline { display: grid; gap: 0; }
 .timeline-item { position: relative; display: grid; grid-template-columns: 24px 1fr; gap: 12px; padding-bottom: 20px; }
 .timeline-item::before { content: ""; position: absolute; left: 7px; top: 17px; bottom: 0; width: 1px; background: var(--line); }

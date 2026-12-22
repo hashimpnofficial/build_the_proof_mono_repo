@@ -57,7 +57,7 @@ export function csvCell(value:string){
   return '"'+safe.replaceAll('"','""')+'"';
 }
 
-export function usePagedCollection<T extends {id:string}>(url:string,enabled=true) {
+export function usePagedCollection<T extends {id:string}>(url:string,enabled=true,version=0) {
   const [items,setItems]=useState<T[]>([]),[cursor,setCursor]=useState<string|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
   const active=useRef<AbortController|null>(null);
   useEffect(()=>{
@@ -67,7 +67,7 @@ export function usePagedCollection<T extends {id:string}>(url:string,enabled=tru
     apiClient(url,{signal:controller.signal}).then((r:PageResult<T>)=>{if(!controller.signal.aborted){setItems(r.data);setCursor(r.meta?.nextCursor??null);}})
       .catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return()=>controller.abort();
-  },[url,enabled]);
+  },[url,enabled,version]);
   async function more(){
     const controller=active.current;if(!cursor||busy||!controller)return;
     setBusy(true);setError('');

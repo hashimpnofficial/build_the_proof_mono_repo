@@ -21,6 +21,17 @@ async function builderDetailDto(application: ApplicationFull) {
   return { ...dto, proofs: dto.proofs.map((proof, i) => ({ ...proof, thumbnailUrl: pictures[i] ?? null })) };
 }
 
+/** A list links one picture for each candidate, their first proof. Opening one application links them all. */
+async function companyDto(application: ApplicationFull, pictures: 'first' | 'all') {
+  const avatarId = application.builder.builderProfile?.avatarObjectId;
+  const [avatarUrl, thumbnails] = await Promise.all([
+    avatarId ? resolveFile(avatarId) : null,
+    Promise.all(application.proofs.map((p, i) => (pictures === 'all' || i === 0 ? snapshotThumbnail(p.snapshot, resolveFile) : null))),
+  ]);
+  const dto = toCompanyApplicationDto(application, avatarUrl);
+  return { ...dto, proofs: dto.proofs.map((proof, i) => ({ ...proof, thumbnailUrl: thumbnails[i] ?? null })) };
+}
+
 export async function createApplication(req: Request, res: Response) {
   const { opportunityId } = req.params as { opportunityId: string };
   const application = await service.createApplication(req.auth!, opportunityId, req.body);
@@ -56,7 +67,7 @@ export async function listCompanyApplications(req: Request, res: Response) {
   const applications = await service.getCompanyApplications(req.auth!, companyId, {...req.query,limit:limit+1});
   const hasMore=applications.length>limit,items=applications.slice(0,limit);
   res.json({
-    data: items.map(toCompanyApplicationDto),
+    data: await Promise.all(items.map(item => companyDto(item, 'first'))),
     meta: { nextCursor: hasMore?items.at(-1)!.id:null, hasMore },
   });
 }
@@ -116,7 +127,7 @@ export async function getApplicationById(req: Request, res: Response) {
   const { id } = req.params as { id: string };
   const { application, viewAs } = await service.getApplicationById(req.auth!, id);
   if (viewAs === 'COMPANY') {
-    res.json({ data: toCompanyApplicationDto(application) });
+    res.json({ data: await companyDto(application, 'all') });
   } else {
     res.json({ data: await builderDetailDto(application) });
   }

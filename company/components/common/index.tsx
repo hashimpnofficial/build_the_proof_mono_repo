@@ -22,10 +22,6 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
   return <div>{label && <div style={{display:"flex",justifyContent:"space-between",marginBottom:7,fontSize: "var(--text-meta)"}}><span>{label}</span><strong>{value}%</strong></div>}<div className="progress-track"><div className="progress-fill" style={{width:`${value}%`}}/></div></div>;
 }
 
-export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: React.ReactNode }) {
-  return <div className="page-header"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{description && <p className="subtle" style={{margin:0,maxWidth:720}}>{description}</p>}</div>{actions && <div className="actions">{actions}</div>}</div>;
-}
-
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
   return <div className="card empty"><div><FileText size={38}/><h3>{title}</h3><p className="subtle">{description}</p>{action}</div></div>;
 }

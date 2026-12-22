@@ -1,8 +1,16 @@
+/* eslint-disable @next/next/no-img-element -- the company logo is a signed API URL. */
 "use client";
 import { FormSkeleton } from "@/components/common/skeleton";
-import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
+import { BRAND_NAME, BrandIcon } from "@/components/auth/auth-brand";
+import { AuthHeader, AuthLayout } from "@/components/auth/auth-layout";
+import { ThemeRoot } from "@/components/layout/theme-root";
 import { apiClient, logout } from "@/lib/api/client";
 import { useAuthProfile } from "@/lib/data";
 import { publicAppHref } from "@/lib/role-apps";
@@ -58,44 +66,35 @@ function Invite() {
     window.location.assign(signIn);
   }
 
-  const shell = (children: React.ReactNode) => (
-    <main id="main-content" style={{ maxWidth: 520, margin: "80px auto", padding: "0 16px" }}>{children}</main>
+  const go = "auth-primary h-(--auth-control) w-full rounded-full", other = "h-(--auth-control) w-full rounded-full";
+  const shell = (title: string, text: string | undefined, children: React.ReactNode) => (
+    <AuthLayout><VStack className="gap-(--auth-gap)"><AuthHeader icon={<BrandIcon size={26} />} name={BRAND_NAME} homeHref={publicAppHref("/")} title={title} text={text} />{children}</VStack></AuthLayout>
   );
+  const problem = error && <Banner role="alert" status="error" title={error} />;
 
-  if (error && !preview) {
-    return shell(<>
-      <h1>This invitation can&apos;t be used</h1>
-      <p role="alert">{error}</p>
-      <p className="subtle">Ask the person who invited you to send a new invitation.</p>
-      <p><Link className="btn" href="/login">Go to sign in</Link></p>
-    </>);
-  }
-  if (!preview) return shell(<FormSkeleton fields={2} label="Loading your invitation" />);
+  if (error && !preview) return shell("This invitation can’t be used", "Ask the person who invited you to send a new invitation.", <>{problem}<Button variant="primary" size="lg" label="Go to sign in" href="/login" className={go} /></>);
+  if (!preview) return shell("Opening your invitation…", undefined, <FormSkeleton fields={2} label="Loading your invitation" />);
 
-  const mismatch = Boolean(profile) && (profile!.email ?? "").toLowerCase() !== preview.email.toLowerCase();
-  return shell(<>
-    <h1>Join {preview.company.displayName}</h1>
-    <p>You have been invited as <strong>{ROLE_LABEL[preview.role] ?? preview.role}</strong>. This invitation was sent to <strong>{preview.email}</strong>.</p>
-    {error && <p role="alert">{error}</p>}
+  const { company } = preview, mismatch = Boolean(profile) && (profile!.email ?? "").toLowerCase() !== preview.email.toLowerCase();
+  return shell(`Join ${company.displayName}`, `You have been invited as ${ROLE_LABEL[preview.role] ?? preview.role}.`, <>
+    <HStack gap={4} align="center" className="rounded-2xl bg-muted p-4">
+      <HStack aria-hidden="true" align="center" justify="center" className="size-14 shrink-0 overflow-hidden rounded-xl bg-surface text-accent">{company.logoUrl ? <img src={company.logoUrl} alt="" className="size-full object-contain" /> : <BrandIcon size={26} />}</HStack>
+      <VStack className="min-w-0"><Text weight="semibold" className="[overflow-wrap:anywhere]">{company.displayName}</Text><Text size="sm" color="secondary" className="[overflow-wrap:anywhere]">Sent to {preview.email}</Text></VStack>
+    </HStack>
+    {problem}
     {authLoading && <FormSkeleton fields={1} label="Checking your session" />}
-    {!authLoading && !profile && (
-      <div className="actions">
-        <Link className="btn" href={signIn}>Sign in to accept</Link>
-        {preview.requiresRegistration && <a className="btn btn-secondary" href={signUp}>Create an account</a>}
-      </div>
-    )}
-    {!authLoading && profile && mismatch && (
-      <>
-        <p role="alert">You are signed in as {profile.email}, but this invitation is for {preview.email}.</p>
-        <button className="btn" onClick={switchAccount} disabled={busy}>Sign in with a different account</button>
-      </>
-    )}
-    {!authLoading && profile && !mismatch && (
-      <button className="btn" onClick={accept} disabled={busy}>{busy ? "Joining…" : "Accept invitation"}</button>
-    )}
+    {!authLoading && !profile && <VStack gap={3}>
+      <Button variant="primary" size="lg" label="Sign in to accept" href={signIn} className={go} />
+      {preview.requiresRegistration && <Button size="lg" label="Create an account" href={signUp} className={other} />}
+    </VStack>}
+    {!authLoading && profile && mismatch && <>
+      <Banner role="alert" status="warning" title={`You are signed in as ${profile.email}, but this invitation is for ${preview.email}.`} />
+      <Button variant="primary" size="lg" label="Sign in with a different account" isLoading={busy} onClick={() => void switchAccount()} className={go} />
+    </>}
+    {!authLoading && profile && !mismatch && <Button variant="primary" size="lg" label={busy ? "Joining…" : "Accept invitation"} isLoading={busy} onClick={() => void accept()} className={go} />}
   </>);
 }
 
 export default function Page() {
-  return <Suspense fallback={<main id="main-content" style={{ maxWidth: 480, margin: "80px auto", padding: "0 16px" }}><FormSkeleton fields={2} /></main>}><Invite /></Suspense>;
+  return <ThemeRoot><Suspense fallback={<AuthLayout><FormSkeleton fields={2} /></AuthLayout>}><Invite /></Suspense></ThemeRoot>;
 }

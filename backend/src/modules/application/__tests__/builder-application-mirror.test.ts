@@ -49,7 +49,7 @@ describe('Builder Application Mirror (Ticket 123)', () => {
         heardAboutSource: null, heardAboutOther: null, notificationPreferences: {}, onboardingStep: 0, onboardingCompletedAt: null,
         twoFactorEnabled: false, twoFactorSecret: null, twoFactorRecoveryCodes: [],
         // Mocking the profile to prevent errors in mapper
-        builderProfile: { username: 'b1', headline: 'Eng', avatarUrl: null }
+        builderProfile: { username: 'b1', headline: 'Eng', avatarObjectId: null }
       },
       stageEvents: [
         {
