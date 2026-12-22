@@ -1,5 +1,12 @@
 "use client";
 import { useState } from "react";
+import { Mail } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { apiClient } from "@/lib/api/client";
 
 function message(error: unknown): string {
@@ -28,23 +35,24 @@ export function EmailChangeCard({ email, hasPassword }: { email: string; hasPass
   }
 
   return (
-    <div className="field settings-readonly" aria-labelledby="email-change-heading">
-      <span id="email-change-heading">Email</span>
-      <strong>{email}</strong>
-      {sentTo && <small role="status">We sent a confirmation link to {sentTo}. Your email changes once you open it; until then you keep signing in with {email}.</small>}
-      {!hasPassword && <small>Your email is managed by your Google sign-in, so it cannot be changed here.</small>}
-      {hasPassword && !open && <span><button type="button" className="btn btn-secondary" onClick={() => { setOpen(true); setSentTo(""); setError(""); }}>Change email</button></span>}
+    <VStack gap={3} role="group" aria-labelledby="email-change-heading" className="rounded-2xl bg-muted p-4">
+      <HStack gap={3} align="center" justify="between" wrap="wrap">
+        <HStack gap={3} align="center" className="min-w-0 flex-1 basis-52">
+          <Mail size={19} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+          <VStack className="min-w-0"><Text id="email-change-heading" size="sm" color="secondary">Email</Text><Text weight="semibold" className="[overflow-wrap:anywhere]">{email}</Text></VStack>
+        </HStack>
+        {hasPassword && !open && <Button size="lg" label="Change email" onClick={() => { setOpen(true); setSentTo(""); setError(""); }} className="bg-surface" />}
+      </HStack>
+      {sentTo && <Banner role="status" status="success" title={"We sent a confirmation link to " + sentTo} description={`Your email changes once you open it. Until then you keep signing in with ${email}.`} />}
+      {!hasPassword && <Text as="p" size="sm" color="secondary">Your email is managed by your Google sign-in, so it cannot be changed here.</Text>}
       {open && (
-        <form className="form-stack" style={{ maxWidth: 420 }} onSubmit={e => void submit(e)}>
-          <label className="field"><span>New email address</span><input className="input" type="email" autoComplete="email" required value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
-          <label className="field"><span>Your password</span><input className="input" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
-          {error && <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>{error}</p>}
-          <span style={{ display: "flex", gap: 8 }}>
-            <button className="btn" disabled={busy || !newEmail.trim() || !password}>{busy ? "Sending…" : "Send confirmation link"}</button>
-            <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
-          </span>
+        <form className="flex w-full max-w-md flex-col gap-4" onSubmit={e => void submit(e)}>
+          <TextInput type="email" size="lg" width="100%" label="New email address" autoComplete="email" isRequired value={newEmail} onChange={setNewEmail} />
+          <TextInput type="password" size="lg" width="100%" label="Your password" autoComplete="current-password" isRequired value={password} onChange={setPassword} />
+          {error && <Banner role="alert" status="error" title={error} />}
+          <HStack gap={2} wrap="wrap"><Button type="submit" variant="primary" size="lg" label={busy ? "Sending…" : "Send confirmation link"} isLoading={busy} isDisabled={!newEmail.trim() || !password} /><Button size="lg" label="Cancel" onClick={() => setOpen(false)} className="bg-surface" /></HStack>
         </form>
       )}
-    </div>
+    </VStack>
   );
 }

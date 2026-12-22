@@ -1,19 +1,15 @@
 /* eslint-disable @next/next/no-img-element -- Private signed profile images. */
 "use client";
 import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton";
-import { useCollection } from "./collections";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { ProofShowcase, type ShowcaseAction } from "@/components/proof-showcase";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Fragment } from "react";
 import {
   Archive,
   ArchiveRestore,
-  ArrowLeft,
-  CheckCircle2,
   ExternalLink,
   Pencil,
   Send,
@@ -22,16 +18,12 @@ import {
 import {
   EmptyState,
   LoadingSkeleton,
-  PageHeader,
-  StatusBadge,
 } from "@/components/common";
 import {
-  applyToOpportunity,
   archiveProof,
   deleteProof,
   emptyAppData,
   getProof,
-  getPublicOpportunity,
   restoreProof,
   submitProofForReview,
   useAppData,
@@ -39,27 +31,22 @@ import {
   } from "@/lib/data";
 import type {
   ProofDto,
-  PublicOpportunityDto,
 } from "@/types";
 import {
   DataProfileProps,
-  EmptyInline,
-  Panel,
   Unknown,
 } from "./shared";
 import { LoginForm } from "@/components/auth/login-form";
 import { publicAppHref } from "@/lib/role-apps";
-import { ApiError } from "@/lib/api/client";
 import { WrongWorkspace } from "@/components/auth/auth-guard";
 import { formatEnumLabel } from "@/lib/utils";
-import { proofAttachIssues } from "@/lib/proof-readiness";
-import { buttonLikeProps } from "@/lib/keyboard";
 
 // Every workspace URL shares one route, so each page is loaded on its own; otherwise all of them ship with the first.
 const loading = () => <DetailSkeleton label="Loading page" />;
 const HomePage = dynamic(() => import("./home-page").then(m => m.HomePage), { loading });
 const ProofsPage = dynamic(() => import("./proofs-page").then(m => m.ProofsPage), { loading });
 const OpportunitiesPage = dynamic(() => import("./opportunities-page").then(m => m.OpportunitiesPage), { loading });
+const OpportunityDetail = dynamic(() => import("./opportunity-detail").then(m => m.OpportunityDetail), { loading });
 const ApplicationsPage = dynamic(() => import("./applications-page").then(m => m.ApplicationsPage), { loading });
 const ApplicationDetail = dynamic(() => import("./application-detail").then(m => m.ApplicationDetail), { loading });
 const BookmarksPage = dynamic(() => import("./bookmarks-page").then(m => m.BookmarksPage), { loading });
@@ -120,7 +107,6 @@ export function PortalPage({ segments }: { segments: string[] }) {
       <OpportunityDetail
         companySlug={segments[1]}
         slug={segments[2]}
-        data={data}
       />
     );
   if (page === "challenges")
@@ -232,218 +218,6 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
       overflow={overflow}
       share={shared ? publicUrl : undefined}
     />
-  );
-}
-
-function OpportunityDetail({ companySlug, slug }: { companySlug: string; slug: string } & { data: DataProfileProps["data"] }) {
-  const [opportunity, setOpportunity] = useState<PublicOpportunityDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [coverNote, setCoverNote] = useState("");
-  const [shareConsent, setShareConsent] = useState(false);
-  const [selectedProofIds, setSelectedProofIds] = useState<string[]>([]);
-  const [message, setMessage] = useState("");
-  const [failure, setFailure] = useState("");
-  const [submittedAppId, setSubmittedAppId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [loadError, setLoadError] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    getPublicOpportunity(companySlug, slug)
-      .then((res) => { if (!cancelled) setOpportunity(res); })
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        // Only "no such role" is a not-found; a network or server problem must not look like one.
-        if (error instanceof ApiError && error.status === 404) setOpportunity(null);
-        else setLoadError(error instanceof Error ? error.message : "Something went wrong.");
-      })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [companySlug, slug]);
-
-  const attachable = useCollection<ProofDto>("/proofs?limit=50");
-  const publishedProofs = attachable.items.filter((p) => p.status !== "ARCHIVED");
-
-  function toggleProof(id: string) {
-    setSelectedProofIds((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : prev.length >= 5 ? prev : [...prev, id]
-    );
-  }
-
-  async function apply() {
-    if (!opportunity?.id) return;
-    setBusy(true);
-    setMessage(""); setFailure("");
-    try {
-      const res = await applyToOpportunity(opportunity.id, {
-        coverNote: coverNote || undefined,
-        proofIds: selectedProofIds,
-        shareConsent,
-      });
-      setMessage("Your application has been successfully submitted!");
-      setSubmittedAppId(res?.id || "submitted");
-    } catch (error) {
-      setFailure(error instanceof Error ? error.message : "Could not submit your application.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (loading) return <DetailSkeleton label="Loading opportunity" />;
-  if (loadError) return <EmptyState title="Could not load this opportunity" description={`${loadError} Reload the page to try again.`} />;
-  if (!opportunity) return <Unknown />;
-
-  const alreadyApplied = Boolean(opportunity.viewer?.hasApplied) || Boolean(submittedAppId);
-  const appStage = opportunity.viewer?.applicationStage || "APPLIED";
-  const mappedStage = appStage;
-
-  return (
-    <>
-      <div style={{ marginBottom: 14 }}>
-        <Link href="/user/opportunities" className="btn btn-secondary btn-sm" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-          <ArrowLeft size={14} /> Back to all opportunities
-        </Link>
-      </div>
-
-      <PageHeader
-        eyebrow={opportunity.company.displayName}
-        title={opportunity.title}
-        description={opportunity.description ?? "Review role expectations, compensation, and submit your relevant proof."}
-      />
-
-      <div className="detail-grid">
-        <div className="stack">
-          <Panel title="About the role">
-            <div className="tag-row" style={{ marginBottom: 12 }}>
-              <span className="tag">{formatEnumLabel(opportunity.type)}</span>
-              <span className="tag">{formatEnumLabel(opportunity.workMode)}</span>
-              <span className="tag">{formatEnumLabel(opportunity.experienceLevel)}</span>
-              {opportunity.location && (
-                <span className="tag">{opportunity.location.city}, {opportunity.location.country}</span>
-              )}
-            </div>
-
-            {opportunity.compensation && (
-              <div style={{ padding: "12px 16px", background: "#f8fafc", borderRadius: 8, margin: "14px 0", fontSize: "var(--text-body)" }}>
-                <strong>Compensation:</strong> {opportunity.compensation.currency} {opportunity.compensation.min.toLocaleString()} – {opportunity.compensation.max.toLocaleString()} / {formatEnumLabel(opportunity.compensation.period)}
-              </div>
-            )}
-
-            {opportunity.responsibilities && (
-              <>
-                <h3 style={{ marginTop: 18 }}>Key Responsibilities</h3>
-                <p className="subtle" style={{ whiteSpace: "pre-wrap", lineHeight: "var(--leading-body)" }}>{opportunity.responsibilities}</p>
-              </>
-            )}
-
-            {opportunity.requirements && (
-              <>
-                <h3 style={{ marginTop: 18 }}>Requirements & Qualifications</h3>
-                <p className="subtle" style={{ whiteSpace: "pre-wrap", lineHeight: "var(--leading-body)" }}>{opportunity.requirements}</p>
-              </>
-            )}
-
-            <h3 style={{ marginTop: 18 }}>Relevant Skills Expected</h3>
-            <div className="tag-row" style={{ marginTop: 8 }}>
-              {opportunity.skills.map((s) => (
-                <span className="tag" key={s.slug}>{s.name}</span>
-              ))}
-            </div>
-          </Panel>
-        </div>
-
-        <aside>
-          <span id="apply" style={{ scrollMarginTop: 80 }} />
-          <Panel title={alreadyApplied ? "Application Submitted" : "Submit Your Application"}>
-            {alreadyApplied ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <StatusBadge value={mappedStage} />
-                </div>
-                <p className="subtle" style={{ fontSize: "var(--text-card-desc)", margin: 0 }}>
-                  You have applied to this role. The hiring team is evaluating your portfolio.
-                </p>
-                <Link href="/user/applications" className="btn btn-secondary btn-sm" style={{ marginTop: 4 }}>
-                  Track in Applications →
-                </Link>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <div className="field field-full">
-                  <label htmlFor="application-cover-note">Cover Note / Message to Recruiter</label>
-                  <textarea
-                    id="application-cover-note"
-                    className="textarea"
-                    rows={4}
-                    placeholder="Introduce yourself, your key strengths, and highlight which proof best showcases your abilities for this role..."
-                    value={coverNote}
-                    onChange={(event) => setCoverNote(event.target.value)}
-                  />
-                </div>
-
-                <div className="field field-full">
-                  <label>Attach Proofs (up to 5)</label>
-                  <p className="subtle" style={{ fontSize: "var(--text-card-desc)", margin: "2px 0 8px" }}>
-                    Select the work samples that prove your fitness for this specific position:
-                  </p>
-                  <div style={{ display: "grid", gap: 8 }}>
-                    {publishedProofs.map((p) => {
-                      const isSelected = selectedProofIds.includes(p.id);
-                      const issues = proofAttachIssues(p);
-                      const blocked = issues.length > 0;
-                      return (
-                        <div
-                          key={p.id}
-                          className={`proof-selectable-card ${isSelected ? "selected" : ""}`}
-                          style={{ padding: "10px 12px", cursor: blocked ? "not-allowed" : "pointer", opacity: blocked ? 0.65 : 1 }}
-                          {...buttonLikeProps(() => toggleProof(p.id), { pressed: isSelected, disabled: blocked })}
-                        >
-                          <div>
-                            <strong style={{ fontSize: "var(--text-card-desc)" }}>{p.title || "Untitled proof"}</strong>
-                            <p className="subtle" style={{ fontSize: "var(--text-meta)", margin: 0 }}>
-                              {blocked ? `Finish this proof first: ${issues.join(", ")}.` : p.skills.slice(0, 2).map((s) => s.name).join(", ")}
-                            </p>
-                          </div>
-                          {isSelected && <CheckCircle2 size={16} color="#2563eb" />}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {!publishedProofs.length && !attachable.loading && (
-                    <EmptyInline items={publishedProofs} text="You have no proofs to attach yet. Create a proof first." />
-                  )}
-                </div>
-
-                {selectedProofIds.length > 0 && (
-                  <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: "var(--text-card-desc)", cursor: "pointer", lineHeight: "var(--leading-body)" }}>
-                    <input
-                      type="checkbox"
-                      checked={shareConsent}
-                      onChange={(e) => setShareConsent(e.target.checked)}
-                      style={{ marginTop: 3 }}
-                    />
-                    <span>
-                      I consent to share a snapshot of these selected proofs and evidence files with <strong>{opportunity.company.displayName}</strong>, even if set to unlisted or private.
-                    </span>
-                  </label>
-                )}
-
-                {message && <p role="status" className="notice notice-success">{message}</p>}{failure && <p role="alert" className="badge badge-danger">{failure}</p>}
-
-                <button
-                  className="btn btn-primary"
-                  disabled={busy || (selectedProofIds.length > 0 && !shareConsent)}
-                  onClick={apply}
-                >
-                  {busy ? "Submitting application…" : "Submit Application"}
-                </button>
-              </div>
-            )}
-          </Panel>
-        </aside>
-      </div>
-    </>
   );
 }
 

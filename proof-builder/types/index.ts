@@ -214,7 +214,7 @@ export interface BuilderApplicationDto {
   createdAt: string;
   updatedAt: string;
   withdrawnAt: string | null;
-  proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotPublishedAt: string; proofAvailable: boolean }[];
+  proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotPublishedAt: string; proofAvailable: boolean; /** Only when one application is opened. */ thumbnailUrl?: string | null }[];
   stageEvents: { id: string; fromStage: ApplicationStageValue | null; toStage: ApplicationStageValue; createdAt: string }[];
   interviews?: InterviewDto[];
 }

@@ -1,6 +1,17 @@
 "use client";
 import { useState } from "react";
+import { ShieldCheck } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Link } from "@astryxdesign/core/Link";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { apiClient } from "@/lib/api/client";
+import { Token } from "@astryxdesign/core/Token";
 
 type Step = "idle" | "password" | "verify" | "codes" | "disable";
 
@@ -44,62 +55,63 @@ export function TwoFactorCard({ enabled, hasPassword, onChanged }: { enabled: bo
     const a = document.createElement("a"); a.href = href; a.download = "build-the-proof-recovery-codes.txt"; a.click(); URL.revokeObjectURL(href);
   }
 
+  const cancel = <Button size="lg" label="Cancel" onClick={reset} />;
+  const field = "flex w-full max-w-md flex-col gap-4";
   return (
-    <section className="card card-pad settings-card" aria-labelledby="two-factor-heading">
-      <h2 id="two-factor-heading" style={{ marginTop: 0 }}>Two-step verification</h2>
-      {!hasPassword ? (
-        <p className="subtle">You sign in with Google, so your Google account protects this one. Turn on two-step verification there.</p>
-      ) : (
-        <>
-          <p className="subtle">{enabled ? "On. Signing in needs a code from your authenticator app." : "Off. Add a second step so a stolen password is not enough to get in."}</p>
-          {error && <p role="alert" style={{ color: "#b91c1c", margin: "8px 0" }}>{error}</p>}
+    <Card padding={5} role="region" aria-labelledby="two-factor-heading">
+      <VStack gap={4}>
+        <HStack gap={3} justify="between" align="start" wrap="wrap">
+          <HStack gap={4} align="start" className="min-w-52 flex-1">
+            <HStack aria-hidden="true" align="center" justify="center" className="size-12 shrink-0 rounded-xl bg-[#cdebd6] text-[#0b6338]"><ShieldCheck size={22} /></HStack>
+            <VStack gap={0.5} className="min-w-0">
+              <HStack gap={2} align="center" wrap="wrap"><Heading level={2} weight="semibold" id="two-factor-heading">Two-step verification</Heading>{hasPassword && <Token label={enabled || step === "codes" ? "On" : "Off"} color={enabled || step === "codes" ? "green" : "gray"} />}</HStack>
+              <Text as="p" color="secondary">{!hasPassword ? "You sign in with Google, so your Google account protects this one. Turn on two-step verification there."
+                : enabled ? "Signing in needs a code from your authenticator app." : "Add a second step so a stolen password is not enough to get in."}</Text>
+            </VStack>
+          </HStack>
+          {hasPassword && step === "idle" && <Button size="lg" variant={enabled ? "secondary" : "primary"} label={enabled ? "Turn off" : "Turn on"} onClick={() => { setStep(enabled ? "disable" : "password"); setError(""); }} />}
+        </HStack>
+        {error && <Banner role="alert" status="error" title={error} />}
 
-          {step === "idle" && (enabled
-            ? <button type="button" className="btn btn-secondary" onClick={() => { setStep("disable"); setError(""); }}>Turn off</button>
-            : <button type="button" className="btn" onClick={() => { setStep("password"); setError(""); }}>Turn on</button>)}
+        {step === "password" && (
+          <form className={field} onSubmit={e => { e.preventDefault(); void start(); }}>
+            <TextInput type="password" size="lg" width="100%" label="Confirm your password to begin" autoComplete="current-password" isRequired value={password} onChange={setPassword} />
+            <HStack gap={2}><Button type="submit" variant="primary" size="lg" label={busy ? "Checking…" : "Continue"} isLoading={busy} isDisabled={!password} />{cancel}</HStack>
+          </form>
+        )}
 
-          {step === "password" && (
-            <form className="form-stack" style={{ maxWidth: 420 }} onSubmit={e => { e.preventDefault(); void start(); }}>
-              <label className="field"><span>Confirm your password to begin</span><input className="input" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
-              <span style={{ display: "flex", gap: 8 }}><button className="btn" disabled={busy || !password}>{busy ? "Checking…" : "Continue"}</button><button type="button" className="btn btn-secondary" onClick={reset}>Cancel</button></span>
-            </form>
-          )}
+        {step === "verify" && (
+          <form className={field} onSubmit={e => { e.preventDefault(); void enable(); }}>
+            <ol className="grid list-decimal gap-2 ps-5">
+              <li>Install an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy).</li>
+              <li>Add a new account and enter this key: <strong className="font-mono tracking-wider break-all" data-testid="two-factor-secret">{grouped(secret)}</strong>. On a phone you can also <Link href={otpauth}>open it in your authenticator app</Link>.</li>
+              <li>Enter the 6-digit code the app shows.</li>
+            </ol>
+            <TextInput size="lg" width="100%" label="6-digit code" inputMode="numeric" autoComplete="one-time-code" isRequired value={code} onChange={v => setCode(v.slice(0, 7))} />
+            <HStack gap={2}><Button type="submit" variant="primary" size="lg" label={busy ? "Checking…" : "Turn on"} isLoading={busy} isDisabled={code.replace(/\s/g, "").length < 6} />{cancel}</HStack>
+          </form>
+        )}
 
-          {step === "verify" && (
-            <form className="form-stack" style={{ maxWidth: 460 }} onSubmit={e => { e.preventDefault(); void enable(); }}>
-              <ol style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 8 }}>
-                <li>Install an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy).</li>
-                <li>Add a new account and enter this key: <strong style={{ fontFamily: "monospace", letterSpacing: "0.05em", wordBreak: "break-all" }} data-testid="two-factor-secret">{grouped(secret)}</strong>. On a phone you can also <a href={otpauth}>open it in your authenticator app</a>.</li>
-                <li>Enter the 6-digit code the app shows.</li>
-              </ol>
-              <label className="field"><span>6-digit code</span><input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required value={code} onChange={e => setCode(e.target.value)} /></label>
-              <span style={{ display: "flex", gap: 8 }}><button className="btn" disabled={busy || code.replace(/\s/g, "").length < 6}>{busy ? "Checking…" : "Turn on"}</button><button type="button" className="btn btn-secondary" onClick={reset}>Cancel</button></span>
-            </form>
-          )}
+        {step === "codes" && (
+          <VStack gap={4} className="max-w-md">
+            <Text as="p"><Text weight="semibold">Two-step verification is on.</Text> Save these recovery codes somewhere safe. Each works once if you lose your phone, and they will not be shown again.</Text>
+            <ul className="grid list-none grid-cols-2 gap-1.5 rounded-xl bg-muted p-4 font-mono" data-testid="recovery-codes">{recovery.map(c => <li key={c}>{c}</li>)}</ul>
+            <HStack gap={2} wrap="wrap">
+              <Button size="lg" label={copied ? "Copied" : "Copy codes"} onClick={() => void copyCodes()} />
+              <Button size="lg" label="Download" onClick={downloadCodes} />
+              <Button size="lg" variant="primary" label="I have saved them" onClick={finish} />
+            </HStack>
+          </VStack>
+        )}
 
-          {step === "codes" && (
-            <div className="form-stack" style={{ maxWidth: 460 }}>
-              <p><strong>Two-step verification is on.</strong> Save these recovery codes somewhere safe. Each works once if you lose your phone, and they will not be shown again.</p>
-              <ul style={{ listStyle: "none", margin: 0, padding: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontFamily: "monospace", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10 }} data-testid="recovery-codes">
-                {recovery.map(c => <li key={c}>{c}</li>)}
-              </ul>
-              <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button type="button" className="btn btn-secondary" onClick={() => void copyCodes()}>{copied ? "Copied" : "Copy codes"}</button>
-                <button type="button" className="btn btn-secondary" onClick={downloadCodes}>Download</button>
-                <button type="button" className="btn" onClick={finish}>I have saved them</button>
-              </span>
-            </div>
-          )}
-
-          {step === "disable" && (
-            <form className="form-stack" style={{ maxWidth: 420 }} onSubmit={e => { e.preventDefault(); void disable(); }}>
-              <label className="field"><span>Your password</span><input className="input" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
-              <label className="field"><span>Code from your app, or a recovery code</span><input className="input" autoComplete="one-time-code" required value={code} onChange={e => setCode(e.target.value)} /></label>
-              <span style={{ display: "flex", gap: 8 }}><button className="btn btn-danger" disabled={busy || !password || !code.trim()}>{busy ? "Turning off…" : "Turn off two-step verification"}</button><button type="button" className="btn btn-secondary" onClick={reset}>Cancel</button></span>
-            </form>
-          )}
-        </>
-      )}
-    </section>
+        {step === "disable" && (
+          <form className={field} onSubmit={e => { e.preventDefault(); void disable(); }}>
+            <TextInput type="password" size="lg" width="100%" label="Your password" autoComplete="current-password" isRequired value={password} onChange={setPassword} />
+            <TextInput size="lg" width="100%" label="Code from your app, or a recovery code" autoComplete="one-time-code" isRequired value={code} onChange={setCode} />
+            <HStack gap={2} wrap="wrap"><Button type="submit" variant="destructive" size="lg" label={busy ? "Turning off…" : "Turn off two-step verification"} isLoading={busy} isDisabled={!password || !code.trim()} />{cancel}</HStack>
+          </form>
+        )}
+      </VStack>
+    </Card>
   );
 }

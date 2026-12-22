@@ -1,17 +1,24 @@
 import type { Request, Response } from 'express';
 import * as service from './application.service.js';
 import { toCompanyApplicationDto, toBuilderApplicationDto, type ApplicationFull } from './application.mapper.js';
+import { snapshotThumbnail } from './snapshot-thumbnail.js';
 
-let resolveLogo: (objectId: string) => Promise<string | null> = async () => null;
+let resolveFile: (objectId: string) => Promise<string | null> = async () => null;
 
 /** The routes are a shared module instance, so the file service is handed over once at startup. */
-export function setApplicationLogoResolver(resolve: typeof resolveLogo) {
-  resolveLogo = resolve;
+export function setApplicationFileResolver(resolve: typeof resolveFile) {
+  resolveFile = resolve;
 }
 
 async function builderDto(application: ApplicationFull) {
   const { logoObjectId } = application.opportunity.company;
-  return toBuilderApplicationDto(application, logoObjectId ? await resolveLogo(logoObjectId) : null);
+  return toBuilderApplicationDto(application, logoObjectId ? await resolveFile(logoObjectId) : null);
+}
+
+/** Pictures are only linked when one application is opened; a list of them would sign hundreds of links. */
+async function builderDetailDto(application: ApplicationFull) {
+  const [dto, pictures] = await Promise.all([builderDto(application), Promise.all(application.proofs.map(p => snapshotThumbnail(p.snapshot, resolveFile)))]);
+  return { ...dto, proofs: dto.proofs.map((proof, i) => ({ ...proof, thumbnailUrl: pictures[i] ?? null })) };
 }
 
 export async function createApplication(req: Request, res: Response) {
@@ -111,7 +118,7 @@ export async function getApplicationById(req: Request, res: Response) {
   if (viewAs === 'COMPANY') {
     res.json({ data: toCompanyApplicationDto(application) });
   } else {
-    res.json({ data: await builderDto(application) });
+    res.json({ data: await builderDetailDto(application) });
   }
 }
 
