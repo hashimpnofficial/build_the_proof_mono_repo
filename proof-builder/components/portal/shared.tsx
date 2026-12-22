@@ -3,8 +3,7 @@ import { useId } from "react";
 import { CheckCircle2, ChevronRight, Eye, FileText } from "lucide-react";
 import type { User } from "@/types";
 import type { useAppData } from "@/lib/data";
-import { EmptyState } from "@/components/common";
-import { publicAppHref } from "@/lib/role-apps";
+import { LostPage } from "@/components/common/lost-page";
 
 export type AppDataLocal = ReturnType<typeof useAppData>["data"];
 export interface DataProfileProps { data: AppDataLocal; profile: User; }
@@ -25,4 +24,4 @@ export function Textarea({ label, placeholder, name, defaultValue }: { label: st
 export function Sparkline({ values, labels }: { values: number[]; labels: string[] }) { const max = Math.max(...values, 1); return <div className="chart" role="img" aria-label={`Trend from ${values[0]} to ${values.at(-1)}`}>{values.map((value, index) => <div className="chart-bar-group" key={`${labels[index]}-${value}`}><div className="chart-bar" style={{ height: `${Math.max(12, (value / max) * 145)}px` }} title={String(value)}/><span>{labels[index]}</span></div>)}</div>; }
 export function splitList(value: string) { return value.split(",").map((item) => item.trim()).filter(Boolean); }
 export function average(values: number[]) { if (!values.length) return 0; return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length); }
-export function Unknown() { return <EmptyState title="This page is not available" description="Return to the dashboard and choose another section." action={<Link className="btn" href={publicAppHref("/login")}>Switch workspace</Link>}/>; }
+export function Unknown() { return <LostPage inside title="This page is not here" text="The link may be old. Pick a section from the menu, or go back to your dashboard."><Link className="btn" href="/user/dashboard">Go to dashboard</Link></LostPage>; }

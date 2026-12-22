@@ -1,4 +1,11 @@
 "use client";
+import Link from "next/link";
+import { LostPage } from "@/components/common/lost-page";
+
+/** Only when the menu or footer itself breaks, so it uses neither. */
 export default function ErrorPage({ reset }: { reset: () => void }) {
-  return <main className="container page-section"><div className="card empty"><div><h1>Something went off track</h1><p className="subtle">This page could not be displayed.</p><button className="btn" onClick={reset}>Try again</button></div></div></main>;
+  return <LostPage kind="broken" home="/" title="Something went off track" text="This page could not be shown. Try again, or go back to the home page.">
+    <button type="button" className="btn" onClick={reset}>Try again</button>
+    <Link className="btn btn-secondary" href="/">Go to home</Link>
+  </LostPage>;
 }
