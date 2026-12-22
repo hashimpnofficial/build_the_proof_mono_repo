@@ -719,7 +719,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       include: {
         builder:{select:person},
         peer:{select:person},
-        company:{select:{displayName:true,slug:true}},
+        company:{select:{displayName:true,slug:true,logoObjectId:true}},
         messages:{take:1,orderBy:[{createdAt:'desc'},{id:'desc'}],include:{attachments:{select:{id:true}}}},
         reads:{where:{userId:me}},
         stars:{where:{userId:me},select:{userId:true}},
@@ -732,12 +732,18 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       where: { companyId: { in: hiringCompanies }, status: 'ACTIVE', role: { in: ['RECRUITER','ADMIN','OWNER'] }, user: { lastSeenAt: { gt: recent } } },
       select: { companyId: true },
     })).map(m => m.companyId));
-    const enriched = await Promise.all(rows.map(async ({ stars, builder, peer, ...row }) => {
+    const enriched = await Promise.all(rows.map(async ({ stars, builder, peer, company, ...row }) => {
       // In a builder chat the other side is whichever builder is not the viewer.
       const other = row.kind === 'DIRECT' ? (builder.id === me ? peer : builder) : null;
       return {
         ...row,
-        builder: { displayName: builder.displayName, id: builder.id, builderProfile: builder.builderProfile && { headline: builder.builderProfile.headline, username: builder.builderProfile.username } },
+        builder: {
+          displayName: builder.displayName, id: builder.id,
+          builderProfile: builder.builderProfile && { headline: builder.builderProfile.headline, username: builder.builderProfile.username },
+          avatarUrl: builder.builderProfile?.avatarObjectId ? await files.resolveUrl(builder.builderProfile.avatarObjectId) : null,
+        },
+        // Hiring chats show the company's logo in the builder's inbox.
+        company: company && { displayName: company.displayName, slug: company.slug, logoUrl: company.logoObjectId ? await files.resolveUrl(company.logoObjectId) : null },
         peer: other && {
           id: other.id, displayName: other.displayName, username: other.builderProfile?.username ?? null, headline: other.builderProfile?.headline ?? null,
           avatarUrl: other.builderProfile?.avatarObjectId ? await files.resolveUrl(other.builderProfile.avatarObjectId) : null,
