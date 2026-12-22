@@ -754,6 +754,7 @@ input[type="file"] { width: 100%; min-width: 0; }
 .chart-bar-group { flex: 1; display: grid; align-items: end; gap: 8px; height: 160px; text-align: center; color: var(--muted); font-size: var(--text-meta); font-weight: 500; line-height: var(--leading-meta); }
 .chart-bar { width: 100%; max-width: 42px; margin-inline: auto; border-radius: 8px 8px 3px 3px; background: linear-gradient(#4285f4, #1a73e8); min-height: 12px; }
 .empty { display: grid; place-items: center; min-height: 260px; padding: 35px; text-align: center; }
+.empty > div > svg { margin-inline: auto; }
 .file-card { display: flex; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; }
 .review-layout { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(320px,.6fr); gap: 18px; }
 .score-ring { width: 105px; height: 105px; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--primary) calc(var(--score) * 1%), #e8eaed 0); }

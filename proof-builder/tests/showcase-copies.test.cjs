@@ -12,7 +12,7 @@ for (const file of ['lib/proof-blocks.ts', 'lib/video.ts', 'components/proof-sho
   });
 }
 
-for (const file of ['lib/role-detail.ts', 'lib/notification-groups.ts']) {
+for (const file of ['lib/role-detail.ts', 'lib/notification-groups.ts', 'lib/challenge.ts']) {
   test(`${file} is the same in the builder and company apps`, () => assert.equal(read(`company/${file}`), read(`proof-builder/${file}`)));
 }
 

@@ -274,6 +274,7 @@ export interface ChallengeDto {
     logoUrl?: string | null;
   };
   brief: {
+    type?: string; location?: string; experience?: string;
     objective: string;
     requirements: string;
     deliverables: string;
@@ -287,6 +288,7 @@ export interface ChallengeDto {
   participantCount?: number;
   interestCount?: number;
   joined?: boolean;
+  draft?: { proofId: string | null; note: string; checked: number[] } | null;
   interested?: boolean;
   submission?: ChallengeSubmissionDto | null;
   _count?: { submissions?: number; participants?: number; interests?: number };
@@ -307,6 +309,7 @@ export interface ChallengeSubmissionDto {
   proofId: string;
   note: string;
   snapshot: Record<string, unknown>;
+  thumbnailUrl?: string | null;
   winnerRank: number | null;
   reviewNote?: string;
   createdAt: string;

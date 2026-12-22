@@ -3,7 +3,6 @@ import "./globals.css"; // first: declares the cascade-layer order
 import "./typography.css";
 import "./fonts.css";
 import "./chat.css";
-import "./live-challenges.css";
 import "./live-workspace.css";
 import "./canvas.css";
 import "./social.css";

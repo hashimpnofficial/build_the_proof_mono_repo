@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import { uploadMedia } from "./media-upload";
 import { apiClient } from "./api/client";
+import type { CompanyApplicationDto } from "@/types";
 
 export interface PageResult<T>{data:T[];meta:{nextCursor:string|null;hasMore:boolean;totalCount?:number}}
 export interface TalentCandidate {
@@ -26,8 +27,8 @@ export interface ChallengeDto {
   resources?:{objectId:string;url:string|null;filename:string;mimeType:string|null;sizeBytes:number|null}[];company?:{displayName:string;slug:string};_count?:{submissions:number;participants?:number;interests?:number};
 }
 export interface SubmissionDto {
-  id:string;builderId:string;builder:{id:string;displayName:string};proofId:string;note:string;reviewNote:string|null;winnerRank:number|null;status:string;createdAt?:string;
-  snapshot:{title:string;summary:string;description:string;files:{id:string;label:string|null;url:string|null;objectId:string|null}[]};
+  id:string;builderId:string;builder:{id:string;displayName:string;avatarUrl?:string|null};thumbnailUrl?:string|null;proofId:string;note:string;reviewNote:string|null;winnerRank:number|null;status:string;createdAt?:string;
+  snapshot:NonNullable<CompanyApplicationDto["proofs"][number]["snapshot"]>&{title:string;summary:string};
 }
 export interface ConversationDto {
   id:string;companyId:string;builderId:string;updatedAt:string;unread:number;

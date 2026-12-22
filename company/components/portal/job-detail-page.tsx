@@ -8,7 +8,7 @@ import { DetailSkeleton } from "@/components/common/skeleton";
 import { archiveOpportunity, closeOpportunity, duplicateOpportunity, publishOpportunity, restoreOpportunity } from "@/lib/data";
 import { jobActions, jobStatusLabel, type JobAction } from "@/lib/jobs";
 import { dayText, deadlineFact, placeFact } from "@/lib/review";
-import { listItems, payFact } from "@/lib/role-detail";
+import { payFact } from "@/lib/role-detail";
 import { formatEnumLabel } from "@/lib/utils";
 import { canRecruit, useWorkspace } from "@/lib/workspace";
 import { useResource, type CompanyMedia, type PageResult } from "@/lib/workspace-api";
@@ -16,7 +16,7 @@ import type { CompanyApplicationDto, OpportunityDto } from "@/types";
 import { JobEditor } from "./job-page";
 import type { DataProfileProps } from "./shared";
 import { Empty, Feedback } from "./ui";
-import { CandidateWork, FactTiles, RoleCover, type Fact } from "./work";
+import { CandidateWork, FactTiles, RoleCover, Written, type Fact } from "./work";
 
 const LABEL: Record<JobAction, string> = { edit: "Edit", publish: "Publish", close: "Close job", archive: "Archive", restore: "Restore", duplicate: "Duplicate" };
 const RUN = { publish: publishOpportunity, close: closeOpportunity, archive: archiveOpportunity, restore: restoreOpportunity, duplicate: duplicateOpportunity };
@@ -50,12 +50,6 @@ function CandidateWorks({ job }: { job: OpportunityDto }) {
       {sent.loading ? <DetailSkeleton label="Loading candidate work" /> : <ul className={"wf-works" + (items.length >= 5 ? " lead" : "")}>{items.map((app, i) => <CandidateWork key={app.id} application={app} index={i} />)}</ul>}
     </section>
   );
-}
-
-function Written({ title, text, asList = false }: { title: string; text: string | null; asList?: boolean }) {
-  const lines = asList ? listItems(text) : [];
-  if (!text?.trim()) return null;
-  return <div className="wf-stack"><h3>{title}</h3>{lines.length > 1 ? <ul className="wf-list">{lines.map((line, i) => <li key={i}>{line}</li>)}</ul> : <p className="wf-prose">{text}</p>}</div>;
 }
 
 export function OpportunityDetailPage({ id, data, profile }: { id: string } & DataProfileProps) {
