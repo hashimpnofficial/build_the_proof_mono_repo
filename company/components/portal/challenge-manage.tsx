@@ -12,7 +12,7 @@ import { localMinute, matchesFilter, submissionLabel, type SubmissionFilter } fr
 import { dayText, deadlineFact } from "@/lib/review";
 import { formatEnumLabel } from "@/lib/utils";
 import { canRecruit, useWorkspace } from "@/lib/workspace";
-import { usePagedCollection, useResource, type ChallengeDto, type CompanyMedia, type PageResult, type SubmissionDto, type TalentCandidate } from "@/lib/workspace-api";
+import { usePagedCollection, useResource, type ChallengeDto, type CompanyMedia, type SubmissionDto, type TalentCandidate } from "@/lib/workspace-api";
 import { ChallengeEditor } from "./challenge-editor";
 import { SubmissionReview } from "./challenge-submission";
 import { Drawer, Empty, Feedback, InputField } from "./ui";
