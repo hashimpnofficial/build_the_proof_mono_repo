@@ -42,3 +42,16 @@ it('returns the display name and counts only public, published proofs in the pro
   expect(profile.displayName).toBe('Stats Builder');
   expect(profile.stats).toEqual({ proofCount: 2, totalViews: 15, badgeCount: 2, wins: 1 });
 });
+
+it('shows availability to everyone who can see the profile, and says nothing when it is not set', async () => {
+  expect((await service.getPublicProfile('stats-builder', null)).availability).toBeNull();
+  await db.prisma.builderProfile.update({ where: { userId: builderId }, data: { availability: 'OPEN_TO_WORK' } });
+  expect((await service.getPublicProfile('stats-builder', null)).availability).toBe('OPEN_TO_WORK');
+});
+
+it('tells the owner how often each of their proofs was viewed, and 0 before anyone has', async () => {
+  const [{ list }, { toProofDto }] = await Promise.all([import('@/modules/proof/proof.repository.js'), import('@/modules/proof/proof.mapper.js')]);
+  await db.prisma.proof.create({ data: { ownerId: builderId, slug: 'never-seen', title: 'never-seen', summary: 'Summary', description: 'Description' } });
+  const views = Object.fromEntries((await list(builderId, { limit: 50 })).map(p => [p.slug, toProofDto(p).views]));
+  expect(views).toMatchObject({ 'shown-published': 10, 'shown-featured': 5, 'never-seen': 0 });
+});

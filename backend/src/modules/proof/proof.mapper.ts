@@ -4,6 +4,8 @@ export type ProofFull = Proof & {
   skillCategory: SkillCategory | null;
   skills: (ProofSkill & { skill: Skill })[];
   files: ProofFile[];
+  /** Only the owner's list asks for this. */
+  metric?: { views: number } | null;
 };
 
 export function toProofDto(proof: ProofFull) {
@@ -35,6 +37,7 @@ export function toProofDto(proof: ProofFull) {
     tools: proof.tools,
     contentBlocks: proof.contentBlocks,
     coverObjectId: proof.coverObjectId,
+    ...(proof.metric !== undefined && { views: proof.metric?.views ?? 0 }),
     createdAt: proof.createdAt,
     updatedAt: proof.updatedAt,
     submittedAt: proof.submittedAt,

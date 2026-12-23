@@ -17,11 +17,12 @@ import { FormSkeleton } from "@/components/common/skeleton";
 import { ApiError, apiClient, logout } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
 import { PASSWORD_HINT, passwordProblem } from "@/lib/password-rule";
-import { getProfileStrength, uploadResume } from "@/lib/data";
+import { getProfileStrength, setBuilderSkills, uploadResume, type AppData } from "@/lib/data";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
-import type { User } from "@/types";
+import type { SkillDto, User } from "@/types";
 import { connectGithub, disconnectGithub, getGithubStatus, type GithubStatus } from "@/lib/github";
 import { AvatarUploader } from "./avatar-uploader";
+import { SkillPicker } from "./skill-picker";
 import { TwoFactorCard } from "./two-factor-card";
 import { EmailChangeCard } from "./email-change-card";
 import { Pick } from "./ui/controls";
@@ -45,6 +46,7 @@ type RawProfile = {
   username: string; headline: string | null; bio: string | null; location: string | null; phone: string | null;
   visibility: Visibility; showEmail: boolean; showPhone: boolean; allowMessages: boolean; allowBuilderMessages?: boolean; primarySkillCategoryId: string | null;
   availability: "OPEN_TO_WORK" | "OPEN_TO_OFFERS" | "NOT_AVAILABLE" | null;
+  skills: { id: string; slug: string; name: string }[];
 };
 type Prefs = { applications: boolean; messages: boolean; challenges: boolean; email: boolean };
 type Category = { id: string; slug: string; name: string };
@@ -100,7 +102,7 @@ async function endSession(to: string) {
   window.location.assign(to);
 }
 
-export function SettingsWorkspace({ profile }: { profile: User }) {
+export function SettingsWorkspace({ profile, data }: { profile: User; data: AppData }) {
   const [section, setSection] = useState<SectionId>("account");
   const [me, setMe] = useState<Me | null>(null);
   const [raw, setRaw] = useState<RawProfile | null>(null);
@@ -146,7 +148,7 @@ export function SettingsWorkspace({ profile }: { profile: User }) {
           {!me || !raw ? (!error && <FormSkeleton fields={5} label="Loading your settings" />) : (
             <>
               {section === "account" && <AccountSection me={me} raw={raw} profile={profile} onChanged={reload} onEditProfile={() => choose("profile")} />}
-              {section === "profile" && <ProfileSection raw={raw} onChanged={reload} />}
+              {section === "profile" && <ProfileSection raw={raw} data={data} onChanged={reload} />}
               {section === "notifications" && <NotificationsSection />}
               {section === "privacy" && <PrivacySection raw={raw} onChanged={reload} />}
               {section === "preferences" && <PreferencesSection raw={raw} onChanged={reload} />}
@@ -322,7 +324,26 @@ function AccountExit({ kind, hasPassword, onClose }: { kind: ExitKind; hasPasswo
   );
 }
 
-function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => void }) {
+/** The skills shown on the profile, and the ones companies search by. */
+function SkillsCard({ raw, data, onChanged }: { raw: RawProfile; data: AppData; onChanged: () => void }) {
+  const saver = useSaver();
+  const saved = raw.skills.map(s => s.id);
+  const [chosen, setChosen] = useState(saved), [added, setAdded] = useState<SkillDto[]>([]);
+  // A builder's own skill may no longer be in the catalogue, so theirs are listed too.
+  const all = [...new Map([...raw.skills.map(s => ({ ...s, categoryId: raw.primarySkillCategoryId ?? "" }) as SkillDto), ...data.skills, ...added].map(s => [s.id, s])).values()];
+  const isSame = chosen.length === saved.length && chosen.every(id => saved.includes(id));
+  return (
+    <Card title="Skills" description="Shown on your profile. Companies can search by them.">
+      <form className="settings-form" aria-label="Skills" onSubmit={e => { e.preventDefault(); void saver.run(async () => { await setBuilderSkills(chosen); onChanged(); }, "Skills saved."); }}>
+        <SkillPicker skills={all} categoryId={raw.primarySkillCategoryId} selectedIds={chosen} onChange={setChosen} onSkillCreated={skill => setAdded(old => [...old, skill])} max={30} label="Your skills" />
+        <button className="btn" type="submit" disabled={saver.busy || isSame}>{saver.busy ? "Saving…" : "Save skills"}</button>
+        <Status message={saver.message} error={saver.error} />
+      </form>
+    </Card>
+  );
+}
+
+function ProfileSection({ raw, data, onChanged }: { raw: RawProfile; data: AppData; onChanged: () => void }) {
   const saver = useSaver();
   const resume = useSaver();
   const [form, setForm] = useState({ username: raw.username, headline: raw.headline ?? "", bio: raw.bio ?? "", location: raw.location ?? "", availability: raw.availability ?? "" });
@@ -347,7 +368,7 @@ function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => 
                 <option value="OPEN_TO_OFFERS">Open to offers</option>
                 <option value="NOT_AVAILABLE">Not available</option>
               </select>
-              <small>Companies see this, and anyone can filter public proofs by it.</small>
+              <small>Anyone who can open your profile sees this, and anyone can filter public proofs by it.</small>
             </label>
           </fieldset>
 
@@ -355,6 +376,7 @@ function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => 
           <Status message={saver.message} error={saver.error} />
         </form>
       </Card>
+      <SkillsCard raw={raw} data={data} onChanged={onChanged} />
       <Card title="Resume" description="Shown to companies you apply to.">
         <input type="file" aria-label="Upload resume" accept=".pdf,.doc,.docx" disabled={resume.busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void resume.run(async () => { await uploadResume(file); onChanged(); }, "Resume uploaded."); }} />
         <Status message={resume.message} error={resume.error} />
