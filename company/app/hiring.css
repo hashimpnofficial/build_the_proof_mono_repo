@@ -125,7 +125,7 @@
 .results-heading > .actions { margin-left: auto; }
 .talent-proofs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px 20px; }
 .talent-proof { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
-.talent-proof-cover { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 10px; background: var(--surface); color: var(--muted); }
+.talent-proof-cover { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 10px; background: var(--surface); color: var(--muted); }
 /* The whole picture shows, whatever its shape, on a soft background. */
 .talent-proof-cover img { display: block; width: 100%; height: 100%; object-fit: contain; transition: transform .3s var(--ease); }
 .talent-proof:hover .talent-proof-cover img { transform: scale(1.03); }
