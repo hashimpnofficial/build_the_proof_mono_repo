@@ -160,6 +160,8 @@ export interface ProofDto {
   approach: string | null; solution: string | null; keyOutcomes: string | null; methods: string | null;
   visibility: "PUBLIC" | "UNLISTED" | "PRIVATE";
   thumbnailUrl?:string|null;
+  /** How often it was opened. Sent with the owner's list, not with a single proof. */
+  views?: number;
   id: string;
   ownerId: string;
   slug: string;
@@ -343,6 +345,7 @@ export interface PublicBadgeDto {
 export interface PublicBuilderProfileDto {
   id: string; builderId: string; username: string; displayName: string;
   headline: string | null; bio: string | null; location: string | null; domain: string | null;
+  availability: "OPEN_TO_WORK" | "OPEN_TO_OFFERS" | "NOT_AVAILABLE" | null;
   avatarUrl: string | null; visibility: "PUBLIC" | "COMPANY_ONLY" | "PRIVATE";
   email: string | null; phone: string | null;
   stats: { proofCount: number; totalViews: number; badgeCount: number; wins: number };

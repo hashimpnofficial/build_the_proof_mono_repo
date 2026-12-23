@@ -182,7 +182,7 @@ export async function list(
     orderBy: [{[filters.sort??'createdAt']:filters.order??'desc'},{id:filters.order??'desc'}],
     ...(filters.cursor?{cursor:{id:filters.cursor},skip:1}:{}),
     take: filters.limit,
-    include: includeRelations,
+    include: { ...includeRelations, metric: { select: { views: true } } },
   });
 }
 

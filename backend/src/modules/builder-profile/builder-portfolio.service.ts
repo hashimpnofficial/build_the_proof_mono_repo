@@ -74,6 +74,7 @@ export async function getPublicProfile(username: string, actor: Actor | null) {
     avatarObjectId: profile.avatarObjectId,
     location: profile.location,
     domain: domain?.name ?? null,
+    availability: profile.availability,
     showEmail: profile.showEmail,
     showPhone: profile.showPhone,
     allowMessages: profile.allowMessages,

@@ -59,7 +59,7 @@ const BuilderOnboarding = dynamic(() => import("./onboarding-page").then(m => m.
 const ProofEditor = dynamic(() => import("./proof-editor").then(m => m.ProofEditor), { loading });
 const ProofStart = dynamic(() => import("./github-import").then(m => m.ProofStart), { loading });
 const SettingsWorkspace = dynamic(() => import("./settings-workspace").then(m => m.SettingsWorkspace), { loading });
-const BuilderProfilePage = dynamic(() => import("./social-pages").then(m => m.BuilderProfilePage), { loading });
+const BuilderProfilePage = dynamic(() => import("./builder-profile").then(m => m.BuilderProfilePage), { loading });
 const ExplorePage = dynamic(() => import("./social-pages").then(m => m.ExplorePage), { loading });
 const ExploreProofPage = dynamic(() => import("./social-pages").then(m => m.ExploreProofPage), { loading });
 const FollowingPage = dynamic(() => import("./social-pages").then(m => m.FollowingPage), { loading });
@@ -122,7 +122,7 @@ export function PortalPage({ segments }: { segments: string[] }) {
   if (page === "applications") return <ApplicationsPage />;
   if (page === "bookmarks") return <BookmarksPage />;
   if (page === "following") return <FollowingPage />;
-  if (page === "settings") return <SettingsWorkspace profile={profile} />;
+  if (page === "settings") return <SettingsWorkspace profile={profile} data={data} />;
   return <Unknown />;
 }
 
