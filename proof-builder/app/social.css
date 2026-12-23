@@ -72,7 +72,7 @@ a.explore-owner:hover { color: var(--primary); }
 .sp-tabs button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .sp-work-grid { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; margin: 0 0 20px; padding: 0; }
 .sp-work { position: relative; min-width: 0; }
-.sp-work-picture { display: grid; place-items: center; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 14px; background: var(--surface-hover); color: var(--muted); }
+.sp-work-picture { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 14px; background: var(--surface-hover); color: var(--muted); }
 .sp-work-picture img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .sp-work-lock { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: rgba(17, 24, 39, .82); color: #fff; font-size: var(--text-meta); line-height: var(--leading-meta); font-weight: 600; }
 .sp-work-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 12px; }
