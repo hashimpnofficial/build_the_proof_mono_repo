@@ -1,103 +1,5 @@
 .live-workspace{display:flex;flex-direction:column;gap:24px;max-width:1200px;margin:auto;color:#14243d}.live-eyebrow{font-size:var(--text-eyebrow);line-height:var(--leading-eyebrow);font-weight:600;letter-spacing:var(--tracking-eyebrow);color:var(--muted)}.live-card{border:1px solid #e1e8f1;border-radius:17px;background:#fff;overflow:hidden;min-width:0}.live-card-body{padding:22px;display:flex;flex-direction:column;gap:16px}.live-card h2{font-size:var(--text-h2);font-weight:600;line-height:var(--leading-h2);letter-spacing:var(--tracking-h2);margin:0}.live-card p{font-size:var(--text-body);line-height:var(--leading-body);color:var(--muted);margin:0}.live-card small{font-size:var(--text-meta);font-weight:500;line-height:var(--leading-meta);color:var(--muted)}.live-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px}.live-toolbar>.input{max-width:260px}.live-search{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #dce5f1;padding:13px 16px;border-radius:12px;flex:1;max-width:580px;color:var(--muted)}.live-search input{border:0;background:transparent;outline:none;min-width:0;width:100%;font:inherit}.live-state{text-align:center;background:#fff;border:1px dashed #d9e4f2;border-radius:16px;padding:50px 24px;color:#75869e}.live-state h2{color:#263f62;font-size:var(--text-h2);font-weight:600;line-height:var(--leading-h2);margin:16px}.live-state .btn{margin:20px auto 0}.live-workspace button:focus-visible,.live-workspace a:focus-visible{outline:3px solid #90baff;outline-offset:3px}.live-workspace .text-link{display:flex;align-items:center;gap:6px;color:#1769e0}.live-workspace .tag-row{margin:0}.live-workspace .btn{white-space:normal}.live-workspace img{display:block}.topbar .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}@media(max-width:640px){.live-toolbar{align-items:stretch;flex-direction:column}.live-toolbar>.input{max-width:none}.live-workspace{gap:20px}}
 
-/* Canonical 5-Stage Pipeline Tracker & Application Detail (B9) */
-.application-stepper-container {
-  background: #fff;
-  border: 1px solid #e1e8f1;
-  border-radius: 16px;
-  padding: 24px 32px;
-  margin: 12px 0 20px;
-}
-.application-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: relative;
-}
-.application-stepper::before {
-  content: "";
-  position: absolute;
-  top: 18px;
-  left: 30px;
-  right: 30px;
-  height: 3px;
-  background: #e2e8f0;
-  z-index: 1;
-}
-.stepper-progress-line {
-  position: absolute;
-  top: 18px;
-  left: 30px;
-  height: 3px;
-  background: #2563eb;
-  z-index: 2;
-  transition: width 0.3s ease;
-}
-.stepper-step {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  background: #fff;
-  padding: 0 8px;
-}
-.stepper-circle {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 2px solid #cbd5e1;
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-pill);
-  line-height: var(--leading-pill);
-  font-weight: 600;
-  color: #64748b;
-  transition: all 0.2s ease;
-}
-.stepper-step.completed .stepper-circle {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
-}
-.stepper-step.active .stepper-circle {
-  border-color: #2563eb;
-  color: #2563eb;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
-}
-.stepper-label {
-  font-size: var(--text-pill);
-  line-height: var(--leading-pill);
-  font-weight: 600;
-  color: #64748b;
-  text-align: center;
-}
-.stepper-step.active .stepper-label {
-  color: #0f172a;
-  font-weight: 600;
-}
-.stepper-step.completed .stepper-label {
-  color: #334155;
-}
-.withdrawal-prompt {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  padding: 20px;
-  margin-top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-@media(max-width: 768px) {
-  .application-stepper-container { padding: 20px 14px; }
-  .stepper-circle { width: 32px; height: 32px; }
-  .application-stepper::before, .stepper-progress-line { top: 16px; left: 16px; right: 16px; }
-}
-
 /* Let page content shrink inside the flex layout instead of widening the page. */
 .page-stack { width: 100%; min-width: 0; max-width: 100%; }
 
@@ -126,8 +28,7 @@
 .settings-form { display: grid; gap: 14px; max-width: 560px; margin-top: 14px; }
 .settings-form .btn { justify-self: start; }
 .settings-row-stack { display: grid; gap: 8px; justify-items: start; }
-.settings-readonly { display: grid; gap: 4px; margin-top: 14px; }
-.settings-readonly small, .settings-check small { color: #64748b; font-size: var(--text-card-desc); line-height: var(--leading-card-desc); }
+.settings-check small { color: #64748b; font-size: var(--text-card-desc); line-height: var(--leading-card-desc); }
 .settings-fieldset { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; display: grid; gap: 14px; margin: 0; }
 .settings-fieldset legend { font-weight: 600; padding: 0 6px; }
 .settings-check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }

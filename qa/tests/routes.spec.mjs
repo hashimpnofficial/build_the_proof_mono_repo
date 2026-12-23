@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { login,inspect,uid,root,sidebar } from './helpers.mjs';
 const publicRoutes=['/','/proofs','/proofs/demo-project-1','/builders/aisha-patel','/companies','/companies/orbit-commerce','/about','/how-it-works','/contact','/login','/signup','/company-directory','/terms','/privacy'];
-const builderRoutes=['dashboard','proofs','proofs/new','proofs/'+uid(6,0),'challenges','challenges/'+uid(19,2),'opportunities','opportunities/fieldnote-finance/demo-role-10','applications','applications/'+uid(16,0),'bookmarks','messages','notifications','settings'];
+const builderRoutes=['dashboard','proofs','proofs/new','proofs/'+uid(6,0),'challenges','challenges/'+uid(19,2),'opportunities','opportunities/fieldnote-finance/demo-role-10','applications','applications/'+uid(16,0),'bookmarks','messages','notifications','following','settings'];
 const companyRoutes=['dashboard','talent','saved-talent','builders/'+uid(1,0),'builders/'+uid(1,1)+'/proofs/'+uid(6,1),'opportunities','opportunities/new','opportunities/'+uid(14,0),'applications','challenges','challenges/new','challenges/'+uid(19,0),'messages','notifications','profile','offices','settings'];
 for(const [app,port,routes,email,prefix] of [['public',5001,publicRoutes,null,''],['builder',5002,builderRoutes,'builder1@demo.test','/user/'],['company',5005,companyRoutes,'orbit-commerce-owner@demo.test','/company/']])test(app+' all routes and responsive layouts',async({page})=>{
   test.setTimeout(1200000);const errors=[],failedRequests=[],accessibility=[];

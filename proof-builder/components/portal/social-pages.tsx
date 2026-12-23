@@ -11,6 +11,7 @@ import {
   ArrowLeft, Award, Bookmark, Check, Eye, FileText, Grid3x3, Link2,
   Lock, MapPin, Medal, MessageSquare, PenLine, Plus, Search, Share2, Sparkles, Star, Trophy, UserRound,
 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { apiClient, ApiError } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
 import { formatEnumLabel } from "@/lib/utils";
@@ -21,6 +22,8 @@ import { DetailSkeleton, ListSkeleton } from "@/components/common/skeleton";
 import { EmptyState } from "@/components/common";
 import { More, State, useBookmarks, useCollection, useDebounced } from "./collections";
 import { ExploreCard } from "./explore-card";
+import { GridSkeleton } from "./ui/cards";
+import { matAt } from "./ui/cover";
 import { PageHero } from "./ui/hero";
 import { WavesArt } from "./ui/art";
 import type { AppData } from "@/lib/data";
@@ -277,13 +280,14 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
 
 type FollowedBuilder = { username: string; displayName: string; headline: string | null; avatarUrl: string | null; followedAt: string };
 
-function FollowingRow({ builder }: { builder: FollowedBuilder }) {
+/** A builder you follow: photo on a coloured band, what they do, and the Follow switch. */
+function FollowingCard({ builder, index }: { builder: FollowedBuilder; index: number }) {
   const follow = useFollow(builder.username, { followed: true });
-  return <li className="sp-following-row">
-    <Link href={profileHref(builder.username) ?? "#"} className="sp-following-who">
-      <Avatar url={builder.avatarUrl} name={builder.displayName} size="md" />
-      <span><strong>{builder.displayName}</strong>{builder.headline && <span>{builder.headline}</span>}</span>
-    </Link>
+  return <li className="sp-following-card">
+    <span aria-hidden="true" className={"sp-following-band " + matAt(index)} />
+    <Avatar url={builder.avatarUrl} name={builder.displayName} size="xl" />
+    <h2 className="type-card-title"><Link href={profileHref(builder.username) ?? "#"}>{builder.displayName}</Link></h2>
+    {builder.headline && <p>{builder.headline}</p>}
     <button type="button" className={`btn ${follow.followed ? "btn-secondary" : "btn-primary"}`} aria-pressed={follow.followed} aria-label={`${follow.followed ? "Following" : "Follow"} ${builder.displayName}`} disabled={follow.busy} onClick={() => void follow.toggle()}>{follow.followed ? "Following" : "Follow"}</button>
     {follow.error && <p role="alert" className="notice notice-danger">{follow.error}</p>}
   </li>;
@@ -293,11 +297,10 @@ function FollowingRow({ builder }: { builder: FollowedBuilder }) {
 export function FollowingPage() {
   const result = useCollection<FollowedBuilder>("/me/following?limit=24");
   return <div className="sp-following">
-    <h1>Following</h1>
-    {result.loading ? <ListSkeleton label="Loading the builders you follow" />
-      : result.error ? <State loading={false} error={result.error} empty={false} onRetry={result.reload} />
-      : !result.items.length ? <div className="live-state"><UserRound size={32} aria-hidden="true" /><h2>You don’t follow anyone yet</h2><p>Open a proof in Explore and press Follow on its builder.</p><Link className="btn" href="/user/explore">Go to Explore</Link></div>
-      : <ul className="sp-following-list">{result.items.map(b => <FollowingRow key={b.username} builder={b} />)}</ul>}
+    <PageHero isPageTitle eyebrow="Following" title="Builders you follow" text="Open a profile to see their newest proofs." art={<WavesArt className="absolute inset-y-0 end-[-16px] h-full w-[560px] max-w-none" />} />
+    {result.loading ? <GridSkeleton label="Loading the builders you follow" cards={8} height={230} />
+      : result.error || !result.items.length ? <State loading={false} error={result.error} empty onRetry={result.reload} emptyTitle="You don’t follow anyone yet" emptyText="Open a proof in Explore and press Follow on its builder." emptyAction={<Button size="lg" variant="primary" label="Go to Explore" href="/user/explore" />} />
+      : <ul className="sp-following-list">{result.items.map((b, i) => <FollowingCard key={b.username} builder={b} index={i} />)}</ul>}
     <More collection={result} />
   </div>;
 }
