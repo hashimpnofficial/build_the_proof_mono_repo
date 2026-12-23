@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { Field } from "@astryxdesign/core/Field";
 import { HStack } from "@astryxdesign/core/HStack";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -32,51 +32,38 @@ export function JoinBackdrop() {
   );
 }
 
-export function Tile({ icon, navy, className = "size-16" }: { icon: ReactNode; navy?: boolean; className?: string }) {
-  return <HStack as="span" aria-hidden="true" align="center" justify="center" className={`auth-tile ${navy ? "auth-tile-navy" : ""} shrink-0 ${className}`}>{icon}</HStack>;
-}
-
-/** Short ticked points. */
-export function Points({ items, className = "gap-2" }: { items: string[]; className?: string }) {
-  return (
-    <VStack as="ul" className={`m-0 list-none p-0 ${className}`}>
-      {items.map(item => (
-        <HStack as="li" key={item} gap={2} align="center">
-          <HStack as="span" aria-hidden="true" align="center" justify="center" className="size-4.5 shrink-0 rounded-full bg-accent-bg text-on-accent"><Check size={11} strokeWidth={3.4} /></HStack>
-          <Text color="secondary" className="join-card-text">{item}</Text>
-        </HStack>
-      ))}
-    </VStack>
-  );
+export function Tile({ icon, className = "size-16" }: { icon: ReactNode; className?: string }) {
+  return <HStack as="span" aria-hidden="true" align="center" justify="center" className={`auth-tile shrink-0 ${className}`}>{icon}</HStack>;
 }
 
 type Rules = { required?: boolean; minLength?: number; maxLength?: number; pattern?: string };
 type JoinFieldProps = Rules & {
-  id: string; label: string; value: string; onChange: (value: string) => void; type?: "text" | "email"; placeholder?: string; autoComplete?: string; hint?: string; autoFocus?: boolean; className?: string;
+  id: string; label: string; value: string; onChange: (value: string) => void; type?: "text" | "email"; placeholder?: string; autoComplete?: string; hint?: string; autoFocus?: boolean; className?: string; testId?: string; inputMode?: "numeric";
 };
 
 /** Text box. The rules go straight to the input, so the browser still checks them before submitting. */
-export function JoinField({ id, label, value, onChange, type = "text", placeholder, autoComplete, hint, autoFocus, className = "", ...rules }: JoinFieldProps) {
+export function JoinField({ id, label, value, onChange, type = "text", placeholder, autoComplete, hint, autoFocus, className = "", testId, inputMode, ...rules }: JoinFieldProps) {
   return (
     <VStack className={`min-w-0 gap-1.5 ${className}`}>
-      <TextInput {...rules} id={id} type={type} size="lg" width="100%" label={label} placeholder={placeholder} value={value} onChange={onChange} autoComplete={autoComplete} hasAutoFocus={autoFocus}
+      <TextInput {...rules} id={id} data-testid={testId} inputMode={inputMode} type={type} size="lg" width="100%" label={label} placeholder={placeholder} value={value} onChange={onChange} autoComplete={autoComplete} hasAutoFocus={autoFocus}
         aria-describedby={hint ? `${id}-hint` : undefined} controlClassName="h-(--auth-control) px-4" />
       {hint && <Text as="p" id={`${id}-hint`} size="sm" color="secondary">{hint}</Text>}
     </VStack>
   );
 }
 
-/** Password box with a show/hide button. */
-export function JoinPassword({ id, label, value, onChange, hint, toggleName = "password", ...rules }: Rules & { id: string; label: string; value: string; onChange: (value: string) => void; hint?: string; toggleName?: string }) {
+/** Password box with a show/hide button, and room for a link at the end of the label row. */
+export function JoinPassword({ id, label, value, onChange, hint, toggleName = "password", autoComplete = "new-password", placeholder, testId, end, ...rules }: Rules & { id: string; label: string; value: string; onChange: (value: string) => void; hint?: string; toggleName?: string; autoComplete?: string; placeholder?: string; testId?: string; end?: ReactNode }) {
   const [shown, setShown] = useState(false);
   return (
     <VStack className="min-w-0 gap-1.5">
       <VStack className="relative">
-        <TextInput {...rules} id={id} type={shown ? "text" : "password"} size="lg" width="100%" label={label} value={value} onChange={onChange} autoComplete="new-password" autoCapitalize="none" hasAutoCorrect={false} hasSpellCheck={false}
+        <TextInput {...rules} id={id} data-testid={testId} placeholder={placeholder} type={shown ? "text" : "password"} size="lg" width="100%" label={label} value={value} onChange={onChange} autoComplete={autoComplete} autoCapitalize="none" hasAutoCorrect={false} hasSpellCheck={false}
           aria-describedby={hint ? `${id}-hint` : undefined} controlClassName="h-(--auth-control) ps-4 pe-12" />
         <HStack align="center" className="absolute end-2 bottom-0 h-(--auth-control)">
           <IconButton type="button" variant="ghost" label={`${shown ? "Hide" : "Show"} ${toggleName}`} icon={shown ? <EyeOff size={20} /> : <Eye size={20} />} onClick={() => setShown(v => !v)} className="text-secondary" />
         </HStack>
+        {end && <HStack className="absolute end-0 top-0">{end}</HStack>}
       </VStack>
       {hint && <Text as="p" id={`${id}-hint`} size="sm" color="secondary">{hint}</Text>}
     </VStack>
