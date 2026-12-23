@@ -14,9 +14,11 @@ async function check(){guard();const builder=await login('builder1@demo.test'),o
  const portfolio=await all('/public/builders/aisha-patel/proofs?limit=1');assert.equal(portfolio.filter(p=>proofSeedIds.has(p.id)).length,2);assert.ok(portfolio.every(p=>p.owner.username==='aisha-patel'));
  await call('/public/proofs/demo-project-25',undefined,'GET',undefined,404);await call('/public/proofs/demo-project-49',undefined,'GET',undefined,404);await call('/public/builders/samira-khan',undefined,'GET',undefined,404);
  const media=await fetch(proofs.find(p=>proofSeedIds.has(p.id))!.thumbnailUrl);assert.equal(media.status,200);assert.equal(media.headers.get('content-type'),'image/png');assert.equal(media.headers.get('cross-origin-resource-policy'),'cross-origin');assert.ok((await media.arrayBuffer()).byteLength>1000);
- const bookmarks=await all('/bookmarks?limit=3',builder);assert.equal(bookmarks.length,19);assert.equal(new Set(bookmarks.map(x=>x.type+x.id)).size,19);assert.ok(bookmarks.every(x=>x.imageUrl));
+ const bookmarks=await all('/bookmarks?limit=3',builder);assert.equal(bookmarks.length,16);assert.equal(new Set(bookmarks.map(x=>x.type+x.id)).size,16);assert.ok(bookmarks.every(x=>x.imageUrl&&x.type!=='challenge'));
+ // Builders no longer see challenges among their bookmarks, but the saved ones are kept.
+ assert.equal((await all('/bookmarks?type=challenge&limit=3',builder)).length,3);
  // App-created saves and applications are additional data; this smoke does not delete them.
- assert.equal((await all('/bookmarks?limit=3',builder)).length,19);await call('/bookmarks?cursor=invalid',builder,'GET',undefined,422);await call('/bookmarks',company,'GET',undefined,403);
+ assert.equal((await all('/bookmarks?limit=3',builder)).length,16);await call('/bookmarks?cursor=invalid',builder,'GET',undefined,422);await call('/bookmarks',company,'GET',undefined,403);
  await call('/companies/'+uid(11,0)+'/talent',builder,'GET',undefined,403);await call('/applications/'+uid(16,0),other,'GET',undefined,404);
  const application=(await call<DemoRow>('/applications/'+uid(16,0),builder)).data;assert.ok(!('notes' in application));assert.ok(application.proofs.length>0);
  assert.equal((await call('/proofs?limit=20',empty)).data.length,0);assert.equal((await call('/applications?limit=20',empty)).data.length,0);assert.equal((await call('/bookmarks',empty)).data.length,0);
