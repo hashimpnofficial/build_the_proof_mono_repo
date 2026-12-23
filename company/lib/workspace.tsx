@@ -58,7 +58,7 @@ export function WorkspaceProvider({children}:{children:React.ReactNode}) {
         const base="/companies/"+selected.id, section=pathname.split("/")[2];
         if(["profile","settings","offices","opportunities"].includes(section??""))requests.push(["offices",base+"/offices"]);
         if(section==="profile")requests.push(["opportunities",base+"/opportunities?status=PUBLISHED&limit=3"]);
-        if(section==="challenges"||section==="talent"||section==="saved-talent")requests.push(["opportunities",base+"/opportunities?status=PUBLISHED&limit=100"]);
+        if(section==="challenges")requests.push(["opportunities",base+"/opportunities?status=PUBLISHED&limit=100"]);
         // Applications fetch their own filtered, paginated list.
         await Promise.all(requests.map(async([key,path])=>{
           try {const rows=await firstPage(path,controller.signal);Object.assign(fresh,{[key]:rows});}

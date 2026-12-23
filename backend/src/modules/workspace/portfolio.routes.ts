@@ -9,6 +9,7 @@ import { withProofMedia } from '@/lib/media.js';
 import { toPublicProofDto } from '@/modules/proof/proof-public.mapper.js';
 import type { createFileService } from '@/modules/file/file.service.js';
 import { getApplicantProfile } from '@/modules/application/application.service.js';
+import { talentProofsPage, talentProofsQuery } from './talent-proofs.repository.js';
 
 const eligibleProof: Prisma.ProofWhereInput = { visibility: 'PUBLIC', status: { in: ['PUBLISHED', 'FEATURED'] }, archivedAt: null };
 const profileInclude = { user: true, skills: { include: { skill: true } }, experience: true, education: true, socialLinks: true } as const;
@@ -36,6 +37,14 @@ export function createPortfolioRoutes(files: ReturnType<typeof createFileService
       res.json(ok({kind:'challenge',name:submission.builder.displayName,profile:null,proofs:[await sharedProof(submission.proofId,submission.snapshot)],sourceHref:'/company/challenges/'+query.challengeId}));return;
     }
     throw new ValidationError('VALIDATION_FAILED');
+  });
+  router.get('/companies/:companyId/talent-proofs', requireAuth, requireCompanyRole('VIEWER'), async (req, res) => {
+    const page = await talentProofsPage(talentProofsQuery.parse(req.query));
+    const data = await Promise.all(page.proofs.map(async proof => {
+      const dto = toPublicProofDto(proof), profile = proof.owner.builderProfile;
+      return { ...await withProofMedia(dto, files.resolveUrl, proof.files), owner: { ...dto.owner, headline: profile?.headline ?? null, avatarUrl: profile?.avatarObjectId ? await files.resolveUrl(profile.avatarObjectId) : null } };
+    }));
+    res.json({ data, meta: { nextCursor: page.nextCursor, hasMore: page.hasMore, totalCount: page.total } });
   });
   router.use('/companies/:companyId/talent/:builderId', requireAuth, requireCompanyRole('VIEWER'));
   async function visible(builderId: string) {

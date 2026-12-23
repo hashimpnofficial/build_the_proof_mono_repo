@@ -5,6 +5,11 @@ import { apiClient } from "./api/client";
 import type { CompanyApplicationDto } from "@/types";
 
 export interface PageResult<T>{data:T[];meta:{nextCursor:string|null;hasMore:boolean;totalCount?:number}}
+/** A proof on Find Talent, with the builder who made it. */
+export interface TalentProof {
+  id:string;slug:string;title:string;thumbnailUrl:string|null;skillCategory:{id:string;name:string;slug:string}|null;metrics:{views:number};
+  owner:{id:string;displayName:string;username:string|null;headline:string|null;avatarUrl:string|null};
+}
 export interface TalentCandidate {
   unavailable?:boolean;id:string;name:string;username:string;headline:string|null;location:string|null;avatarUrl:string|null;
   years:number;skills:{name:string;slug:string}[];saved:boolean;savedTag?:string|null;savedAt?:string|null;allowMessages?:boolean;proofCount:number;
@@ -59,13 +64,13 @@ export function csvCell(value:string){
 }
 
 export function usePagedCollection<T extends {id:string}>(url:string,enabled=true,version=0) {
-  const [items,setItems]=useState<T[]>([]),[cursor,setCursor]=useState<string|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
+  const [items,setItems]=useState<T[]>([]),[cursor,setCursor]=useState<string|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[total,setTotal]=useState(0);
   const active=useRef<AbortController|null>(null);
   useEffect(()=>{
     if(!enabled){setItems([]);setLoading(false);return;}
     const controller=new AbortController();active.current=controller;
     setItems([]);setCursor(null);setError('');setLoading(true);setBusy(false);
-    apiClient(url,{signal:controller.signal}).then((r:PageResult<T>)=>{if(!controller.signal.aborted){setItems(r.data);setCursor(r.meta?.nextCursor??null);}})
+    apiClient(url,{signal:controller.signal}).then((r:PageResult<T>)=>{if(!controller.signal.aborted){setItems(r.data);setCursor(r.meta?.nextCursor??null);setTotal(r.meta?.totalCount??r.data.length);}})
       .catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return()=>controller.abort();
   },[url,enabled,version]);
@@ -77,5 +82,5 @@ export function usePagedCollection<T extends {id:string}>(url:string,enabled=tru
     }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not load more.');}
     finally{if(!controller.signal.aborted)setBusy(false);}
   }
-  return {items,setItems,cursor,error,loading,busy,more};
+  return {items,setItems,total,cursor,error,loading,busy,more};
 }

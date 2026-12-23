@@ -105,7 +105,7 @@ export function ShellSkeleton({ label = "Loading your workspace", children }: { 
       <aside className="sk-side sk-rail">
         <Circle size={32} />
         <Circle size={36} />
-        {Array.from({ length: 7 }, (_, i) => <div className="sk-rail-item" key={i}><Block w={40} h={32} r={10} /><Line w={44} h={8} /></div>)}
+        {Array.from({ length: 7 }, (_, i) => <div className="sk-rail-item" key={i}><Block w={40} h={32} r={10} /></div>)}
       </aside>
       <div className="sk-main">
         <div className="sk-top"><Line w={180} h={14} /><Circle size={34} /></div>

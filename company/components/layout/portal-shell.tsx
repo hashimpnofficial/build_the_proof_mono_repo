@@ -17,7 +17,6 @@ import { Drawer, Skeleton } from "@/components/portal/ui";
 type Notification = { id: string; title: string; href: string; readAt: string | null; createdAt: string };
 type RecentRole = { id: string; title: string; status: string };
 
-
 function FullNav({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
   return (
     <ul className="full-nav">
@@ -53,6 +52,24 @@ function RecentRoles({ companyId }: { companyId: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Closes when you click elsewhere, press Escape or choose a link, so it is never left open over the page. */
+function AccountMenu({ initials, name, children }: { initials: string; name: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = () => { if (ref.current) ref.current.open = false; };
+    const onPointer = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && ref.current?.open) { close(); ref.current.querySelector("summary")?.focus(); } };
+    document.addEventListener("pointerdown", onPointer); document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onPointer); document.removeEventListener("keydown", onKey); };
+  }, []);
+  return (
+    <details ref={ref} className="account-pop">
+      <summary aria-label="Account menu" title={name}><span className="avatar">{initials}</span><span className="account-name">{name}</span></summary>
+      <div className="account-pop-panel" onClick={e => { if ((e.target as HTMLElement).closest("a") && ref.current) ref.current.open = false; }}><strong>{name}</strong>{children}</div>
+    </details>
   );
 }
 
@@ -104,9 +121,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   const railLink = (item: NavItem) => {
     const active = isActive(pathname, item.path);
     return (
-      <Link key={item.path} href={"/company/" + item.path} className={"rail-link" + (active ? " active" : "")} aria-current={active ? "page" : undefined} title={item.label}>
+      <Link key={item.path} href={"/company/" + item.path} className={"rail-link" + (active ? " active" : "")} aria-current={active ? "page" : undefined} title={item.label} aria-label={item.label}>
         <span className="rail-icon"><item.icon size={20} weight={active ? "fill" : "regular"} /></span>
-        <span className="rail-label">{item.short ?? item.label}</span>
       </Link>
     );
   };
@@ -116,46 +132,47 @@ function Shell({ children }: { children: React.ReactNode }) {
     </button>
   );
   const account = (
-    <details className="account-pop">
-      <summary aria-label="Account menu"><span className="avatar">{profile.initials}</span></summary>
-      <div className="account-pop-panel">
-        <strong>{profile.name}</strong>
-        <Link href="/company/settings?section=security"><Settings size={16} /> Account settings</Link>
-        <Link href={publicAppHref("/contact")}><HelpCircle size={16} /> Help and support</Link>
-        <button type="button" onClick={() => void signOut()}><LogOut size={16} /> Sign out</button>
-        {logoutError && <p role="alert">{logoutError}</p>}
-      </div>
-    </details>
+    <AccountMenu initials={profile.initials} name={profile.name}>
+      <Link href="/company/settings?section=security"><Settings size={16} /> Account settings</Link>
+      <Link href={publicAppHref("/contact")}><HelpCircle size={16} /> Help and support</Link>
+      <button type="button" onClick={() => void signOut()}><LogOut size={16} /> Sign out</button>
+      {logoutError && <p role="alert">{logoutError}</p>}
+    </AccountMenu>
   );
   const allLinks = [...nav.primary, ...nav.footer];
 
   return (
     <div className="app-frame company-workspace" data-sidebar={mode}>
-      <aside className="rail" aria-label="Company navigation">
-        <button type="button" className="rail-toggle" aria-controls="side-panel" aria-expanded={panelOpen} aria-label={panelOpen ? "Close side panel" : "Open side panel"} onClick={toggle}><PanelLeft size={20} /></button>
-        {company && <button type="button" className="rail-company" title={company.displayName} aria-label={"Company: " + company.displayName + ". Open side panel to switch"} onClick={() => { if (!panelOpen) toggle(); }}>{companyLogo}</button>}
-        {nav.create && (
-          <Link className={"rail-create" + (isActive(pathname, nav.create.path) ? " active" : "")} href={"/company/" + nav.create.path} aria-label={nav.create.label} aria-current={isActive(pathname, nav.create.path) ? "page" : undefined}>
-            <span className="rail-create-dot" aria-hidden="true"><nav.create.icon size={20} weight="bold" /></span>
-            <span className="rail-label">Create</span>
-          </Link>
-        )}
-        <nav className="rail-nav" aria-label="Main">{nav.primary.map(railLink)}</nav>
-        <div className="rail-foot">{nav.footer.map(railLink)}{bell}{account}</div>
-      </aside>
-
-      <nav id="side-panel" className="side-panel" aria-label="Workspace panel" hidden={!panelOpen}>
-        <Link className="side-brand" href="/company/dashboard"><span className="brand-symbol" aria-hidden="true"><i /><i /><i /><i /></span><span>Build The Proof</span></Link>
-        {switcher}
-        <FullNav items={allLinks} pathname={pathname} />
-        {company && (
-          <div className="side-panel-section">
-            <h2>Recent roles</h2>
-            {panelOpen && <RecentRoles companyId={company.id} />}
-            <Link className="text-link" href="/company/opportunities">See all</Link>
+      {/* One sidebar in two sizes. The button stays in place, so it keeps the keyboard focus when it is pressed. */}
+      <aside id="side-panel" className={panelOpen ? "side-panel" : "rail"} aria-label="Company navigation">
+        <div className="side-head">
+          <button type="button" className="rail-toggle" aria-controls="side-panel" aria-expanded={panelOpen} title={panelOpen ? "Close side panel" : "Open side panel"} aria-label={panelOpen ? "Close side panel" : "Open side panel"} onClick={toggle}><PanelLeft size={20} /></button>
+          {panelOpen && <Link className="side-brand" href="/company/dashboard">Build The Proof</Link>}
+        </div>
+        {panelOpen ? (
+          <div className="side-scroll">
+            {switcher}
+            {nav.create && <Link className="btn side-create" href={"/company/" + nav.create.path}><nav.create.icon size={18} /> {nav.create.label}</Link>}
+            <nav aria-label="Main"><FullNav items={allLinks} pathname={pathname} /></nav>
+            {company && (
+              <div className="side-panel-section">
+                <h2>Recent roles</h2>
+                <RecentRoles companyId={company.id} />
+                <Link className="text-link" href="/company/opportunities">See all</Link>
+              </div>
+            )}
           </div>
-        )}
-      </nav>
+        ) : <>
+          {company && <button type="button" className="rail-company" title={company.displayName} aria-label={"Company: " + company.displayName + ". Open side panel to switch"} onClick={toggle}>{companyLogo}</button>}
+          {nav.create && (
+            <Link className={"rail-create" + (isActive(pathname, nav.create.path) ? " active" : "")} href={"/company/" + nav.create.path} title={nav.create.label} aria-label={nav.create.label} aria-current={isActive(pathname, nav.create.path) ? "page" : undefined}>
+              <span className="rail-create-dot" aria-hidden="true"><nav.create.icon size={20} weight="bold" /></span>
+            </Link>
+          )}
+          <nav className="rail-nav" aria-label="Main">{nav.primary.map(railLink)}</nav>
+        </>}
+        <div className={panelOpen ? "side-foot" : "rail-foot"}>{!panelOpen && nav.footer.map(railLink)}{bell}{account}</div>
+      </aside>
 
       <div className="app-panel">
         <header className={"app-topbar" + (onHome ? " is-home" : "")}>
