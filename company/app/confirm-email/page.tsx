@@ -1,9 +1,15 @@
 "use client";
-import { FormSkeleton } from "@/components/common/skeleton";
-import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { VStack } from "@astryxdesign/core/VStack";
+import { FormSkeleton } from "@/components/common/skeleton";
+import { BRAND_NAME, BrandIcon } from "@/components/auth/auth-brand";
+import { AuthHeader, AuthLayout } from "@/components/auth/auth-layout";
+import { ThemeRoot } from "@/components/layout/theme-root";
 import { apiClient } from "@/lib/api/client";
+import { publicAppHref } from "@/lib/role-apps";
 
 function Confirm() {
   const token = useSearchParams().get("token");
@@ -16,15 +22,20 @@ function Confirm() {
       .catch(e => { setState("failed"); setError(e instanceof Error ? e.message : "Could not confirm this email."); });
   }, [token]);
   return (
-    <main id="main-content" style={{ maxWidth: 480, margin: "80px auto", padding: "0 16px" }}>
-      <h1>{state === "done" ? "Email confirmed" : state === "failed" ? "Could not confirm your email" : "Confirming your email…"}</h1>
-      {state === "done" && <p>Your sign-in email has been updated. Use it the next time you sign in.</p>}
-      {state === "failed" && <p role="alert">{error}</p>}
-      {state !== "working" && <p><Link className="btn" href="/login">Go to sign in</Link></p>}
-    </main>
+    <AuthLayout>
+      <VStack className="gap-(--auth-gap)">
+        <AuthHeader icon={<BrandIcon size={26} />} name={BRAND_NAME} homeHref={publicAppHref("/")}
+          title={state === "done" ? "Email confirmed" : state === "failed" ? "Could not confirm your email" : "Confirming your email…"}
+          text={state === "failed" ? "Open the newest link we sent you, or ask for a new one in Settings." : undefined} />
+        {state === "working" && <FormSkeleton fields={1} />}
+        {state === "done" && <Banner role="status" status="success" title="Your sign-in email has been updated." description="Use it the next time you sign in." />}
+        {state === "failed" && <Banner role="alert" status="error" title={error} />}
+        {state !== "working" && <Button variant="primary" size="lg" label="Go to sign in" href="/login" className="auth-primary h-(--auth-control) w-full rounded-full" />}
+      </VStack>
+    </AuthLayout>
   );
 }
 
 export default function Page() {
-  return <Suspense fallback={<main id="main-content" style={{ maxWidth: 480, margin: "80px auto", padding: "0 16px" }}><FormSkeleton fields={1} /></main>}><Confirm /></Suspense>;
+  return <ThemeRoot><Suspense fallback={<AuthLayout><FormSkeleton fields={1} /></AuthLayout>}><Confirm /></Suspense></ThemeRoot>;
 }

@@ -3,7 +3,7 @@ import type { ProofVisibility, Application, ApplicationStageEvent, ApplicationPr
 type BuilderProfileSnapshot = {
   username?: string | null;
   headline?: string | null;
-  avatarUrl?: string | null;
+  avatarObjectId?: string | null;
 };
 
 export type ApplicationFull = Application & {
@@ -14,7 +14,7 @@ export type ApplicationFull = Application & {
   interviews?: InterviewSchedule[];
 };
 
-export function toCompanyApplicationDto(app: ApplicationFull) {
+export function toCompanyApplicationDto(app: ApplicationFull, avatarUrl: string | null = null) {
   return {
     id: app.id,
     opportunityId: app.opportunityId,
@@ -33,7 +33,7 @@ export function toCompanyApplicationDto(app: ApplicationFull) {
       username: app.builder.builderProfile?.username || 'unknown',
       displayName: app.builder.displayName,
       headline: app.builder.builderProfile?.headline || null,
-      avatarUrl: app.builder.builderProfile?.avatarUrl || null,
+      avatarUrl,
       // Strictly no email or phone here, regardless of privacy settings
     },
     proofs: app.proofs.map(p => ({

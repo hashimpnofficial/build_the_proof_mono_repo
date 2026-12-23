@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { apiClient } from "@/lib/api/client";
+import { Feedback } from "./ui";
 
 function message(error: unknown): string {
   const status = (error as { status?: number } | null)?.status;
@@ -28,21 +29,19 @@ export function EmailChangeCard({ email, hasPassword }: { email: string; hasPass
   }
 
   return (
-    <div className="field settings-readonly" aria-labelledby="email-change-heading">
-      <span id="email-change-heading">Email</span>
-      <strong>{email}</strong>
-      {sentTo && <small role="status">We sent a confirmation link to {sentTo}. Your email changes once you open it; until then you keep signing in with {email}.</small>}
-      {!hasPassword && <small>Your email is managed by your Google sign-in, so it cannot be changed here.</small>}
-      {hasPassword && !open && <span><button type="button" className="btn btn-secondary" onClick={() => { setOpen(true); setSentTo(""); setError(""); }}>Change email</button></span>}
+    <div className="wf-inset form-stack" role="group" aria-labelledby="email-change-heading">
+      <div className="wf-card-head">
+        <div className="wf-meta"><div><span id="email-change-heading" className="subtle">Email</span><br /><strong>{email}</strong></div></div>
+        {hasPassword && !open && <button type="button" className="btn btn-secondary" onClick={() => { setOpen(true); setSentTo(""); setError(""); }}>Change email</button>}
+      </div>
+      {sentTo && <p role="status">We sent a confirmation link to {sentTo}. Your email changes once you open it; until then you keep signing in with {email}.</p>}
+      {!hasPassword && <p className="subtle">Your email is managed by your Google sign-in, so it cannot be changed here.</p>}
       {open && (
-        <form className="form-stack" style={{ maxWidth: 420 }} onSubmit={e => void submit(e)}>
+        <form className="form-stack wf-narrow" onSubmit={e => void submit(e)}>
           <label className="field"><span>New email address</span><input className="input" type="email" autoComplete="email" required value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
           <label className="field"><span>Your password</span><input className="input" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
-          {error && <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>{error}</p>}
-          <span style={{ display: "flex", gap: 8 }}>
-            <button className="btn" disabled={busy || !newEmail.trim() || !password}>{busy ? "Sending…" : "Send confirmation link"}</button>
-            <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
-          </span>
+          <Feedback error message={error} />
+          <div className="actions"><button className="btn" disabled={busy || !newEmail.trim() || !password}>{busy ? "Sending…" : "Send confirmation link"}</button><button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button></div>
         </form>
       )}
     </div>

@@ -21,5 +21,6 @@ export {
   CodeIcon as Code2, StackIcon as Layers, DatabaseIcon as Database,
   FolderIcon as Folder, ArrowSquareOutIcon as ExternalLink,
   MegaphoneIcon as Megaphone, PaletteIcon as Palette, ChartBarIcon as ChartBar,
+  MoneyIcon as Money, CopyIcon as Copy, PhoneIcon as Phone, UserMinusIcon as UserMinus,
   SidebarSimpleIcon as PanelLeft, QuestionIcon as HelpCircle,
 } from "@phosphor-icons/react";

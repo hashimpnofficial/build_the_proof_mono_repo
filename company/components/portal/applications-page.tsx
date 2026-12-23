@@ -1,50 +1,101 @@
 "use client";
 import Link from "next/link";
-import { ThemeRoot } from "@/components/layout/theme-root";
-import { ProofBlocks } from "@/components/proof-showcase";
-import { composeBlocks } from "@/lib/proof-blocks";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Briefcase, Calendar, CheckCircle2, FileText, Search, Users } from "@/lib/icons";
-import { apiClient } from "@/lib/api/client";
-import { getApplicantProfile, getStageCounts, getStageCountsByRole, rejectApplication, scheduleInterview, updateApplicationNotes, updateApplicationStage } from "@/lib/data";
-import { useWorkspace, canRecruit } from "@/lib/workspace";
-import { useResource, usePagedCollection, type PageResult } from "@/lib/workspace-api";
-import { publicAppHref } from "@/lib/role-apps";
-import { formatEnumLabel } from "@/lib/utils";
-import type { CandidateProfileDto, CompanyApplicationDto, StageCounts, OpportunityDto } from "@/types";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Search } from "@/lib/icons";
 import { StatusBadge } from "@/components/common";
-import { Drawer, Empty, Feedback, InputField, PageBanner, Panel, Skeleton } from "./ui";
+import { CardGridSkeleton } from "@/components/common/skeleton";
+import { getStageCounts, getStageCountsByRole } from "@/lib/data";
+import { jobStatusLabel } from "@/lib/jobs";
+import { dayText, STAGES } from "@/lib/review";
+import { formatEnumLabel } from "@/lib/utils";
+import { useWorkspace } from "@/lib/workspace";
+import { usePagedCollection, useResource, type PageResult } from "@/lib/workspace-api";
+import type { ApplicationStageValue, CompanyApplicationDto, OpportunityDto, StageCounts } from "@/types";
+import { CandidateReview } from "./candidate-review";
+import { PageHero, TalentArt } from "./hero";
+import { JobIcon } from "./opportunities-page";
+import { Empty, Feedback } from "./ui";
+import { CandidateWork } from "./work";
 
-const stages=["APPLIED","UNDER_REVIEW","SHORTLISTED","INTERVIEW","HIRED","REJECTED"];
-const groups=[{label:"Applied",stages:["APPLIED"],tone:"blue",icon:FileText},{label:"Under review",stages:["UNDER_REVIEW"],tone:"amber",icon:Search},{label:"Shortlisted",stages:["SHORTLISTED"],tone:"green",icon:CheckCircle2},{label:"Interview",stages:["INTERVIEW"],tone:"violet",icon:Calendar},{label:"Results",stages:["HIRED","REJECTED"],tone:"rose",icon:Users}];
-export function ApplicationsWorkspace(){
-  const {data}=useWorkspace(),company=data.company!;
-  const [opportunityId,setOpportunityId]=useState(""),[group,setGroup]=useState(-1),[stage,setStage]=useState(""),[query,setQuery]=useState(""),[counts,setCounts]=useState<StageCounts|null>(null),[selected,setSelected]=useState<CompanyApplicationDto|null>(null),[error,setError]=useState("");
-  const params=new URLSearchParams({limit:"25"});if(opportunityId)params.set("opportunityId",opportunityId);if(query.trim().length>=2)params.set("q",query.trim());if(stage)params.set("stage",stage);else if(group>=0)groups[group].stages.forEach(s=>params.append("stage",s));
-  const result=useResource<PageResult<CompanyApplicationDto>>(opportunityId?"/companies/"+company.id+"/applications?"+params:null);
-  const [extra,setExtra]=useState<CompanyApplicationDto[]>([]),[cursor,setCursor]=useState<string|null>(null),[loadingMore,setLoadingMore]=useState(false);
-  useEffect(()=>{setExtra([]);setCursor(result.data?.meta.nextCursor??null);},[result.data]);
-  useEffect(()=>{let cancelled=false;getStageCounts(company.id,opportunityId||undefined).then(c=>{if(!cancelled)setCounts(c);}).catch(e=>{if(!cancelled)setError(e.message);});return()=>{cancelled=true;};},[company.id,opportunityId,result.data]);
-  async function more(){setLoadingMore(true);try{const p=new URLSearchParams(params);if(cursor)p.set("cursor",cursor);const r:PageResult<CompanyApplicationDto>=await apiClient("/companies/"+company.id+"/applications?"+p);setExtra(old=>[...old,...r.data]);setCursor(r.meta.nextCursor);}catch(e){setError(e instanceof Error?e.message:"Could not load more applications.");}finally{setLoadingMore(false);}}
-  const items=[...(result.data?.data??[]),...extra];
-  const roles=usePagedCollection<OpportunityDto>(`/companies/${company.id}/opportunities?limit=25${!opportunityId&&query.trim().length>=2?"&q="+encodeURIComponent(query.trim()):""}`);
-  const opportunities=roles.items;
-  const [byRole,setByRole]=useState<Record<string,StageCounts>>({});
-  useEffect(()=>{if(opportunityId)return;let cancelled=false;getStageCountsByRole(company.id).then(c=>{if(!cancelled)setByRole(c);}).catch(()=>{if(!cancelled)setByRole({});});return()=>{cancelled=true;};},[company.id,opportunityId]);
-  return <div className="page-stack"><PageBanner title="Manage" accent="Applications" description="Track applications for every open role in one place."/><Feedback error message={error||result.error}/><div className="pipeline-groups">{groups.map((g,i)=><button key={g.label} type="button" className={"pipeline-group "+g.tone+(group===i?" active":"")} aria-pressed={group===i} onClick={()=>{setGroup(group===i?-1:i);setStage("");}}><span className="icon-box"><g.icon size={22}/></span><strong>{g.label}</strong><span className="group-count">{counts?g.stages.reduce((sum,s)=>sum+(counts[s as keyof StageCounts]??0),0):"…"}</span></button>)}</div><Panel title={opportunityId?opportunities.find(o=>o.id===opportunityId)?.title??"Candidates":"Open positions"} description={opportunityId?"Review candidates and their submitted work.":"Choose a role to review its candidates."} action={<div className="actions">{opportunityId&&<button className="btn btn-secondary btn-sm" onClick={()=>{setOpportunityId("");setQuery("");}}><ArrowLeft size={16}/> All roles</button>}<div className="search-wrap"><Search size={18}/><input aria-label={opportunityId?"Search candidates":"Search roles"} className="input" value={query} onChange={e=>setQuery(e.target.value)} placeholder={opportunityId?"Search candidates…":"Search roles…"}/></div></div>}>
-  {!opportunityId?<div className="position-grid">{opportunities.map(o=><article key={o.id} className="position-card"><div className="position-head"><span className="icon-box"><Briefcase size={23}/></span><div><h3>{o.title}</h3><p>{formatEnumLabel(o.type)} · {formatEnumLabel(o.workMode)}</p></div><strong>{o.applicationCount}<small>Applicants</small></strong></div><StatusBadge value={o.status}/>{(()=>{const c=byRole[o.id];const n=(v?:number)=>v??0;return <ul className="role-stage-counts" aria-label={"Applicants by stage for "+o.title}>{([["Applied",n(c?.APPLIED)],["Under review",n(c?.UNDER_REVIEW)],["Shortlisted",n(c?.SHORTLISTED)],["Interview",n(c?.INTERVIEW)],["Result",n(c?.HIRED)+n(c?.REJECTED)]] as [string,number][]).map(([label,value])=><li key={label}><strong>{value}</strong><span>{label}</span></li>)}</ul>;})()}<button className="btn btn-accent" onClick={()=>{setOpportunityId(o.id);setQuery("");}}>View applications →</button></article>)}{roles.error&&<p role="alert">{roles.error}</p>}{roles.cursor&&<button className="btn btn-secondary" disabled={roles.busy} onClick={roles.more}>Load more roles</button>}{!roles.loading&&!opportunities.length&&<Empty title="No roles found" description="Published roles and their applications will appear here."/>}</div>:<>{result.loading?<Skeleton/>:<><div className="applications-toolbar"><label>Stage <select className="input" aria-label="Application stage" value={stage} onChange={e=>{setStage(e.target.value);setGroup(-1);}}><option value="">All stages</option>{stages.map(s=><option value={s} key={s}>{formatEnumLabel(s)}</option>)}</select></label><span className="subtle">{items.length} loaded applications</span></div>{items.length?<div className="data-wrap"><table className="data-table"><thead><tr><th>Candidate</th><th>Submitted proofs</th><th>Stage</th><th>Applied</th><th>Review</th></tr></thead><tbody>{items.map(app=><tr key={app.id}><td><div className="person"><span className="avatar">{app.applicant.displayName.split(" ").map(n=>n[0]).slice(0,2).join("")}</span><div><strong>{app.applicant.displayName}</strong><div className="tiny">{app.applicant.headline??"@"+app.applicant.username}</div></div></div></td><td>{app.proofs.length} proofs</td><td><StatusBadge value={app.stage}/></td><td>{new Date(app.createdAt).toLocaleDateString()}</td><td><button id={"application-review-"+app.id} type="button" className="btn btn-secondary btn-sm" onClick={()=>setSelected(app)}>Review candidate</button></td></tr>)}</tbody></table></div>:<Empty title="No applications match" description="Try another stage or search. New applications will appear here."/>}{cursor&&<button className="btn btn-secondary load-more" disabled={loadingMore} onClick={more}>Load more</button>}</>}</>}
-  </Panel>{selected&&<ApplicationDrawer application={selected} onClose={()=>setSelected(null)} onUpdate={app=>{setSelected(app);result.reload();}}/>}</div>;
+const total = (c: StageCounts | null | undefined) => c ? STAGES.reduce((sum, s) => sum + (c[s] ?? 0), 0) : 0;
+const searchParam = (q: string) => q.trim().length >= 2 ? "&q=" + encodeURIComponent(q.trim()) : "";
+
+function SearchBox({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return <div className="search-wrap"><Search size={18} /><input aria-label={label} className="input" value={value} onChange={e => onChange(e.target.value)} placeholder={label + "…"} /></div>;
 }
-function ApplicationDrawer({application:app,onClose,onUpdate}:{application:CompanyApplicationDto;onClose:()=>void;onUpdate:(app:CompanyApplicationDto)=>void}){
-  const {data,auth}=useWorkspace(),company=data.company!;
-  const opportunityResult=useResource<{data:OpportunityDto}>(`/opportunities/${app.opportunityId}`);
-  const opportunity=opportunityResult.data?.data;
-  const canManage=canRecruit(company)||(company.yourRole==="HIRING_MANAGER"&&opportunity?.hiringManager?.id===auth.profile?.id);
-  const [profile,setProfile]=useState<CandidateProfileDto|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[toStage,setToStage]=useState(app.stage),[stageNote,setStageNote]=useState(""),[rejecting,setRejecting]=useState(false),[reason,setReason]=useState(""),[candidateMessage,setCandidateMessage]=useState(""),[note,setNote]=useState(app.internalNote??""),[scheduling,setScheduling]=useState(false),[scheduledAt,setScheduledAt]=useState(""),[duration,setDuration]=useState("60"),[type,setType]=useState("VIDEO"),[location,setLocation]=useState("");
-  useEffect(()=>{let cancelled=false;getApplicantProfile(app.id).then(p=>{if(!cancelled)setProfile(p);}).catch(e=>{if(!cancelled)setError(e.message);}).finally(()=>{if(!cancelled)setLoading(false);});return()=>{cancelled=true;};},[app.id]);
-  useEffect(()=>{setToStage(app.stage);},[app.stage]);
-  const ordinal=stages.indexOf(app.stage),terminal=["HIRED","REJECTED"].includes(app.stage);
-  const allowed=stages.filter((s,i)=>s!=="REJECTED"&&(s===app.stage||(!terminal&&(s==="HIRED"?app.stage==="INTERVIEW":i>ordinal||i===ordinal-1))));
-  async function run(action:()=>Promise<unknown>,success:string){setBusy(true);setError("");try{await action();const fresh=await apiClient("/applications/"+app.id);onUpdate(fresh.data);setMessage(success);return true;}catch(e){setError(e instanceof Error?e.message:"Could not update this application.");return false;}finally{setBusy(false);}}
-  return <Drawer title="Review candidate" onClose={onClose}><div className="page-stack"><Feedback error message={error}/><Feedback message={message}/><div className="candidate-drawer-header"><span className="avatar candidate-avatar">{app.applicant.displayName.slice(0,2)}</span><div><h2>{app.applicant.displayName}</h2><Link className="text-link" href={"/company/builders/"+app.builderId+"?applicationId="+app.id}>View builder portfolio →</Link><p className="subtle">{app.applicant.headline}</p><StatusBadge value={app.stage}/></div></div>{loading?<Skeleton/>:profile&&<Panel title="Profile"><p>{profile.bio||"No profile summary provided."}</p><div className="tag-row">{profile.skills.map(s=><span className="skill-tag" key={s.skill.slug}>{s.skill.name}</span>)}</div>{profile.user.email&&<p>{profile.user.email}</p>}{profile.phone&&<p>{profile.phone}</p>}{profile.experience.map(e=><p key={e.id}><strong>{e.role}</strong> · {e.company}</p>)}</Panel>}<Panel title="Submitted proofs">{app.proofs.length?app.proofs.map(p=><details className="proof-review-row" key={p.proofId}><summary><FileText size={20}/><strong>{p.snapshotTitle}</strong><p className="tiny">{p.snapshotSummary}</p><span className="text-link">Review submitted snapshot</span></summary><p className="preview-prose">{p.snapshot?.description}</p>{(["roleTitle","clientName","durationText","challenge","approach","contribution","solution","outcome","keyOutcomes","methods"] as const).map(key=>p.snapshot?.[key]&&<section key={key}><h3>{({roleTitle:"Role",clientName:"Client",durationText:"Duration",challenge:"Challenge",approach:"Approach",contribution:"Contribution",solution:"Solution",outcome:"Results",keyOutcomes:"Key outcomes",methods:"Methods"})[key]}</h3><p className="preview-prose">{p.snapshot[key]}</p></section>)}{p.snapshot?.tools?.length?<p><strong>Tools:</strong> {p.snapshot.tools.join(", ")}</p>:null}<div className="tag-row">{p.snapshot?.skills?.map(skill=><span className="skill-tag" key={skill.id}>{skill.name}</span>)}</div>{p.snapshot&&<ThemeRoot><ProofBlocks blocks={composeBlocks(p.snapshot)}/></ThemeRoot>}{!p.snapshot?.description&&<p className="subtle">This older application contains the title and summary recorded at submission.</p>}{p.proofAvailable&&<a className="text-link" href={publicAppHref("/proofs/"+p.snapshotSlug)} target="_blank" rel="noreferrer">View current public proof ?</a>}</details>):<p className="subtle">No proofs attached.</p>}</Panel>{canManage&&!terminal&&<Panel title="Manage application"><div className="form-stack"><InputField label="Stage" value={toStage} onChange={v=>setToStage(v as typeof toStage)} options={allowed.map(s=>[s,formatEnumLabel(s)])}/><InputField label="Stage note" value={stageNote} onChange={setStageNote} multiline maxLength={2000} hint="A note of at least 5 characters is required when moving backward."/><div className="actions"><button type="button" className="btn" disabled={busy||toStage===app.stage} onClick={()=>run(()=>updateApplicationStage(app.id,toStage,app.updatedAt,stageNote||undefined),"Application stage updated.")}>Update stage</button><button className="btn btn-danger" onClick={()=>setRejecting(!rejecting)}>Reject application</button></div>{rejecting&&<form className="form-stack rejection-form" onSubmit={e=>{e.preventDefault();void run(()=>rejectApplication(app.id,reason,app.updatedAt,candidateMessage||undefined),"Application rejected.");}}><InputField label="Internal rejection reason" value={reason} onChange={setReason} required multiline maxLength={2000} hint="At least 20 characters. This is private to your company."/><InputField label="Message to candidate (optional)" value={candidateMessage} onChange={setCandidateMessage} multiline maxLength={1000}/><button className="btn btn-danger" disabled={busy||reason.trim().length<20}>Confirm rejection</button></form>}</div></Panel>}{canManage&&<Panel title="Internal notes"><InputField label="Recruiter notes" value={note} onChange={setNote} multiline maxLength={4000}/><button className="btn btn-secondary" disabled={busy} onClick={()=>run(()=>updateApplicationNotes(app.id,note),"Notes saved.")}>Save notes</button></Panel>}<Panel title="Interviews" action={canManage&&!terminal&&<button className="btn btn-secondary btn-sm" onClick={()=>setScheduling(!scheduling)}><Calendar size={16}/> Schedule</button>}>{app.interviews.map(i=><div className="list-row" key={i.id}><div><strong>{formatEnumLabel(i.type)}</strong><p className="tiny">{new Date(i.scheduledAt).toLocaleString()} · {i.durationMinutes} minutes</p>{i.location&&<p>{i.location}</p>}</div><StatusBadge value={i.status}/></div>)}{!app.interviews.length&&<p className="subtle">No interviews scheduled.</p>}{scheduling&&<form className="form-stack" onSubmit={e=>{e.preventDefault();void run(()=>scheduleInterview(app.id,{scheduledAt:new Date(scheduledAt).toISOString(),durationMinutes:Number(duration),type,location}),"Interview scheduled.").then(success=>{if(success)setScheduling(false);});}}><InputField label={"Date and time ("+Intl.DateTimeFormat().resolvedOptions().timeZone+")"} type="datetime-local" value={scheduledAt} onChange={setScheduledAt} required/><InputField label="Duration (minutes)" type="number" min={15} max={480} value={duration} onChange={setDuration} required/><InputField label="Interview type" value={type} onChange={setType} options={["VIDEO","PHONE","IN_PERSON","TECHNICAL","PANEL"].map(s=>[s,formatEnumLabel(s)])}/><InputField label="Location or meeting link" value={location} onChange={setLocation}/><button className="btn" disabled={busy}>Schedule interview</button></form>}</Panel><Panel title="Stage history">{app.stageEvents.map(event=><div className="list-row" key={event.id}><div><strong>{formatEnumLabel(event.toStage)}</strong><p className="tiny">{event.note}</p></div><small>{new Date(event.createdAt).toLocaleString()}</small></div>)}</Panel></div></Drawer>;
+
+/** How a role's candidates are spread over the stages: a bar for the eye, the numbers for reading. */
+function StageMix({ title, counts }: { title: string; counts: StageCounts | undefined }) {
+  const parts: [string, number][] = [["Applied", counts?.APPLIED ?? 0], ["Under review", counts?.UNDER_REVIEW ?? 0], ["Shortlisted", counts?.SHORTLISTED ?? 0], ["Interview", counts?.INTERVIEW ?? 0], ["Result", (counts?.HIRED ?? 0) + (counts?.REJECTED ?? 0)]];
+  return <>
+    <div className="wf-mix" aria-hidden="true">{parts.some(p => p[1]) ? parts.map(([label, n], i) => n > 0 && <i key={label} className={"wf-mix-" + i} style={{ flexGrow: n }} />) : <i className="wf-mix-none" />}</div>
+    <ul className="wf-mix-key" aria-label={"Candidates by stage for " + title}>{parts.map(([label, n], i) => <li key={label}><i className={"wf-mix-" + i} aria-hidden="true" /><strong>{n}</strong> {label}</li>)}</ul>
+  </>;
+}
+
+function Roles({ companyId }: { companyId: string }) {
+  const [query, setQuery] = useState(""), [counts, setCounts] = useState<Record<string, StageCounts>>({});
+  const roles = usePagedCollection<OpportunityDto>(`/companies/${companyId}/opportunities?limit=25${searchParam(query)}`);
+  const newest = useResource<PageResult<CompanyApplicationDto>>(`/companies/${companyId}/applications?limit=4`), latest = newest.data?.data ?? [];
+  // The numbers are an extra: without them the cards still open.
+  useEffect(() => { let live = true; getStageCountsByRole(companyId).then(c => { if (live) setCounts(c); }).catch(() => {}); return () => { live = false; }; }, [companyId]);
+  const roleOf = (app: CompanyApplicationDto) => roles.items.find(o => o.id === app.opportunityId)?.title;
+  return (
+    <div className="wf-page">
+      <PageHero eyebrow="Applications" title="See the work first" text="Every candidate sends proof of what they can do. Open a role to look through it." art={<TalentArt />} />
+      {latest.length > 0 && !query && <section aria-labelledby="newest-heading">
+        <div className="wf-head"><h2 id="newest-heading">Newest work</h2></div>
+        <ul className="wf-works four">{latest.map((app, i) => <CandidateWork key={app.id} application={app} index={i} detail={roleOf(app)} />)}</ul>
+      </section>}
+      <section aria-labelledby="roles-heading">
+        <div className="wf-head"><h2 id="roles-heading">Your roles</h2><SearchBox label="Search roles" value={query} onChange={setQuery} /></div>
+        <Feedback error message={roles.error} />
+        {roles.loading && !roles.items.length ? <CardGridSkeleton cards={3} label="Loading roles" /> : <div className="position-grid">{roles.items.map(o => (
+          <article key={o.id} className="position-card">
+            <div className="position-head"><JobIcon text={o.title} /><div><h3>{o.title}</h3><p>{formatEnumLabel(o.type)}, {formatEnumLabel(o.workMode).toLowerCase()}</p><StatusBadge value={jobStatusLabel(o.status)} /></div><strong>{o.applicationCount}<small>{o.applicationCount === 1 ? "candidate" : "candidates"}</small></strong></div>
+            <StageMix title={o.title} counts={counts[o.id]} />
+            <Link className="btn btn-accent" href={"/company/applications?job=" + o.id}>View applications<span className="visually-hidden"> for {o.title}</span></Link>
+          </article>
+        ))}</div>}
+        {roles.cursor && <button type="button" className="btn btn-secondary load-more" disabled={roles.busy} onClick={roles.more}>Load more roles</button>}
+        {!roles.loading && !roles.error && !roles.items.length && <Empty title={query ? "No roles match" : "No roles yet"} description={query ? "Try another word." : "Post a job and the work candidates send appears here."} />}
+      </section>
+    </div>
+  );
+}
+
+function Candidates({ companyId, jobId, candidateId }: { companyId: string; jobId: string; candidateId: string | null }) {
+  const [stage, setStage] = useState<ApplicationStageValue | "">(""), [query, setQuery] = useState("");
+  const [counts, setCounts] = useState<StageCounts | null>(null), [countsVersion, setCountsVersion] = useState(0);
+  const job = useResource<{ data: OpportunityDto }>("/opportunities/" + jobId);
+  // The version makes the list load again after a review changed something, but not while the review is open: its "next candidate" order must hold still.
+  const [listVersion, setListVersion] = useState(0), changed = useRef(false);
+  const list = usePagedCollection<CompanyApplicationDto>(`/companies/${companyId}/applications?limit=25&opportunityId=${jobId}${stage ? "&stage=" + stage : ""}${searchParam(query)}`, true, listVersion);
+  useEffect(() => { let live = true; getStageCounts(companyId, jobId).then(c => { if (live) setCounts(c); }).catch(() => { if (live) setCounts(null); }); return () => { live = false; }; }, [companyId, jobId, countsVersion]);
+  useEffect(() => { if (!candidateId && changed.current) { changed.current = false; setListVersion(n => n + 1); } }, [candidateId]);
+
+  if (candidateId) return <CandidateReview key={candidateId} id={candidateId} jobTitle={job.data?.data.title} hiringManagerId={job.data?.data.hiringManager?.id} order={list.items.map(a => a.id)} hasMore={Boolean(list.cursor)} onChanged={() => { changed.current = true; setCountsVersion(n => n + 1); }} />;
+  if (job.error) return <Empty title="This role could not be opened" description={job.error} action={<Link className="btn" href="/company/applications">All roles</Link>} />;
+  return (
+    <div className="wf-page">
+      <header className="wf-stack"><div><Link className="text-link" href="/company/applications"><ArrowLeft size={16} /> All roles</Link></div>
+        <div className="wf-head" style={{ marginBottom: 0 }}><div><h1 className="wf-title">{job.data?.data.title ?? "Candidates"}</h1><p className="wf-by">{counts ? (total(counts) === 1 ? "1 candidate" : total(counts) + " candidates") : "Candidates and the work they sent"}</p></div><Link className="btn btn-secondary" href={"/company/opportunities/" + jobId}>View job</Link></div>
+      </header>
+      <div className="wf-head" style={{ marginBottom: 0 }}>
+        <div className="wf-tabs" role="group" aria-label="Filter by stage">{(["", ...STAGES] as const).map(s => <button key={s} type="button" aria-pressed={stage === s} onClick={() => setStage(s)}>{s ? formatEnumLabel(s) : "All"} {counts && <span>{s ? counts[s] ?? 0 : total(counts)}</span>}</button>)}</div>
+        <SearchBox label="Search candidates" value={query} onChange={setQuery} />
+      </div>
+      <Feedback error message={list.error} />
+      {list.loading ? <CardGridSkeleton cards={6} label="Loading candidates" /> : list.items.length > 0 ? <ul className="wf-works">{list.items.map((app, i) => <CandidateWork key={app.id} application={app} index={i} detail={app.stage === "APPLIED" ? "Applied " + dayText(app.createdAt) : `${formatEnumLabel(app.stage)}, applied ${dayText(app.createdAt)}`} />)}</ul>
+        : !list.error && <section className="wf-empty"><h2>{stage || query ? "No candidates match" : "No one has applied yet"}</h2><p>{stage || query ? "Try another stage or search." : "Work that candidates send appears here."}</p></section>}
+      {list.cursor && <button type="button" className="btn btn-secondary load-more" disabled={list.busy} onClick={list.more}>Load more</button>}
+    </div>
+  );
+}
+
+/** Roles, then a role's candidates, then one candidate. Each has its own address, so Back and shared links work. */
+export function ApplicationsWorkspace() {
+  const { data } = useWorkspace(), params = useSearchParams(), company = data.company!, job = params.get("job"), candidate = params.get("candidate");
+  return job ? <Candidates key={job} companyId={company.id} jobId={job} candidateId={candidate} /> : <Roles companyId={company.id} />;
 }
