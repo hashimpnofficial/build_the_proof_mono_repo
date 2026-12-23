@@ -31,7 +31,7 @@ function picturesOf(proof: SentProof): GalleryFile[] {
   return composeBlocks(proof.snapshot).flatMap(b => b.type === "image" ? [b] : b.type === "grid" ? b.items : []).map(m => ({ objectId: m.objectId, url: m.src ?? null, mimeType: m.mimeType, label: m.caption, filename: m.name }));
 }
 
-function SentWork({ proofs }: { proofs: SentProof[] }) {
+export function SentWork({ proofs }: { proofs: SentProof[] }) {
   const [at, setAt] = useState(0), [open, setOpen] = useState<number | null>(null), [isFull, setFull] = useState(false);
   const proof = proofs[at];
   if (!proof) return <section className="wf-empty"><h2>No work attached</h2><p>This candidate applied without a proof.</p></section>;
@@ -50,7 +50,7 @@ function SentWork({ proofs }: { proofs: SentProof[] }) {
     {(facts.length > 0 || !!s?.tools?.length) && <dl className="wf-meta">{facts.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{s![key]}</dd></div>)}{!!s?.tools?.length && <div><dt>Tools</dt><dd>{s.tools.join(", ")}</dd></div>}</dl>}
     {!!s?.skills?.length && <div className="tag-row" role="group" aria-label="Skills shown in this proof">{s.skills.map(k => <span className="skill-tag" key={k.id}>{k.name}</span>)}</div>}
     {hasMore ? <div><button type="button" className="btn btn-secondary" aria-expanded={isFull} onClick={() => setFull(v => !v)}>{isFull ? "Show less" : "Read the full proof"}</button></div>
-      : <p className="subtle">This older application only kept the title and summary.</p>}
+      : <p className="subtle">This older copy only kept the title and summary.</p>}
     {isFull && <div className="wf-stack" style={{ gap: 24 }} data-testid="full-proof">
       {story.map(([key, label]) => <div className="wf-stack" key={key} style={{ gap: 6 }}><h3>{label}</h3><p className="wf-prose">{s![key]}</p></div>)}
       {blocks.length > 0 && <ThemeRoot><ProofBlocks blocks={blocks} /></ThemeRoot>}

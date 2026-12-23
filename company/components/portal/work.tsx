@@ -5,15 +5,16 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "@/lib/icons";
 import { reviewSteps } from "@/lib/review";
+import { listItems } from "@/lib/role-detail";
 import { formatEnumLabel } from "@/lib/utils";
 import type { CompanyApplicationDto } from "@/types";
 
-export function RoleCover({ coverUrl, logoUrl, companyName, backHref, backLabel, title, by, actions }: {
-  coverUrl: string | null | undefined; logoUrl: string | null; companyName: string; backHref: string; backLabel: string; title: string; by: string; actions?: ReactNode;
+export function RoleCover({ coverUrl, coverAlt = "", logoUrl, companyName, backHref, backLabel, title, by, actions }: {
+  coverUrl: string | null | undefined; coverAlt?: string; logoUrl: string | null; companyName: string; backHref: string; backLabel: string; title: string; by: string; actions?: ReactNode;
 }) {
   return (
     <header>
-      <div className="wf-cover-photo">{coverUrl && <img src={coverUrl} alt="" />}<Link href={backHref} className="wf-back"><ArrowLeft size={16} /> {backLabel}</Link></div>
+      <div className="wf-cover-photo">{coverUrl && <img src={coverUrl} alt={coverAlt} />}<Link href={backHref} className="wf-back"><ArrowLeft size={16} /> {backLabel}</Link></div>
       <div className="wf-cover-main">
         <div className="wf-cover-name">
           <span className="wf-logo" aria-hidden="true">{logoUrl ? <img src={logoUrl} alt="" /> : companyName.slice(0, 1)}</span>
@@ -28,6 +29,13 @@ export function RoleCover({ coverUrl, logoUrl, companyName, backHref, backLabel,
 export type Fact = { icon: ReactNode; value: string; label: string };
 export function FactTiles({ items, label }: { items: Fact[]; label: string }) {
   return <ul className="wf-facts" aria-label={label}>{items.map(f => <li key={f.label}>{f.icon}<strong>{f.value}</strong><span>{f.label}</span></li>)}</ul>;
+}
+
+/** Text someone typed. Several lines read as a list. */
+export function Written({ title, text, asList = false }: { title: string; text: string | null; asList?: boolean }) {
+  const lines = asList ? listItems(text) : [];
+  if (!text?.trim()) return null;
+  return <div className="wf-stack"><h3>{title}</h3>{lines.length > 1 ? <ul className="wf-list">{lines.map((line, i) => <li key={i}>{line}</li>)}</ul> : <p className="wf-prose">{text}</p>}</div>;
 }
 
 export function StageBar({ steps, label }: { steps: { label: string; state: string }[]; label: string }) {

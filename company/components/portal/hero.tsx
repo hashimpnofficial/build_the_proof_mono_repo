@@ -57,3 +57,15 @@ export function SavedArt() {
     </svg>
   );
 }
+
+export function ChallengeArt() {
+  return (
+    <svg {...svg} viewBox="0 0 420 210" preserveAspectRatio="xMaxYMid slice">
+      <path d="M40 210C20 110 120 20 230 14S420 60 420 60v150H40z" fill="#cfe1ff" opacity=".75" /><path d="M120 210c20-60 90-96 160-90s110 40 140 90z" fill="#a9ccff" opacity=".6" />
+      <rect x="150" y="128" width="78" height="82" rx="10" fill="#fff" stroke="#dbe6fb" /><rect x="228" y="92" width="84" height="118" rx="10" fill="#2563eb" /><rect x="312" y="148" width="78" height="62" rx="10" fill="#fff" stroke="#dbe6fb" />
+      <rect x="164" y="142" width="50" height="30" rx="6" fill="#14a673" /><rect x="326" y="162" width="50" height="24" rx="6" fill="#ef7d57" />
+      <path d="M250 28h40v20a20 20 0 01-40 0z" fill="#f5b51b" /><path d="M250 34h-10c0 14 5 20 13 21M290 34h10c0 14-5 20-13 21" stroke="#f5b51b" strokeWidth="5" strokeLinecap="round" /><path d="M270 66v12M258 82h24" stroke="#c98b00" strokeWidth="7" strokeLinecap="round" />
+      <path d="M262 142l8 8 14-16" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

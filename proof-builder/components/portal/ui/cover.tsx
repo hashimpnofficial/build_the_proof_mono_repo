@@ -36,7 +36,7 @@ export function RoleCover({ coverUrl, logoUrl, backHref, backLabel, title, by, a
   );
 }
 
-export type FactTile = { icon: ReactNode; value: string; label: string };
+export type FactTile = { icon: ReactNode; value: ReactNode; label: string };
 /** What a person checks first, as tiles. Leave out what is not known. */
 export function FactTiles({ items, label }: { items: FactTile[]; label: string }) {
   return (

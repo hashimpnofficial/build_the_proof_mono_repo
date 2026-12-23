@@ -430,11 +430,12 @@ describe('messaging tabs, star, presence, attachments and rate limit',()=>{
   await db.prisma.user.update({where:{id:otherId},data:{lastSeenAt:null}});
   expect((await list('all')).find(c=>c.id===conversationWithOther)?.online).toBe(false);
   await request(app(other)).get('/conversations');
-  expect((await list('all')).find(c=>c.id===conversationWithOther)?.online).toBe(true);
+  // "Last seen" is saved in the background, so the answer can arrive before it is stored.
+  await vi.waitFor(async()=>expect((await list('all')).find(c=>c.id===conversationWithOther)?.online).toBe(true),{timeout:5_000});
   await db.prisma.user.update({where:{id:otherId},data:{lastSeenAt:new Date(Date.now()-10*60_000)}});
   expect((await list('all')).find(c=>c.id===conversationWithOther)?.online).toBe(false);
   await request(app(recruiter)).get('/conversations?companyId='+companyId);
-  expect((await request(app(other)).get('/conversations')).body.data.find((c:{id:string})=>c.id===conversationWithOther).online).toBe(true);
+  await vi.waitFor(async()=>expect((await request(app(other)).get('/conversations')).body.data.find((c:{id:string})=>c.id===conversationWithOther).online).toBe(true),{timeout:5_000});
  });
  it('sends attachments only when they are the sender\'s own ready files for this conversation, and only the two sides can open them',async()=>{
   const mine=await object({uploadedById:builderId,key:'conversations/'+conversationWithBuilder+'/attachments/mine-1'});

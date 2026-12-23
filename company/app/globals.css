@@ -257,7 +257,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .empty { display: grid; place-items: center; min-height: 260px; padding: 35px; text-align: center; }
 /* Icons are blocks here, so centring the text does not centre them. */
 .empty > div > svg { margin-inline: auto; }
-.detail-grid { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(280px,.6fr); gap: 18px; }
+
 .file-card { display: flex; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; }
 .review-layout { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(320px,.6fr); gap: 18px; }
 .score-ring { width: 105px; height: 105px; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--primary) calc(var(--score) * 1%), #e8eaed 0); }
@@ -304,7 +304,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .portal-content { padding: 20px 14px; }
   .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .metric-card { padding: 15px; }
-  .form-grid, .detail-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
   .field-full { grid-column: auto; }
   .select { width: 100%; }
 }

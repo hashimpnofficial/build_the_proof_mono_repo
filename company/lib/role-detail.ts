@@ -3,7 +3,7 @@ type Pay = { min: number; max: number; currency: string; period: string };
 
 const PER: Record<string, string> = { HOURLY: "Pay each hour", DAILY: "Pay each day", MONTHLY: "Pay each month", YEARLY: "Pay each year", PROJECT: "Pay for the project" };
 
-function money(amount: number, currency: string) {
+export function money(amount: number, currency: string) {
   // Lakh grouping for rupees, wherever the reader is. An unknown currency code must not break the page.
   try { return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount); }
   catch { return `${currency} ${amount.toLocaleString("en-US")}`; }
