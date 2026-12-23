@@ -161,7 +161,7 @@ a.explore-owner:hover { color: var(--primary); }
 .pc-text { field-sizing: content; min-height: 88px; resize: vertical; font-size: var(--text-hero-sub); line-height: var(--leading-hero-sub); }
 .pc-heading { font-family: var(--font-heading); font-size: var(--text-h2); font-weight: 600; line-height: var(--leading-h2); }
 :is(.pc-title, .pc-summary, .pc-quiet)::placeholder { color: var(--color-text-secondary); opacity: 1; }
-:is(.pc-title, .pc-summary, .pc-quiet, .pc-add, .pc-check, .pc-dock-add, .pc-cover, .pc-inline-link):focus-visible { outline: 2px solid var(--color-accent); }
+:is(.pc-title, .pc-summary, .pc-quiet, .pc-add, .pc-check, .pc-dock-add, .pc-cover, .pc-cover-drop, .pc-inline-link):focus-visible { outline: 2px solid var(--color-accent); }
 .pc-block { position: relative; background: var(--color-background-surface); }
 .pc-block:not([data-media]) { padding: 8px; }
 /* The frame is drawn over the block, so it takes no room between blocks. */
@@ -180,6 +180,11 @@ a.explore-owner:hover { color: var(--primary); }
 .pc-check { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 4px; border: 0; border-radius: 8px; background: transparent; text-align: start; cursor: pointer; }
 .pc-check:hover { background: var(--color-background-muted); }
 .pc-cover { padding: 3px; overflow: hidden; border: 2px solid var(--color-border); border-radius: 12px; background: var(--color-background-surface); cursor: pointer; }
+/* The uploaded cover, in the 3:2 frame every card uses. */
+.pc-cover-shown, .pc-cover-drop { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 12px; }
+.pc-cover-shown { object-fit: cover; }
+.pc-cover-drop { display: grid; place-content: center; justify-items: center; gap: 8px; border: 1.5px dashed var(--color-border); background: var(--color-background-muted); color: var(--color-text-primary); font-size: var(--text-body); font-weight: 600; cursor: pointer; }
+.pc-cover-drop:hover { border-color: var(--color-accent); }
 .pc-cover[aria-pressed="true"] { border-color: var(--color-accent); }
 .pc-cover img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
 .pc-inline-link { padding: 0; border: 0; background: none; color: var(--color-text-accent); font: inherit; text-decoration: underline; cursor: pointer; }

@@ -9,22 +9,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createProof, removeEvidence, reorderEvidence, submitProofForReview, updateProof, uploadProofFile, type ProofFormInput } from "@/lib/data";
+import { cropImage } from "@/lib/crop-image";
 import type { GithubImport } from "@/lib/github";
 import { createSaveQueue, type SaveState } from "@/lib/proof-autosave";
 import { composeBlocks, hasWork, isCanvasLayout, proofTypeLabel } from "@/lib/proof-blocks";
 import { blockForLink, blocksForFiles, checkFiles, draftFrom, moveBlock, newId, patchUpload, pendingUploads, placedImages, placedObjectIds, setGap, splitGrid, toSavedBlocks, uploadsIn, withCurrentGap, type DraftBlock } from "@/lib/proof-canvas";
 import { proofChecklist } from "@/lib/proof-checklist";
+import { pageFiles } from "@/lib/proof-cover";
 import { isImage } from "@/components/media-gallery";
 import type { ProofDto } from "@/types";
 
 /** What Undo puts back. `standIn` is what a grid became when one of its images was removed. */
 type Removed = { block: DraftBlock; index: number; standIn?: string };
-type Work = { values: ProofFormInput; blocks: DraftBlock[]; coverId: string | null; key: string };
+/** A cover uploaded for cards only. It has no `objectId` until its upload is done. */
+type Cover = { objectId?: string; src: string | null };
+/** `coverId` is the chosen image from the proof; `cover` is an uploaded one, which wins over it. */
+type Work = { values: ProofFormInput; blocks: DraftBlock[]; coverId: string | null; cover: Cover | null; key: string };
 const UPLOADS_AT_ONCE = 3;
 const UNDO_MS = 10_000;
 const messageOf = (error: unknown, fallback: string) => (error instanceof Error && error.message ? error.message : fallback);
 
-function payloadOf(values: ProofFormInput, blocks: DraftBlock[], exists: boolean): ProofFormInput {
+function payloadOf(values: ProofFormInput, blocks: DraftBlock[], cover: Cover | null, exists: boolean): ProofFormInput {
   return {
     ...values,
     // An unanswered type is stored as "Other".
@@ -32,9 +37,10 @@ function payloadOf(values: ProofFormInput, blocks: DraftBlock[], exists: boolean
     // On an existing proof null clears the category; undefined would leave the old one.
     skillCategoryId: values.skillCategoryId || (exists ? null : undefined),
     contentBlocks: toSavedBlocks(blocks) as unknown as ProofFormInput["contentBlocks"],
+    coverObjectId: cover?.objectId ?? null,
   };
 }
-const keyOf = (values: ProofFormInput, blocks: DraftBlock[], coverId: string | null) => JSON.stringify([payloadOf(values, blocks, true), coverId]);
+const keyOf = (values: ProofFormInput, blocks: DraftBlock[], coverId: string | null, cover: Cover | null) => JSON.stringify([payloadOf(values, blocks, cover, true), coverId]);
 
 /** The stored image viewers see as the cover: the first placed one, by the files' own order. */
 function currentCover(proof: ProofDto | undefined, placed: Set<string>): string | null {
@@ -67,7 +73,7 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
   });
 
   const [opened] = useState<DraftBlock[]>(() => initial
-    ? draftFrom(composeBlocks({ contentBlocks: initial.contentBlocks, files: initial.files }))
+    ? draftFrom(composeBlocks({ contentBlocks: initial.contentBlocks, files: pageFiles(initial) }))
     : (prefill?.draft.links ?? []).flatMap(link => {
       const block = blockForLink(link.url);
       return block ? [block.type === "link" ? { ...block, title: link.label } : block] : [];
@@ -83,6 +89,10 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
   }, []);
 
   const [coverId, setCoverId] = useState<string | null>(() => currentCover(initial, new Set(placedObjectIds(opened))));
+  const [openedCover] = useState<Cover | null>(() => (initial?.coverObjectId ? { objectId: initial.coverObjectId, src: initial.files.find(file => file.objectId === initial.coverObjectId)?.url ?? null } : null));
+  const [cover, setCoverState] = useState(openedCover), [coverError, setCoverError] = useState("");
+  const coverRef = useRef(openedCover);
+  const setCover = useCallback((next: Cover | null) => { coverRef.current = next; setCoverState(next); }, []);
   const [saveState, setSaveState] = useState<SaveState | "idle">("idle");
   const [error, setError] = useState("");
   const [undo, setUndoState] = useState<Removed | null>(null);
@@ -100,19 +110,19 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
   const known = useRef(new Map((initial?.files ?? []).map(file => [file.objectId ?? file.id, file.sizeBytes ?? 0])));
   const previews = useRef<string[]>([]);
 
-  const key = useMemo(() => keyOf(values, blocks, coverId), [values, blocks, coverId]);
-  const [savedKey, setSavedKey] = useState(() => (prefill && !initial ? "" : keyOf(values, opened, coverId)));
+  const key = useMemo(() => keyOf(values, blocks, coverId, cover), [values, blocks, coverId, cover]);
+  const [savedKey, setSavedKey] = useState(() => (prefill && !initial ? "" : keyOf(values, opened, coverId, openedCover)));
   const isLive = Boolean(proof && proof.status !== "DRAFT"), isDirty = key !== savedKey;
-  const uploads = uploadsIn(blocks), unfinished = uploads.length, failed = uploads.filter(upload => upload.status === "failed").length;
-  const hasContent = Boolean(values.title.trim() || values.summary.trim() || blocks.some(hasWork));
+  const uploads = uploadsIn(blocks), unfinished = uploads.length + (cover && !cover.objectId ? 1 : 0), failed = uploads.filter(upload => upload.status === "failed").length;
+  const hasContent = Boolean(values.title.trim() || values.summary.trim() || blocks.some(hasWork) || cover?.objectId);
 
   /** After a save: put the chosen cover first, and delete files the builder has removed. Neither may fail the save. */
   const tidyFiles = useCallback(async (saved: ProofDto, work: Work) => {
     const placed = new Set(placedObjectIds(work.blocks)), files = saved.files;
-    const cover = work.coverId && placed.has(work.coverId) ? work.coverId : placedImages(work.blocks)[0]?.objectId;
-    const first = files.find(file => cover && file.objectId === cover);
-    if (first && currentCover(saved, placed) !== cover) await reorderEvidence(saved.id, [first.id, ...files.filter(file => file !== first).map(file => file.id)]).catch(() => {});
-    const keep = new Set([...placed, ...placedObjectIds(blocksRef.current), ...placedObjectIds(undoRef.current ? [undoRef.current.block] : [])]);
+    const chosen = work.coverId && placed.has(work.coverId) ? work.coverId : placedImages(work.blocks)[0]?.objectId;
+    const first = files.find(file => chosen && file.objectId === chosen);
+    if (first && currentCover(saved, placed) !== chosen) await reorderEvidence(saved.id, [first.id, ...files.filter(file => file !== first).map(file => file.id)]).catch(() => {});
+    const keep = new Set([...placed, ...placedObjectIds(blocksRef.current), ...placedObjectIds(undoRef.current ? [undoRef.current.block] : []), work.cover?.objectId, coverRef.current?.objectId]);
     for (const file of files) {
       const id = file.objectId ?? file.id;
       // A link kept outside the blocks is a block now, so its old copy can go too.
@@ -122,7 +132,7 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
   }, []);
 
   const save = useCallback(async (work: Work) => {
-    const current = proofRef.current, payload = payloadOf(work.values, work.blocks, Boolean(current));
+    const current = proofRef.current, payload = payloadOf(work.values, work.blocks, work.cover, Boolean(current));
     const saved = current ? await updateProof(current.id, payload) : await createProof(payload);
     // Move the address to the saved draft, so a refresh reopens it and saving cannot make a second copy.
     if (!current) window.history.replaceState(null, "", `/user/proofs/${saved.id}?edit=1`);
@@ -138,8 +148,8 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
   }));
   const saveRef = useRef(save);
   saveRef.current = save;
-  const work = useRef<Work>({ values, blocks, coverId, key });
-  work.current = { values, blocks, coverId, key };
+  const work = useRef<Work>({ values, blocks, coverId, cover, key });
+  work.current = { values, blocks, coverId, cover, key };
 
   useEffect(() => { if (isDirty && !isLive && hasContent) queue.change(work.current); }, [key, isDirty, isLive, hasContent, queue]);
   // Leaving for another page keeps the last few words. Nothing waits here for a live proof, so nothing is published.
@@ -225,6 +235,27 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
     return null;
   }, [insert, pump, setUpload]);
 
+  /** Uploads a cover straight away. Like any other file it stays private until the proof is saved with it. */
+  const uploadCover = useCallback(async (picked: File) => {
+    const before = coverRef.current;
+    setCoverError("");
+    try {
+      const file = await cropImage(picked, { width: 1200, height: 800, name: "cover" });
+      const sizes = [...known.current.values(), ...uploadsIn(blocksRef.current).map(upload => upload.file.size)];
+      const problem = checkFiles([file], { count: sizes.length, bytes: sizes.reduce((sum, size) => sum + size, 0) });
+      if (problem) throw new Error(problem);
+      const src = URL.createObjectURL(file); previews.current.push(src);
+      setCover({ src });
+      const done = await uploadProofFile(await readyForUploads(), file, { label: "Cover", presentation: "IMAGE" });
+      known.current.set(done.objectId, file.size);
+      setCover({ objectId: done.objectId, src });
+    } catch (cause) {
+      setCover(before);
+      setCoverError(messageOf(cause, "Your cover could not be uploaded. Please try again."));
+    }
+  }, [readyForUploads, setCover]);
+  const removeCover = useCallback(() => { setCoverError(""); setCover(null); }, [setCover]);
+
   const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const offerUndo = useCallback((removed: Removed) => {
     setUndo(removed);
@@ -275,7 +306,7 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
   }, [isPublishing, saveNow, unfinished]);
 
   return {
-    proof, values, blocks, coverId, checklist, error, undo, isLive, isDirty, isPublishing, saveState, unfinished, failed,
+    proof, values, blocks, coverId, cover, coverError, uploadCover, removeCover, checklist, error, undo, isLive, isDirty, isPublishing, saveState, unfinished, failed,
     typeLabel: proofTypeLabel(values.proofType),
     change: useCallback(<K extends keyof ProofFormInput>(field: K, value: ProofFormInput[K]) => setValues(old => ({ ...old, [field]: value })), []),
     setCoverId, setError, saveNow, publish, addFiles, removeBlock, removeItem, undoRemove,

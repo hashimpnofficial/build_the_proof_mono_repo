@@ -178,6 +178,7 @@ export interface ProofDto {
   sourceChallengeTag?: string | null;
   tools: string[];
   contentBlocks?: ProofBlock[];
+  coverObjectId?: string | null;
   createdAt: string;
   updatedAt: string;
   submittedAt: string | null;

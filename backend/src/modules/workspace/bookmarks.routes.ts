@@ -6,6 +6,7 @@ import { ok } from '@/lib/response.js';
 import { NotFoundError, ForbiddenError, ValidationError } from '@/lib/errors.js';
 import { requireAuth, requirePlatformRole } from '@/middleware/authorize.js';
 import { validate } from '@/middleware/validate.js';
+import { proofPicture } from '@/lib/content-blocks.js';
 import type { MediaResolver } from '@/lib/media.js';
 import { saveProof, unsaveProof } from '@/modules/proof/proof-public.service.js';
 
@@ -64,22 +65,22 @@ export function createBookmarkRoutes(resolve: MediaResolver) {
     const proofWhere: Prisma.ProofSaveWhereInput = { userId, proof: { ...visibleProof, ...title } };
     const opportunityWhere: Prisma.OpportunitySaveWhereInput = { userId, opportunity: { ...visibleOpportunity, ...title } };
     const challengeWhere: Prisma.ChallengeSaveWhereInput = { userId, challenge: { ...visibleChallenge, ...title } };
-    const wants = (type: Kind) => !input.type || input.type === type;
+    // Challenges are not in the menu for now, so they are listed only when asked for by name.
+    const wants = (type: Kind) => (input.type ? input.type === type : type !== 'challenge');
     const take = input.limit + 1;
 
-    const [proofs, opportunities, challenges, proof, opportunity, challenge] = await Promise.all([
-      wants('proof') ? prisma.proofSave.findMany({ where: { ...proofWhere, ...seek('proof', 'proofId') }, include: { proof: { include: { owner: true, files: true, metric: true, skills: { include: { skill: true } } } } }, orderBy: [{ createdAt: dir }, { proofId: dir }], take }) : [],
+    const [proofs, opportunities, challenges, proof, opportunity] = await Promise.all([
+      wants('proof') ? prisma.proofSave.findMany({ where: { ...proofWhere, ...seek('proof', 'proofId') }, include: { proof: { include: { owner: true, files: { include: { object: true } }, metric: true, skills: { include: { skill: true } } } } }, orderBy: [{ createdAt: dir }, { proofId: dir }], take }) : [],
       wants('opportunity') ? prisma.opportunitySave.findMany({ where: { ...opportunityWhere, ...seek('opportunity', 'opportunityId') }, include: { opportunity: { include: { company: true, office: true, skills: { include: { skill: true } } } } }, orderBy: [{ createdAt: dir }, { opportunityId: dir }], take }) : [],
       wants('challenge') ? prisma.challengeSave.findMany({ where: { ...challengeWhere, ...seek('challenge', 'challengeId') }, include: { challenge: { include: { company: true, _count: { select: { participants: true } } } } }, orderBy: [{ createdAt: dir }, { challengeId: dir }], take }) : [],
       prisma.proofSave.count({ where: proofWhere }),
       prisma.opportunitySave.count({ where: opportunityWhere }),
-      prisma.challengeSave.count({ where: challengeWhere }),
     ]);
 
     const rows: Item[] = await Promise.all([
       ...proofs.map(async ({ proof: p, createdAt }): Promise<Item> => ({
         type: 'proof', id: p.id, title: p.title, description: p.summary, author: p.owner.displayName, href: '/proofs/' + p.slug,
-        imageUrl: await url(p.files.find(f => f.objectId)?.objectId), savedAt: createdAt.toISOString(), skills: p.skills.map(s => s.skill.name), status: p.status,
+        imageUrl: await url(proofPicture(p)?.objectId), savedAt: createdAt.toISOString(), skills: p.skills.map(s => s.skill.name), status: p.status,
         details: { views: p.metric?.views ?? 0, saves: p.metric?.bookmarks ?? 0, createdAt: p.createdAt.toISOString() },
       })),
       ...opportunities.map(async ({ opportunity: o, createdAt }): Promise<Item> => ({
@@ -97,7 +98,7 @@ export function createBookmarkRoutes(resolve: MediaResolver) {
 
     const hasMore = rows.length > input.limit, items = rows.slice(0, input.limit), last = items.at(-1);
     const nextCursor = hasMore && last ? Buffer.from(JSON.stringify({ date: last.savedAt, type: last.type, id: last.id })).toString('base64url') : null;
-    res.json({ data: items, meta: { hasMore, nextCursor, counts: { proof, opportunity, challenge } } });
+    res.json({ data: items, meta: { hasMore, nextCursor, counts: { proof, opportunity } } });
   });
 
   router.put('/bookmarks/:type/:id', validate({ params }), async (req, res) => {

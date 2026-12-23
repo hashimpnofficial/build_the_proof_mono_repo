@@ -30,7 +30,8 @@ export async function getAttachableProof(proofId: string, ownerId: string, tx: P
     if (error instanceof ValidationError && error.code === 'PROOF_INCOMPLETE') throw new ValidationError('PROOF_NOT_ATTACHABLE', error.details);
     throw error;
   }
-  const files = placedFiles(proof.contentBlocks, proof.files).filter(f => f.kind === 'LINK' || f.object?.status === 'READY');
+  const cover = proof.files.find(f => f.objectId && f.objectId === proof.coverObjectId && f.object?.status === 'READY')?.objectId ?? null;
+  const files = placedFiles(proof.contentBlocks, proof.files, proof.coverObjectId).filter(f => f.kind === 'LINK' || f.object?.status === 'READY');
   const title = proof.title.trim() || UNTITLED;
   const snapshot = {
     title, summary: proof.summary, description: proof.description,
@@ -39,12 +40,12 @@ export async function getAttachableProof(proofId: string, ownerId: string, tx: P
     keyOutcomes: proof.keyOutcomes, methods: proof.methods, tools: proof.tools,
     proofType: proof.proofType, clientType: proof.clientType,
     clientName: proof.showClientName ? proof.clientName : null, durationText: proof.durationText,
-    contentBlocks: proof.contentBlocks, skills: proof.skills.map(s => ({ id:s.skill.id, name:s.skill.name })),
+    contentBlocks: proof.contentBlocks, coverObjectId: cover, skills: proof.skills.map(s => ({ id:s.skill.id, name:s.skill.name })),
     files: files.map(f => ({ id:f.id,kind:f.kind,label:f.label,description:f.description,presentation:f.presentation,sortOrder:f.sortOrder,mimeType:f.object?.mimeType??null,filename:f.object?.originalName??null,url:f.url,objectId:f.objectId })),
   } satisfies Prisma.InputJsonObject;
   return { proofId: proof.id, snapshotTitle: title, snapshotSummary: proof.summary,
     snapshotSlug: proof.slug, snapshotPublishedAt: proof.publishedAt, snapshot,
-    evidenceObjectIds: files.flatMap(f => f.objectId ? [f.objectId] : []), consentedAt: new Date() };
+    evidenceObjectIds: [...new Set([...files.map(f => f.objectId), cover])].filter(id => id !== null), consentedAt: new Date() };
 }
 
 const hasText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
@@ -66,8 +67,9 @@ export function assertPublishable(proof: NonNullable<Awaited<ReturnType<typeof r
   // A LINK item is always "ready" once created; a FILE item is only ready
   // once its underlying storage object has cleared magic-byte inspection —
   // a PENDING/FAILED upload must not satisfy the gate.
+  // A cover is a picture of the work, so it does not count as the work itself.
   const readyEvidenceCount = (proof.files || []).filter(
-    (f) => f.kind === 'LINK' || f.object?.status === 'READY',
+    (f) => f.kind === 'LINK' || (f.object?.status === 'READY' && f.objectId !== proof.coverObjectId),
   ).length;
   const readyIds = new Set((proof.files || []).filter(f => f.object?.status === 'READY').map(f => f.objectId));
   const contentBlocksCount = Array.isArray(proof.contentBlocks) ? proof.contentBlocks.filter(block => blockHasWork(block, readyIds)).length : 0;
@@ -130,6 +132,8 @@ export function createProofService(deps: { fileService: FileService }) {
 
     await validateSkillIds(data.skillIds);
     await validateBlocks(data.contentBlocks, null, actor);
+    // A file belongs to a saved proof, so a new one cannot have a cover yet.
+    if (data.coverObjectId) throw new ValidationError('EVIDENCE_NOT_FOUND');
 
     let attempts = 0;
     const maxAttempts = 3;
@@ -209,6 +213,7 @@ export function createProofService(deps: { fileService: FileService }) {
     }
 
     await validateBlocks(data.contentBlocks, id, actor);
+    if (data.coverObjectId && !proof.files.some(f => f.objectId === data.coverObjectId && f.object?.status === 'READY' && f.object.mimeType.startsWith('image/'))) throw new ValidationError('EVIDENCE_NOT_FOUND');
     const isLive = proof.status === 'PUBLISHED' || proof.status === 'FEATURED';
     const updated = await repo.update(id, {
       ...data,
@@ -314,6 +319,7 @@ export function createProofService(deps: { fileService: FileService }) {
       if (!file) throw new NotFoundError('EVIDENCE_NOT_FOUND');
       if (file.objectId && Array.isArray(proof.contentBlocks) && proof.contentBlocks.some(b=>blockObjectIds(b).includes(file.objectId!))) throw new ValidationError('PROOF_INCOMPLETE',{reason:'Remove the block that shows this file before removing the file.'});
       await tx.proofFile.delete({where:{id:fileId}});
+      if(file.objectId&&file.objectId===proof.coverObjectId)await tx.proof.update({where:{id:proofId},data:{coverObjectId:null}});
       if(proof.status==='PUBLISHED'||proof.status==='FEATURED')assertPublishable({...proof,files:proof.files.filter(f=>f.id!==fileId)});
       // Detached objects are retained for immutable application snapshots.
       // Storage cleanup must check all live and snapshot references first.

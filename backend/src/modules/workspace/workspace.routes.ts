@@ -1,4 +1,5 @@
 import { getAttachableProof } from '@/modules/proof/proof.service.js';
+import { placedFiles, proofPicture } from '@/lib/content-blocks.js';
 import { snapshotThumbnail } from '@/modules/application/snapshot-thumbnail.js';
 import { createPortfolioRoutes } from './portfolio.routes.js';
 import { challengeMediaBody, validateChallengeMedia, withChallengeMedia } from './challenge-media.js';
@@ -85,7 +86,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     const query = z.object({ q: z.string().max(100).default(''), skill: z.string().max(80).default(''), category: z.string().max(80).default(''), role: z.string().max(100).default(''), location: z.string().max(100).default(''), minYears: z.coerce.number().min(0).max(80).default(0), sort: z.enum(['relevance','publishedAt','views','savedAt']).default('relevance'), profileType: z.enum(['STUDENT','EXPERIENCED']).or(z.literal('')).default(''), education: z.string().max(100).default(''), availability: z.enum(['OPEN_TO_WORK','OPEN_TO_OFFERS','NOT_AVAILABLE']).or(z.literal('')).default(''), saved: z.enum(['true','false']).default('false'), limit: z.coerce.number().int().min(1).max(50).default(20), cursor: z.string().guid().optional() }).parse(req.query);
     const result = await talentPage(companyId,query);
     const selectedIds=result.rows.map(r=>r.id);
-    const selected=await prisma.user.findMany({where:{id:{in:result.rows.filter(r=>r.eligible).map(r=>r.id)},...eligibleBuilder,proofs:{some:eligibleProof}},select:{id:true,displayName:true,builderProfile:{include:{skills:{include:{skill:true}}}},savedTalent:{where:{companyId},select:{createdAt:true,sourceTag:true}},proofs:{where:eligibleProof,orderBy:[{publishedAt:'desc'},{id:'desc'}],take:3,select:{id:true,slug:true,title:true,summary:true,outcome:true,publishedAt:true,files:{include:{object:true}},metric:{select:{views:true}}}}}});
+    const selected=await prisma.user.findMany({where:{id:{in:result.rows.filter(r=>r.eligible).map(r=>r.id)},...eligibleBuilder,proofs:{some:eligibleProof}},select:{id:true,displayName:true,builderProfile:{include:{skills:{include:{skill:true}}}},savedTalent:{where:{companyId},select:{createdAt:true,sourceTag:true}},proofs:{where:eligibleProof,orderBy:[{publishedAt:'desc'},{id:'desc'}],take:3,select:{id:true,slug:true,title:true,summary:true,outcome:true,publishedAt:true,contentBlocks:true,coverObjectId:true,files:{include:{object:true}},metric:{select:{views:true}}}}}});
     const items = await Promise.all(selected.map(async u => ({
       id: u.id, name: u.displayName, username: u.builderProfile!.username, headline: u.builderProfile!.headline, location: u.builderProfile!.location,
       avatarUrl: u.builderProfile!.avatarObjectId ? await files.resolveUrl(u.builderProfile!.avatarObjectId) : null,
@@ -95,7 +96,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       topProof: u.proofs[0] ? { title: u.proofs[0].title, line: (u.proofs[0].outcome || u.proofs[0].summary).slice(0, 140) } : null,
       allowMessages: u.builderProfile?.allowMessages ?? true, proofCount: result.rows.find(r=>r.id===u.id)!.proofCount,
       proofs: await Promise.all(u.proofs.slice(0,3).map(async p => {
-        const image = [...p.files].sort((a,b)=>a.sortOrder-b.sortOrder).find(f => f.object?.status==='READY' && f.object.mimeType.startsWith('image/'));
+        const image = proofPicture(p);
         return { id: p.id, slug: p.slug, title: p.title, thumbnailUrl: image?.objectId ? await files.resolveUrlFromObject(image.object) : null };
       })),
     })));
@@ -107,7 +108,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     const user=await prisma.user.findFirst({where:{id:id(req,'builderId'),...eligibleBuilder,proofs:{some:eligibleProof}},select:{displayName:true,builderProfile:{include:{skills:{include:{skill:true}},experience:true,education:true}},proofs:{take:20,where:eligibleProof,include:{files:true},orderBy:{publishedAt:'desc'}}}});
     if(!user||!user.builderProfile)throw new NotFoundError('PROFILE_NOT_FOUND');
     const profile=user.builderProfile;
-    res.json(ok({name:user.displayName,headline:profile.headline,bio:profile.bio,location:profile.location,allowMessages:profile.allowMessages,skills:profile.skills.map(s=>s.skill.name),experience:profile.experience,education:profile.education,proofs:await Promise.all(user.proofs.map(async p=>({id:p.id,title:p.title,summary:p.summary,description:p.description,files:await Promise.all(p.files.map(async f=>({id:f.id,label:f.label,url:f.objectId?await files.resolveUrl(f.objectId):f.url})))})))}));
+    res.json(ok({name:user.displayName,headline:profile.headline,bio:profile.bio,location:profile.location,allowMessages:profile.allowMessages,skills:profile.skills.map(s=>s.skill.name),experience:profile.experience,education:profile.education,proofs:await Promise.all(user.proofs.map(async p=>({id:p.id,title:p.title,summary:p.summary,description:p.description,files:await Promise.all(placedFiles(p.contentBlocks,p.files,p.coverObjectId).map(async f=>({id:f.id,label:f.label,url:f.objectId?await files.resolveUrl(f.objectId):f.url})))})))}));
   });
   router.get('/companies/:companyId/saved-talent/skill-counts', requireAuth, requireCompanyRole('VIEWER'), async (req, res) => {
     const companyId = id(req, 'companyId');

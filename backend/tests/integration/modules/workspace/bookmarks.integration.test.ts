@@ -51,16 +51,21 @@ describe('GET /bookmarks', () => {
   it('counts each type with the same visibility rules as the list', async () => {
     const all = await request(server).get('/bookmarks');
     expect(all.status).toBe(200);
-    expect(all.body.data.map((i: { title: string }) => i.title)).toEqual(['Saved proof', 'Saved challenge', 'Product designer']);
-    expect(all.body.meta.counts).toEqual({ proof: 1, opportunity: 1, challenge: 1 });
+    expect(all.body.data.map((i: { title: string }) => i.title)).toEqual(['Saved proof', 'Product designer']);
+    expect(all.body.meta.counts).toEqual({ proof: 1, opportunity: 1 });
     const one = await request(server).get('/bookmarks?type=proof&q=designer');
     expect(one.body.data).toEqual([]);
-    expect(one.body.meta.counts).toEqual({ proof: 0, opportunity: 1, challenge: 0 });
+    expect(one.body.meta.counts).toEqual({ proof: 0, opportunity: 1 });
+  });
+
+  it('leaves saved challenges out of the full list but keeps them for the challenge page', async () => {
+    expect((await request(server).get('/bookmarks')).body.data.some((i: { type: string }) => i.type === 'challenge')).toBe(false);
+    expect((await request(server).get('/bookmarks?type=challenge')).body.data.map((i: { title: string }) => i.title)).toEqual(['Saved challenge']);
   });
 
   it('returns the stored facts each card shows', async () => {
     const { body } = await request(server).get('/bookmarks');
-    const [proof, challenge, role] = body.data;
+    const [proof, role] = body.data, [challenge] = (await request(server).get('/bookmarks?type=challenge')).body.data;
     expect(proof.details).toEqual({ views: 245, saves: 32, createdAt: expect.any(String) });
     expect(role.details).toEqual({ type: 'INTERNSHIP', workMode: 'REMOTE', location: { city: 'Chennai', region: 'Tamil Nadu', country: 'IN' }, headcount: 10, applicationDeadline: null });
     expect(challenge.details).toEqual({ startsAt: day(1).toISOString(), deadline: day(15).toISOString(), participantCount: 0, coverUrl: null });
@@ -75,6 +80,6 @@ describe('GET /bookmarks', () => {
       if (!body.meta.nextCursor) break;
       cursor = '&cursor=' + body.meta.nextCursor;
     }
-    expect(titles).toEqual(['Product designer', 'Saved challenge', 'Saved proof']);
+    expect(titles).toEqual(['Product designer', 'Saved proof']);
   });
 });

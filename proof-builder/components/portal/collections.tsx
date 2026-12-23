@@ -14,9 +14,8 @@ type BookmarkBase = { id: string; title: string; description: string | null; aut
 export type BookmarkItem = BookmarkBase & (
   | { type: "proof"; details: { views: number; saves: number; createdAt: string } }
   | { type: "opportunity"; details: { type: string; workMode: string; location: Place; headcount: number; applicationDeadline: string | null } }
-  | { type: "challenge"; details: { startsAt: string | null; deadline: string | null; participantCount: number; coverUrl: string | null } }
 );
-export type BookmarkCounts = Record<BookmarkType, number>;
+export type BookmarkCounts = Record<BookmarkItem["type"], number>;
 type Meta = { hasMore: boolean; nextCursor: string | null; counts?: BookmarkCounts };
 type Page<T> = { data: T[]; meta: Meta };
 

@@ -17,18 +17,19 @@ import type { PublicProofDto, User } from "@/types";
 import { State, useCollection } from "./collections";
 import { ExploreCard } from "./explore-card";
 import { GridSkeleton } from "./ui/cards";
+import { ProofFiltersButton, useProofFilters } from "./ui/proof-filters";
 
 const SHORTCUT_ICONS: Record<string, typeof Plus> = { create: Plus, proofs: FolderOpen, opportunities: Briefcase, bookmarks: Bookmark, applications: Send, messages: MessageSquare, myprofile: CircleUserRound };
 const SHOWN = 20;
 
 export function HomePage({ data, profile }: { data: AppData; profile: User }) {
   const router = useRouter();
-  const [q, setQ] = useState(""), [category, setCategory] = useState("");
+  const [q, setQ] = useState(""), { filters, setFilters, query, clear } = useProofFilters(), { category } = filters;
   // Everyone's public proofs, the viewer's own included, so they can see their work where others find it.
-  const feed = useCollection<PublicProofDto>("/public/proofs?limit=" + SHOWN + "&sort=publishedAt" + (category ? "&skillCategorySlug=" + encodeURIComponent(category) : ""));
+  const feed = useCollection<PublicProofDto>("/public/proofs?limit=" + SHOWN + "&sort=publishedAt" + (query && "&" + query));
   const shortcuts = builderShortcuts();
   const chip = (label: string, slug: string) => (
-    <Button key={slug || "all"} label={label} variant={category === slug ? "primary" : "secondary"} aria-pressed={category === slug} onClick={() => setCategory(slug)}
+    <Button key={slug || "all"} label={label} variant={category === slug ? "primary" : "secondary"} aria-pressed={category === slug} onClick={() => setFilters(old => ({ ...old, category: slug }))}
       className="rounded-full px-4" />
   );
 
@@ -62,12 +63,13 @@ export function HomePage({ data, profile }: { data: AppData; profile: User }) {
         <HStack align="center" gap={3} wrap="wrap">
           <Heading id="explore-title" level={2} weight="semibold">Explore proofs</Heading>
           <HStack role="group" aria-label="Filter by category" gap={2} wrap="wrap" className="lg:ms-auto">{chip("All", "")}{data.skillCategories.map(c => chip(c.name, c.slug))}</HStack>
-          <Button variant="ghost" label="See all proofs" href="/user/explore" endContent={<ArrowRight size={17} /> as never} className="text-accent!">See all</Button>
+          <ProofFiltersButton data={data} filters={filters} onChange={setFilters} />
+          <Button variant="ghost" label="See all proofs" href={"/user/explore" + (query && "?" + query)} endContent={<ArrowRight size={17} /> as never} className="text-accent!">See all</Button>
         </HStack>
         <State loading={feed.loading} error={feed.error} empty={false} onRetry={feed.reload} skeleton={<GridSkeleton label="Loading proofs" cards={10} height={210} minWidth={190} max={5} />} />
         {!feed.loading && !feed.error && (feed.items.length
           ? <Grid columns={{ minWidth: 190, max: 5 }} gap={5}>{feed.items.map(p => <ExploreCard key={p.id} proof={p} />)}</Grid>
-          : <HStack justify="center" paddingBlock={8}><EmptyState headingLevel={3} icon={<Sparkles size={30} />} title="No proofs here yet" description={category ? "Try another category." : "Published proofs will appear here."} /></HStack>)}
+          : <HStack justify="center" paddingBlock={8}><EmptyState headingLevel={3} icon={<Sparkles size={30} />} title="No proofs here yet" description={query ? "Try fewer filters." : "Published proofs will appear here."} actions={query ? <Button label="Clear filters" onClick={clear} /> : undefined} /></HStack>)}
       </VStack>
     </VStack>
   );

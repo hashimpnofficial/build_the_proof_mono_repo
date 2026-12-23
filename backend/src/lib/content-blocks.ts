@@ -22,13 +22,24 @@ export function blockObjectIds(value: unknown): string[] {
  * upload the builder has not placed (or has removed) never reaches a live page. Older proofs list
  * files outside their blocks, so all of theirs are kept.
  */
-export function placedFiles<T extends { objectId: string | null }>(contentBlocks: unknown, files: T[]): T[] {
-  if (!Array.isArray(contentBlocks) || contentBlocks.length === 0) return files;
-  const isCanvas = contentBlocks.every(value => {
+export function placedFiles<T extends { objectId: string | null }>(contentBlocks: unknown, all: T[], coverObjectId?: string | null): T[] {
+  const blocks = Array.isArray(contentBlocks) ? contentBlocks : [];
+  // An uploaded cover belongs on cards. It is on the page only when a block also places it.
+  const files = coverObjectId && !blocks.flatMap(blockObjectIds).includes(coverObjectId) ? all.filter(file => file.objectId !== coverObjectId) : all;
+  if (blocks.length === 0) return files;
+  const isCanvas = blocks.every(value => {
     const id = asRecord(value)?.id;
     return typeof id === 'string' && id.startsWith(CANVAS_ID_PREFIX);
   });
   if (!isCanvas) return files;
-  const placed = new Set(contentBlocks.flatMap(blockObjectIds));
+  const placed = new Set(blocks.flatMap(blockObjectIds));
   return files.filter(file => file.objectId !== null && placed.has(file.objectId));
+}
+
+type Stored = { objectId: string | null; sortOrder: number; object: { status: string; mimeType: string } | null };
+/** The file that stands for a proof on cards: its uploaded cover, or else the first image on its page. */
+export function proofPicture<T extends Stored>(proof: { contentBlocks: unknown; coverObjectId: string | null; files: T[] }): T | undefined {
+  const isPicture = (file: T) => file.object?.status === 'READY' && file.object.mimeType.startsWith('image/');
+  return proof.files.find(file => file.objectId !== null && file.objectId === proof.coverObjectId && isPicture(file))
+    ?? placedFiles(proof.contentBlocks, proof.files, proof.coverObjectId).sort((a, b) => a.sortOrder - b.sortOrder).find(isPicture);
 }

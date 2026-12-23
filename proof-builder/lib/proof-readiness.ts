@@ -7,6 +7,7 @@
  * the builder find out from a failed request (BTP-QA-050).
  */
 import { composeBlocks, hasWork } from "./proof-blocks";
+import { pageFiles } from "./proof-cover";
 
 export interface ProofReadinessInput {
   title: string;
@@ -15,6 +16,7 @@ export interface ProofReadinessInput {
   skillCategory?: { id: string } | null;
   skills: unknown[];
   files: unknown[];
+  coverObjectId?: string | null;
   contentBlocks?: unknown;
 }
 
@@ -22,6 +24,6 @@ export function proofAttachIssues(proof: ProofReadinessInput): string[] {
   const issues: string[] = [];
   if (!proof.skills || proof.skills.length === 0) issues.push("add at least one skill");
   const blocks = composeBlocks({ contentBlocks: proof.contentBlocks }).filter(hasWork);
-  if ((proof.files ?? []).length === 0 && blocks.length === 0) issues.push("add at least one piece of evidence");
+  if (pageFiles(proof).length === 0 && blocks.length === 0) issues.push("add at least one piece of evidence");
   return issues;
 }

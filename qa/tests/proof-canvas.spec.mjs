@@ -111,3 +111,38 @@ test('a proof publishes with only its work and a skill', async ({ page }) => {
   await expect(page).toHaveURL(/\/user\/proofs\/[a-f0-9-]+$/);
   await expect(page.locator('.proof-showcase h1')).toHaveText('Untitled proof');
 });
+
+test('cover: upload one without any image in the proof, replace it, and it shows on cards but never on the page', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  const title = 'Cover check ' + Date.now();
+  await newProof(page, title, 'A proof with words only and its own cover.');
+  await page.getByRole('group', { name: 'Add to your proof' }).getByRole('button', { name: 'Text', exact: true }).first().click();
+  await page.keyboard.type('The work itself is this paragraph.');
+  await page.getByRole('button', { name: 'Open the publish panel' }).click();
+  const panel = page.getByRole('dialog', { name: 'Publish your proof' }), cover = panel.getByRole('img', { name: 'Your cover' });
+  const upload = async (name, file) => { const chooser = page.waitForEvent('filechooser'); await panel.getByRole('button', { name, exact: true }).click(); await (await chooser).setFiles(file); };
+  await upload('Upload cover', assets[0]);
+  await expect(cover).toBeVisible(); await expect(panel.getByRole('button', { name: 'Remove cover' })).toBeEnabled();
+  expect(await cover.evaluate(img => (img.naturalWidth / img.naturalHeight).toFixed(2))).toBe('1.50');
+  for (const width of [1440, 390]) await inspect(page, 'publish-cover', width);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await accessible(page);
+  await expect(saveState(page)).toHaveText('Draft saved');
+  await upload('Replace cover', assets[1]); await expect(panel.getByRole('button', { name: 'Remove cover' })).toBeEnabled();
+  await expect(saveState(page)).toHaveText('Draft saved');
+  await panel.getByRole('button', { name: 'Close' }).click();
+
+  // The cover comes back with the draft, and is not a block.
+  await page.reload(); await ready(page);
+  await expect.poll(() => kinds(page)).toEqual(['text']);
+  await page.getByRole('button', { name: 'Open the publish panel' }).click(); await expect(cover).toBeVisible();
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await publish(page);
+  await expect(page.locator('.proof-blocks img')).toHaveCount(0);
+  await page.goto('http://localhost:5002/user/dashboard'); await ready(page);
+  const card = page.getByTestId('explore-card').filter({ hasText: title });
+  await expect.poll(() => card.locator('img').first().evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(card.locator('a img').first()).toHaveCSS('object-fit', 'contain');
+  await card.getByRole('heading').getByRole('link').click(); await expect(page).toHaveURL(/\/user\/explore\//);
+  await expect(page.getByText('The work itself is this paragraph.')).toBeVisible(); await expect(page.locator('.proof-blocks img')).toHaveCount(0);
+});

@@ -51,6 +51,8 @@ export const createProofBody = z.object({
   tools: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
   visibility: z.nativeEnum(ProofVisibility).optional(),
   contentBlocks: z.array(contentBlock).max(100).optional(),
+  // An uploaded image used only as the cover. Null goes back to the first image on the page.
+  coverObjectId: z.string().guid().nullable().optional(),
   sourceChallengeId: z.string().trim().optional().nullable(),
   sourceChallengeTag: z.string().trim().max(100).optional().nullable(),
 }).strict();

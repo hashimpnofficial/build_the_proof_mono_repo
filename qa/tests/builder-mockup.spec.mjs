@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { login, ready, inspect } from './helpers.mjs';
+import { login, ready, inspect, choose } from './helpers.mjs';
 
 // Builder workspace rebuilt to the December 2026 mockups (reference_images/proof_builder).
 // Spec: docs/superpowers/specs/2026-12-12-builder-mockup-ui-design.md
 const APP = 'http://localhost:5002/user/';
 const open = async (page, path) => { await page.goto(APP + path); await page.waitForLoadState('networkidle'); await ready(page); };
 const violations = result => result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`);
+const accessible = async page => expect(violations(await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze())).toEqual([]);
 
 test.describe('shell', () => {
   test('sidebar switches between slim and wide, remembers the choice, and works from the keyboard', async ({ page }) => {
@@ -104,6 +105,43 @@ test('home: category chips filter the feed and search opens opportunities', asyn
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/opportunities\?q=analyst/);
   await expect(page.getByRole('searchbox', { name: 'Search opportunities by role' })).toHaveValue('analyst');
+});
+
+test('home and explore: the Filters panel narrows the proofs, counts itself and follows See all', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await ready(page);
+  const cards = page.getByTestId('explore-card'), panel = page.getByRole('dialog', { name: 'Filter proofs' });
+  await expect(cards).toHaveCount(20);
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  for (const width of [1440, 390]) await inspect(page, 'home-filters', width);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await accessible(page);
+  const narrowed = page.waitForResponse(r => r.url().includes('/public/proofs?') && r.url().includes('role=analyst'));
+  await panel.getByLabel('Role').fill('analyst');
+  expect((await narrowed).status()).toBe(200);
+  await choose(page, 'Category', 'Finance');
+  await panel.getByRole('button', { name: 'Show proofs' }).click(); await expect(panel).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Filters, 2 in use' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Finance', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await ready(page);
+  const count = await cards.count(); expect(count).toBeGreaterThan(0); expect(count).toBeLessThan(20);
+  await page.getByRole('link', { name: 'See all proofs' }).click();
+  await expect(page).toHaveURL(/\/user\/explore\?.*role=analyst/); await ready(page);
+  await expect(page.getByRole('button', { name: 'Filters, 2 in use' })).toBeVisible();
+  await page.reload(); await ready(page); await expect(page.getByRole('button', { name: 'Filters, 2 in use' })).toBeVisible();
+  await page.getByRole('button', { name: 'Filters, 2 in use' }).click(); await panel.getByLabel('Location').fill('Nowhere at all');
+  await panel.getByRole('button', { name: 'Show proofs' }).click(); await expect(page.getByRole('heading', { name: 'No proofs match yet' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click(); await expect(cards.first()).toBeVisible();
+  await expect(page).toHaveURL(/\/user\/explore$/);
+});
+
+test('bookmarks: challenges are not mentioned anywhere', async ({ page }) => {
+  await login(page, 5002, 'builder1@demo.test');
+  await open(page, 'bookmarks');
+  await expect(page.getByText(/^All \(\d+\)/).first()).toBeVisible();
+  await expect(page.locator('main, [role=main]').first()).not.toContainText(/challenge/i);
+  const number = async name => Number((await page.getByText(name).first().innerText()).match(/\((\d+)/)[1]);
+  expect(await number(/^All \(\d+\)/)).toBe(await number(/^Opportunities \(\d+\)/) + await number(/^Saved proofs \(\d+\)/));
 });
 
 test('my proofs: status filter applies and the empty result explains itself', async ({ page }) => {
