@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { inspect, login, ready } from './helpers.mjs';
+import { inspect, login, ready, uid } from './helpers.mjs';
 
 // The company portal after the December 2026 redesign: home, post a job, jobs, talent and profile.
 const COMPANY = 'http://localhost:5005/company/', owner = 'orbit-commerce-owner@demo.test', viewer = 'orbit-commerce-viewer@demo.test';
@@ -96,7 +96,9 @@ test('jobs: search, status, sort and the card menu', async ({ page }) => {
   await page.getByLabel('Opportunity status').selectOption('CLOSED'); await expect(page.getByRole('heading', { name: 'No jobs match' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click(); await expect(cards.first()).toBeVisible();
   await page.getByLabel('Opportunity status').selectOption('PUBLISHED'); await expect(cards.first().locator('.badge')).toHaveText('Active');
-  await page.getByLabel('Opportunity status').selectOption('DRAFT'); await page.getByLabel('Search jobs').fill(title); await expect(cards).toHaveCount(1);
+  await page.getByLabel('Opportunity status').selectOption('DRAFT');
+  // The menu closes when the list reloads, so wait for the search itself, not only for one card.
+  const searched = page.waitForResponse(r => r.url().includes('/opportunities?') && r.url().includes('Menu')); await page.getByLabel('Search jobs').fill(title); await searched; await ready(page); await expect(cards).toHaveCount(1);
   await menu.click(); await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Job title')).toHaveValue(title);
   await api(page, '/opportunities/' + job.id, 'DELETE');
@@ -106,31 +108,73 @@ test('a viewer sees jobs and talent but none of the hiring actions', async ({ pa
   await login(page, 5005, viewer); await open(page, 'opportunities');
   await expect(page.locator('.job-card').first()).toBeVisible(); await expect(page.locator('.job-menu')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Post a Job' })).toHaveCount(0);
-  await open(page, 'talent'); await expect(page.locator('.talent-card').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /^(Save|Invite|Message) / })).toHaveCount(0);
+  await open(page, 'talent'); const work = page.locator('.talent-proof'); await expect(work.first()).toBeVisible();
+  await work.first().getByRole('heading').getByRole('link').click(); await expect(page).toHaveURL(/\/proofs\//); await ready(page);
+  await expect(page.getByRole('button', { name: /^(Hire|Save|Message)/ })).toHaveCount(0);
 });
 
-test('find talent: one card per builder, filters on the right, and the card opens the profile', async ({ page }) => {
+test('find talent: five proofs in a row, filters on top, then the proof and the builder', async ({ page }) => {
   await login(page, 5005, owner); await open(page, 'talent');
-  const cards = page.locator('.talent-card'); await expect(cards.first()).toBeVisible();
-  const names = await cards.locator('h3').allTextContents(), links = await cards.locator('h3 a').evaluateAll(all => all.map(a => a.href));
-  expect(names.length).toBeGreaterThan(1); expect(new Set(links).size).toBe(links.length);
+  const work = page.locator('.talent-proof'); await expect(work.nth(5)).toBeVisible();
   for (const width of [1440, 1024, 390]) await inspect(page, 'company-talent', width);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  const filters = await page.locator('.desktop-filters').boundingBox(), first = await cards.first().boundingBox();
-  expect(filters.x).toBeGreaterThan(first.x + first.width);
-  await page.getByRole('button', { name: 'List view' }).click(); await expect(page.locator('.talent-results.list')).toBeVisible(); await inspect(page, 'company-talent-list', 1440);
-  await cards.first().getByRole('heading').getByRole('link').click(); await expect(page).toHaveURL(/\/company\/builders\//);
+  const tops = await work.evaluateAll(all => all.slice(0, 6).map(el => Math.round(el.getBoundingClientRect().top)));
+  expect(new Set(tops.slice(0, 5)).size).toBe(1); expect(tops[5]).toBeGreaterThan(tops[0]);
+  const filters = page.locator('.talent-filter-row');
+  expect((await filters.boundingBox()).y).toBeLessThan(tops[0]);
+  await expect(filters.locator('label')).toHaveText([/^Category/, /^Skill/, /^Role keyword/, /^Location/, /^Availability/]);
+  await expect(page.getByRole('button', { name: /Invite/ })).toHaveCount(0);
+
+  await filters.getByLabel('Location').fill('nowhere-at-all'); await expect(work).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear all' }).click(); await expect(work.first()).toBeVisible();
+  await filters.getByLabel('Category').selectOption({ index: 1 }); await expect(page).toHaveURL(/category=/); await expect(work.first()).toBeVisible();
+  const chosen = await filters.getByLabel('Category').inputValue();
+  await work.first().getByRole('heading').getByRole('link').click(); await expect(page).toHaveURL(/\/company\/builders\/[^/]+\/proofs\//); await ready(page);
+  await page.getByRole('link', { name: 'Back to Find Talent' }).click(); await expect(page).toHaveURL(/\/company\/talent\?/);
+  await expect(filters.getByLabel('Category')).toHaveValue(chosen);
+  await work.first().getByRole('heading').getByRole('link').click(); await ready(page);
+  await page.getByRole('link', { name: /'s profile$/ }).first().click(); await expect(page).toHaveURL(/\/company\/builders\/[^/]+$/);
+});
+
+test('hire: pick a job on the proof page, send, and the builder receives the invitation', async ({ page }) => {
+  await login(page, 5005, owner); await open(page, 'talent');
+  await page.goto('http://localhost:5005/company/builders/' + uid(1, 1) + '/proofs/' + uid(6, 1)); await ready(page);
+  await page.getByRole('button', { name: 'Hire', exact: true }).first().click();
+  const panel = page.getByRole('dialog', { name: /^Hire / }); await expect(panel.getByRole('button', { name: 'Send invitation' })).toBeDisabled();
+  await panel.getByLabel('Job').selectOption({ index: 1 }); const job = await panel.getByLabel('Job').locator('option:checked').textContent();
+  await panel.getByLabel(/^Message/).fill('Your checkout work is what we need.'); await inspect(page, 'company-hire', 390); await inspect(page, 'company-hire', 1440);
+  await panel.getByRole('button', { name: 'Send invitation' }).click(); await expect(page.getByText(/has been invited to apply/)).toBeVisible();
+  await login(page, 5002, 'builder2@demo.test');
+  const invites = await api(page, '/opportunity-invites?status=PENDING&limit=50');
+  expect(invites.some(i => i.opportunity.title === job && i.message === 'Your checkout work is what we need.')).toBe(true);
+});
+
+test('sidebar: icons only when closed, one list of names when open, and the account menu is on top in both', async ({ page }) => {
+  await login(page, 5005, owner); await ready(page); await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
+  const side = page.getByRole('complementary', { name: 'Company navigation' });
+  await expect(side.getByRole('link', { name: 'Challenges' })).toHaveCount(0);
+  const names = () => side.getByText('Find talent', { exact: true }).evaluateAll(all => all.filter(el => el.getBoundingClientRect().width > 2).length);
+  const signOutOnTop = async () => {
+    await side.getByLabel('Account menu').click(); const out = side.getByRole('button', { name: 'Sign out' }); await expect(out).toBeVisible();
+    expect(await out.evaluate(el => { const r = el.getBoundingClientRect(); return [0.05, 0.5, 0.95].every(x => el.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2))); })).toBe(true);
+    await page.keyboard.press('Escape'); await expect(out).toBeHidden();
+  };
+  expect(await names()).toBe(0); await signOutOnTop();
+  await side.getByRole('button', { name: 'Open side panel', exact: true }).click();
+  await expect(side.getByRole('link', { name: 'Find talent' })).toHaveCount(1); expect(await names()).toBe(1); await signOutOnTop();
+  await inspect(page, 'company-sidebar-open', 1440);
+  await side.getByRole('button', { name: 'Close side panel' }).click(); await expect(side.getByRole('button', { name: 'Open side panel', exact: true })).toBeFocused();
 });
 
 test('saved talent: rows with a saved date, working filters and selection', async ({ page }) => {
   await login(page, 5005, owner); await open(page, 'saved-talent');
-  const rows = page.locator('.talent-card.list:not(.unavailable)'); await expect(rows.first()).toContainText('Saved on');
+  const rows = page.locator('.talent-row:not(.unavailable)'); await expect(rows.first()).toContainText('Saved on');
   for (const width of [1440, 1024, 390]) await inspect(page, 'company-saved-talent', width);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await rows.first().getByRole('checkbox').check(); await expect(page.getByRole('button', { name: 'Remove 1' })).toBeEnabled(); await expect(page.getByRole('button', { name: 'Export' })).toBeEnabled();
-  await page.locator('.desktop-filters').getByLabel('Location').fill('nowhere-at-all'); await expect(rows).toHaveCount(0);
-  await page.locator('.desktop-filters').getByRole('button', { name: 'Reset' }).click(); await expect(rows.first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Invite/ })).toHaveCount(0);
+  await page.locator('.talent-filter-row').getByLabel('Location').fill('nowhere-at-all'); await expect(rows).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear all' }).click(); await expect(rows.first()).toBeVisible();
 });
 
 test('company profile: the removed parts are gone and the office address saves', async ({ page }) => {
