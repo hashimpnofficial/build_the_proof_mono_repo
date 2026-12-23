@@ -1,4 +1,13 @@
 "use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LostPage } from "@/components/common/lost-page";
+import { publicAppHref } from "@/lib/role-apps";
+
 export default function ErrorPage({ reset }: { reset: () => void }) {
-  return <main className="container page-section"><div className="card empty"><div><h1>Something went off track</h1><p className="subtle">This page could not be displayed.</p><button className="btn" onClick={reset}>Try again</button></div></div></main>;
+  const inside = usePathname().startsWith("/company");
+  return <LostPage kind="broken" inside={inside} home={inside ? undefined : publicAppHref("/")} title="Something went off track" text="This page could not be shown. What you saved before is safe. Try again, or go back to your dashboard.">
+    <button type="button" className="btn" onClick={reset}>Try again</button>
+    <Link className="btn btn-secondary" href="/company/dashboard">Go to dashboard</Link>
+  </LostPage>;
 }

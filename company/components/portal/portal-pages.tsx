@@ -18,6 +18,7 @@ import { NotificationsPage } from "./notifications-page";
 import { OfficesPage } from "./offices-page";
 import { OpportunityDetailPage } from "./job-detail-page";
 import { OpportunitiesPage } from "./opportunities-page";
+import { LostPage } from "@/components/common/lost-page";
 import { Empty, Feedback, Skeleton } from "./ui";
 import { CompanyOnboarding } from "./onboarding-page";
 export function PortalPage({segments}:{segments:string[]}){
@@ -46,6 +47,6 @@ export function PortalPage({segments}:{segments:string[]}){
   else if(page==="challenges"&&capabilities.challenges)content=segments[1]==="new"?<ChallengeEditor/>:segments[1]?<ChallengeManagement id={segments[1]}/>:<ChallengeList/>;
   else if(page==="notifications")content=<NotificationsPage/>;
   else if(page==="messages"&&capabilities.messages)content=<MessagesWorkspace/>;
-  else content=<Empty title="Page not available" description="Choose a section from your company workspace." action={<Link className="btn" href="/company/dashboard">Back to Dashboard</Link>}/>;
+  else content=<LostPage inside title="This page is not here" text="The link may be old. Pick a section from the menu, or go back to your dashboard."><Link className="btn" href="/company/dashboard">Go to dashboard</Link></LostPage>;
   return <>{sectionErrors.length>0&&<Feedback error message={sectionErrors.join(" ")}/>}<div key={data.company.id}>{content}</div></>;
 }

@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 
-for (const file of ['lib/proof-blocks.ts', 'lib/video.ts', 'components/proof-showcase.tsx']) {
+for (const file of ['lib/proof-blocks.ts', 'lib/video.ts', 'components/proof-showcase.tsx', 'components/common/lost-page.tsx', 'components/common/lost-page.css']) {
   test(`${file} is the same in all three apps`, () => {
     for (const app of ['public', 'company']) assert.equal(read(`${app}/${file}`), read(`proof-builder/${file}`), app);
   });

@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
+import { LostPage } from "@/components/common/lost-page";
 import { CardGridSkeleton } from "@/components/common/skeleton";
 import { publicApiClient } from "@/lib/api/client";
 import { ThemeRoot } from "@/components/layout/theme-root";
@@ -3445,4 +3446,4 @@ function ProfileList({ title, items }: { title: string; items: { title: string; 
 function InfoRow({ icon: Icon, label }: { icon: typeof FileText; label: string }) { return <div className="list-row"><span className="person"><Icon size={16}/><span>{label}</span></span></div>; }
 function StatsStrip({ items }: { items: [string, string | number][] }) { return <div className="trust-strip">{items.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>; }
 function EmptyWhen<T>({ items, title }: { items: T[]; title: string }) { return items.length ? null : <div className="card empty"><div><Search size={32}/><h3>{title}</h3></div></div>; }
-function NotFoundCard({ title = "We could not find that record" }: { title?: string }) { return <main id="main-content" className="container page-section"><div className="card empty"><div><Search size={38}/><h1>{title}</h1><p className="subtle">Try another route or return to the directory.</p><Link className="btn" href="/">Return home</Link></div></div></main>; }
+function NotFoundCard() { return <LostPage title="We could not find that page" text="It may be private, or its owner may have taken it down."><Link className="btn" href="/proofs">Explore proofs</Link><Link className="btn btn-secondary" href="/">Go to home</Link></LostPage>; }

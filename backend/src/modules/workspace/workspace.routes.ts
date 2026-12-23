@@ -357,16 +357,17 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
         ...(filters.q ? { displayName: { contains: filters.q, mode: 'insensitive' as const } } : {}),
       },
       select: {
-        id: true, slug: true, displayName: true, industry: true, sizeBand: true, careerHeadline: true, description: true, logoObjectId: true,
+        id: true, slug: true, displayName: true, industry: true, sizeBand: true, careerHeadline: true, description: true, logoObjectId: true, coverObjectId: true,
         _count: { select: { followers: true, opportunities: { where: { status: 'PUBLISHED' } }, challenges: { where: { visibility: 'PUBLIC', status: { in: CHALLENGE_VISIBLE_STATUSES } } } } },
       },
       orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
       ...pageOptions(req),
     });
-    const items = await Promise.all(rows.map(async ({ logoObjectId, description, _count, ...company }) => ({
+    const items = await Promise.all(rows.map(async ({ logoObjectId, coverObjectId, description, _count, ...company }) => ({
       ...company,
       summary: company.careerHeadline || (description ? description.slice(0, 160) : null),
       logoUrl: logoObjectId ? await files.resolveUrl(logoObjectId) : null,
+      coverUrl: coverObjectId ? await files.resolveUrl(coverObjectId) : null,
       followers: _count.followers,
       openJobs: _count.opportunities,
       openChallenges: _count.challenges,
