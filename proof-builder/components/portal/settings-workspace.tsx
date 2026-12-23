@@ -347,6 +347,7 @@ function ProfileSection({ raw, onChanged }: { raw: RawProfile; onChanged: () => 
                 <option value="OPEN_TO_OFFERS">Open to offers</option>
                 <option value="NOT_AVAILABLE">Not available</option>
               </select>
+              <small>Companies see this, and anyone can filter public proofs by it.</small>
             </label>
           </fieldset>
 

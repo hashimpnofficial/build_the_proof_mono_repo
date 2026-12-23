@@ -28,6 +28,7 @@ export function toPublicProofDto(entity: PublicProofEntity) {
     timelineEnd: entity.timelineEnd?.toISOString() ?? null,
     tools: entity.tools,
     contentBlocks: entity.contentBlocks,
+    coverObjectId: entity.coverObjectId,
     publishedAt: entity.publishedAt?.toISOString() ?? null,
     status: entity.status,
     owner: {
@@ -44,7 +45,7 @@ export function toPublicProofDto(entity: PublicProofEntity) {
       slug: s.skill.slug,
       name: s.skill.name,
     })),
-    files: placedFiles(entity.contentBlocks, entity.files).map(f => ({
+    files: placedFiles(entity.contentBlocks, entity.files, entity.coverObjectId).map(f => ({
       id: f.id,
       kind: f.kind,
       objectId: f.objectId,

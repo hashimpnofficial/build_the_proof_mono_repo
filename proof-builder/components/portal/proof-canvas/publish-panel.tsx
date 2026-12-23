@@ -13,13 +13,12 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Token } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
-import { MediaImage } from "@/components/media-gallery";
 import { createSkillCategory, type AppData } from "@/lib/data";
-import { placedImages } from "@/lib/proof-canvas";
 import { CHECKLIST_PLACE, MAX_PROOF_SKILLS, type ChecklistId } from "@/lib/proof-checklist";
 import { CLIENT_CONTEXTS, contextChoice, OTHER_CONTEXT, PROOF_TYPES, proofTypeLabel } from "@/lib/proof-options";
 import type { SkillCategoryDto, SkillDto } from "@/types";
 import { SkillPicker } from "../skill-picker";
+import { CoverPart } from "./cover-part";
 import type { ProofDraft } from "./use-proof-draft";
 
 const VISIBILITY = [
@@ -102,7 +101,6 @@ export function PublishPanel({ draft, catalogue, isOpen, onOpenChange, onPublish
   draft: ProofDraft; catalogue: Catalogue; isOpen: boolean; onOpenChange: (isOpen: boolean) => void; onPublish: () => void; onGo: (id: ChecklistId) => void;
 }) {
   const { values, change, checklist, isLive, isPublishing } = draft;
-  const images = placedImages(draft.blocks), cover = images.some(image => image.objectId === draft.coverId) ? draft.coverId : images[0]?.objectId;
   const missing = checklist.items.filter(item => !item.done), context = contextChoice(values.clientType);
   const types = values.proofType && !PROOF_TYPES.some(type => type.value === values.proofType) ? [...PROOF_TYPES, { value: values.proofType, label: proofTypeLabel(values.proofType) }] : PROOF_TYPES;
   return (
@@ -114,15 +112,7 @@ export function PublishPanel({ draft, catalogue, isOpen, onOpenChange, onPublish
             <Button size="lg" variant="ghost" label="Close" onClick={() => onOpenChange(false)} />
           </HStack>
           <Part title="Cover">
-            {images.length === 0 ? <Text as="p" color="secondary">Add an image to your proof to choose a cover.</Text> : (
-              <Grid columns={3} gap={2} role="group" aria-label="Cover">
-                {images.map((image, index) => (
-                  <button key={image.objectId} type="button" aria-label={`Use image ${index + 1} as the cover`} aria-pressed={cover === image.objectId} className="pc-cover" onClick={() => draft.setCoverId(image.objectId!)}>
-                    <MediaImage file={{ objectId: image.objectId, url: image.src ?? null, mimeType: image.mimeType, label: "" }} thumbnail />
-                  </button>
-                ))}
-              </Grid>
-            )}
+            <CoverPart draft={draft} />
           </Part>
           <CategoryPart draft={draft} catalogue={catalogue} />
           <Part title="Skills this work proves" id="publish-skills">

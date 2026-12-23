@@ -746,6 +746,8 @@ model Proof {
   visibility      ProofVisibility @default(PUBLIC)
   tools           String[]
   contentBlocks   Json?
+  /// An image uploaded only to be the cover. It is one of the proof's files, but never part of its page.
+  coverObjectId   String?
 
   sourceChallengeId  String?
   sourceChallengeTag String?

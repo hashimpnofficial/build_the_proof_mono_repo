@@ -23,7 +23,7 @@ export function ExploreCard({ proof }: { proof: PublicProofDto }) {
       <NextLink href={href} aria-label={proof.title} className="block overflow-hidden rounded-md bg-muted">
         <AspectRatio ratio={1.5}>
           {proof.thumbnailUrl
-            ? <img src={proof.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+            ? <img src={proof.thumbnailUrl} alt="" loading="lazy" className="size-full object-contain transition-transform duration-300 group-hover:scale-[1.03]" />
             : <HStack align="center" justify="center" className="size-full text-secondary"><FileText size={30} aria-hidden="true" /></HStack>}
         </AspectRatio>
       </NextLink>

@@ -263,6 +263,8 @@ export interface ProofFormInput {
   timelineEnd?: string;
   tools?: string[];
   contentBlocks?: ProofBlock[];
+  /** An uploaded image used only as the cover. */
+  coverObjectId?: string | null;
   sourceChallengeId?: string | null;
   sourceChallengeTag?: string | null;
 }

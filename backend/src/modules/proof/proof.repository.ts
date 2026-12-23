@@ -42,6 +42,7 @@ export async function create(
     timelineEnd?: Date | undefined;
     tools?: string[] | undefined;
     contentBlocks?: Prisma.InputJsonValue | undefined;
+    coverObjectId?: string | null | undefined;
     sourceChallengeId?: string | null | undefined;
     sourceChallengeTag?: string | null | undefined;
   },

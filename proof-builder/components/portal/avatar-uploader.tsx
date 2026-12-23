@@ -2,31 +2,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Camera } from "lucide-react";
+import { ACCEPTED_IMAGES, cropImage } from "@/lib/crop-image";
 import { AVATAR_CHANGED_EVENT, removeAvatar, uploadAvatar } from "@/lib/data";
 
-const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
-const MAX_BYTES = 2 * 1024 * 1024;
 const SIZE = 512;
-
-/** Centre-crop to a square and shrink to 512px so large phone photos fit under the 2 MB limit. */
-async function prepare(file: File): Promise<File> {
-  if (!ACCEPTED.includes(file.type)) throw new Error("Please choose a PNG, JPEG or WebP image.");
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("That image could not be read. Try a different file."); });
-  const side = Math.min(bitmap.width, bitmap.height);
-  const target = Math.min(SIZE, side);
-  const canvas = document.createElement("canvas");
-  canvas.width = target; canvas.height = target;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Your browser could not process the image.");
-  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, target, target);
-  bitmap.close();
-  const type = file.type === "image/png" ? "image/png" : "image/webp";
-  let blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, 0.88));
-  if (!blob || blob.size > MAX_BYTES) blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
-  if (!blob || blob.size > MAX_BYTES) throw new Error("That image is still larger than 2 MB. Try a smaller one.");
-  const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
-  return new File([blob], `avatar.${ext}`, { type: blob.type });
-}
 
 function announce(url: string | null) {
   window.dispatchEvent(new CustomEvent(AVATAR_CHANGED_EVENT, { detail: { url } }));
@@ -47,7 +26,7 @@ export function AvatarUploader({ initials, avatarUrl }: { initials: string; avat
     if (!file || busy) return;
     setError(""); setMessage(""); setBusy(true);
     try {
-      const ready = await prepare(file);
+      const ready = await cropImage(file, { width: SIZE, height: SIZE, name: "avatar" });
       setPreview(URL.createObjectURL(ready));
       const result = await uploadAvatar(ready);
       const url = (result.data as { url: string }).url;
@@ -93,7 +72,7 @@ export function AvatarUploader({ initials, avatarUrl }: { initials: string; avat
         {error && <p role="alert" className="settings-error">{error}</p>}
         {message && <p role="status" className="settings-ok">{message}</p>}
       </div>
-      <input ref={input} type="file" hidden aria-label="Upload profile photo" accept={ACCEPTED.join(",")}
+      <input ref={input} type="file" hidden aria-label="Upload profile photo" accept={ACCEPTED_IMAGES.join(",")}
         onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; void pick(file); }} />
     </div>
   );

@@ -4,6 +4,7 @@ import { DashboardSkeleton, DetailSkeleton } from "@/components/common/skeleton"
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { ProofShowcase, type ShowcaseAction } from "@/components/proof-showcase";
+import { pageFiles } from "@/lib/proof-cover";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Fragment } from "react";
@@ -209,7 +210,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
 
   return (
     <ProofShowcase
-      proof={proof}
+      proof={{ ...proof, files: pageFiles(proof) }}
       owner={{ name: profile?.name || "You", username: profile?.username, avatarUrl: profile?.avatarUrl, href: "/user/profile" }}
       back={{ href: "/user/proofs", label: "My proofs" }}
       status={<><Token label={formatEnumLabel(proof.status)} color={isLive ? "green" : proof.status === "DRAFT" ? "yellow" : "default"} /><Token label={formatEnumLabel(proof.visibility)} /></>}

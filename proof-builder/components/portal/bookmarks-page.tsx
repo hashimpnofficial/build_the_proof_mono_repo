@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, Bookmark, Briefcase, CalendarDays, Clock3, Eye, FileText, Users, Zap } from "lucide-react";
+import { ArrowRight, Bookmark, Briefcase, CalendarDays, Eye, FileText } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -23,7 +23,6 @@ import { Accent, CtaBanner, PageHero } from "./ui/hero";
 const KIND = {
   proof: { label: "Proof", color: "green", action: "View proof", Icon: FileText },
   opportunity: { label: "Opportunity", color: "purple", action: "View details", Icon: Briefcase },
-  challenge: { label: "Challenge", color: "orange", action: "View challenge", Icon: Zap },
 } as const;
 
 function factsOf(s: BookmarkItem): Fact[] {
@@ -32,19 +31,13 @@ function factsOf(s: BookmarkItem): Fact[] {
     { icon: <Bookmark size={15} aria-hidden="true" />, label: `${s.details.saves.toLocaleString()} save${s.details.saves === 1 ? "" : "s"}` },
     { icon: <CalendarDays size={15} aria-hidden="true" />, label: "Created on " + fullDay(s.details.createdAt) },
   ];
-  if (s.type === "opportunity") return [{ icon: <Briefcase size={15} aria-hidden="true" />, label: formatEnumLabel(s.details.type) }, ...roleFacts(s.details)];
-  return [
-    { icon: <Zap size={15} aria-hidden="true" />, label: formatEnumLabel(s.status) },
-    ...(s.details.deadline ? [{ icon: <Clock3 size={15} aria-hidden="true" />, label: "Deadline " + fullDay(s.details.deadline) }] : []),
-    { icon: <Users size={15} aria-hidden="true" />, label: `${s.details.participantCount} joined` },
-  ];
+  return [{ icon: <Briefcase size={15} aria-hidden="true" />, label: formatEnumLabel(s.details.type) }, ...roleFacts(s.details)];
 }
 
-/** Proofs and challenges show their cover; roles show the company logo. */
+/** Proofs show their cover; roles show the company logo. */
 function Picture({ s }: { s: BookmarkItem }) {
   const { Icon } = KIND[s.type];
-  const cover = s.type === "proof" ? s.imageUrl : s.type === "challenge" ? s.details.coverUrl : null;
-  if (cover) return <Media fit="cover" src={cover} fallback={null} />;
+  if (s.type === "proof" && s.imageUrl) return <Media fit="cover" src={s.imageUrl} fallback={null} />;
   return <HStack className="sm:[&>*]:w-44"><Media src={s.type === "proof" ? null : s.imageUrl} fallback={<Icon size={34} />} /></HStack>;
 }
 
@@ -54,7 +47,7 @@ export function BookmarksPage() {
   const search = useDebounced(q).trim();
   const result = useCollection<BookmarkItem>("/bookmarks?limit=12&sort=" + sort + (tab === "all" ? "" : "&type=" + tab) + (search ? "&q=" + encodeURIComponent(search) : ""));
   // Keep the last numbers on the tabs while the next list loads, so they don't flash to zero.
-  const [counts, setCounts] = useState<BookmarkCounts>({ proof: 0, opportunity: 0, challenge: 0 });
+  const [counts, setCounts] = useState<BookmarkCounts>({ proof: 0, opportunity: 0 });
   useEffect(() => { if (result.counts) setCounts(result.counts); }, [result.counts]);
   // Signing in from a public proof's Save button lands here with the proof to confirm.
   useEffect(() => {
@@ -81,7 +74,7 @@ export function BookmarksPage() {
 
   return (
     <VStack gap={4}>
-      <PageHero eyebrow="Bookmarks" title={<>Your <Accent>saved opportunities.</Accent></>} text="Keep track of the opportunities, proofs and challenges you’re interested in." art={<CardFan className="h-full w-auto"><FanLabel mark="bookmark" lines={[]} /></CardFan>} note={["Save today.", "Build tomorrow."]} />
+      <PageHero eyebrow="Bookmarks" title={<>Your <Accent>saved opportunities.</Accent></>} text="Keep track of the opportunities and proofs you’re interested in." art={<CardFan className="h-full w-auto"><FanLabel mark="bookmark" lines={[]} /></CardFan>} note={["Save today.", "Build tomorrow."]} />
       {pendingProof && (
         <Card padding={4}>
           <HStack gap={3} align="center" wrap="wrap">
@@ -93,10 +86,9 @@ export function BookmarksPage() {
       )}
       <HStack gap={3} wrap="wrap" align="center" justify="between">
         <TabList value={tab} onChange={setTab} size="lg" aria-label="Saved item types">
-          <Tab value="all" label={`All (${counts.proof + counts.opportunity + counts.challenge})`} />
+          <Tab value="all" label={`All (${counts.proof + counts.opportunity})`} />
           <Tab value="opportunity" label={`Opportunities (${counts.opportunity})`} />
           <Tab value="proof" label={`Saved proofs (${counts.proof})`} />
-          <Tab value="challenge" label={`Challenges (${counts.challenge})`} />
         </TabList>
         <HStack gap={2} align="center" className="max-w-full flex-1 basis-80 lg:max-w-lg">
           <SearchBox label="Search bookmarks" placeholder="Search your bookmarks…" value={q} onChange={setQ} className="min-w-0 flex-1" />
@@ -106,7 +98,7 @@ export function BookmarksPage() {
       </HStack>
       {error && <Text as="p" className="text-error"><span role="alert">{error}</span></Text>}
       <Heading level={2} className="sr-only">Saved items</Heading>
-      <State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload} emptyTitle={search ? "No bookmarks match" : "Nothing saved here yet"} emptyText={search ? "Try another search." : "Use the bookmark button on any proof, role or challenge to keep it here."} />
+      <State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload} emptyTitle={search ? "No bookmarks match" : "Nothing saved here yet"} emptyText={search ? "Try another search." : "Use the bookmark button on any proof or role to keep it here."} />
       <VStack gap={3}>
         {result.items.map(s => {
           const kind = KIND[s.type], href = s.type === "proof" ? publicAppHref(s.href) : "/user" + s.href;
@@ -119,7 +111,7 @@ export function BookmarksPage() {
         })}
       </VStack>
       <More collection={result} />
-      <CtaBanner icon={<HStack align="center" justify="center" className="size-16 rounded-2xl bg-surface shadow-low"><Bookmark size={32} fill="currentColor" className="text-accent-bg" /></HStack>} title="Keep exploring. Save what matters." text="Build your future by keeping track of the best opportunities, proofs and challenges." action={explore} />
+      <CtaBanner icon={<HStack align="center" justify="center" className="size-16 rounded-2xl bg-surface shadow-low"><Bookmark size={32} fill="currentColor" className="text-accent-bg" /></HStack>} title="Keep exploring. Save what matters." text="Build your future by keeping track of the best opportunities and proofs." action={explore} />
     </VStack>
   );
 }

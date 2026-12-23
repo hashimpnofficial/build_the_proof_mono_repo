@@ -34,6 +34,7 @@ export function toProofDto(proof: ProofFull) {
     timelineEnd: proof.timelineEnd,
     tools: proof.tools,
     contentBlocks: proof.contentBlocks,
+    coverObjectId: proof.coverObjectId,
     createdAt: proof.createdAt,
     updatedAt: proof.updatedAt,
     submittedAt: proof.submittedAt,

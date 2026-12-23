@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { AvailabilityStatus, Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from '@/lib/prisma.js';
 
 type Tx = Prisma.TransactionClient | PrismaClient;
@@ -48,6 +48,9 @@ export async function listPublicProofs(
     skillCategorySlug?: string | undefined;
     skillSlugs?: string[] | undefined;
     ownerUsername?: string | undefined;
+    role?: string | undefined;
+    location?: string | undefined;
+    availability?: AvailabilityStatus | undefined;
     publishedAfter?: Date | undefined;
     publishedBefore?: Date | undefined;
     limit: number;
@@ -61,8 +64,24 @@ export async function listPublicProofs(
     visibility: 'PUBLIC',
     status: { in: ['PUBLISHED', 'FEATURED'] },
     archivedAt: null,
-      owner: { status: 'ACTIVE', builderProfile: { visibility: 'PUBLIC' } },
+    owner: {
+      status: 'ACTIVE',
+      builderProfile: {
+        visibility: 'PUBLIC',
+        ...(params.ownerUsername ? { username: params.ownerUsername } : {}),
+        ...(params.location ? { location: { contains: params.location, mode: 'insensitive' } } : {}),
+        ...(params.availability ? { availability: params.availability } : {}),
+      },
+    },
   };
+
+  if (params.role) {
+    // What the builder calls themselves, or the part they played in this piece of work.
+    where.AND = [{ OR: [
+      { roleTitle: { contains: params.role, mode: 'insensitive' } },
+      { owner: { builderProfile: { headline: { contains: params.role, mode: 'insensitive' } } } },
+    ] }];
+  }
 
   if (params.q) {
     // Basic text search simulation, postgres trigram would use $queryRaw
@@ -81,13 +100,6 @@ export async function listPublicProofs(
       some: {
         skill: { slug: { in: params.skillSlugs } }
       }
-    };
-  }
-
-  if (params.ownerUsername) {
-    where.owner = {
-      status: 'ACTIVE',
-      builderProfile: { username: params.ownerUsername, visibility: 'PUBLIC' }
     };
   }
 

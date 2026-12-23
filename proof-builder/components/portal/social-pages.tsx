@@ -6,6 +6,7 @@
  * portfolio feed: avatar, stats, achievement highlights and a grid of work.
  */
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, Award, Bookmark, Check, Eye, FileText, Grid3x3, Link2,
@@ -14,6 +15,7 @@ import {
 import { Button } from "@astryxdesign/core/Button";
 import { apiClient, ApiError } from "@/lib/api/client";
 import { publicAppHref } from "@/lib/role-apps";
+import { readProofFilters } from "@/lib/proof-filters";
 import { formatEnumLabel } from "@/lib/utils";
 import { ProofShowcase } from "@/components/proof-showcase";
 import { useFollow } from "./use-follow";
@@ -25,6 +27,7 @@ import { ExploreCard } from "./explore-card";
 import { GridSkeleton } from "./ui/cards";
 import { matAt } from "./ui/cover";
 import { PageHero } from "./ui/hero";
+import { ProofFiltersButton, useProofFilters } from "./ui/proof-filters";
 import { WavesArt } from "./ui/art";
 import type { AppData } from "@/lib/data";
 import type { ProofDto, PublicBadgeDto, PublicBuilderProfileDto, PublicProofDto, User } from "@/types";
@@ -40,11 +43,14 @@ export function Avatar({ url, name, size = "sm" }: { url?: string | null; name: 
 
 /** /user/explore: every published, public proof on the platform. */
 export function ExplorePage({ data }: { data: AppData }) {
-  const [q, setQ] = useState(""), [category, setCategory] = useState(""), [sort, setSort] = useState<"publishedAt" | "views">("publishedAt");
+  const address = useSearchParams();
+  const [q, setQ] = useState(""), { filters, setFilters, query, clear } = useProofFilters(readProofFilters(address)), [sort, setSort] = useState<"publishedAt" | "views">("publishedAt");
   const search = useDebounced(q.trim());
-  const params = new URLSearchParams({ limit: "24", sort });
+  const { category } = filters, params = new URLSearchParams([["limit", "24"], ["sort", sort], ...new URLSearchParams(query)]);
+  // Keep the filters in the address, so a refresh or Back from a proof returns to the same list.
+  useEffect(() => { window.history.replaceState(null, "", "/user/explore" + (query && "?" + query)); }, [query]);
+  const pickCategory = (slug: string) => setFilters(old => ({ ...old, category: slug }));
   if (search.length >= 2) params.set("q", search);
-  if (category) params.set("skillCategorySlug", category);
   const result = useCollection<PublicProofDto>("/public/proofs?" + params);
   return <div className="live-workspace explore-page">
     <PageHero wash="wash-hero" eyebrow="Community" art={<WavesArt className="absolute inset-y-0 end-[-16px] h-full w-[560px] max-w-none" />} title="Explore proofs" text="See what other builders are shipping. Open a project to study the work, or a builder to see everything they have made." />
@@ -54,14 +60,15 @@ export function ExplorePage({ data }: { data: AppData }) {
         <option value="publishedAt">Latest</option>
         <option value="views">Most viewed</option>
       </select>
+      <ProofFiltersButton data={data} filters={filters} onChange={setFilters} />
     </div>
     {data.skillCategories.length > 0 && <div className="explore-chips" role="group" aria-label="Filter by category">
-      <button type="button" aria-pressed={!category} onClick={() => setCategory("")}>All</button>
-      {data.skillCategories.map(c => <button type="button" key={c.id} aria-pressed={category === c.slug} onClick={() => setCategory(category === c.slug ? "" : c.slug)}>{c.name}</button>)}
+      <button type="button" aria-pressed={!category} onClick={() => pickCategory("")}>All</button>
+      {data.skillCategories.map(c => <button type="button" key={c.id} aria-pressed={category === c.slug} onClick={() => pickCategory(category === c.slug ? "" : c.slug)}>{c.name}</button>)}
     </div>}
     {result.loading ? <ListSkeleton label="Loading proofs" />
       : result.error ? <State loading={false} error={result.error} empty={false} onRetry={result.reload} />
-      : !result.items.length ? <div className="live-state"><Sparkles size={32} aria-hidden="true" /><h2>No proofs match yet</h2><p>{search || category ? "Try another search or category." : "Published proofs from builders will appear here."}</p></div>
+      : !result.items.length ? <div className="live-state"><Sparkles size={32} aria-hidden="true" /><h2>No proofs match yet</h2><p>{search || query ? "Try another search or fewer filters." : "Published proofs from builders will appear here."}</p>{query && <button type="button" className="btn btn-secondary" onClick={clear}>Clear filters</button>}</div>
       : <div className="explore-grid">{result.items.map(p => <ExploreCard proof={p} key={p.id} />)}</div>}
     <More collection={result} />
   </div>;
