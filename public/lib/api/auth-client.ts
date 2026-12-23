@@ -28,6 +28,11 @@ export interface SurveyInput {
   heardAboutOther?: string;
 }
 
+/** Signs in with an email and password. The API sets the session cookie both workspaces read. */
+export async function signIn(input: { email: string; password: string; otp?: string }): Promise<{ user: { role: string } }> {
+  return (await publicApiClient("/auth/login", { method: "POST", body: JSON.stringify(input) })).data;
+}
+
 export async function submitSurvey(accessToken: string, input: SurveyInput): Promise<void> {
   await authedApiClient("/auth/survey", accessToken, { method: "POST", body: JSON.stringify(input) });
 }

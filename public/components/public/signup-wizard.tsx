@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { GoogleSignIn } from "@/components/auth/google-signin";
-import { ArrowRight, Bookmark, BriefcaseBusiness, Check, FileCheck2, FileText, GraduationCap, LayoutGrid } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Check, GraduationCap } from "lucide-react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
@@ -11,7 +11,8 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import { AudienceTabs, AuthFrame, AuthLegal, AuthOr, type FrameCard } from "@/components/auth/auth-frame";
+import { AudienceTabs, AuthFrame, AuthLegal, AuthOr } from "@/components/auth/auth-frame";
+import { AUTH_SIDES } from "@/components/auth/auth-sides";
 import { JoinControl, JoinField, JoinPassword, Tile } from "@/components/auth/auth-ui";
 import { roleAppHref } from "@/lib/role-apps";
 import { PASSWORD_HINT, passwordProblem } from "@/lib/password-rule";
@@ -251,7 +252,7 @@ export function SignupWizard() {
   }
 
   const hiring = role === "COMPANY_USER";
-  return <div className="public-auth"><AuthFrame {...(hiring ? COMPANY_SIDE : BUILDER_SIDE)} back={{ href: "/", label: "Back to Build The Proof" }}>
+  return <div className="public-auth"><AuthFrame {...AUTH_SIDES[hiring ? "company" : "builder"]} back={{ href: "/", label: "Back to Build The Proof" }}>
     <VStack className={"join-fields gap-5" + (step === "details" ? " auth-wide" : "")}>
     <Stepper step={step}/>
     {error && <Banner role="alert" status="error" title={error} />}
@@ -266,7 +267,7 @@ export function SignupWizard() {
         <JoinPassword id="confirmPassword" label="Confirm Password" required minLength={8} value={confirmPassword} onChange={setConfirmPassword} toggleName="confirm password"/>
         <SubmitButton busy={busy} label="Continue" busyLabel="Creating account…"/>
       </form>
-      <Text as="p" color="secondary" justify="center">Already have an account? <Link href="/login" weight="semibold">Sign in</Link></Text>
+      <Text as="p" color="secondary" justify="center">Already have an account? <Link href={hiring ? "/login?role=COMPANY_USER" : "/login"} weight="semibold">Sign in</Link></Text>
       <AuthLegal verb="signing up" termsHref="/terms" privacyHref="/privacy" />
     </StepCard>}
 
@@ -357,18 +358,6 @@ function SubmitButton({ busy, disabled, label, busyLabel }: { busy: boolean; dis
 function StepCard({ title, text, children }: { title: string; text?: React.ReactNode; children: React.ReactNode }) {
   return <VStack className="gap-4"><div><h1 className="auth-frame-title">{title}</h1>{text && <p className="auth-frame-text">{text}</p>}</div>{children}</VStack>;
 }
-
-/* What the photo side says for each account type: things the product does, no companies, people or results. */
-const BUILDER_SIDE = { photo: "/images/auth-builder.webp", line: "Turn your work", accent: "into proof.", cards: [
-  { icon: <FileCheck2 size={19} />, title: "Publish proofs", tone: "blue" },
-  { icon: <LayoutGrid size={19} />, title: "Build a portfolio", tone: "violet" },
-  { icon: <BriefcaseBusiness size={19} />, title: "Apply to jobs", tone: "green" },
-] satisfies FrameCard[] };
-const COMPANY_SIDE = { photo: "/images/auth-company.webp", line: "Hire through", accent: "real proof.", cards: [
-  { icon: <FileText size={19} />, title: "Review real work", tone: "blue" },
-  { icon: <BriefcaseBusiness size={19} />, title: "Post a job", tone: "amber" },
-  { icon: <Bookmark size={19} />, title: "Shortlist talent", tone: "violet" },
-] satisfies FrameCard[] };
 
 const STEPS: { key: Step; label: string }[] = [
   { key: "account", label: "Account" },

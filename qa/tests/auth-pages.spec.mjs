@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { login, ready } from './helpers.mjs';
+import { login, password, ready } from './helpers.mjs';
 
 const PUBLIC = 'http://localhost:5001', BUILDER = 'http://localhost:5002', COMPANY = 'http://localhost:5005';
 
@@ -91,17 +91,71 @@ for (const [name, base, email, home] of [['builder', BUILDER, 'builder1@demo.tes
   });
 }
 
-test('public sign-in: each card opens its workspace, and help links work', async ({ page }) => {
+/** Signs in on the public page with an answer of our own, and returns where the browser was sent. */
+async function publicSignIn(page, role) {
+  await stub(page, '/auth/login', () => ({ status: 200, body: { data: { accessToken: 'x', expiresIn: 900, user: { id: 'x', role, displayName: 'QA', email: 'qa@demo.test' } } } }));
+  for (const app of [BUILDER, COMPANY]) await page.route(`${app}/**`, route => route.fulfill({ contentType: 'text/html', body: '<title>workspace</title>' }));
+  await page.getByTestId('login-email').fill('qa@demo.test');
+  await page.getByTestId('login-password').fill('any-password-1A');
+  await page.getByTestId('login-submit').click();
+}
+
+test('public sign-in: the same frame as sign-up, and the tabs switch in place and keep what was typed', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${PUBLIC}/signup`); await ready(page);
+  const frame = () => page.locator('.auth-frame').evaluate(el => ({ width: el.getBoundingClientRect().width, radius: getComputedStyle(el).borderRadius, photo: getComputedStyle(el.querySelector('.auth-photo')).backgroundImage }));
+  const signUp = await frame();
+  await page.getByRole('link', { name: 'Sign in', exact: true }).last().click();
+  await expect(page).toHaveURL(`${PUBLIC}/login`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in to your account' })).toBeVisible();
+  expect(await frame()).toEqual(signUp);
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+
+  const builder = page.getByRole('button', { name: 'I’m a Builder' }), company = page.getByRole('button', { name: 'I’m a Company' });
+  const forgot = page.getByRole('link', { name: 'Forgot password?' }), signUpLink = page.getByRole('link', { name: 'Sign up' });
+  await expect(builder).toHaveAttribute('aria-pressed', 'true');
+  await expect(forgot).toHaveAttribute('href', `${BUILDER}/forgot-password`); await expect(signUpLink).toHaveAttribute('href', '/signup');
+  await page.getByTestId('login-email').fill('qa@demo.test');
+  await company.click(); await expect(company).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Review real work, then hire skilled builders.')).toBeVisible();
+  await expect(forgot).toHaveAttribute('href', `${COMPANY}/forgot-password`); await expect(signUpLink).toHaveAttribute('href', '/signup?role=COMPANY_USER');
+  await expect(page.getByTestId('login-email')).toHaveValue('qa@demo.test');
+});
+
+test('public sign-in: the account decides which workspace opens, whichever tab was chosen', async ({ page }) => {
+  for (const [role, home] of [['BUILDER', `${BUILDER}/user/dashboard`], ['COMPANY_USER', `${COMPANY}/company/dashboard`]]) {
+    await page.goto(`${PUBLIC}/login`); await ready(page);
+    await publicSignIn(page, role); await expect(page).toHaveURL(home);
+  }
+});
+
+test('public sign-in: a company sign-up leads to the company tab, and each problem is explained', async ({ page }) => {
+  await page.goto(`${PUBLIC}/signup?role=COMPANY_USER`); await ready(page);
+  await page.getByRole('link', { name: 'Sign in', exact: true }).last().click();
+  await expect(page.getByRole('button', { name: 'I’m a Company' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('login-submit').click();
+  expect(await page.getByTestId('login-email').evaluate(el => el.validity.valueMissing)).toBe(true);
+
+  let answer = () => ({ code: 'INVALID_CREDENTIALS', message: 'The email or password is incorrect.' });
+  const codes = [];
+  await stub(page, '/auth/login', body => { codes.push(body.otp); return { status: 401, body: { error: answer(body) } }; });
+  await page.getByTestId('login-email').fill('qa@demo.test'); await page.getByTestId('login-password').fill('any-password-1A');
+  await page.getByTestId('login-submit').click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The email or password is incorrect.' })).toBeVisible();
+  answer = body => ({ code: body.otp ? 'TWO_FACTOR_INVALID' : 'TWO_FACTOR_REQUIRED', message: 'x' });
+  await page.getByTestId('login-submit').click();
+  await expect(page.getByTestId('login-otp')).toBeFocused();
+  await page.getByTestId('login-otp').fill('123456'); await page.getByTestId('login-submit').click();
+  await expect(page.getByRole('alert').filter({ hasText: 'verification code is not correct' })).toBeVisible();
+  expect(codes).toEqual([undefined, undefined, '123456']);
+});
+
+test('public sign-in: a real account opens its workspace', async ({ page }) => {
   await page.goto(`${PUBLIC}/login`); await ready(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Sign in to Build The Proof' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup');
-  await expect(page.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '/contact');
-  await page.getByRole('link', { name: 'Open Company Portal' }).click();
-  await expect(page).toHaveURL(new RegExp(`^${COMPANY}`));
-  await page.goto(`${PUBLIC}/login`); await ready(page);
-  // Anywhere on the card works with a mouse, not just the button.
-  await page.getByRole('heading', { name: 'Proof Builder', exact: true }).click({ force: true });
-  await expect(page).toHaveURL(new RegExp(`^${BUILDER}`));
+  await page.getByTestId('login-email').fill('builder1@demo.test'); await page.getByTestId('login-password').fill(password);
+  await page.getByTestId('login-submit').click();
+  await expect(page).toHaveURL(`${BUILDER}/user/dashboard`, { timeout: 20000 });
+  await expect(page.getByTestId('login-email')).toHaveCount(0);
 });
 
 test('sign-in: the tabs lead to the other account type, and the photo is only for wide screens', async ({ page }) => {
