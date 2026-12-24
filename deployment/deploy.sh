@@ -49,7 +49,7 @@ main() {
 
   # One image at a time: three parallel Next.js builds can exhaust 8 GiB.
   local service
-  for service in migrate backend public builder company; do
+  for service in migrate backend converter public builder company; do
     echo "==> Building $service"
     "${dc[@]}" build "$service"
   done

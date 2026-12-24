@@ -41,6 +41,8 @@ import { createCompanyService } from '@/modules/company/company.service.js';
 import { createFileController } from '@/modules/file/file.controller.js';
 import { createFileRoutes } from '@/modules/file/file.routes.js';
 import { createFileService } from '@/modules/file/file.service.js';
+import { createConverter } from '@/modules/file/converter.client.js';
+import { createDocumentPreviews } from '@/modules/file/document-preview.js';
 import { createSkillController } from '@/modules/skill/skill.controller.js';
 import { createSkillRoutes } from '@/modules/skill/skill.routes.js';
 import { createOpportunityController } from '@/modules/opportunity/opportunity.controller.js';
@@ -188,6 +190,7 @@ async function isInUse(objectId: string): Promise<boolean> {
   return (await findByLogoObjectId(objectId)) !== null;
 }
 
+const previews = env.CONVERTER_URL ? createDocumentPreviews({ storage, converter: createConverter(env.CONVERTER_URL), logger }) : null;
 const fileService = createFileService({
   storage,
   bucket: env.S3_BUCKET ?? 'local',
@@ -195,6 +198,7 @@ const fileService = createFileService({
   privateUrlTtlSeconds: env.STORAGE_PRIVATE_URL_TTL,
   isVisible,
   isInUse,
+  ...(previews ? { onDocument: () => void previews.run() } : {}),
 });
 const fileController = createFileController({ fileService });
 const skillController = createSkillController();
@@ -222,7 +226,7 @@ const opportunityPublicController = createOpportunityPublicController({
   opportunityPublicService: createOpportunityPublicService({ fileService }),
 });
 const proofController = createProofController({
-  resolve:Object.assign((objectId: string)=>fileService.resolveUrl(objectId,true),{fromObject:(object: Pick<StorageObject,"id"|"key"|"status">|null)=>fileService.resolveUrlFromObject(object,true)}),
+  resolve:Object.assign((objectId: string)=>fileService.resolveUrl(objectId,true),{fromObject:(object: Pick<StorageObject,"id"|"key"|"status">|null)=>fileService.resolveUrlFromObject(object,true),previews:Boolean(previews)}),
   privateUrlTtlSeconds: env.STORAGE_PRIVATE_URL_TTL,
   proofService: createProofService({ fileService }),
 });
@@ -290,6 +294,7 @@ await createPrismaCheckDb(prisma)();
 const stopEmailWorker = startEmailWorker(env, logger);
 const stopChallengeScheduler = startChallengeScheduler(logger);
 startOrphanSweepJob(storage, logger);
+const stopPreviews = previews?.start() ?? (() => {});
 
 const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'server listening');
@@ -297,5 +302,5 @@ const server = app.listen(env.PORT, () => {
 
 const shutdown = createGracefulShutdown({ server, prisma, logger });
 
-process.on('SIGTERM', () => {stopEmailWorker();stopChallengeScheduler();shutdown('SIGTERM');});
-process.on('SIGINT', () => {stopEmailWorker();stopChallengeScheduler();shutdown('SIGINT');});
+process.on('SIGTERM', () => {stopEmailWorker();stopChallengeScheduler();stopPreviews();shutdown('SIGTERM');});
+process.on('SIGINT', () => {stopEmailWorker();stopChallengeScheduler();stopPreviews();shutdown('SIGINT');});

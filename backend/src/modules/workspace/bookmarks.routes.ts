@@ -80,7 +80,7 @@ export function createBookmarkRoutes(resolve: MediaResolver) {
     const rows: Item[] = await Promise.all([
       ...proofs.map(async ({ proof: p, createdAt }): Promise<Item> => ({
         type: 'proof', id: p.id, title: p.title, description: p.summary, author: p.owner.displayName, href: '/proofs/' + p.slug,
-        imageUrl: await url(proofPicture(p)?.objectId), savedAt: createdAt.toISOString(), skills: p.skills.map(s => s.skill.name), status: p.status,
+        imageUrl: await resolve.fromObject?.(proofPicture(p)) ?? null, savedAt: createdAt.toISOString(), skills: p.skills.map(s => s.skill.name), status: p.status,
         details: { views: p.metric?.views ?? 0, saves: p.metric?.bookmarks ?? 0, createdAt: p.createdAt.toISOString() },
       })),
       ...opportunities.map(async ({ opportunity: o, createdAt }): Promise<Item> => ({

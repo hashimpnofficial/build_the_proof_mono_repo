@@ -41,6 +41,7 @@ x-api-env: &api-env
   S3_FORCE_PATH_STYLE: "false"
   SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
   CONTACT_EMAIL: ${CONTACT_EMAIL:?Set CONTACT_EMAIL}
+  CONVERTER_URL: http://converter:8080
 
 services:
   postgres:
@@ -81,6 +82,26 @@ services:
     depends_on:
       migrate: {condition: service_completed_successfully}
     expose: [4000]
+    networks: [default, converter]
+
+  # Turns uploaded documents into page pictures. It opens files from strangers, so it gets no settings file and no
+  # secrets, its network has no way out, and it cannot write to its own disk. The API works without it: documents
+  # then show as files until it is back.
+  converter:
+    build: {context: ../converter}
+    image: build-proof/converter
+    restart: unless-stopped
+    logging: *logging
+    networks: [converter]
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1200m
+    memswap_limit: 1200m
+    cpus: 1
+    pids_limit: 256
 
   public:
     build: {context: ../public, args: *ui-args}
@@ -118,6 +139,9 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on: [backend, public, builder, company]
+
+networks:
+  converter: {internal: true}
 
 volumes:
   postgres-data:

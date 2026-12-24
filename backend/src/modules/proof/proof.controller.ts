@@ -11,17 +11,17 @@ export function createProofController(deps: { proofService: ProofService; resolv
 
   async function createProof(req: Request, res: Response) {
     const proof = await proofService.createProof(req.auth!, req.body);
-    res.status(201).json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files) });
+    res.status(201).json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files,{pages:true}) });
   }
 
   async function getProof(req: Request, res: Response) {
     const proof = await proofService.getProof(req.auth!, req.params.id as string);
-    res.json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files) });
+    res.json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files,{pages:true}) });
   }
 
   async function updateProof(req: Request, res: Response) {
     const proof = await proofService.updateProof(req.auth!, req.params.id as string, req.body);
-    res.json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files) });
+    res.json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files,{pages:true}) });
   }
 
   async function deleteProof(req: Request, res: Response) {
@@ -66,7 +66,7 @@ export function createProofController(deps: { proofService: ProofService; resolv
 
   async function submitProof(req: Request, res: Response) {
     const proof = await proofService.submitProof(req.auth!, req.params.id as string);
-    res.json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files) });
+    res.json({ data: await withProofMedia(toProofDto(proof),resolve,proof.files,{pages:true}) });
   }
 
   return {

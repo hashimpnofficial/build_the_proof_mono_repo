@@ -17,6 +17,10 @@ function aStorageObject(overrides: Partial<StorageObject> = {}): StorageObject {
     uploadedById: 'user-1',
     createdAt: new Date('2026-08-06T10:30:00.000Z'),
     readyAt: new Date('2026-08-06T10:32:00.000Z'),
+    previewStatus: null,
+    previewAttempts: 0,
+    previewPageCount: null,
+    previewPages: null,
     ...overrides,
   };
 }

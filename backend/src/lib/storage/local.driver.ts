@@ -74,6 +74,16 @@ export function createLocalDriver(config: LocalDriverConfig): StorageService {
       }
     },
 
+    async read(key: string): Promise<Buffer> {
+      return fs.readFile(filePathFor(config.rootDir, key));
+    },
+
+    async write(key: string, body: Buffer, contentType: string): Promise<void> {
+      await fs.mkdir(path.dirname(filePathFor(config.rootDir, key)), { recursive: true });
+      await fs.writeFile(filePathFor(config.rootDir, key), body);
+      await fs.writeFile(metaPathFor(config.rootDir, key), JSON.stringify({ contentType }));
+    },
+
     async delete(key: string): Promise<void> {
       await fs.rm(filePathFor(config.rootDir, key), { force: true });
       await fs.rm(metaPathFor(config.rootDir, key), { force: true });

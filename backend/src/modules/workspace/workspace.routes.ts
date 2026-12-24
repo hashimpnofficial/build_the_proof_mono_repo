@@ -96,8 +96,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       topProof: u.proofs[0] ? { title: u.proofs[0].title, line: (u.proofs[0].outcome || u.proofs[0].summary).slice(0, 140) } : null,
       allowMessages: u.builderProfile?.allowMessages ?? true, proofCount: result.rows.find(r=>r.id===u.id)!.proofCount,
       proofs: await Promise.all(u.proofs.slice(0,3).map(async p => {
-        const image = proofPicture(p);
-        return { id: p.id, slug: p.slug, title: p.title, thumbnailUrl: image?.objectId ? await files.resolveUrlFromObject(image.object) : null };
+        return { id: p.id, slug: p.slug, title: p.title, thumbnailUrl: await files.resolveUrlFromObject(proofPicture(p)) };
       })),
     })));
     const visible=new Map(items.map(item=>[item.id,item]));
@@ -460,13 +459,13 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
     const shared={id:result.id,proofId:result.proofId,note:result.note,snapshot:result.snapshot,winnerRank:result.winnerRank,status:result.status,createdAt:result.createdAt,updatedAt:result.updatedAt};
     res.json(ok(shared));
   });
-  router.get('/challenges/:challengeId/submission', requireAuth, requirePlatformRole('BUILDER'), async (req,res) => { const result=await prisma.challengeSubmission.findUnique({where:{challengeId_builderId:{challengeId:id(req,'challengeId'),builderId:req.auth!.userId}},select:{id:true,proofId:true,note:true,snapshot:true,winnerRank:true,status:true,createdAt:true,updatedAt:true}});res.json(ok(result && { ...result, thumbnailUrl: await snapshotThumbnail(result.snapshot, objectId => files.resolveUrl(objectId)) })); });
+  router.get('/challenges/:challengeId/submission', requireAuth, requirePlatformRole('BUILDER'), async (req,res) => { const result=await prisma.challengeSubmission.findUnique({where:{challengeId_builderId:{challengeId:id(req,'challengeId'),builderId:req.auth!.userId}},select:{id:true,proofId:true,note:true,snapshot:true,winnerRank:true,status:true,createdAt:true,updatedAt:true}});res.json(ok(result && { ...result, thumbnailUrl: await snapshotThumbnail(result.snapshot, files.resolveUrl) })); });
   router.get('/challenges/:challengeId/submissions', requireAuth, async (req,res) => {
     const item = await challenge(req,true);
     const rows = await prisma.challengeSubmission.findMany({where:{challengeId:item.id},include:{builder:{select:{displayName:true,id:true,builderProfile:{select:{avatarObjectId:true}}}}},orderBy:[{createdAt:'desc'},{id:'desc'}],...pageOptions(req)});
     // One picture and one photo for each submission, so a company sees the work before opening it.
     const items = await Promise.all(rows.map(async ({ builder: { builderProfile, ...builder }, ...row }) => {
-      const [thumbnailUrl, avatarUrl] = await Promise.all([snapshotThumbnail(row.snapshot, objectId => files.resolveUrl(objectId)), builderProfile?.avatarObjectId ? files.resolveUrl(builderProfile.avatarObjectId) : null]);
+      const [thumbnailUrl, avatarUrl] = await Promise.all([snapshotThumbnail(row.snapshot, files.resolveUrl), builderProfile?.avatarObjectId ? files.resolveUrl(builderProfile.avatarObjectId) : null]);
       return { ...row, builder: { ...builder, avatarUrl }, thumbnailUrl };
     }));
     res.json(page(items,pagination(req).limit));

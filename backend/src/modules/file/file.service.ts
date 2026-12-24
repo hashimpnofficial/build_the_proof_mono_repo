@@ -15,6 +15,7 @@ import type { Actor } from '@/types/actor.js';
 import * as repo from './file.repository.js';
 import { toFileUrlDto, type FileUrlDto } from './file.mapper.js';
 import { requestCache } from '@/middleware/request-context.js';
+import { DOCUMENT_TYPES, pageKey, pageShapes, previewPage } from '@/lib/document-pages.js';
 
 export interface FileServiceDeps {
   storage: StorageService;
@@ -34,6 +35,8 @@ export interface FileServiceDeps {
    * wires the real check once it exists.
    */
   isInUse?: (objectId: string) => Promise<boolean>;
+  /** Set when documents are turned into page pictures. Called after an upload; it must not make the upload wait. */
+  onDocument?: () => void;
 }
 
 export interface CreateUploadInput {
@@ -178,12 +181,20 @@ export function createFileService(deps: FileServiceDeps) {
     if (options.supersedes) {
       const previous = await repo.findById(options.supersedes);
       if (previous && previous.uploadedById === actor.userId && previous.purpose === object.purpose && (!deps.isInUse || !(await deps.isInUse(previous.id)))) {
-        await deps.storage.delete(previous.key);
+        await deleteStored(previous);
         await repo.deleteById(previous.id);
       }
     }
 
+    if (object.purpose === 'PROOF_EVIDENCE' && DOCUMENT_TYPES[detectedMime]) deps.onDocument?.();
+
     return ready;
+  }
+
+  /** A document goes together with its page pictures. */
+  async function deleteStored(object: StorageObject): Promise<void> {
+    for (const index of pageShapes(object).keys()) await deps.storage.delete(pageKey(object.key, index + 1));
+    await deps.storage.delete(object.key);
   }
 
   async function defaultIsVisible(object: StorageObject, actor: Actor | null): Promise<boolean> {
@@ -234,7 +245,7 @@ export function createFileService(deps: FileServiceDeps) {
       throw new ConflictError('FILE_IN_USE');
     }
 
-    await deps.storage.delete(object.key);
+    await deleteStored(object);
     await repo.deleteById(objectId);
   }
 
@@ -260,10 +271,16 @@ export function createFileService(deps: FileServiceDeps) {
     return url;
   }
 
+  /** The first page of a document as a picture, for a caller that knows only its id. Same rules as resolveUrl. */
+  async function firstPage(objectId: string): Promise<string | null> {
+    const object = await objectForRequest(objectId);
+    return object && resolveUrlFromObject(previewPage(object, 1));
+  }
+
   async function resolveUrls(ids: string[], privateAccess = false): Promise<Map<string, string | null>> {
     const objects = await repo.findByIds([...new Set(ids)]);
     return new Map(await Promise.all(objects.map(async object => [object.id, await resolveUrlFromObject(object, privateAccess)] as const)));
   }
 
-  return { createUpload, completeUpload, getSignedUrl, deleteObject, resolveUrl: Object.assign(resolveUrl, {fromObject: resolveUrlFromObject}) as typeof resolveUrl & {fromObject?: typeof resolveUrlFromObject}, resolveUrlFromObject, resolveUrls };
+  return { createUpload, completeUpload, getSignedUrl, deleteObject, resolveUrl: Object.assign(resolveUrl, {fromObject: resolveUrlFromObject, firstPage, previews: Boolean(deps.onDocument)}) as typeof resolveUrl & {fromObject?: typeof resolveUrlFromObject; firstPage?: typeof firstPage; previews?: boolean}, resolveUrlFromObject, resolveUrls };
 }

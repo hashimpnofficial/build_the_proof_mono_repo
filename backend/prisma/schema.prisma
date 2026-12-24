@@ -109,6 +109,11 @@ enum StorageStatus {
   FAILED
 }
 
+enum PreviewStatus {
+  READY
+  FAILED
+}
+
 enum CompanySizeBand {
   SIZE_1_10
   SIZE_11_50
@@ -568,6 +573,13 @@ model StorageObject {
   uploadedBy   User           @relation(fields: [uploadedById], references: [id])
   createdAt    DateTime       @default(now())
   readyAt      DateTime?
+  /// Page pictures made from a document, stored beside it under `<key>.pages/`. Null: none made yet.
+  previewStatus    PreviewStatus?
+  previewAttempts  Int            @default(0)
+  /// How many pages the document has. Only the first 30 get a picture.
+  previewPageCount Int?
+  /// [{width, height}] in pixels, one for each picture.
+  previewPages     Json?
 
   proofFiles ProofFile[]
 

@@ -55,12 +55,20 @@ jobs:
           APP_ENV_FILE: app.env.example
         run: docker compose --env-file deployment/app.env.example -f deployment/compose.yml config --quiet
 
+  # Real documents through the converter, with the limits it has in production.
+  converter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash converter/test.sh
+
   # Deploys the exact commit CI just tested to the EC2 instance.
   # The key in EC2_SSH_KEY is a forced-command key: on the server it can only run deployment/deploy.sh,
   # which receives the commit sha below, builds, swaps containers and waits for the health checks.
   # Secrets: EC2_HOST, EC2_SSH_KEY, EC2_KNOWN_HOSTS.
   deploy:
-    needs: [check, deploy-config]
+    needs: [check, deploy-config, converter]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40

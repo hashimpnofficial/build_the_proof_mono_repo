@@ -135,6 +135,14 @@ describe('createLocalDriver + createLocalStorageRoutes — same client flow as S
     expect(await driver.head(key)).toBeNull();
   });
 
+  it('write() stores a file with its type, and read() gives it back', async () => {
+    const key = `test/${randomUUID()}.pdf.pages/1.jpg`;
+    await driver.write(key, Buffer.from('page'), 'image/jpeg');
+    expect((await driver.read(key)).toString()).toBe('page');
+    const res = await request(app).get(stripOrigin(await driver.createSignedReadUrl(key)));
+    expect(res.headers['content-type']).toContain('image/jpeg');
+  });
+
   it('deletePrefix() removes every file under the prefix and nothing else', async () => {
     const prefix = `test/prefix-${randomUUID()}/`;
     const keyA = `${prefix}a.txt`;
