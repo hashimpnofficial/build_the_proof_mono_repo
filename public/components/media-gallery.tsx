@@ -5,12 +5,13 @@ import { UploadedVideoPlayer } from "@/components/proof-video";
 import { isVideo } from "@/lib/video";
 import { publicApiClient as apiClient } from "@/lib/api/client";
 
-export type GalleryFile = { id?: string; objectId?: string | null; url: string | null; mimeType?: string | null; label?: string | null; filename?: string | null; presentation?: string; description?: string | null };
+/** `page` makes it one page of a document; without it a fresh link would be to the document itself. */
+export type GalleryFile = { page?: number; id?: string; objectId?: string | null; url: string | null; mimeType?: string | null; label?: string | null; filename?: string | null; presentation?: string; description?: string | null };
 export function isImage(file: GalleryFile) { return file.mimeType ? file.mimeType.startsWith("image/") : file.presentation === "IMAGE" || /\.(png|jpe?g|webp)(?:\?|$)/i.test(file.url ?? ""); }
 export function MediaImage({file,onOpen,thumbnail=false}:{file:GalleryFile;onOpen?:()=>void;thumbnail?:boolean}) {
   const [url,setUrl]=useState(file.url),[failed,setFailed]=useState(false),retried=useRef(false);
   useEffect(()=>{setUrl(file.url);setFailed(false);retried.current=false;},[file.url]);
-  async function refresh(){if(!file.objectId||retried.current){setFailed(true);return;}retried.current=true;try{const result=await apiClient("/files/"+file.objectId+"/url");setUrl(result.data.url);}catch{setFailed(true);}}
+  async function refresh(){if(!file.objectId||retried.current){setFailed(true);return;}retried.current=true;try{const result=await apiClient("/files/"+file.objectId+"/url"+(file.page?"?page="+file.page:""));setUrl(result.data.url);}catch{setFailed(true);}}
   useEffect(()=>{if(!file.url&&file.objectId)void refresh();},[file.objectId,file.url]); // eslint-disable-line react-hooks/exhaustive-deps
   return failed?<div className="media-unavailable">Image unavailable{!thumbnail&&<button type="button" className="btn btn-secondary" onClick={()=>{retried.current=false;setFailed(false);void refresh();}}>Retry image</button>}</div>:url?<img src={url} alt={file.label||file.filename||"Project image"} loading="lazy" onError={()=>void refresh()} onClick={onOpen}/>:<div className="media-unavailable" role="status">Loading image…</div>;
 }

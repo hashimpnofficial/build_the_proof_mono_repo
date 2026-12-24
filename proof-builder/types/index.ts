@@ -1,3 +1,4 @@
+import type { DocumentPreview } from "@/lib/proof-blocks";
 export type CategorySlug = "marketing" | "programming" | "finance";
 export type UserRole = "user" | "mentor" | "partner" | "company";
 export type ProofStatus = "Draft" | "Pending Verification" | "Under Review" | "Changes Requested" | "Verified" | "Published" | "Rejected";
@@ -132,6 +133,7 @@ export interface ProofTemplateDto {
 }
 
 export interface ProofFileDto {
+  preview?: DocumentPreview | null;
   mimeType?: string | null;
   filename?: string | null;
   sizeBytes?: number | null;

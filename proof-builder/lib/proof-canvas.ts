@@ -71,7 +71,7 @@ export function blockForLink(raw: string): DraftBlock | null {
   return toEmbedUrl(url) ? { id: newId(), type: "video", url } : { id: newId(), type: "link", url };
 }
 
-type MediaPatch = { objectId?: string; src?: string | null; ratio?: number; upload?: Upload };
+type MediaPatch = Pick<GridItem, "objectId" | "src" | "ratio" | "preview"> & { upload?: Upload };
 
 /** Updates one upload, wherever it sits. A single block's key is its id. */
 export function patchUpload(blocks: DraftBlock[], key: string, patch: MediaPatch): DraftBlock[] {
@@ -79,6 +79,14 @@ export function patchUpload(blocks: DraftBlock[], key: string, patch: MediaPatch
     if (block.type === "grid") return block.items.some(item => item.key === key) ? { ...block, items: block.items.map(item => (item.key === key ? { ...item, ...patch } : item)) } : block;
     return block.id === key ? ({ ...block, ...patch } as DraftBlock) : block;
   });
+}
+
+/** Documents the server turns into pages (backend lib/document-pages.ts). A ZIP stays a file. */
+export const isDocument = (name: string) => /\.(pdf|docx|pptx|xlsx)$/i.test(name);
+
+/** Uploaded documents whose pages are still being made. */
+export function pendingPreviews(blocks: DraftBlock[]): { key: string; objectId: string }[] {
+  return blocks.flatMap(block => (block.type === "file" && block.objectId && block.preview?.status === "PENDING" ? [{ key: block.id, objectId: block.objectId }] : []));
 }
 
 /** Every upload that has not finished, including failed ones. */

@@ -43,4 +43,13 @@ describe('documents in a proof', () => {
     expect(await sent({ objectId: 'deck', mimeType: deck.mimeType })).toBe('https://files.test/deck/1.jpg');
     expect(await sent({ objectId: 'deck', mimeType: deck.mimeType }, { objectId: 'image', mimeType: 'image/png' })).toBe('https://files.test/image');
   });
+  it('shows the document that comes first on the page, not the one that finished uploading first', async () => {
+    const report = { ...deck, id: 'report', key: 'k/report.pdf' }, uploaded = [report, deck];
+    const contentBlocks = [{ id: 'c-1', type: 'file', objectId: 'deck' }, { id: 'c-2', type: 'file', objectId: 'report' }], page = 'k/deck.pptx.pages/1.jpg';
+    expect(proofPicture({ contentBlocks, coverObjectId: null, files: uploaded.map((object, sortOrder) => ({ objectId: object.id, sortOrder, object })) })?.key).toBe(page);
+    const list = await withProofMedia({ contentBlocks, files: uploaded.map(file) }, resolver(), uploaded.map(object => ({ objectId: object.id, object })));
+    expect(list.thumbnailUrl).toBe('https://files.test/' + page);
+    const resolve = Object.assign(async (id: string) => `https://files.test/${id}`, { firstPage: async (id: string) => `https://files.test/${id}/1.jpg` });
+    expect(await snapshotThumbnail({ contentBlocks, files: uploaded.map(object => ({ objectId: object.id, mimeType: object.mimeType })) }, resolve)).toBe('https://files.test/deck/1.jpg');
+  });
 });

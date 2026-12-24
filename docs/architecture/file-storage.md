@@ -252,7 +252,7 @@ A PDF, Word, PowerPoint or Excel file uploaded to a proof is turned into page pi
 - The work happens in the `converter` container (LibreOffice and `pdftoppm`). It opens files from strangers, so it has no secrets, no internet and a memory limit. `CONVERTER_URL` turns the feature on; without it documents show as files.
 - The first 30 pages are stored as `<key>.pages/1.jpg` and so on, at most 1800 pixels on the long side. `previewPages` has their sizes and `previewPageCount` counts all pages.
 - An unreadable file is marked FAILED at once, any other failure after three tries. To try again, set `previewStatus` to null and `previewAttempts` to 0.
-- Page links are signed with the same lifetime as the file and only handed out with it. Deleting the file deletes its pages.
+- Page links are signed with the same lifetime as the file and only handed out with it. `GET /files/:objectId/url?page=n` gives a fresh link to one page under the same rules, for a page that stayed open too long. Deleting the file deletes its pages.
 - A page that shows one proof gets `files[].preview`. Lists get only the first page, as `thumbnailUrl`, when the proof has no cover or image.
 
 ## 9. `StorageObject`

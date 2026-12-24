@@ -1,4 +1,4 @@
-import { placedFiles } from '@/lib/content-blocks.js';
+import { inPageOrder, placedFiles } from '@/lib/content-blocks.js';
 import type { MediaResolver } from '@/lib/media.js';
 
 type SentFile = { objectId: string | null; mimeType: string | null };
@@ -24,7 +24,7 @@ export async function snapshotThumbnail(snapshot: unknown, resolve: MediaResolve
     // Older copies did not store the file type, so go by the name in the link.
     if (url && (file.mimeType || /\.(png|jpe?g|webp|gif|avif)(?:\?|$)/i.test(url))) return url;
   }
-  for (const file of shown) {
+  for (const file of inPageOrder(sent?.contentBlocks, shown)) {
     const page = file.objectId && await resolve.firstPage?.(file.objectId);
     if (page) return page;
   }

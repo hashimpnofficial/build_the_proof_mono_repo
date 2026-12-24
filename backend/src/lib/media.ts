@@ -1,5 +1,5 @@
 import type { StorageObject } from '@prisma/client';
-import { placedFiles } from './content-blocks.js';
+import { inPageOrder, placedFiles } from './content-blocks.js';
 import { DOCUMENT_TYPES, pageShapes, previewPage, type Previewed } from './document-pages.js';
 type MediaObject = Previewed & Partial<Pick<StorageObject, 'originalName' | 'sizeBytes'>>;
 export type MediaResolver = ((id: string) => Promise<string | null>) & {
@@ -38,8 +38,8 @@ export async function withProofMedia<T extends {files: {kind:string;objectId:str
   const shown=placedFiles(contentBlocks,files,dto.coverObjectId);
   const image=shown.find(file=>file.objectId&&file.url&&(file.mimeType?.startsWith('image/') ?? /\.(png|jpe?g|webp|gif|avif)(?:\?|$)/i.test(file.url)));
   let thumbnailUrl=coverUrl??image?.url??null;
-  // Without a cover or an image, the first page of a document stands for the proof.
-  const document=thumbnailUrl?undefined:shown.map(file=>objects.get(file.objectId??'')).find(object=>object&&pageShapes(object).length);
+  // Without a cover or an image, the first page of its first document stands for the proof.
+  const document=thumbnailUrl?undefined:inPageOrder(contentBlocks,shown).map(file=>objects.get(file.objectId??'')).find(object=>object&&pageShapes(object).length);
   if(document)thumbnailUrl=await resolve.fromObject?.(previewPage(document,1))??null;
   return {...dto,contentBlocks,files,thumbnailUrl};
 }

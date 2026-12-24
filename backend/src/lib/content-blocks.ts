@@ -38,11 +38,18 @@ export function placedFiles<T extends { objectId: string | null }>(contentBlocks
   return files.filter(file => file.objectId !== null && placed.has(file.objectId));
 }
 
+/** Files in the order the page shows them. Uploads finish in any order, so their own order says little; files outside the blocks come last. */
+export function inPageOrder<T extends { objectId: string | null }>(contentBlocks: unknown, files: T[]): T[] {
+  const ids = (Array.isArray(contentBlocks) ? contentBlocks : []).flatMap(blockObjectIds);
+  const place = (file: T) => { const index = file.objectId ? ids.indexOf(file.objectId) : -1; return index < 0 ? ids.length : index; };
+  return [...files].sort((a, b) => place(a) - place(b));
+}
+
 type Stored = { objectId: string | null; sortOrder: number; object: (Previewed & { mimeType: string }) | null };
-/** The picture that stands for a proof on cards: its uploaded cover, or else the first image on its page, or else the first page of a document. */
+/** The picture that stands for a proof on cards: its uploaded cover, or else the first image on its page, or else the first page of its first document. */
 export function proofPicture(proof: { contentBlocks: unknown; coverObjectId: string | null; files: Stored[] }) {
   const isPicture = (file: Stored) => file.object?.status === 'READY' && file.object.mimeType.startsWith('image/');
   const shown = placedFiles(proof.contentBlocks, proof.files, proof.coverObjectId).sort((a, b) => a.sortOrder - b.sortOrder);
   const image = proof.files.find(file => file.objectId !== null && file.objectId === proof.coverObjectId && isPicture(file)) ?? shown.find(isPicture);
-  return image?.object ?? shown.map(file => file.object && previewPage(file.object, 1)).find(Boolean) ?? null;
+  return image?.object ?? inPageOrder(proof.contentBlocks, shown).map(file => file.object && previewPage(file.object, 1)).find(Boolean) ?? null;
 }
