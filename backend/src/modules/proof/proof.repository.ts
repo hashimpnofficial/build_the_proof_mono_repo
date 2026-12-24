@@ -10,7 +10,7 @@ const includeRelations = {
   },
   files: {
     orderBy: { sortOrder: 'asc' as const },
-    include: { object: { select: { id:true, key:true, status: true, sizeBytes:true, mimeType:true, originalName:true } } },
+    include: { object: { select: { id:true, key:true, status: true, sizeBytes:true, mimeType:true, originalName:true, previewStatus:true, previewPages:true, previewPageCount:true } } },
   }
 };
 

@@ -11,7 +11,7 @@ export function createProofPublicController(resolve:MediaResolver=async()=>null)
     async listPublicProofs(req: Request, res: Response) {
       const query = req.query as unknown as ListPublicProofsQuery;
       const page = await service.listPublicProofs(query);
-      res.status(200).json(okList(await Promise.all(page.items.map(async p=>({...await withProofMedia(toPublicProofDto(p),resolve),owner:{...toPublicProofDto(p).owner,avatarUrl:p.owner.builderProfile?.avatarObjectId?await resolve(p.owner.builderProfile.avatarObjectId):null}}))), { nextCursor: page.nextCursor ?? null, hasMore: page.hasMore }));
+      res.status(200).json(okList(await Promise.all(page.items.map(async p=>({...await withProofMedia(toPublicProofDto(p),resolve,p.files),owner:{...toPublicProofDto(p).owner,avatarUrl:p.owner.builderProfile?.avatarObjectId?await resolve(p.owner.builderProfile.avatarObjectId):null}}))), { nextCursor: page.nextCursor ?? null, hasMore: page.hasMore }));
     },
 
     async getPublicProofBySlug(req: Request, res: Response) {
@@ -19,7 +19,7 @@ export function createProofPublicController(resolve:MediaResolver=async()=>null)
       const proof = await service.getPublicProofBySlug(slug);
       // The page shows the owner's follower count and, for a signed-in viewer, whether they follow.
       const follow = await followState(proof.ownerId, req.auth?.userId);
-      res.status(200).json(ok({...await withProofMedia(toPublicProofDto(proof),resolve),owner:{...toPublicProofDto(proof).owner,...follow,avatarUrl:proof.owner.builderProfile?.avatarObjectId?await resolve(proof.owner.builderProfile.avatarObjectId):null}}));
+      res.status(200).json(ok({...await withProofMedia(toPublicProofDto(proof),resolve,proof.files,{pages:true}),owner:{...toPublicProofDto(proof).owner,...follow,avatarUrl:proof.owner.builderProfile?.avatarObjectId?await resolve(proof.owner.builderProfile.avatarObjectId):null}}));
     },
 
     async recordView(req: Request, res: Response) {

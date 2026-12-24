@@ -9,6 +9,7 @@ private S3 bucket and email goes through Resend; both are outside the instance.
 | API (Express, Prisma)       | EC2 `m7i-flex.large`, Sydney, a container           | `backend/Dockerfile`, `deployment/compose.yml` |
 | Migrations                  | a one-shot container before each API start          | `backend/Dockerfile` (`migrate` target)     |
 | Public site, Builder, Company (Next.js) | the same instance, three containers     | `*/Dockerfile`, `deployment/compose.yml`    |
+| Page pictures of documents  | the same instance, a container without secrets or internet | `converter/`, `deployment/compose.yml` |
 | Postgres 16                 | the same instance, a container                      | `deployment/compose.yml`                    |
 | HTTPS, routing              | Caddy on the same instance, automatic Let's Encrypt | `deployment/Caddyfile`                      |
 | Uploads                     | private S3 bucket, same region, instance role       | step 6                                      |
@@ -84,7 +85,7 @@ fail2ban, and the key GitHub holds can run `deploy.sh` and nothing else.
 4. **Key pair**: `buildtheproof-v2`.
 5. **Network settings → Edit**: default VPC, **Auto-assign public IP: Enable**, **Select existing security
    group** → `buildtheproof-v2-sg`.
-6. **Storage**: **40 GiB gp3**, encrypted. Images and build cache use about 15 GB.
+6. **Storage**: **40 GiB gp3**, encrypted. Images and build cache use about 17 GB.
 7. **Advanced details**:
    - **IAM instance profile**: `buildtheproof-ec2-role` (create it in step 6 first, or attach it later via
      *Actions → Security → Modify IAM role*).

@@ -3,6 +3,8 @@
  * follow the same rule in the apps' lib/proof-blocks.ts; keep the prefix the same in both.
  */
 
+import { previewPage, type Previewed } from './document-pages.js';
+
 /** Block ids the canvas editor creates. Once every block has it, the blocks are the whole page. */
 export const CANVAS_ID_PREFIX = 'c-';
 
@@ -36,10 +38,11 @@ export function placedFiles<T extends { objectId: string | null }>(contentBlocks
   return files.filter(file => file.objectId !== null && placed.has(file.objectId));
 }
 
-type Stored = { objectId: string | null; sortOrder: number; object: { status: string; mimeType: string } | null };
-/** The file that stands for a proof on cards: its uploaded cover, or else the first image on its page. */
-export function proofPicture<T extends Stored>(proof: { contentBlocks: unknown; coverObjectId: string | null; files: T[] }): T | undefined {
-  const isPicture = (file: T) => file.object?.status === 'READY' && file.object.mimeType.startsWith('image/');
-  return proof.files.find(file => file.objectId !== null && file.objectId === proof.coverObjectId && isPicture(file))
-    ?? placedFiles(proof.contentBlocks, proof.files, proof.coverObjectId).sort((a, b) => a.sortOrder - b.sortOrder).find(isPicture);
+type Stored = { objectId: string | null; sortOrder: number; object: (Previewed & { mimeType: string }) | null };
+/** The picture that stands for a proof on cards: its uploaded cover, or else the first image on its page, or else the first page of a document. */
+export function proofPicture(proof: { contentBlocks: unknown; coverObjectId: string | null; files: Stored[] }) {
+  const isPicture = (file: Stored) => file.object?.status === 'READY' && file.object.mimeType.startsWith('image/');
+  const shown = placedFiles(proof.contentBlocks, proof.files, proof.coverObjectId).sort((a, b) => a.sortOrder - b.sortOrder);
+  const image = proof.files.find(file => file.objectId !== null && file.objectId === proof.coverObjectId && isPicture(file)) ?? shown.find(isPicture);
+  return image?.object ?? shown.map(file => file.object && previewPage(file.object, 1)).find(Boolean) ?? null;
 }

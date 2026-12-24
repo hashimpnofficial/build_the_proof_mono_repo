@@ -27,6 +27,10 @@ function aStorageObject(overrides: Partial<StorageObject> = {}): StorageObject {
     uploadedById: 'user-1',
     createdAt: new Date(),
     readyAt: null,
+    previewStatus: null,
+    previewAttempts: 0,
+    previewPageCount: null,
+    previewPages: null,
     ...overrides,
   };
 }
@@ -43,6 +47,8 @@ function fakeStorage(overrides: Partial<Record<string, unknown>> = {}) {
     createSignedReadUrl: vi.fn().mockResolvedValue('https://storage.example.com/signed-read'),
     head: vi.fn().mockResolvedValue({ contentLength: 1024, contentType: 'application/pdf', etag: 'x' }),
     readRange: vi.fn().mockResolvedValue(Buffer.from('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')),
+    read: vi.fn(),
+    write: vi.fn(),
     delete: vi.fn().mockResolvedValue(undefined),
     deletePrefix: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -573,6 +579,14 @@ describe('deleteObject', () => {
     await service.deleteObject('object-1', { userId: 'user-1', platformRole: 'BUILDER', memberships: [] } as never);
     expect(repo.deleteById).toHaveBeenCalledWith('object-1');
     expect(deleteFn).toHaveBeenCalledWith('proofs/proof-1/evidence/object-1.pdf');
+  });
+
+  it('a document goes together with its page pictures', async () => {
+    vi.mocked(repo.findById).mockResolvedValue(aStorageObject({ uploadedById: 'user-1', status: 'READY', previewStatus: 'READY', previewPages: [{ width: 1, height: 1 }, { width: 1, height: 1 }] }));
+    const deleteFn = vi.fn().mockResolvedValue(undefined);
+    await createFileService(baseDeps({ delete: deleteFn })).deleteObject('object-1', { userId: 'user-1', platformRole: 'BUILDER', memberships: [] } as never);
+    const key = 'proofs/proof-1/evidence/object-1.pdf';
+    expect(deleteFn.mock.calls.map(call => call[0])).toEqual([`${key}.pages/1.jpg`, `${key}.pages/2.jpg`, key]);
   });
 
   it('a platform PARTNER cannot delete someone else\'s object', async () => {

@@ -23,6 +23,10 @@ function anOrphan(overrides: Partial<StorageObject> = {}): StorageObject {
     uploadedById: 'user-1',
     createdAt: new Date(),
     readyAt: null,
+    previewStatus: null,
+    previewAttempts: 0,
+    previewPageCount: null,
+    previewPages: null,
     ...overrides,
   };
 }

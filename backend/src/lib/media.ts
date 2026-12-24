@@ -1,8 +1,23 @@
 import type { StorageObject } from '@prisma/client';
 import { placedFiles } from './content-blocks.js';
-type MediaObject = Pick<StorageObject, 'id' | 'key' | 'status'> & Partial<Pick<StorageObject, 'mimeType' | 'originalName' | 'sizeBytes'>>;
-export type MediaResolver = ((id: string) => Promise<string | null>) & {fromObject?: (object: MediaObject | null) => Promise<string | null>};
-export async function withProofMedia<T extends {files: {kind:string;objectId:string|null;url:string|null}[]}>(dto:T & {contentBlocks?:unknown;coverObjectId?:string|null},resolve:MediaResolver,loaded: {objectId:string|null;object?:MediaObject|null}[] = []) {
+import { DOCUMENT_TYPES, pageShapes, previewPage, type Previewed } from './document-pages.js';
+type MediaObject = Previewed & Partial<Pick<StorageObject, 'originalName' | 'sizeBytes'>>;
+export type MediaResolver = ((id: string) => Promise<string | null>) & {
+  fromObject?: (object: Pick<StorageObject, 'id' | 'key' | 'status'> | null) => Promise<string | null>;
+  /** The first page of a document as a picture, by the document's id. */
+  firstPage?: (id: string) => Promise<string | null>;
+  /** True when documents are being turned into pages, so one without pages is on its way. */
+  previews?: boolean;
+};
+/** The pages of a document, for a page that shows the proof itself. Null when the file is not a document. */
+async function documentPreview(object: MediaObject | undefined, resolve: MediaResolver) {
+  if (!object?.mimeType || !DOCUMENT_TYPES[object.mimeType]) return null;
+  const pages = (await Promise.all(pageShapes(object).map(async ({ width, height }, index) => ({ url: await resolve.fromObject?.(previewPage(object, index + 1)) ?? null, width, height })))).filter(page => page.url);
+  if (pages.length) return { status: 'READY' as const, pageCount: object.previewPageCount ?? pages.length, pages };
+  return { status: !object.previewStatus && resolve.previews ? 'PENDING' as const : 'FAILED' as const, pageCount: null, pages: [] };
+}
+/** `pages` adds the page pictures of documents. Lists leave it out: a card needs only the first page. */
+export async function withProofMedia<T extends {files: {kind:string;objectId:string|null;url:string|null}[]}>(dto:T & {contentBlocks?:unknown;coverObjectId?:string|null},resolve:MediaResolver,loaded: {objectId:string|null;object?:MediaObject|null}[] = [],options: {pages?:boolean} = {}) {
   const objects = new Map(loaded.filter(file=>file.object).map(file=>[file.objectId,file.object!]));
   const urls = new Map<string,Promise<string|null>>();
   const urlFor = (id:string) => {
@@ -12,7 +27,7 @@ export async function withProofMedia<T extends {files: {kind:string;objectId:str
   };
   // Schedule files and block media together so missing IDs share one batch.
   const [files,contentBlocks,coverUrl]=await Promise.all([
-    Promise.all(dto.files.map(async file=>({...file,mimeType:file.objectId?objects.get(file.objectId)?.mimeType??null:null,filename:file.objectId?objects.get(file.objectId)?.originalName??null:null,sizeBytes:file.objectId?objects.get(file.objectId)?.sizeBytes??null:null,url:file.objectId?await urlFor(file.objectId):file.url}))),
+    Promise.all(dto.files.map(async file=>({...file,mimeType:file.objectId?objects.get(file.objectId)?.mimeType??null:null,filename:file.objectId?objects.get(file.objectId)?.originalName??null:null,sizeBytes:file.objectId?objects.get(file.objectId)?.sizeBytes??null:null,url:file.objectId?await urlFor(file.objectId):file.url,...(options.pages?{preview:await documentPreview(objects.get(file.objectId??''),resolve)}:{})}))),
     Array.isArray(dto.contentBlocks)?Promise.all(dto.contentBlocks.map(async block=>{
       if(block&&typeof block==='object'&&['image','video','file'].includes(block.type)&&typeof block.objectId==='string')return {...block,url:await urlFor(block.objectId)};
       if(block&&typeof block==='object'&&block.type==='grid'&&Array.isArray(block.items))return {...block,items:await Promise.all(block.items.map(async(item:{objectId:string})=>({...item,url:await urlFor(item.objectId)})))};
@@ -20,6 +35,11 @@ export async function withProofMedia<T extends {files: {kind:string;objectId:str
     })):dto.contentBlocks,
     dto.coverObjectId?urlFor(dto.coverObjectId):null,
   ]);
-  const image=placedFiles(contentBlocks,files,dto.coverObjectId).find(file=>file.objectId&&file.url&&(file.mimeType?.startsWith('image/') ?? /\.(png|jpe?g|webp|gif|avif)(?:\?|$)/i.test(file.url)));
-  return {...dto,contentBlocks,files,thumbnailUrl:coverUrl??image?.url??null};
+  const shown=placedFiles(contentBlocks,files,dto.coverObjectId);
+  const image=shown.find(file=>file.objectId&&file.url&&(file.mimeType?.startsWith('image/') ?? /\.(png|jpe?g|webp|gif|avif)(?:\?|$)/i.test(file.url)));
+  let thumbnailUrl=coverUrl??image?.url??null;
+  // Without a cover or an image, the first page of a document stands for the proof.
+  const document=thumbnailUrl?undefined:shown.map(file=>objects.get(file.objectId??'')).find(object=>object&&pageShapes(object).length);
+  if(document)thumbnailUrl=await resolve.fromObject?.(previewPage(document,1))??null;
+  return {...dto,contentBlocks,files,thumbnailUrl};
 }

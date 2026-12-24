@@ -41,6 +41,12 @@ export interface StorageService {
   /** First bytes only, for magic-byte inspection. */
   readRange(key: string, bytes: number): Promise<Buffer>;
 
+  /** The whole file, for the API's own background work. */
+  read(key: string): Promise<Buffer>;
+
+  /** Stores a file the API made itself. User uploads go straight to storage through a presigned URL. */
+  write(key: string, body: Buffer, contentType: string): Promise<void>;
+
   delete(key: string): Promise<void>;
   deletePrefix(prefix: string): Promise<void>;
 }

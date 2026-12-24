@@ -2,8 +2,9 @@ import type { Request, Response } from 'express';
 import * as service from './application.service.js';
 import { toCompanyApplicationDto, toBuilderApplicationDto, type ApplicationFull } from './application.mapper.js';
 import { snapshotThumbnail } from './snapshot-thumbnail.js';
+import type { MediaResolver } from '@/lib/media.js';
 
-let resolveFile: (objectId: string) => Promise<string | null> = async () => null;
+let resolveFile: MediaResolver = async () => null;
 
 /** The routes are a shared module instance, so the file service is handed over once at startup. */
 export function setApplicationFileResolver(resolve: typeof resolveFile) {

@@ -73,6 +73,13 @@ describe('createS3Driver — the real S3 path via an S3-compatible server (Local
     expect(head).toBeNull();
   });
 
+  it('write() stores a file with its type, and read() gives it back', async () => {
+    const key = 'proofs/p/evidence/a.pdf.pages/1.jpg';
+    await driver.write(key, Buffer.from('page'), 'image/jpeg');
+    expect((await driver.read(key)).toString()).toBe('page');
+    expect((await driver.head(key))?.contentType).toBe('image/jpeg');
+  });
+
   it('readRange() returns exactly the first N bytes', async () => {
     const key = `test/${crypto.randomUUID()}.bin`;
     const body = Buffer.from('0123456789abcdefghij');

@@ -61,6 +61,9 @@ const envSchema = z
     STORAGE_SIGNED_URL_TTL: z.coerce.number().int().positive().default(3600),
     STORAGE_PRIVATE_URL_TTL: z.coerce.number().int().positive().default(300),
 
+    /** Turns documents into page pictures (converter/). Without it, documents show as files. */
+    CONVERTER_URL: z.string().url().optional(),
+
     CORS_ORIGINS: z
       .string()
       .default('')

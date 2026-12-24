@@ -244,6 +244,17 @@ Archiving a proof does **not** delete its evidence. Archived means "hidden from 
 
 ---
 
+## 8a. Page pictures of documents
+
+A PDF, Word, PowerPoint or Excel file uploaded to a proof is turned into page pictures, so it can be read inside the proof.
+
+- `document-preview.ts` works from the database: every READY `PROOF_EVIDENCE` document whose `previewStatus` is null, one at a time. An upload starts it and a cron run every minute catches the rest, including files from before the feature. An upload or a publish never waits for it.
+- The work happens in the `converter` container (LibreOffice and `pdftoppm`). It opens files from strangers, so it has no secrets, no internet and a memory limit. `CONVERTER_URL` turns the feature on; without it documents show as files.
+- The first 30 pages are stored as `<key>.pages/1.jpg` and so on, at most 1800 pixels on the long side. `previewPages` has their sizes and `previewPageCount` counts all pages.
+- An unreadable file is marked FAILED at once, any other failure after three tries. To try again, set `previewStatus` to null and `previewAttempts` to 0.
+- Page links are signed with the same lifetime as the file and only handed out with it. Deleting the file deletes its pages.
+- A page that shows one proof gets `files[].preview`. Lists get only the first page, as `thumbnailUrl`, when the proof has no cover or image.
+
 ## 9. `StorageObject`
 
 ```prisma

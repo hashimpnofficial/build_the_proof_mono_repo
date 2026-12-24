@@ -1,0 +1,54 @@
+// Checks a running converter with real files:  node converter/test.mjs http://127.0.0.1:8080
+// converter/test.sh starts one the way production does and runs this against it.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const base = process.argv[2] ?? 'http://127.0.0.1:8080';
+const fixture = name => readFile(new URL(`fixtures/${name}`, import.meta.url));
+const convert = async (type, body) => {
+  const response = await fetch(`${base}/convert?type=${type}`, { method: 'POST', body });
+  return { status: response.status, ...(await response.json()) };
+};
+/** Width and height from a JPEG's frame header. */
+function shape(base64) {
+  const bytes = Buffer.from(base64, 'base64');
+  assert.equal(bytes.readUInt16BE(0), 0xffd8, 'is a JPEG');
+  for (let at = 2; at < bytes.length; at += 2 + bytes.readUInt16BE(at + 2)) if ([0xc0, 0xc1, 0xc2].includes(bytes[at + 1])) return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
+  throw new Error('no size in the JPEG');
+}
+const check = async (name, task) => { const from = Date.now(); await task(); console.log(`ok    ${name} (${Date.now() - from} ms)`); };
+
+for (let n = 0; n < 60; n++) { if (await fetch(`${base}/health`).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 500)); }
+
+await check('a PowerPoint file gives one wide picture for each slide', async () => {
+  const result = await convert('pptx', await fixture('slides.pptx'));
+  assert.equal(result.status, 200); assert.equal(result.pageCount, 3); assert.equal(result.pages.length, 3);
+  const { width, height } = shape(result.pages[0]); assert.equal(width, 1800); assert.ok(height < width);
+});
+await check('a Word file gives tall pages', async () => {
+  const result = await convert('docx', await fixture('report.docx'));
+  assert.equal(result.status, 200); assert.equal(result.pageCount, 1);
+  const { width, height } = shape(result.pages[0]); assert.equal(height, 1800); assert.ok(width < height);
+});
+await check('an Excel file gives a page', async () => {
+  const result = await convert('xlsx', await fixture('sheet.xlsx'));
+  assert.equal(result.status, 200); assert.equal(result.pages.length, 1);
+});
+await check('a long PDF gives its first 30 pages and the full count', async () => {
+  const result = await convert('pdf', await fixture('pages-35.pdf'));
+  assert.equal(result.status, 200); assert.equal(result.pageCount, 35); assert.equal(result.pages.length, 30);
+});
+await check('a second file has to wait for the first', async () => {
+  const file = await fixture('slides.pptx');
+  const statuses = (await Promise.all([convert('pptx', file), convert('pptx', file)])).map(r => r.status).sort();
+  assert.deepEqual(statuses, [200, 503]);
+});
+await check('damaged files are refused and the next file still works', async () => {
+  assert.equal((await convert('pdf', Buffer.from('%PDF-1.4 not really a pdf'))).status, 422);
+  assert.equal((await convert('pptx', (await fixture('slides.pptx')).subarray(0, 3000))).status, 422);
+  assert.equal((await convert('pdf', await fixture('pages-35.pdf'))).status, 200);
+});
+await check('unknown types and oversized files are refused', async () => {
+  assert.equal((await convert('zip', Buffer.from('x'))).status, 404);
+  assert.equal((await convert('pdf', Buffer.alloc(27 * 1024 * 1024))).status, 413);
+});
+console.log('all passed');

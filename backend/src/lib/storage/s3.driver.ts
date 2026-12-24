@@ -111,6 +111,15 @@ export function createS3Driver(config: S3DriverConfig): StorageService {
       return streamToBuffer(result.Body);
     },
 
+    async read(key: string): Promise<Buffer> {
+      const result = await client.send(new GetObjectCommand({ Bucket: config.bucket, Key: key }));
+      return streamToBuffer(result.Body);
+    },
+
+    async write(key: string, body: Buffer, contentType: string): Promise<void> {
+      await client.send(new PutObjectCommand({ Bucket: config.bucket, Key: key, Body: body, ContentType: contentType }));
+    },
+
     async delete(key: string): Promise<void> {
       await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
     },

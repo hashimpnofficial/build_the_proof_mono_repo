@@ -27,7 +27,7 @@ export function createBuilderPortfolioController(resolve:MediaResolver=async()=>
         ownerUsername: username, // injected by our route logic
       } as Parameters<typeof listPublicProofs>[0]);
 
-      res.status(200).json(okList(await Promise.all(page.items.map(p=>withProofMedia(toPublicProofDto(p),resolve))), { nextCursor: page.nextCursor ?? null, hasMore: page.hasMore }));
+      res.status(200).json(okList(await Promise.all(page.items.map(p=>withProofMedia(toPublicProofDto(p),resolve,p.files))), { nextCursor: page.nextCursor ?? null, hasMore: page.hasMore }));
     },
 
     async getProfileStrength(req: Request, res: Response) {
