@@ -56,9 +56,10 @@ test('a page whose link has run out gets a new one, not the document',async({pag
   await newProof(page,'Old links '+Date.now(),'A deck.');await addFiles(page,'File',[fixture('slides.pptx')]);
   await expect(blocks(page).getByRole('group',{name:'Pages of slides.pptx'}).getByRole('img')).toHaveCount(3,{timeout:60000});
   await expect(saveState(page)).toHaveText('Draft saved',{timeout:30000});
-  // The first links the page gets are refused, as they are after five minutes.
+  // The first links the page gets are refused, as they are after five minutes. Links are stamped to the second, so wait
+  // for the next one: a new link made in the same second would be the same link.
   const refused=new Set();
-  await page.route('**/__local-storage/**.pages/**',route=>{const key=route.request().url().split('?')[0];if(refused.has(key))return route.continue();refused.add(key);return route.fulfill({status:403});});
+  await page.route('**/__local-storage/**.pages/**',async route=>{const key=route.request().url().split('?')[0];if(refused.has(key))return route.continue();refused.add(key);await new Promise(done=>setTimeout(done,1100));return route.fulfill({status:403});});
   await publish(page,{visibility:'Private'});
   await expect(page.getByRole('region',{name:'slides.pptx'})).toBeVisible();
   await loaded(page);expect(refused.size).toBe(3);
