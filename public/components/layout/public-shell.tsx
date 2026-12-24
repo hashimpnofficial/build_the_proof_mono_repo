@@ -236,7 +236,7 @@ export function PublicFooter() {
   const socials = configuredSocials();
   const join = isJoinPage(pathname);
   return (
-    <footer style={{ background: join ? "rgba(255, 255, 255, 0.62)" : "#ffffff", borderTop: join ? "1px solid #e1e9f9" : "1px solid #f1f5f9", padding: join ? "26px 0 24px" : "48px 0 36px", marginTop: "auto" }}>
+    <footer className="site-footer" style={{ background: join ? "rgba(255, 255, 255, 0.62)" : "#ffffff", borderTop: join ? "1px solid #e1e9f9" : "1px solid #f1f5f9", padding: join ? "26px 0 24px" : "48px 0 36px", marginTop: "auto" }}>
       <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 24 }}>
         {/* Left Brand */}
         <div style={{ maxWidth: 360 }}>
@@ -264,7 +264,7 @@ export function PublicFooter() {
         </div>
 
         {/* Right Socials & Copyright */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }} className="site-footer-end">
           {socials.length > 0 && (
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               {socials.map(({ network, url }) => {

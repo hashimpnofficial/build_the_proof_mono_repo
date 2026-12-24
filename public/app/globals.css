@@ -1746,7 +1746,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   /* "Open full proof" is hidden, so the title's link covers the card. */
   .profile-work-title::after { content: ""; position: absolute; inset: 0; }
 }
+/* Text under 16px in a field makes iPhones zoom in on it, and a finger needs about 44px to hit. */
+@media (max-width: 640px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; }
+}
+@media (pointer: coarse) {
+  .btn, .btn-black-pill, .btn-white-pill, .icon-button, .site-footer a { min-height: 44px; }
+  .site-footer a { display: inline-flex !important; align-items: center; min-width: 44px; }
+}
 @media (max-width: 640px) {
+  .site-footer-end { align-items: flex-start !important; width: 100%; }
+  .site-footer-end div { text-align: left !important; justify-content: flex-start !important; }
   .about-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; padding: 28px 0; }
   .about-stats > div:nth-child(odd) { border-left: 0; }
   .about-note, .company-handwritten-note { display: none !important; }

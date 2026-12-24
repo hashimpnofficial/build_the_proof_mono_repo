@@ -239,7 +239,7 @@ function AccountSection({ me, raw, profile, onChanged, onEditProfile }: { me: Me
 
   return (
     <>
-      <Card title="Account information" description="Update your basic account details." action={<Button variant="primary" size="lg" type="submit" form="account-details" label="Save changes" isLoading={details.busy} isDisabled={!nameChanged && !phoneChanged} />}>
+      <Card title="Account information" description="Update your basic account details." action={<HStack className="max-sm:hidden"><Button variant="primary" size="lg" type="submit" form="account-details" label="Save changes" isLoading={details.busy} isDisabled={!nameChanged && !phoneChanged} /></HStack>}>
         <HStack gap={6} align="start" className="flex-col md:flex-row">
           <VStack className="md:w-52 md:shrink-0"><AvatarUploader initials={profile.initials} avatarUrl={profile.avatarUrl ?? null} /></VStack>
           <VStack gap={4} className="w-full min-w-0 flex-1">
@@ -247,6 +247,8 @@ function AccountSection({ me, raw, profile, onChanged, onEditProfile }: { me: Me
               <TextInput size="lg" width="100%" label="Full name" autoComplete="name" value={displayName} onChange={setDisplayName} />
               <TextInput type="tel" size="lg" width="100%" label="Phone number" autoComplete="tel" placeholder="+91 98765 43210" value={phone} onChange={v => setPhone(v.slice(0, 20))} />
               <Status message={details.message} error={details.error} />
+              {/* On a phone the button follows the fields it saves. */}
+              <VStack className="sm:hidden"><Button variant="primary" size="lg" type="submit" form="account-details" label="Save changes" isLoading={details.busy} isDisabled={!nameChanged && !phoneChanged} /></VStack>
             </VStack>
             <EmailChangeCard email={me.email} hasPassword={me.signInMethods.password} />
           </VStack>
@@ -254,7 +256,7 @@ function AccountSection({ me, raw, profile, onChanged, onEditProfile }: { me: Me
       </Card>
 
       <Card title="Change password" description={me.signInMethods.password ? "Keep your account secure with a strong password." : "You sign in with Google, so there is no password to change here."}
-        action={me.signInMethods.password ? <Button size="lg" type="submit" form="change-password" label="Update password" isLoading={password.busy} className="text-accent!" /> : undefined}>
+        action={me.signInMethods.password ? <HStack className="max-sm:hidden"><Button size="lg" type="submit" form="change-password" label="Update password" isLoading={password.busy} className="text-accent!" /></HStack> : undefined}>
         {me.signInMethods.password && (
           <VStack as="form" id="change-password" gap={3} onSubmit={(e: React.FormEvent) => void changePassword(e)}>
             <Grid columns={{ minWidth: 168, max: 3 }} gap={3}>
@@ -264,6 +266,7 @@ function AccountSection({ me, raw, profile, onChanged, onEditProfile }: { me: Me
             </Grid>
             <Text as="p" size="sm" color="secondary">{PASSWORD_HINT} Changing your password signs you out on every device.</Text>
             <Status message={password.message} error={password.error} />
+            <VStack className="sm:hidden"><Button size="lg" type="submit" form="change-password" label="Update password" isLoading={password.busy} className="text-accent!" /></VStack>
           </VStack>
         )}
       </Card>

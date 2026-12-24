@@ -104,7 +104,7 @@ export function ApplicationsPage() {
   return (
     <VStack gap={4}>
       <PageHero eyebrow="My applications" title={<>Track your journey.<br /><Accent>Big opportunities ahead.</Accent></>} text="View and manage all the opportunities you’ve applied for." art={<CardFan className="h-full w-auto"><FanLabel mark="plane" lines={["Apply", "Learn", "Grow"]} /></CardFan>} note={["Every", "application", "builds a", "bigger you."]} />
-      <Grid columns={{ minWidth: 150, max: groups.length + 1 }} gap={3} aria-label="Application summary" role="group">
+      <Grid columns={{ minWidth: 150, max: groups.length + 1 }} gap={3} aria-label="Application summary" role="group" className="max-sm:grid-cols-2! max-sm:[&>:first-child:nth-last-child(odd)]:col-span-2">
         <StatTile icon={<Files size={22} className="text-accent-bg" />} value={result.loading ? "–" : all.length + plus} label="Total applications" />
         {groups.map(g => <StatTile key={g.id} icon={g.icon} value={result.loading ? "–" : counts[g.id]} label={GROUP_LABEL[g.id]} />)}
       </Grid>

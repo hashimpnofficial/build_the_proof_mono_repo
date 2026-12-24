@@ -191,3 +191,16 @@ button.wf-stage-picture { cursor: zoom-in; }
   .wf-page .settings-navigation small { display: none; } .wf-page .settings-navigation button { padding: 12px; gap: 10px; } .wf-card { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .wf-work .wf-mat, .wf-choice .wf-mat { transition: none; } .wf-work:hover .wf-mat, .wf-choice:hover .wf-mat { transform: none; } }
+
+/* ---------- Touch: a finger needs about 44px ---------- */
+@media (pointer: coarse) {
+  .company-workspace .mobile-side-toggle { min-width: 44px; min-height: 44px; }
+  .company-workspace .btn, .chat-tabs button, .skill-selector button { min-height: 44px; }
+  /* Text links grow a tappable area without moving what is around them. */
+  .company-workspace .text-link { position: relative; }
+  .company-workspace .text-link::before { content: ""; position: absolute; inset: -14px -4px; }
+}
+@media (max-width: 640px) {
+  .wf-facts li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .editor-actions .actions { width: 100%; } .editor-actions .actions .btn { flex: 1 1 auto; justify-content: center; }
+}

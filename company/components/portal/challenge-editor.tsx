@@ -107,7 +107,7 @@ export function ChallengeEditor({ initial, onSaved, onCancel }: { initial?: Chal
           {step === 0 && <>
             <Card title="What kind of work is it?">
               <div className="wf-types" role="group" aria-label="Challenge type">{TYPES.map(([value, label, Icon], i) => <button key={value} type="button" className="wf-choice" aria-pressed={brief.type === value} onClick={() => update("type")(value)}><span className={matClass(i)} aria-hidden="true"><Icon size={34} /></span><strong>{label}</strong></button>)}</div>
-              <InputField label="Challenge title" value={title} onChange={setTitle} required maxLength={160} placeholder="For example: Design a landing page for a payments product" />
+              <InputField label="Challenge title" value={title} onChange={setTitle} required maxLength={160} placeholder="e.g. Design a landing page" />
               <div className="form-grid">
                 <InputField label="Category" value={brief.category} onChange={update("category")} options={[["", "Choose category"], ...data.skillCategories.map((c): [string, string] => [c.slug, c.name])]} />
                 <InputField label="Challenge format" value={format} onChange={v => setFormat(v as "STANDARD" | "SPRINT")} options={[["STANDARD", "Standard challenge"], ["SPRINT", "Time-boxed sprint"]]} />

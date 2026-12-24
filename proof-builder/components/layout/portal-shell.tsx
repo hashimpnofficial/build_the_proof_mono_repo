@@ -20,6 +20,7 @@ import { hasOwnSearch, isNavActive as isActive, portalConfig } from "@/lib/navig
 import { readSidebarMode, writeSidebarMode, type SidebarMode } from "@/lib/sidebar-pref";
 import { apiClient, logout } from "@/lib/api/client";
 import { useAuthProfile } from "@/lib/data";
+import { SessionLost } from "@/components/common/session-lost";
 import { BrandMark } from "./brand-mark";
 
 const config = portalConfig;
@@ -47,7 +48,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const [term, setTerm] = useState("");
   const [logoutError, setLogoutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
-  const { profile, loading, error } = useAuthProfile();
+  const { profile, loading, error, retry } = useAuthProfile();
   const [unread, setUnread] = useState(0);
   const signedIn = Boolean(profile);
 
@@ -69,7 +70,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   }, [signedIn, pathname]);
 
   if (loading) return <ShellSkeleton label="Restoring your session" />;
-  if (error) return <main id="main-content"><p role="alert">{error}</p><button className="btn" onClick={() => window.location.reload()}>Try again</button></main>;
+  if (error) return <SessionLost onRetry={retry} />;
   if (!profile) return <div className="fullscreen-login">{children}</div>;
 
   const name = profile.name || "Your account";
@@ -173,7 +174,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           <HStack className="lg:hidden"><MobileNavToggle /></HStack>
           {searchHere && (
             <HStack className="min-w-0 max-w-[560px] flex-1" role="search">
-              <TextInput type="search" label="Search opportunities" isLabelHidden size="lg" width="100%" startIcon={<Search size={18} />} placeholder="Search opportunities, companies or skills…" value={term} onChange={setTerm} onEnter={search} enterKeyHint="search" controlClassName="rounded-full border-transparent bg-accent-muted" />
+              <TextInput type="search" label="Search opportunities" isLabelHidden size="lg" width="100%" startIcon={<Search size={18} />} placeholder="Search roles" value={term} onChange={setTerm} onEnter={search} enterKeyHint="search" controlClassName="rounded-full border-transparent bg-accent-muted" />
             </HStack>
           )}
           <HStack gap={1} align="center" className={`ms-auto ${wide ? "" : "lg:hidden"}`}>{bell}{account(true)}</HStack>

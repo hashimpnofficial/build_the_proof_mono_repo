@@ -44,7 +44,7 @@ export function FindTalent() {
   return (
     <div className="page-stack">
       <PageHero eyebrow="Discover" title="Find Talent" text="See real project proofs first. Then connect with the right talent." art={<TalentArt />} />
-      <TalentToolbar value={search} onChange={setSearch} searchLabel="Search proofs" placeholder="Search by project, skill or name…" categories={data.skillCategories.map(c => ({ value: c.slug, label: c.name }))} skills={data.skills.map(s => ({ value: s.slug, label: s.name }))} />
+      <TalentToolbar value={search} onChange={setSearch} searchLabel="Search proofs" placeholder="Project, skill or name" categories={data.skillCategories.map(c => ({ value: c.slug, label: c.name }))} skills={data.skills.map(s => ({ value: s.slug, label: s.name }))} />
       <Feedback error message={error} />
       <Heading text={loading ? "Finding proofs…" : `${total.toLocaleString()} ${total === 1 ? "proof" : "proofs"} found`} search={search} onClear={() => setSearch(old => ({ ...old, ...NO_CHOICES }))}>
         <label className="sort-label">Sort by <select aria-label="Sort proofs" className="input" value={search.sort} onChange={e => setSearch(old => ({ ...old, sort: e.target.value }))}><option value="publishedAt">Newest</option><option value="views">Most viewed</option></select></label>
@@ -87,7 +87,7 @@ export function SavedTalent() {
   return (
     <div className="page-stack">
       <PageHero eyebrow="Shortlist" title="Saved Talent" text="Your saved candidates, ready for the next opportunity." art={<SavedArt />} />
-      <TalentToolbar value={search} onChange={setSearch} searchLabel="Search saved talent" placeholder="Search your saved talent…" categories={data.skillCategories.map(c => ({ value: c.slug, label: c.name }))} skills={skillCounts.length ? skillCounts.map(s => ({ value: s.slug, label: `${s.name} (${s.count})` })) : data.skills.map(s => ({ value: s.slug, label: s.name }))} />
+      <TalentToolbar value={search} onChange={setSearch} searchLabel="Search saved talent" placeholder="Search saved talent" categories={data.skillCategories.map(c => ({ value: c.slug, label: c.name }))} skills={skillCounts.length ? skillCounts.map(s => ({ value: s.slug, label: `${s.name} (${s.count})` })) : data.skills.map(s => ({ value: s.slug, label: s.name }))} />
       <Feedback error message={failure || error} /><Feedback message={message} />
       <Heading text={loading ? "Loading saved talent…" : `${total.toLocaleString()} saved ${total === 1 ? "candidate" : "candidates"}`} search={search} onClear={() => setSearch(old => ({ ...old, ...NO_CHOICES }))}>
         <label className="sort-label">Sort by <select aria-label="Sort candidates" className="input" value={search.sort} onChange={e => setSearch(old => ({ ...old, sort: e.target.value }))}><option value="savedAt">Most recently saved</option><option value="publishedAt">Newest published work</option><option value="views">Most viewed work</option></select></label>

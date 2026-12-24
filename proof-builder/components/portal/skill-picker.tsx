@@ -170,7 +170,7 @@ export function SkillPicker({
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={showMenu && options[active] ? `${listId}-${active}` : undefined}
-          placeholder={full ? `You've added ${max} skills` : "Add skill — e.g. Docker, Figma, Power BI"}
+          placeholder={full ? `You've added ${max} skills` : "Add a skill, e.g. Figma"}
           value={query}
           // readOnly, not disabled: a disabled input drops focus, so the next skill could not be typed.
           readOnly={busy}

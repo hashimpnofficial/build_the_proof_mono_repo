@@ -91,7 +91,7 @@ export function BookmarksPage() {
           <Tab value="proof" label={`Saved proofs (${counts.proof})`} />
         </TabList>
         <HStack gap={2} align="center" className="max-w-full flex-1 basis-80 lg:max-w-lg">
-          <SearchBox label="Search bookmarks" placeholder="Search your bookmarks…" value={q} onChange={setQ} className="min-w-0 flex-1" />
+          <SearchBox label="Search bookmarks" placeholder="Search bookmarks" value={q} onChange={setQ} className="min-w-0 flex-1" />
           <Text aria-hidden="true" textWrap="nowrap" className="hidden sm:inline">Sort by</Text>
           <Pick label="Sort bookmarks" width={130} value={sort} onChange={v => setSort(v || "newest")} options={[{ value: "newest", label: "Latest" }, { value: "oldest", label: "Oldest" }]} />
         </HStack>
