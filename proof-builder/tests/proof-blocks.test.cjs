@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./load-ts.cjs');
-const { composeBlocks, isCanvasLayout, hasWork, hasGap, gridRows, fileSize } = load('lib/proof-blocks.ts');
+const { composeBlocks, isCanvasLayout, hasWork, hasGap, gridRows, fileSize, documentPages, documentDetail } = load('lib/proof-blocks.ts');
 
 const file = (objectId, mimeType, extra = {}) => ({ id: 'f-' + objectId, kind: 'FILE', objectId, url: 'https://files.test/' + objectId, mimeType, filename: objectId + '.x', label: null, sizeBytes: 2048, ...extra });
 const link = (url, label) => ({ id: 'l-' + url, kind: 'LINK', objectId: null, url, label });
@@ -97,4 +97,20 @@ test('file sizes read naturally', () => {
   assert.equal(fileSize(2048), '2 KB');
   assert.equal(fileSize(2.4 * 1024 * 1024), '2.4 MB');
   assert.equal(fileSize(null), '');
+});
+
+test('a document carries its pages, in order and named for the reader', () => {
+  const preview = { status: 'READY', pageCount: 35, pages: [{ url: 'https://files.test/1.jpg', width: 1800, height: 900 }, { url: 'https://files.test/2.jpg', width: 900, height: 1800 }] };
+  const [deck] = composeBlocks({ contentBlocks: [{ id: 'c-1', type: 'file', objectId: 'deck' }], files: [file('deck', 'application/pdf', { filename: 'Deck.pdf', preview })] });
+  assert.deepEqual(documentPages(deck).map(p => [p.objectId, p.page, p.src, p.ratio, p.caption]), [['deck', 1, 'https://files.test/1.jpg', 2, 'Deck.pdf, page 1 of 35'], ['deck', 2, 'https://files.test/2.jpg', 0.5, 'Deck.pdf, page 2 of 35']]);
+  assert.equal(documentDetail(deck), 'PDF, 35 pages');
+});
+
+test('a document without pages stays a file with its size', () => {
+  for (const preview of [undefined, null, { status: 'PENDING', pageCount: null, pages: [] }, { status: 'FAILED', pageCount: null, pages: [] }]) {
+    const [zip] = composeBlocks({ files: [file('work', 'application/zip', { filename: 'work.zip', preview })] });
+    assert.deepEqual(documentPages(zip), []);
+    assert.equal(documentDetail(zip), 'ZIP, 2 KB');
+  }
+  assert.equal(documentDetail({ name: 'One.docx', preview: { status: 'READY', pageCount: 1, pages: [] } }), 'DOCX, 1 page');
 });

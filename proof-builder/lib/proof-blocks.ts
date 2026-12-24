@@ -8,14 +8,18 @@ import { isVideo, toEmbedUrl } from "./video";
 /** Block ids the canvas editor creates. The server uses the same mark (backend lib/content-blocks.ts). */
 export const CANVAS_ID_PREFIX = "c-";
 
+/** A document as page pictures (backend lib/document-pages.ts). `pageCount` counts every page; only the first 30 have a picture. */
+export type DocumentPreview = { status: "PENDING" | "READY" | "FAILED"; pageCount: number | null; pages: { url: string; width: number; height: number }[] };
+
 export type ProofFileLike = {
   id?: string; kind?: string; objectId?: string | null; url?: string | null; label?: string | null;
-  filename?: string | null; mimeType?: string | null; presentation?: string | null; description?: string | null; sizeBytes?: number | null;
+  filename?: string | null; mimeType?: string | null; presentation?: string | null; description?: string | null; sizeBytes?: number | null; preview?: DocumentPreview | null;
 };
 /** What a page needs to show a stored file. `src` is a signed address, so it is never saved. */
-export type Media = { objectId?: string; src?: string | null; name?: string; mimeType?: string | null; sizeBytes?: number | null };
+export type Media = { objectId?: string; src?: string | null; name?: string; mimeType?: string | null; sizeBytes?: number | null; preview?: DocumentPreview | null };
 /** `ratio` is the width divided by the height, saved at upload so a page can hold the right space before the image loads. */
-export type GridItem = Media & { caption?: string; ratio?: number };
+/** `page` is set when the image is one page of the document `objectId`. */
+export type GridItem = Media & { caption?: string; ratio?: number; page?: number };
 /** `gap` is one choice for the whole proof, kept on every block so that it travels with them into snapshots. */
 export type ShowBlock = { gap?: boolean } & (
   | { id: string; type: "heading"; value: string }
@@ -38,7 +42,7 @@ export function isCanvasLayout(blocks: { id?: unknown }[]): boolean {
 
 function media(objectId: string | undefined, url: unknown, files: Map<string, ProofFileLike>): Media {
   const file = objectId ? files.get(objectId) : undefined;
-  return { objectId, src: file?.url ?? text(url) ?? null, name: text(file?.label) ?? text(file?.filename), mimeType: file?.mimeType ?? null, sizeBytes: file?.sizeBytes ?? null };
+  return { objectId, src: file?.url ?? text(url) ?? null, name: text(file?.label) ?? text(file?.filename), mimeType: file?.mimeType ?? null, sizeBytes: file?.sizeBytes ?? null, ...(file?.preview ? { preview: file.preview } : {}) };
 }
 
 function readBlock(raw: unknown, files: Map<string, ProofFileLike>): ShowBlock | null {
@@ -88,6 +92,20 @@ export function composeBlocks(proof: { contentBlocks?: unknown; files?: ProofFil
   const shown = new Set(blocks.flatMap(block => (block.type === "grid" ? block.items.map(item => item.objectId) : ["objectId" in block ? block.objectId : undefined, "url" in block ? block.url : undefined])));
   const rest = files.filter(file => !shown.has(file.objectId ?? file.url ?? undefined));
   return [...blocks, ...rest.flatMap((file, index) => blockFromFile(file, index) ?? [])];
+}
+
+const extensionOf = (name: string | undefined) => (name?.includes(".") ? name.split(".").pop()!.toUpperCase() : "");
+
+/** The pages of a document as images, in order. Empty while they are being made, or when there are none. */
+export function documentPages(file: Media): GridItem[] {
+  const pages = file.preview?.pages ?? [], count = file.preview?.pageCount ?? pages.length;
+  return pages.map(({ url, width, height }, index) => ({ objectId: file.objectId, page: index + 1, src: url, ratio: width / height, mimeType: "image/jpeg", caption: `${file.name ?? "Document"}, page ${index + 1} of ${count}` }));
+}
+
+/** What a document is, in a few words: "PPTX, 12 pages", or its size while the pages are not known. */
+export function documentDetail(file: Media): string {
+  const count = file.preview?.pageCount;
+  return [extensionOf(file.name), count ? `${count} ${count === 1 ? "page" : "pages"}` : fileSize(file.sizeBytes)].filter(Boolean).join(", ");
 }
 
 /** Whether a block shows something. Blank text does not count as work. */

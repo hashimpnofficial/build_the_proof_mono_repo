@@ -13,7 +13,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { MediaImage } from "@/components/media-gallery";
 import { GRID_TILE, useGrid } from "@/components/proof-showcase";
 import { UploadedVideoPlayer, VideoLink } from "@/components/proof-video";
-import { fileSize, type Media } from "@/lib/proof-blocks";
+import { documentDetail, documentPages, type Media } from "@/lib/proof-blocks";
 import type { DraftBlock, DraftItem, Upload } from "@/lib/proof-canvas";
 import type { ProofDraft } from "./use-proof-draft";
 
@@ -65,6 +65,18 @@ function GridBody({ draft, block, hasCaptions }: { draft: ProofDraft; block: Ext
   );
 }
 
+/** The first pages of a document, small, so the builder sees that viewers can read it. */
+function PageStrip({ file }: { file: Media }) {
+  const pages = documentPages(file).slice(0, 5);
+  if (file.preview?.status === "PENDING") return <HStack gap={2} align="center" role="status" className="px-4 pb-1"><Spinner size="sm" /><Text size="sm" color="secondary">Making a preview. You can keep working or publish now.</Text></HStack>;
+  if (!pages.length) return null;
+  return (
+    <HStack gap={2} role="group" aria-label={`Pages of ${file.name ?? "the document"}`} tabIndex={0} className="overflow-x-auto pb-1">
+      {pages.map(page => <VStack key={page.page} gap={0} style={{ aspectRatio: page.ratio }} className="h-36 shrink-0 overflow-hidden rounded-md border border-border bg-muted [&_img]:block [&_img]:h-full [&_img]:w-full"><MediaImage file={{ objectId: page.objectId, page: page.page, url: page.src ?? null, mimeType: page.mimeType, label: page.caption }} thumbnail /></VStack>)}
+    </HStack>
+  );
+}
+
 function BlockBody({ draft, block, hasCaptions }: { draft: ProofDraft; block: DraftBlock; hasCaptions: boolean }) {
   const set = (patch: object) => draft.updateBlock(block.id, patch);
   switch (block.type) {
@@ -88,9 +100,10 @@ function BlockBody({ draft, block, hasCaptions }: { draft: ProofDraft; block: Dr
       <VStack>
         <HStack gap={3} align="center" className="relative min-h-20 rounded-lg bg-muted px-4 py-3">
           <FileText size={24} aria-hidden="true" className="shrink-0 text-accent" />
-          <VStack className="min-w-0"><Text weight="semibold" wordBreak="break-all">{block.name ?? "Document"}</Text><Text size="sm" color="secondary">{fileSize(block.sizeBytes)}</Text></VStack>
+          <VStack className="min-w-0"><Text weight="semibold" wordBreak="break-all">{block.name ?? "Document"}</Text><Text size="sm" color="secondary">{documentDetail(block)}</Text></VStack>
           {block.upload && <UploadNote upload={block.upload} name={block.name} onRetry={() => draft.retry(block.id, block.upload!.file)} />}
         </HStack>
+        <PageStrip file={block} />
         <Caption value={block.caption} onChange={caption => set({ caption })} />
       </VStack>
     );

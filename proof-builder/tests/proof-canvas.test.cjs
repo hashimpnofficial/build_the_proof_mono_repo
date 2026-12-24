@@ -125,3 +125,12 @@ test('a cover can only be an image that is in the proof', () => {
   const blocks = [...finish(drop(images(2)), ['one']), { id: 'c-9', type: 'image', objectId: 'nine', src: 's' }];
   assert.deepEqual(placedImages(blocks).map(i => i.objectId), ['one', 'nine']);
 });
+
+test('a document waits for its pages, and they are never saved with the proof', () => {
+  assert.deepEqual(['a.pdf', 'b.DOCX', 'c.pptx', 'd.xlsx', 'e.zip'].map(canvas.isDocument), [true, true, true, true, false]);
+  const preview = status => ({ status, pageCount: 1, pages: [{ url: 'https://signed.test/1', width: 1, height: 1 }] });
+  const block = (id, status) => ({ id: 'c-' + id, type: 'file', objectId: id, name: id + '.pdf', preview: preview(status) });
+  const blocks = [block('one', 'PENDING'), block('two', 'READY'), block('three', 'FAILED')];
+  assert.deepEqual(canvas.pendingPreviews(blocks), [{ key: 'c-one', objectId: 'one' }]);
+  assert.deepEqual(toSavedBlocks(blocks)[0], { id: 'c-one', type: 'file', objectId: 'one' });
+});

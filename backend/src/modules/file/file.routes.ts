@@ -9,7 +9,7 @@ export function createFileRoutes(controller: FileController): Router {
 
   // Anonymous callers may resolve a URL too — visibility is decided inside the
   // service (e.g. evidence on a VERIFIED proof is public), not by this gate.
-  router.get('/:objectId/url', validate({ params: s.objectIdParam }), controller.getUrl);
+  router.get('/:objectId/url', validate({ params: s.objectIdParam, query: s.fileUrlQuery }), controller.getUrl);
 
   router.delete('/:objectId', requireAuth, validate({ params: s.objectIdParam }), controller.remove);
 

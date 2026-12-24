@@ -202,7 +202,7 @@ export function createFileService(deps: FileServiceDeps) {
     return actor.userId === object.uploadedById;
   }
 
-  async function getSignedUrl(objectId: string, actor: Actor | null): Promise<FileUrlDto> {
+  async function getSignedUrl(objectId: string, actor: Actor | null, page?: number): Promise<FileUrlDto> {
     const object = await repo.findById(objectId);
     if (!object || object.status !== 'READY') {
       throw new NotFoundError('NOT_FOUND');
@@ -225,11 +225,15 @@ export function createFileService(deps: FileServiceDeps) {
       }
     }
 
+    // Whoever may open the file may see its pages, so this comes after the checks above.
+    const target = page ? previewPage(object, page) : object;
+    if (!target) throw new NotFoundError('NOT_FOUND');
+
     const ttlSeconds = deps.privateUrlTtlSeconds;
-    const url = await deps.storage.createSignedReadUrl(object.key, ttlSeconds);
+    const url = await deps.storage.createSignedReadUrl(target.key, ttlSeconds);
     const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
-    return toFileUrlDto(object, url, expiresAt);
+    return { ...toFileUrlDto(object, url, expiresAt), ...(page ? { mimeType: 'image/jpeg' } : {}) };
   }
 
   async function deleteObject(objectId: string, actor: Actor): Promise<void> {

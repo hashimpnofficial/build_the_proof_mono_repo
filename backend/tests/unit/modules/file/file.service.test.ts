@@ -539,6 +539,17 @@ describe('getSignedUrl', () => {
     expect(isVisible).toHaveBeenCalled();
   });
 
+  it('a page of a document gets its own link, under the same rules as the file', async () => {
+    const pages = [{ width: 1, height: 1 }, { width: 1, height: 1 }];
+    vi.mocked(repo.findById).mockResolvedValue(aStorageObject({ status: 'READY', previewStatus: 'READY', previewPages: pages }));
+    const sign = vi.fn().mockResolvedValue('https://signed.test/page'), service = createFileService(baseDeps({ createSignedReadUrl: sign }));
+    const owner = { userId: 'user-1', platformRole: 'BUILDER', memberships: [] } as never;
+    expect(await service.getSignedUrl('object-1', owner, 2)).toMatchObject({ url: 'https://signed.test/page', mimeType: 'image/jpeg' });
+    expect(sign.mock.calls[0]![0]).toBe('proofs/proof-1/evidence/object-1.pdf.pages/2.jpg');
+    await expect(service.getSignedUrl('object-1', owner, 3)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(service.getSignedUrl('object-1', { userId: 'stranger', platformRole: 'BUILDER', memberships: [] } as never, 1)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
   it('AC-5: the returned DTO never contains the raw storage key', async () => {
     vi.mocked(repo.findById).mockResolvedValue(
       aStorageObject({ purpose: 'RESUME', status: 'READY', uploadedById: 'user-1' }),

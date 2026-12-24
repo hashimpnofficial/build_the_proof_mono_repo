@@ -17,6 +17,8 @@ jobs:
       - run: cd qa && npx playwright install --with-deps chromium
       - run: node qa/init.mjs && node qa/runtime.mjs prepare
       - run: for app in public proof-builder company; do node scripts/demo-app.mjs "$app" build; done
+      - name: Start the converter, so uploaded documents get their pages
+        run: docker build -q -t build-proof/converter converter && docker run -d --init --memory 1200m -p 127.0.0.1:8080:8080 build-proof/converter
       - name: Start the GitHub stand-in and the API wired to it
         run: |
           node qa/fixtures/github-stub.mjs &

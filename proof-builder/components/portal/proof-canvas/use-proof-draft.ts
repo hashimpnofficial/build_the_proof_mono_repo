@@ -8,12 +8,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { createProof, removeEvidence, reorderEvidence, submitProofForReview, updateProof, uploadProofFile, type ProofFormInput } from "@/lib/data";
+import { createProof, getProof, removeEvidence, reorderEvidence, submitProofForReview, updateProof, uploadProofFile, type ProofFormInput } from "@/lib/data";
 import { cropImage } from "@/lib/crop-image";
 import type { GithubImport } from "@/lib/github";
 import { createSaveQueue, type SaveState } from "@/lib/proof-autosave";
 import { composeBlocks, hasWork, isCanvasLayout, proofTypeLabel } from "@/lib/proof-blocks";
-import { blockForLink, blocksForFiles, checkFiles, draftFrom, moveBlock, newId, patchUpload, pendingUploads, placedImages, placedObjectIds, setGap, splitGrid, toSavedBlocks, uploadsIn, withCurrentGap, type DraftBlock } from "@/lib/proof-canvas";
+import { blockForLink, blocksForFiles, checkFiles, draftFrom, isDocument, moveBlock, newId, patchUpload, pendingPreviews, pendingUploads, placedImages, placedObjectIds, setGap, splitGrid, toSavedBlocks, uploadsIn, withCurrentGap, type DraftBlock } from "@/lib/proof-canvas";
 import { proofChecklist } from "@/lib/proof-checklist";
 import { pageFiles } from "@/lib/proof-cover";
 import { isImage } from "@/components/media-gallery";
@@ -27,6 +27,9 @@ type Cover = { objectId?: string; src: string | null };
 type Work = { values: ProofFormInput; blocks: DraftBlock[]; coverId: string | null; cover: Cover | null; key: string };
 const UPLOADS_AT_ONCE = 3;
 const UNDO_MS = 10_000;
+const PREVIEW_CHECK_MS = 3_000;
+/** About five minutes. After that a document just shows as a file here; the pages still arrive on the proof. */
+const PREVIEW_CHECKS = 100;
 const messageOf = (error: unknown, fallback: string) => (error instanceof Error && error.message ? error.message : fallback);
 
 function payloadOf(values: ProofFormInput, blocks: DraftBlock[], cover: Cover | null, exists: boolean): ProofFormInput {
@@ -193,7 +196,7 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
           try {
             const done = await uploadProofFile(proofId, file, { label: file.name.slice(0, 120), presentation: isImage({ url: file.name }) ? "IMAGE" : /\.(mp4|m4v|webm|mov)$/i.test(file.name) ? "VIDEO" : "DOCUMENT" });
             known.current.set(done.objectId, file.size);
-            setUpload(uploadKey, { objectId: done.objectId, upload: undefined });
+            setUpload(uploadKey, { objectId: done.objectId, upload: undefined, ...(isDocument(file.name) ? { preview: { status: "PENDING" as const, pageCount: null, pages: [] } } : {}) });
           } catch (cause) {
             setUpload(uploadKey, { upload: { file, status: "failed", error: messageOf(cause, "Upload failed.") } });
           }
@@ -208,6 +211,27 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
       if (pendingUploads(blocksRef.current).length) void pump();
     }
   }, [readyForUploads, setUpload]);
+
+  // The server makes the pages of a document after its upload. Nothing waits for them, saving and publishing included.
+  const waitingFor = pendingPreviews(blocks).map(item => item.objectId).join();
+  useEffect(() => {
+    if (!waitingFor) return;
+    let checks = 0, isAsking = false;
+    const timer = setInterval(async () => {
+      if (isAsking || document.hidden || !proofRef.current) return;
+      if (++checks > PREVIEW_CHECKS) { for (const { key: blockKey } of pendingPreviews(blocksRef.current)) setUpload(blockKey, { preview: null }); return; }
+      isAsking = true;
+      try {
+        const { files } = await getProof(proofRef.current.id);
+        for (const { key: blockKey, objectId } of pendingPreviews(blocksRef.current)) {
+          const preview = files.find(file => file.objectId === objectId)?.preview;
+          if (preview && preview.status !== "PENDING") setUpload(blockKey, { preview });
+        }
+      } catch { /* The next check tries again. */ }
+      finally { isAsking = false; }
+    }, PREVIEW_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [waitingFor, setUpload]);
 
   const insert = useCallback((added: DraftBlock[], at?: number) => changeBlocks(all => {
     const index = at ?? all.length;

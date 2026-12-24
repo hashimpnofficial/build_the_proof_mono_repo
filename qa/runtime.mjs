@@ -7,7 +7,7 @@ const task=process.argv[2]??'start',container=process.env.QA_CONTAINER??'buildpr
 if(!/^buildproof-qa-[a-z0-9-]+$/.test(container))throw Error('Invalid QA container name');
 const env={...process.env};
 for(const line of readFileSync(resolve(backend,'.env.demo'),'utf8').split(/\r?\n/)){const m=line.match(/^([A-Z_]+)=(.*)$/);if(m)env[m[1]]=m[2];}
-Object.assign(env,{DATABASE_URL:'postgresql://build_proof:build_proof@127.0.0.1:5454/build_proof_demo',NODE_ENV:'development',PORT:'4000',LOCAL_DEMO:'1',STORAGE_DRIVER:'local',LOCAL_STORAGE_DIR:resolve(cache,'storage'),SENTRY_DSN:'',EMAIL_SENDER:'console'});
+Object.assign(env,{DATABASE_URL:'postgresql://build_proof:build_proof@127.0.0.1:5454/build_proof_demo',NODE_ENV:'development',PORT:'4000',LOCAL_DEMO:'1',STORAGE_DRIVER:'local',LOCAL_STORAGE_DIR:resolve(cache,'storage'),SENTRY_DSN:'',EMAIL_SENDER:'console',CONVERTER_URL:'http://127.0.0.1:8080'});
 delete env.SENTRY_DSN;
 if(new URL(env.DATABASE_URL).hostname!=='127.0.0.1'||new URL(env.DATABASE_URL).port!=='5454')throw Error('Only the isolated QA database is allowed');
 function run(binary,args,cwd=backend){const result=spawnSync(binary,args,{cwd,env,stdio:'inherit',windowsHide:true});if(result.status!==0)throw Error(`${binary} failed`);}

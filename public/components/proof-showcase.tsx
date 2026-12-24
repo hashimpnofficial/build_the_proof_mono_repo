@@ -20,7 +20,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { freshFileUrl, ImageLightbox, MediaImage, type GalleryFile } from "@/components/media-gallery";
 import { VideoBlockView } from "@/components/proof-video";
-import { composeBlocks, fileSize, gridWidths, hasGap, hasWork, proofTypeLabel, type GridItem, type Media, type ProofFileLike, type ShowBlock } from "@/lib/proof-blocks";
+import { composeBlocks, documentDetail, documentPages, gridWidths, hasGap, hasWork, proofTypeLabel, type GridItem, type ProofFileLike, type ShowBlock } from "@/lib/proof-blocks";
 
 type Maybe = string | null | undefined;
 export type ShowcaseProof = {
@@ -32,7 +32,7 @@ export type ShowcaseProof = {
 };
 export type ShowcaseOwner = { name: string; username?: Maybe; avatarUrl?: Maybe; headline?: Maybe; href?: string | null };
 
-const asGalleryFile = (item: Media & { caption?: string }): GalleryFile => ({ objectId: item.objectId, url: item.src ?? null, mimeType: item.mimeType, label: item.caption, filename: item.name });
+const asGalleryFile = (item: GridItem): GalleryFile => ({ objectId: item.objectId, page: item.page, url: item.src ?? null, mimeType: item.mimeType, label: item.caption, filename: item.name });
 
 /** Space between items when the builder asks for it: step 3 of the spacing scale, in pixels. */
 const GAP = 12;
@@ -73,8 +73,8 @@ export function useGrid(items: GridItem[], isSpaced: boolean) {
 /** Images that touch have square corners, and their focus ring sits inside so a neighbour cannot cover it. */
 function Picture({ item, number, onOpen, isSpaced, tile }: { item: GridItem; number: number; onOpen: (index: number) => void; isSpaced: boolean; tile?: ReturnType<typeof useGrid>["tiles"][number] }) {
   return (
-    <button type="button" data-image={tile?.key} aria-label={`Open image ${number}${item.caption ? `: ${item.caption}` : ""}`} onClick={() => onOpen(number - 1)} style={{ ...tile?.style, aspectRatio: tile?.ratio ?? item.ratio }}
-      className={`block cursor-zoom-in overflow-hidden ${tile ? GRID_TILE : "w-full"} ${isSpaced ? "rounded-xl focus-visible:outline-offset-2" : "focus-visible:-outline-offset-3! focus-visible:outline-accent!"} bg-muted p-0 focus-visible:outline-3 focus-visible:outline-accent [&_img]:block [&_img]:w-full ${tile || item.ratio ? "[&_img]:h-full [&_img]:object-cover" : ""}`}>
+    <button type="button" data-image={tile?.key} data-page={item.page} aria-label={item.page ? `Open ${item.caption}` : `Open image ${number}${item.caption ? `: ${item.caption}` : ""}`} onClick={() => onOpen(number - 1)} style={{ ...tile?.style, aspectRatio: tile?.ratio ?? item.ratio }}
+      className={`block cursor-zoom-in overflow-hidden ${tile ? GRID_TILE : "w-full"} ${isSpaced ? "rounded-xl focus-visible:outline-offset-2" : "focus-visible:-outline-offset-3! focus-visible:outline-accent!"} ${item.page ? `border-solid border-border ${isSpaced ? "border" : "border-0 border-b"}` : "border-0"} bg-muted p-0 focus-visible:outline-3 focus-visible:outline-accent [&_img]:block [&_img]:w-full ${tile || item.ratio ? "[&_img]:h-full [&_img]:object-cover" : ""}`}>
       <MediaImage file={asGalleryFile(item)} thumbnail />
     </button>
   );
@@ -115,13 +115,36 @@ function OpenRow({ Icon, title, detail, note, href, objectId, isSpaced }: { isSp
   );
 }
 
+/** How many pages of a document show before the reader asks for the rest. */
+const FIRST_PAGES = 5;
+/** A document that can be read in the page: what it is, a way to open the file, then its pages. */
+function DocumentBlock({ block, pages, numberOf, onOpen, isSpaced }: { block: Extract<ShowBlock, { type: "file" }>; pages: GridItem[]; numberOf: (item: GridItem) => number; onOpen: (index: number) => void; isSpaced: boolean }) {
+  const [isAll, setAll] = useState(false), ref = useRef<HTMLElement>(null);
+  const title = block.name ?? "Document", count = block.preview?.pageCount ?? pages.length, shown = isAll ? pages : pages.slice(0, FIRST_PAGES), hasMore = shown.length < pages.length;
+  function showAll() {
+    setAll(true);
+    // The button goes away, so the keyboard continues at the first new page.
+    requestAnimationFrame(() => ref.current?.querySelector<HTMLElement>(`[data-page="${FIRST_PAGES + 1}"]`)?.focus({ preventScroll: true }));
+  }
+  return (
+    <VStack ref={ref} as="section" aria-label={title} gap={isSpaced ? 3 : 0}>
+      <OpenRow isSpaced={isSpaced} Icon={FileText} title={title} detail={documentDetail(block)} note={block.caption} objectId={block.objectId} />
+      {shown.map(page => <Picture key={page.page} item={page} number={numberOf(page)} isSpaced={isSpaced} onOpen={onOpen} />)}
+      {hasMore && <HStack justify="center" className="px-5 py-6 pointer-coarse:[&_.astryx-button]:min-h-11"><Button size="lg" label={count > pages.length ? `Show the first ${pages.length} pages` : `Show all ${count} pages`} onClick={showAll} /></HStack>}
+      {!hasMore && count > pages.length && <Text as="p" size="sm" color="secondary" className="px-5 py-6 text-center">These are the first {pages.length} of {count} pages. Open the file to read the rest.</Text>}
+    </VStack>
+  );
+}
+
 const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 
 /** The work itself, in order. Every image on the page shares one full-screen viewer. */
 export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
   const [active, setActive] = useState<number | null>(null);
   const shown = blocks.filter(hasWork);
-  const images = shown.flatMap(block => (block.type === "image" ? [block as GridItem] : block.type === "grid" ? block.items : []));
+  const pagesOf = new Map(shown.flatMap(block => (block.type === "file" ? [[block.id, documentPages(block)] as const] : [])));
+  const images = shown.flatMap(block => (block.type === "image" ? [block as GridItem] : block.type === "grid" ? block.items : pagesOf.get(block.id) ?? []));
+  const numberOf = (item: GridItem) => images.indexOf(item) + 1;
   const isSpaced = hasGap(shown);
   if (!shown.length) return null;
   return (
@@ -138,17 +161,22 @@ export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
           );
           case "image": return (
             <VStack key={block.id} as="figure" gap={0} className="m-0">
-              <Picture item={block} isSpaced={isSpaced} number={images.indexOf(block as GridItem) + 1} onOpen={setActive} />
+              <Picture item={block} isSpaced={isSpaced} number={numberOf(block as GridItem)} onOpen={setActive} />
               {block.caption && <figcaption className={isSpaced ? "pt-2" : "px-1 pb-4 pt-2"}><Text size="sm" color="secondary">{block.caption}</Text></figcaption>}
             </VStack>
           );
-          case "grid": return <PictureGrid key={block.id} items={block.items} numberOf={item => images.indexOf(item) + 1} onOpen={setActive} isSpaced={isSpaced} />;
+          case "grid": return <PictureGrid key={block.id} items={block.items} numberOf={numberOf} onOpen={setActive} isSpaced={isSpaced} />;
           case "video": return (
             <VStack key={block.id} gap={0} className={`[&_figcaption]:pb-4 [&_figure]:m-0! ${isSpaced ? "" : "[&_.media-embed]:rounded-none! [&_.media-video]:rounded-none!"}`}>
               <VideoBlockView block={{ type: "video", objectId: block.objectId, url: block.objectId ? block.src : block.url, caption: block.caption }} />
             </VStack>
           );
-          case "file": return <OpenRow key={block.id} isSpaced={isSpaced} Icon={FileText} title={block.name ?? "Document"} detail={[block.name?.split(".").pop()?.toUpperCase(), fileSize(block.sizeBytes)].filter(Boolean).join(", ")} note={block.caption} objectId={block.objectId} />;
+          case "file": {
+            const pages = pagesOf.get(block.id)!;
+            return pages.length
+              ? <DocumentBlock key={block.id} block={block} pages={pages} numberOf={numberOf} onOpen={setActive} isSpaced={isSpaced} />
+              : <OpenRow key={block.id} isSpaced={isSpaced} Icon={FileText} title={block.name ?? "Document"} detail={documentDetail(block)} note={block.caption} objectId={block.objectId} />;
+          }
           case "link": return <OpenRow key={block.id} isSpaced={isSpaced} Icon={Link2} title={block.title ?? hostOf(block.url)} detail={block.url} note={block.note} href={block.url} />;
         }
       })}
