@@ -382,13 +382,14 @@ export function ProofShowcase({ proof, blocks: given, owner, back, notice, statu
                     <FollowPill owner={owner} follow={follow} />
                   </VStack>
                 </HStack>
-                <div className="[display:grid] grid-cols-1 gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3">
-                  {moreWork.slice(0, 3).map(item => (
-                    <a key={item.key} href={item.href} className="group flex min-w-0 flex-col gap-2 text-white no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                {/* Two to a row on a narrow page, three on a wide one; the fourth only fills the second narrow row. */}
+                <div className="[display:grid] grid-cols-2 gap-x-3 gap-y-4 @4xl:grid-cols-3 @4xl:gap-3.5">
+                  {moreWork.slice(0, 4).map(item => (
+                    <a key={item.key} href={item.href} className="group flex @4xl:nth-4:hidden min-w-0 flex-col gap-2 text-white no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent">
                       <span className="block aspect-[4/3] overflow-hidden bg-[#2b2b2b]">
                         {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" className="block size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /> : <span className="grid size-full place-items-center text-[#8a8a8a]"><FileText size={30} aria-hidden="true" /></span>}
                       </span>
-                      <span className="text-sm font-semibold leading-snug text-white!">{item.title}</span>
+                      <span className="line-clamp-2 text-sm font-semibold leading-snug text-white!">{item.title}</span>
                     </a>
                   ))}
                 </div>

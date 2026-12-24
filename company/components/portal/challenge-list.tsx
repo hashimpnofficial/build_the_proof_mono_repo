@@ -35,7 +35,7 @@ export function ChallengeList() {
           {create}
         </div>
         <Feedback error message={list.error} />
-        {list.loading ? <CardGridSkeleton cards={6} label="Loading challenges" /> : shown.length > 0 ? <ul className="wf-works wide">{shown.map((c, i) => (
+        {list.loading ? <CardGridSkeleton cards={6} label="Loading challenges" /> : shown.length > 0 ? <ul className="wf-works wide challenges">{shown.map((c, i) => (
           <li key={c.id} className="wf-work" data-testid="challenge-card">
             <WorkArt src={c.coverUrl} title={c.title} index={i} />
             <div className="wf-person"><div><h3><Link href={"/company/challenges/" + c.id}>{c.title}</Link></h3><p>{c.visibility === "PRIVATE" && <><Lock size={14} aria-hidden="true" /> By invitation. </>}{detail(c)}</p></div><StatusBadge value={stageOf(c.status)} /></div>

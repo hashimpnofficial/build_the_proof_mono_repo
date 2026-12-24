@@ -200,7 +200,7 @@ export function ChallengeManagement({ id }: { id: string }) {
         <div className="wf-head"><h2 id="submissions-heading">The work</h2>{sent.items.length > 1 && <select className="input wf-sort" aria-label="Sort submissions" value={order} onChange={e => setOrder(e.target.value as typeof order)}><option value="NEW">Newest first</option><option value="OLD">Oldest first</option></select>}</div>
         <Feedback error message={sent.error} />
         {!editable ? <div className="wf-empty"><h3>Only recruiters see the work</h3><p>Ask an admin of your company if you need to judge this challenge.</p></div>
-          : sent.loading ? <CardGridSkeleton cards={3} label="Loading submissions" />
+          : sent.loading ? <div className="proof-skeleton"><CardGridSkeleton cards={3} label="Loading submissions" /></div>
             : !sent.items.length ? !sent.error && <div className="wf-empty"><h3>{canStillSubmit ? "No submissions yet" : "No submissions"}</h3><p>{challenge.status === "UPCOMING" ? "Builders can submit once the challenge opens." : canStillSubmit ? "The proof builders send appears here." : "Nobody sent a proof for this challenge."}</p></div>
               : <div className="wf-stack" style={{ gap: 20 }}>
                 <div className="wf-tabs" role="group" aria-label="Filter submissions">{FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} <span>{sent.items.filter(s => matchesFilter(s, value)).length}</span></button>)}</div>

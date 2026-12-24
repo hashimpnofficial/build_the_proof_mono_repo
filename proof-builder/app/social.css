@@ -12,6 +12,9 @@
 
 /* ---------- Explore cards ---------- */
 .explore-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 28px 22px; }
+/* Proofs on Home and My proofs: as many columns as fit up to a limit, and always two on a phone. */
+.proof-grid { --min: 190px; --max: 5; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(var(--min), (100% - (var(--max) - 1) * 20px) / var(--max) - .1px), 1fr)); gap: 20px; }
+.proof-grid.own { --min: 240px; --max: 4; }
 .explore-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .explore-cover { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 14px; background: var(--surface); color: var(--muted); }
 .explore-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s var(--ease); }
@@ -134,11 +137,19 @@ a.explore-owner:hover { color: var(--primary); }
   .sp-head-buttons .btn { flex: 1 1 0; padding-inline: 12px; }
   .sp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .sp-facts li { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
-  .sp-work-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .sp-work-grid { gap: 20px 12px; }
+  .sp-work-line { gap: 8px; }
+  .sp-work h2 { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .sp-avatar-xl { width: 88px; height: 88px; font-size: 28px; }
   .explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
 }
-@media (max-width: 420px) { .explore-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .proof-grid, .proof-grid.own { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  /* The menu is wider than half a phone, so it opens from its card's outer edge towards the middle. */
+  .proof-grid .proof-menu { position: static; }
+  .proof-grid .proof-menu-panel { top: auto; right: auto; left: 0; margin-top: 6px; }
+  .proof-grid > :nth-child(even) .proof-menu-panel { right: 0; left: auto; }
+}
 
 /* The rail grew to nine destinations (Explore, Profile). On short desktop windows, show icons only so
    every item stays visible; labels stay available to screen readers and as the link's title tooltip. */

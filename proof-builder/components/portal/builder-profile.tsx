@@ -12,7 +12,8 @@ import { profileFacts, profileTabs, type FactKey, type ProfileTab } from "@/lib/
 import { publicAppHref } from "@/lib/role-apps";
 import { formatEnumLabel } from "@/lib/utils";
 import { EmptyState } from "@/components/common";
-import { DetailSkeleton, ListSkeleton } from "@/components/common/skeleton";
+import { DetailSkeleton } from "@/components/common/skeleton";
+import { GridSkeleton } from "./ui/cards";
 import type { ProofDto, PublicBadgeDto, PublicBuilderProfileDto, PublicProofDto, User } from "@/types";
 import { More, State, useCollection } from "./collections";
 import { Avatar } from "./social-pages";
@@ -144,7 +145,7 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
     </div>
 
     <div role="tabpanel" id={"panel-" + tab} aria-labelledby={"tab-" + tab}>
-      {tab === "work" && (published.loading ? <ListSkeleton label="Loading proofs" />
+      {tab === "work" && (published.loading ? <GridSkeleton label="Loading proofs" cards={6} height={210} gridClass="sp-work-grid" />
         : published.error ? <State loading={false} error={published.error} empty={false} onRetry={published.reload} />
         : !published.items.length ? <div className="sp-empty"><Grid3x3 size={34} aria-hidden="true" /><h2>No proofs yet</h2><p>{isOwner ? "Publish a proof and it will show up here." : name + " hasn't published a proof yet."}</p>{isOwner && <Link className="btn" href="/user/proofs/new"><Plus size={16} aria-hidden="true" /> Create proof</Link>}</div>
         : <><ul className="sp-work-grid">{published.items.map(p => "owner" in p
@@ -168,7 +169,7 @@ export function BuilderProfilePage({ username, viewer }: { username: string; vie
         {profile.socialLinks.length > 0 && <section><h2>Links</h2><div className="sp-links">{profile.socialLinks.map(l => <a key={l.id} href={l.url} target="_blank" rel="noreferrer"><Link2 size={14} aria-hidden="true" /> {l.label}</a>)}</div></section>}
       </div>}
 
-      {tab === "drafts" && isOwner && (drafts.loading ? <ListSkeleton label="Loading drafts" />
+      {tab === "drafts" && isOwner && (drafts.loading ? <GridSkeleton label="Loading drafts" cards={6} height={210} gridClass="sp-work-grid" />
         : drafts.error ? <State loading={false} error={drafts.error} empty={false} onRetry={drafts.reload} />
         : !drafts.items.length ? <div className="sp-empty"><PenLine size={34} aria-hidden="true" /><h2>No drafts</h2><p>Proofs you save without publishing wait here.</p></div>
         : <><ul className="sp-work-grid">{drafts.items.map(d => <WorkCard key={d.id} title={d.title || "Untitled"} linkLabel={"Continue " + (d.title || "Untitled")} href={"/user/proofs/" + d.id + "?edit=1"} picture={d.thumbnailUrl} category={d.skillCategory?.name} />)}</ul><More collection={drafts} /></>)}
