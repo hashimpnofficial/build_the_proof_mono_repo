@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, Briefcase, BriefcaseBusiness, CalendarClock, GraduationCap, Laptop, MapPin, PenTool, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, Briefcase, BriefcaseBusiness, CalendarClock, GraduationCap, Laptop, MapPin, PenTool, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Grid } from "@astryxdesign/core/Grid";
+import { Drawer } from "@astryxdesign/core/Drawer";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
@@ -40,9 +41,9 @@ export function roleFacts(o: { workMode: string; location: { city: string; count
 
 function Category({ label, hint, Icon, tint }: { label: string; hint: string; Icon: LucideIcon; tint: string }) {
   return (
-    <HStack gap={3} align="center" className="text-start">
+    <HStack gap={3} align="center" className="text-start max-sm:flex-col! max-sm:gap-2! max-sm:text-center">
       <HStack aria-hidden="true" align="center" justify="center" className={`size-10 shrink-0 rounded-md ${tint}`}><Icon size={20} /></HStack>
-      <VStack><Text weight="semibold">{label}</Text><Text size="sm" color="secondary">{hint}</Text></VStack>
+      <VStack><Text weight="semibold" textWrap="balance">{label}</Text><Text size="sm" color="secondary" className="max-sm:hidden">{hint}</Text></VStack>
     </HStack>
   );
 }
@@ -65,6 +66,8 @@ export function OpportunitiesPage() {
   const result = useCollection<PublicOpportunityDto>("/public/opportunities?" + params);
   const filtered = Boolean(search.length >= 2 || place || workMode || skill || level || category);
 
+  const [isFiltersOpen, setFiltersOpen] = useState(false), inPanel = [place, workMode, skill, level].filter(Boolean).length;
+
   function reset() { setQ(""); setCity(""); setWorkMode(""); setSkill(""); setLevel(""); setCategory(""); setSort("publishedAt"); }
   async function bookmark(item: PublicOpportunityDto) {
     setActionError("");
@@ -74,12 +77,12 @@ export function OpportunitiesPage() {
       await saved.toggle(r.data.id, "/opportunities/" + item.company.slug + "/" + item.slug);
     } catch (e) { setActionError(e instanceof Error ? e.message : "Could not save role."); }
   }
-  const tile = "w-full rounded-2xl bg-muted px-4 py-3.5 transition-shadow hover:shadow-low";
+  const tile = "w-full rounded-2xl bg-muted px-4 py-3.5 max-sm:px-2 transition-shadow hover:shadow-low";
 
   return (
     <VStack gap={4}>
       <PageHero eyebrow="Opportunities" title={<>Your skills can<br />open <Accent>new doors.</Accent></>} text="Explore internships, jobs and freelance projects from real companies." art={<DoorArt className="h-full w-auto" />} note={["Build", "Apply", "Grow"]} />
-      <Grid columns={{ minWidth: 165, max: 3 }} gap={3} role="group" aria-label="Opportunity categories">
+      <Grid columns={{ minWidth: 165, max: 3 }} gap={3} role="group" aria-label="Opportunity categories" className="max-sm:grid-cols-3! max-sm:gap-2!">
         {CATEGORIES.map(c => (
           <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(category === c.id ? "" : c.id)} className={`${tile} ${category === c.id ? "ring-2 ring-accent-bg" : ""}`}>
             <Category {...c} />
@@ -88,16 +91,37 @@ export function OpportunitiesPage() {
       </Grid>
       <HStack gap={3} wrap="wrap" align="center">
         <SearchBox label="Search opportunities by role" placeholder="Search by role…" value={q} onChange={setQ} />
-        <HStack gap={2} align="center">
-          <Text aria-hidden="true">Sort by</Text>
+        <HStack gap={2} align="center" className="max-sm:w-full">
+          <Text aria-hidden="true" className="max-sm:hidden">Sort by</Text>
           <Pick label="Sort opportunities" value={sort} onChange={v => setSort(v || "publishedAt")} options={[{ value: "publishedAt", label: "Latest" }, { value: "applicationDeadline", label: "Closing soon" }]} />
+          <Button size="lg" className="sm:hidden" label={inPanel ? `Filters, ${inPanel} in use` : "Filters"} icon={<SlidersHorizontal size={16} />} aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>{inPanel ? `Filters (${inPanel})` : "Filters"}</Button>
         </HStack>
+        <Drawer isOpen={isFiltersOpen} onOpenChange={setFiltersOpen} label="Filter opportunities" width={400} padding={0} experimental={{ isFullWidthOnMobile: true }}>
+          <VStack className="min-h-full">
+            <VStack gap={5} padding={6} className="flex-1">
+              <HStack justify="between" align="center" gap={3}>
+                <Heading level={2} weight="semibold">Filters</Heading>
+                <Button size="lg" variant="ghost" label="Close" onClick={() => setFiltersOpen(false)} />
+              </HStack>
+              <TextInput label="Location" size="lg" width="100%" placeholder="City" value={city} onChange={setCity} />
+              <Pick label="Work mode" isLabelHidden={false} width="100%" value={workMode} onChange={setWorkMode} options={[{ value: "", label: "Any work mode" }, ...["REMOTE", "HYBRID", "ON_SITE"].map(s => ({ value: s, label: formatEnumLabel(s) }))]} />
+              <Pick label="Skill" isLabelHidden={false} width="100%" hasSearch value={skill} onChange={setSkill} options={[{ value: "", label: "Any skill" }, ...skills.map(s => ({ value: s.slug, label: s.name }))]} />
+              <Pick label="Experience level" isLabelHidden={false} width="100%" value={level} onChange={setLevel} options={[{ value: "", label: "Any level" }, ...LEVELS.map(s => ({ value: s, label: formatEnumLabel(s) }))]} />
+            </VStack>
+            <HStack gap={3} justify="between" className="sticky bottom-0 border-t border-border bg-surface px-6 py-4">
+              <Button size="lg" label="Clear all" isDisabled={!inPanel} onClick={() => { setCity(""); setWorkMode(""); setSkill(""); setLevel(""); }} />
+              <Button size="lg" variant="primary" label="Show opportunities" onClick={() => setFiltersOpen(false)} />
+            </HStack>
+          </VStack>
+        </Drawer>
       </HStack>
       <HStack gap={2} wrap="wrap" align="center">
-        <TextInput label="Location" isLabelHidden size="lg" width={140} placeholder="City" value={city} onChange={setCity} />
-        <Pick label="Work mode" width={170} value={workMode} onChange={setWorkMode} options={[{ value: "", label: "Any work mode" }, ...["REMOTE", "HYBRID", "ON_SITE"].map(s => ({ value: s, label: formatEnumLabel(s) }))]} />
-        <Pick label="Skill" width={170} hasSearch value={skill} onChange={setSkill} options={[{ value: "", label: "Any skill" }, ...skills.map(s => ({ value: s.slug, label: s.name }))]} />
-        <Pick label="Experience level" width={150} value={level} onChange={setLevel} options={[{ value: "", label: "Any level" }, ...LEVELS.map(s => ({ value: s, label: formatEnumLabel(s) }))]} />
+        <HStack gap={2} wrap="wrap" className="max-sm:hidden">
+          <TextInput label="Location" isLabelHidden size="lg" width={140} placeholder="City" value={city} onChange={setCity} />
+          <Pick label="Work mode" width={170} value={workMode} onChange={setWorkMode} options={[{ value: "", label: "Any work mode" }, ...["REMOTE", "HYBRID", "ON_SITE"].map(s => ({ value: s, label: formatEnumLabel(s) }))]} />
+          <Pick label="Skill" width={170} hasSearch value={skill} onChange={setSkill} options={[{ value: "", label: "Any skill" }, ...skills.map(s => ({ value: s.slug, label: s.name }))]} />
+          <Pick label="Experience level" width={150} value={level} onChange={setLevel} options={[{ value: "", label: "Any level" }, ...LEVELS.map(s => ({ value: s, label: formatEnumLabel(s) }))]} />
+        </HStack>
         {filtered && <Button variant="ghost" size="lg" label="Clear filters" onClick={reset} />}
         {!result.loading && !result.error && <Text color="secondary" size="sm" className="ms-auto"><span role="status">Showing {result.items.length}{result.cursor ? "+" : ""} {result.items.length === 1 ? "opportunity" : "opportunities"}</span></Text>}
       </HStack>

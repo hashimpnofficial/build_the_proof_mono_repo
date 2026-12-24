@@ -103,6 +103,7 @@ export function useAuthProfile() {
   const [hasBuilderProfile, setHasBuilderProfile] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error,setError]=useState<string|null>(null);
+  const [revision, setRevision] = useState(0);
 
   // The settings photo card announces a new or removed photo so the header updates without a reload.
   useEffect(() => {
@@ -155,9 +156,9 @@ export function useAuthProfile() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, []);
+  }, [revision]);
 
-  return { profile, hasBuilderProfile, loading, error };
+  return { profile, hasBuilderProfile, loading, error, retry: () => { setLoading(true); setRevision(n => n + 1); } };
 }
 
 export function useAppData(uid: string | null) {

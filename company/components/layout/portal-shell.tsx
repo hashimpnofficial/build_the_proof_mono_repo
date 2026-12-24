@@ -12,6 +12,7 @@ import { useResource } from "@/lib/workspace-api";
 import { companyNav, isNavActive as isActive, type NavItem } from "@/lib/navigation";
 import { readSidebarMode, writeSidebarMode, type SidebarMode } from "@/lib/sidebar-pref";
 import { OnboardingFlow } from "@/components/auth/onboarding-flow";
+import { SessionLost } from "@/components/common/session-lost";
 import { Drawer, Skeleton } from "@/components/portal/ui";
 
 type Notification = { id: string; title: string; href: string; readAt: string | null; createdAt: string };
@@ -94,8 +95,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   async function signOut() { try { setLogoutError(""); await logout(); window.location.assign(publicAppHref("/login")); } catch (e) { setLogoutError(e instanceof Error ? e.message : "Sign out failed. Retry."); } }
 
   if (auth.loading) return <ShellSkeleton label="Restoring your session" />;
-  if (auth.error) return <main id="main-content" className="fullscreen-login"><p role="alert">{auth.error}</p><button type="button" className="btn" onClick={auth.retry}>Retry</button></main>;
-  if (error) return <main id="main-content" className="fullscreen-login"><p role="alert">{error}</p><button type="button" className="btn" onClick={refresh}>Retry</button></main>;
+  if (auth.error) return <SessionLost onRetry={auth.retry} />;
+  if (error) return <SessionLost onRetry={refresh} />;
   if (!profile) return <div className="fullscreen-login">{children}</div>;
   if (profile.role === "company" && profile.onboardingCompletedAt === null) {
     if (loading) return <main id="main-content"><Skeleton /></main>;
@@ -177,7 +178,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="app-panel">
         <header className={"app-topbar" + (onHome ? " is-home" : "")}>
           <button type="button" className="rail-icon-btn mobile-only" aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)}><Menu size={20} /></button>
-          {!onHome && <form className="global-search" onSubmit={e => { e.preventDefault(); router.push("/company/talent?q=" + encodeURIComponent(query)); }}><Search size={20} /><input value={query} onChange={e => setQuery(e.target.value)} aria-label="Search talent" placeholder="Search talent, skills, or keywords…" /><kbd>Enter</kbd></form>}
+          {!onHome && <form className="global-search" onSubmit={e => { e.preventDefault(); router.push("/company/talent?q=" + encodeURIComponent(query)); }}><Search size={20} /><input value={query} onChange={e => setQuery(e.target.value)} aria-label="Search talent" placeholder="Search talent" /><kbd>Enter</kbd></form>}
           <div className="topbar-mobile-actions mobile-only">{bell}{account}</div>
         </header>
         <main id="main-content" className="portal-content">{children}</main>

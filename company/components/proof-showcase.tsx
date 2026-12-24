@@ -247,7 +247,7 @@ function FollowAction({ owner, follow }: { owner: ShowcaseOwner; follow: Showcas
   const { followed } = follow;
   return (
     <Tap href={follow.href} name={`${followed ? "Following" : "Follow"} ${owner.name}`} pressed={follow.href ? undefined : followed} busy={follow.busy} onPress={follow.onPress}>
-      <span aria-hidden="true" className="relative transition-transform duration-150 group-hover:scale-105">
+      <span aria-hidden="true" className="relative grid size-12 transition-transform duration-150 group-hover:scale-105">
         <Avatar src={owner.avatarUrl ?? undefined} name={owner.name} alt="" size={48} tooltip={false} />
         <span className={`absolute -bottom-0.5 -right-1 grid size-5 place-items-center rounded-full border-2 border-body ${BLUE}`}>
           {followed ? <Check size={11} strokeWidth={3.5} /> : <Plus size={11} strokeWidth={3.5} />}
@@ -261,7 +261,7 @@ function FollowAction({ owner, follow }: { owner: ShowcaseOwner; follow: Showcas
 function ProfileAction({ owner }: { owner: ShowcaseOwner }) {
   return (
     <Tap href={owner.href ?? undefined} name={`${owner.name}'s profile`}>
-      <span aria-hidden="true" className="transition-transform duration-150 group-hover:scale-105"><Avatar src={owner.avatarUrl ?? undefined} name={owner.name} alt="" size={48} tooltip={false} /></span>
+      <span aria-hidden="true" className="grid size-12 transition-transform duration-150 group-hover:scale-105"><Avatar src={owner.avatarUrl ?? undefined} name={owner.name} alt="" size={48} tooltip={false} /></span>
       <span className={LABEL}>Profile</span>
     </Tap>
   );
@@ -354,7 +354,7 @@ export function ProofShowcase({ proof, blocks: given, owner, back, notice, statu
               </Text>
             </VStack>
           </HStack>
-          {rail.length > 0 && <nav aria-label="Proof actions" className="flex flex-wrap gap-x-2 gap-y-4 pb-5 @4xl:hidden">{rail}</nav>}
+          {rail.length > 0 && <nav aria-label="Proof actions" className="flex flex-wrap gap-x-1 gap-y-4 pb-5 [&>*]:w-[min(4rem,calc((100%-1.25rem)/6))] @4xl:hidden">{rail}</nav>}
 
           <VStack gap={0} className="min-w-0 bg-surface">
             <ProofBlocks blocks={blocks} />

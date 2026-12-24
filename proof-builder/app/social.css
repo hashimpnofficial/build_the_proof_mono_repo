@@ -145,6 +145,12 @@ a.explore-owner:hover { color: var(--primary); }
 }
 @media (max-width: 640px) {
   .proof-grid, .proof-grid.own { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  /* A row of shortcuts or chips stays one line high and swipes sideways, edge to edge. */
+  .swipe-row, .explore-chips { flex: 0 0 auto; align-self: stretch; flex-wrap: nowrap; justify-content: flex-start; width: auto; min-width: calc(100% + 32px); max-width: none; margin-inline: -16px; padding: 4px 16px; overflow-x: auto; scroll-padding-inline: 16px; scrollbar-width: none; }
+  .swipe-row::-webkit-scrollbar, .explore-chips::-webkit-scrollbar { display: none; }
+  .swipe-row > *, .explore-chips > * { flex: 0 0 auto; }
+  .explore-page .live-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .explore-page .live-search { grid-column: 1 / -1; max-width: none; }
   /* The menu is wider than half a phone, so it opens from its card's outer edge towards the middle. */
   .proof-grid .proof-menu { position: static; }
   .proof-grid .proof-menu-panel { top: auto; right: auto; left: 0; margin-top: 6px; }
@@ -233,3 +239,13 @@ a.explore-owner:hover { color: var(--primary); }
 .sp-following-card .btn { position: relative; margin-top: auto; min-width: 120px; }
 .sp-following-card :is(h2, p):has(+ .btn) { margin-bottom: 10px; }
 @media (max-width: 640px) { .sp-following-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .sp-following-card { padding-inline: 10px; } }
+
+/* A finger needs about 44px. Small round buttons keep their look and get a larger area around them. */
+@media (pointer: coarse) {
+  .astryx-button, .workspace .btn, .explore-chips button, .chat-tabs button, .proof-menu-panel :is(a, button), .explore-page .input { min-height: 44px; }
+  .astryx-button { min-width: 44px; }
+  .proof-menu > summary { width: 44px; height: 44px; }
+  .proof-menu-panel :is(a, button) { display: flex; align-items: center; }
+  .skill-chip-on { padding-block: 0; }
+  .skill-chip-on button { width: 36px; height: 44px; }
+}

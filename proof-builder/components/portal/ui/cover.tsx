@@ -40,7 +40,7 @@ export type FactTile = { icon: ReactNode; value: ReactNode; label: string };
 /** What a person checks first, as tiles. Leave out what is not known. */
 export function FactTiles({ items, label }: { items: FactTile[]; label: string }) {
   return (
-    <Grid columns={{ minWidth: 148, max: 7 }} gap={3} role="list" aria-label={label}>
+    <Grid columns={{ minWidth: 148, max: 7 }} gap={3} role="list" aria-label={label} className="max-sm:[&>:last-child:nth-child(odd)]:col-span-full">
       {items.map(f => (
         <VStack key={f.label} role="listitem" className="min-w-0 rounded-2xl bg-muted px-4 py-3.5">
           <HStack aria-hidden="true" className="mb-2 text-accent">{f.icon}</HStack>

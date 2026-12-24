@@ -1598,7 +1598,8 @@ function ProofsPageContent() {
             />
             <input
               type="text"
-              placeholder="Search by project title, skill, or creator..."
+              aria-label="Search by project title, skill or creator"
+              placeholder="Search projects or skills"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               style={{

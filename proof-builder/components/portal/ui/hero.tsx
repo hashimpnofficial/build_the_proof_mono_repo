@@ -29,7 +29,7 @@ export function PageHero({ eyebrow, title, text, action, art, note, wash = "wash
   isPageTitle?: boolean;
 }) {
   return (
-    <HStack as="header" data-testid="page-hero" align="center" justify="between" gap={4} className={`relative isolate overflow-hidden rounded-2xl px-5 lg:px-8 ${isCompact || isPageTitle ? "py-5 lg:min-h-40" : "py-7 lg:min-h-56"} ${wash}`}>
+    <HStack as="header" data-testid="page-hero" align="center" justify="between" gap={4} className={`max-sm:flex-col! max-sm:items-start! relative isolate overflow-hidden rounded-2xl px-5 lg:px-8 ${isCompact || isPageTitle ? "py-5 lg:min-h-40" : "py-7 lg:min-h-56"} ${wash}`}>
       <VStack gap={2} className={`z-10 ${art ? "md:max-w-[58%]" : "max-w-2xl"}`}>
         {eyebrow && <Text className="type-eyebrow">{eyebrow}</Text>}
         <Heading level={1} type={isPageTitle ? undefined : "display-1"} weight={isPageTitle ? "semibold" : "bold"} textWrap="balance">{title}</Heading>

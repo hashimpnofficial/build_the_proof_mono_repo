@@ -37,9 +37,9 @@ export function HomePage({ data, profile }: { data: AppData; profile: User }) {
       <VStack as="section" aria-labelledby="home-title" align="center" gap={5} className="wash-home bleed px-4 pt-8 pb-7 lg:rounded-t-[19px]">
         <Heading id="home-title" level={1} type="display-1" weight="bold" justify="center"><Text type="inherit" className="text-brand-gradient">What will you create today, {profile.name.split(" ")[0]}?</Text></Heading>
         <HStack as="form" role="search" className="w-full max-w-[760px]" onSubmit={(e: React.FormEvent) => { e.preventDefault(); const term = q.trim(); if (term.length >= 2) router.push("/user/opportunities?q=" + encodeURIComponent(term)); }}>
-          <TextInput type="search" size="lg" width="100%" label="Search opportunities" isLabelHidden startIcon={<Search size={19} />} placeholder="Search opportunities, companies or skills" value={q} onChange={setQ} enterKeyHint="search" controlClassName="h-13 rounded-lg border-transparent bg-surface px-4 shadow-med" />
+          <TextInput type="search" size="lg" width="100%" label="Search opportunities" isLabelHidden startIcon={<Search size={19} />} placeholder="Search opportunities" value={q} onChange={setQ} enterKeyHint="search" controlClassName="h-13 rounded-lg border-transparent bg-surface px-4 shadow-med" />
         </HStack>
-        <HStack as="ul" wrap="wrap" justify="center" gap={5} className="list-none p-0">
+        <HStack as="ul" wrap="wrap" justify="center" gap={5} className="swipe-row list-none p-0" aria-label="Shortcuts">
           {shortcuts.map(s => {
             const Icon = SHORTCUT_ICONS[s.key] ?? Plus;
             return (
@@ -60,8 +60,8 @@ export function HomePage({ data, profile }: { data: AppData; profile: User }) {
 
       <VStack as="section" gap={4} aria-labelledby="explore-title">
         <HStack align="center" gap={3} wrap="wrap">
-          <Heading id="explore-title" level={2} weight="semibold">Explore proofs</Heading>
-          <HStack role="group" aria-label="Filter by category" gap={2} wrap="wrap" className="lg:ms-auto">{chip("All", "")}{data.skillCategories.map(c => chip(c.name, c.slug))}</HStack>
+          <Heading id="explore-title" level={2} weight="semibold" className="max-sm:flex-1">Explore proofs</Heading>
+          <HStack role="group" aria-label="Filter by category" gap={2} wrap="wrap" className="swipe-row max-sm:order-last lg:ms-auto">{chip("All", "")}{data.skillCategories.map(c => chip(c.name, c.slug))}</HStack>
           <ProofFiltersButton data={data} filters={filters} onChange={setFilters} />
           <Button variant="ghost" label="See all proofs" href={"/user/explore" + (query && "?" + query)} endContent={<ArrowRight size={17} /> as never} className="text-accent!">See all</Button>
         </HStack>
