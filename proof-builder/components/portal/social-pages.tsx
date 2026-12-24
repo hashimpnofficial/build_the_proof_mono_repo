@@ -15,7 +15,7 @@ import { readProofFilters } from "@/lib/proof-filters";
 import { ProofShowcase } from "@/components/proof-showcase";
 import { useFollow } from "./use-follow";
 import { useDirectChat } from "./use-direct-chat";
-import { DetailSkeleton, ListSkeleton } from "@/components/common/skeleton";
+import { DetailSkeleton } from "@/components/common/skeleton";
 import { EmptyState } from "@/components/common";
 import { More, State, useBookmarks, useCollection, useDebounced } from "./collections";
 import { ExploreCard } from "./explore-card";
@@ -60,7 +60,7 @@ export function ExplorePage({ data }: { data: AppData }) {
       <button type="button" aria-pressed={!category} onClick={() => pickCategory("")}>All</button>
       {data.skillCategories.map(c => <button type="button" key={c.id} aria-pressed={category === c.slug} onClick={() => pickCategory(category === c.slug ? "" : c.slug)}>{c.name}</button>)}
     </div>}
-    {result.loading ? <ListSkeleton label="Loading proofs" />
+    {result.loading ? <GridSkeleton label="Loading proofs" height={210} gridClass="explore-grid" />
       : result.error ? <State loading={false} error={result.error} empty={false} onRetry={result.reload} />
       : !result.items.length ? <div className="live-state"><Sparkles size={32} aria-hidden="true" /><h2>No proofs match yet</h2><p>{search || query ? "Try another search or fewer filters." : "Published proofs from builders will appear here."}</p>{query && <button type="button" className="btn btn-secondary" onClick={clear}>Clear filters</button>}</div>
       : <div className="explore-grid">{result.items.map(p => <ExploreCard proof={p} key={p.id} />)}</div>}
@@ -85,7 +85,7 @@ export function ExploreProofPage({ slug, viewer }: { slug: string; viewer: User 
         setProof(r.data);
         if (counted.current !== slug) { counted.current = slug; void apiClient("/public/proofs/" + encodeURIComponent(slug) + "/view", { method: "POST" }).catch(() => {}); }
         if (r.data.owner.username) apiClient("/public/builders/" + encodeURIComponent(r.data.owner.username) + "/proofs?limit=4")
-          .then((m: { data: PublicProofDto[] }) => { if (live) setMore(m.data.filter(p => p.slug !== slug).slice(0, 3)); }).catch(() => {});
+          .then((m: { data: PublicProofDto[] }) => { if (live) setMore(m.data.filter(p => p.slug !== slug).slice(0, 4)); }).catch(() => {});
       })
       .catch(e => { if (live) setError(e instanceof ApiError && e.status === 404 ? "This proof isn't available. It may have been unpublished or made private." : e instanceof Error ? e.message : "Could not load this proof."); });
     return () => { live = false; };

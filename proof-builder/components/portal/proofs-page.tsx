@@ -5,7 +5,6 @@ import { useState } from "react";
 import { ArrowRight, FileText, MoreVertical, Plus } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
-import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
@@ -57,13 +56,13 @@ function ProofCard({ proof, onChanged }: { proof: ProofDto; onChanged: () => voi
       </NextLink>
       <VStack gap={2} padding={3} className="flex-1">
         <HStack align="center" justify="between" gap={2}>
-          <HStack align="center" gap={2} className="min-w-0"><HStack aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#8b2cf5]" /><Text size="sm" weight="medium" maxLines={1} hasTruncateTooltip={false}>{proof.skillCategory?.name ?? "Uncategorized"}</Text></HStack>
-          <HStack align="center" gap={1}><Token label={formatEnumLabel(proof.status)} color={STATUS_COLOR[proof.status as keyof typeof STATUS_COLOR] ?? "default"} /><ProofCardMenu proof={proof} onChanged={onChanged} /></HStack>
+          <HStack align="center" gap={2} className="min-w-0 max-sm:hidden"><HStack aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#8b2cf5]" /><Text size="sm" weight="medium" maxLines={1} hasTruncateTooltip={false}>{proof.skillCategory?.name ?? "Uncategorized"}</Text></HStack>
+          <HStack align="center" gap={1} className="max-sm:w-full max-sm:justify-between"><Token label={formatEnumLabel(proof.status)} color={STATUS_COLOR[proof.status as keyof typeof STATUS_COLOR] ?? "default"} /><ProofCardMenu proof={proof} onChanged={onChanged} /></HStack>
         </HStack>
         <Heading level={2} weight="semibold" maxLines={2} hasTruncateTooltip={false} className="type-card-title"><NextLink href={href} className="hover:underline">{title}</NextLink></Heading>
-        {proof.summary && <Text as="p" size="sm" color="secondary" maxLines={2} hasTruncateTooltip={false}>{proof.summary}</Text>}
-        {proof.skills.length > 0 && <HStack gap={1} wrap="wrap">{proof.skills.slice(0, 3).map(s => <Token key={s.id} label={s.name} size="sm" />)}</HStack>}
-        <HStack align="center" justify="between" gap={2} className="mt-auto pt-2">
+        {proof.summary && <Text as="p" size="sm" color="secondary" maxLines={2} hasTruncateTooltip={false} className="max-sm:hidden">{proof.summary}</Text>}
+        {proof.skills.length > 0 && <HStack gap={1} wrap="wrap" className="max-sm:hidden">{proof.skills.slice(0, 3).map(s => <Token key={s.id} label={s.name} size="sm" />)}</HStack>}
+        <HStack align="center" justify="between" gap={2} className="mt-auto pt-2 max-sm:hidden">
           <Text size="sm" color="secondary">Updated {new Date(proof.updatedAt).toLocaleDateString()}</Text>
           <Link href={href} weight="semibold" size="sm" label={"View project: " + title}><HStack as="span" gap={1} align="center">View project <ArrowRight size={14} aria-hidden="true" /></HStack></Link>
         </HStack>
@@ -90,9 +89,9 @@ export function ProofsPage() {
         <Pick label="Proof status" width={200} value={status} onChange={setStatus} options={[{ value: "", label: "All statuses" }, ...["DRAFT", "PUBLISHED", "FEATURED", "ARCHIVED"].map(s => ({ value: s, label: formatEnumLabel(s) }))]} />
         <Pick label="Sort proofs" width={200} value={sort} onChange={v => setSort(v || "updatedAt:desc")} options={[{ value: "updatedAt:desc", label: "Latest updated" }, { value: "updatedAt:asc", label: "Oldest updated" }, { value: "createdAt:desc", label: "Newest created" }, { value: "createdAt:asc", label: "Oldest created" }]} />
       </HStack>
-      <State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload} skeleton={<GridSkeleton label="Loading your proofs" height={300} />}
+      <State loading={result.loading} error={result.error} empty={!result.items.length} onRetry={result.reload} skeleton={<GridSkeleton label="Loading your proofs" height={300} gridClass="proof-grid own" />}
         emptyTitle={filtered ? "No proofs match" : "Create your first proof"} emptyText={filtered ? "Try another search or status." : "Upload your work, add the details and show it to the world."} emptyAction={filtered ? undefined : create} />
-      {!result.loading && !result.error && result.items.length > 0 && <Grid columns={{ minWidth: 240, max: 4 }} gap={5}>{result.items.map(p => <ProofCard proof={p} key={p.id} onChanged={result.reload} />)}</Grid>}
+      {!result.loading && !result.error && result.items.length > 0 && <div className="proof-grid own">{result.items.map(p => <ProofCard proof={p} key={p.id} onChanged={result.reload} />)}</div>}
       <More collection={result} />
     </VStack>
   );

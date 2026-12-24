@@ -87,7 +87,7 @@ function Candidates({ companyId, jobId, candidateId }: { companyId: string; jobI
         <SearchBox label="Search candidates" value={query} onChange={setQuery} />
       </div>
       <Feedback error message={list.error} />
-      {list.loading ? <CardGridSkeleton cards={6} label="Loading candidates" /> : list.items.length > 0 ? <ul className="wf-works">{list.items.map((app, i) => <CandidateWork key={app.id} application={app} index={i} detail={app.stage === "APPLIED" ? "Applied " + dayText(app.createdAt) : `${formatEnumLabel(app.stage)}, applied ${dayText(app.createdAt)}`} />)}</ul>
+      {list.loading ? <div className="proof-skeleton"><CardGridSkeleton cards={6} label="Loading candidates" /></div> : list.items.length > 0 ? <ul className="wf-works">{list.items.map((app, i) => <CandidateWork key={app.id} application={app} index={i} detail={app.stage === "APPLIED" ? "Applied " + dayText(app.createdAt) : `${formatEnumLabel(app.stage)}, applied ${dayText(app.createdAt)}`} />)}</ul>
         : !list.error && <section className="wf-empty"><h2>{stage || query ? "No candidates match" : "No one has applied yet"}</h2><p>{stage || query ? "Try another stage or search." : "Work that candidates send appears here."}</p></section>}
       {list.cursor && <button type="button" className="btn btn-secondary load-more" disabled={list.busy} onClick={list.more}>Load more</button>}
     </div>

@@ -5,7 +5,6 @@ import { useState } from "react";
 import { ArrowRight, Bookmark, Briefcase, CircleUserRound, FolderOpen, MessageSquare, Plus, Search, Send, Sparkles } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
@@ -66,9 +65,9 @@ export function HomePage({ data, profile }: { data: AppData; profile: User }) {
           <ProofFiltersButton data={data} filters={filters} onChange={setFilters} />
           <Button variant="ghost" label="See all proofs" href={"/user/explore" + (query && "?" + query)} endContent={<ArrowRight size={17} /> as never} className="text-accent!">See all</Button>
         </HStack>
-        <State loading={feed.loading} error={feed.error} empty={false} onRetry={feed.reload} skeleton={<GridSkeleton label="Loading proofs" cards={10} height={210} minWidth={190} max={5} />} />
+        <State loading={feed.loading} error={feed.error} empty={false} onRetry={feed.reload} skeleton={<GridSkeleton label="Loading proofs" cards={10} height={210} gridClass="proof-grid" />} />
         {!feed.loading && !feed.error && (feed.items.length
-          ? <Grid columns={{ minWidth: 190, max: 5 }} gap={5}>{feed.items.map(p => <ExploreCard key={p.id} proof={p} />)}</Grid>
+          ? <div className="proof-grid">{feed.items.map(p => <ExploreCard key={p.id} proof={p} />)}</div>
           : <HStack justify="center" paddingBlock={8}><EmptyState headingLevel={3} icon={<Sparkles size={30} />} title="No proofs here yet" description={query ? "Try fewer filters." : "Published proofs will appear here."} actions={query ? <Button label="Clear filters" onClick={clear} /> : undefined} /></HStack>)}
       </VStack>
     </VStack>

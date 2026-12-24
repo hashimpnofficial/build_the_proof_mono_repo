@@ -1095,6 +1095,7 @@ export function HowItWorksPage() {
 
               {/* Right Side Cursive Annotation */}
               <div
+                className="about-note"
                 style={{
                   position: "absolute",
                   bottom: 30,
@@ -1140,30 +1141,14 @@ export function HowItWorksPage() {
       {/* 2. STATS ROW */}
       <section style={{ padding: "20px 0" }}>
         <div className="container">
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(4, 1fr)",
-              borderTop: "1px solid #e5e7eb",
-              borderBottom: "1px solid #e5e7eb",
-              padding: "44px 0",
-              margin: "32px 0 48px",
-            }}
-          >
+          <div className="about-stats">
             {[
               { num: "100K+", label: "Proofs Created" },
               { num: "50K+", label: "Learners" },
               { num: "500+", label: "Projects Showcased" },
               { num: "200+", label: "Company Partners" },
-            ].map((stat, i) => (
-              <div
-                key={stat.label}
-                style={{
-                  textAlign: "center",
-                  borderRight: i < 3 ? "1px solid #e5e7eb" : "none",
-                  padding: "0 16px",
-                }}
-              >
+            ].map((stat) => (
+              <div key={stat.label}>
                 <div
                   style={{
                     fontSize: "clamp(28px, 3.2vw, 40px)",
@@ -1701,7 +1686,7 @@ function ProofsPageContent() {
           </div>
 
           {/* Proofs Grid */}
-          {loading?<CardGridSkeleton label="Loading proofs"/>:error?<div role="alert" className="card card-pad"><h2>Could not load proofs</h2><p>{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button></div>:filteredProofs.length > 0 ? (
+          {loading?<div className="proof-skeleton"><CardGridSkeleton label="Loading proofs"/></div>:error?<div role="alert" className="card card-pad"><h2>Could not load proofs</h2><p>{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button></div>:filteredProofs.length > 0 ? (
             <div className="proofs-explore-grid">
               {filteredProofs.map((proof) => (
                 <ExploreProofCard key={proof.id} proof={proof} />
@@ -1809,7 +1794,7 @@ export function ProofDetailPage({ slug }: { slug: string }) {
         recordProofView(slug);
         // The owner's other work fills the dark band under the proof. It is extra, so a failure is ignored.
         if (result.owner.username) getPublicBuilderProofs(result.owner.username)
-          .then(page => { if (!cancelled) setMore(page.items.filter(p => p.slug !== slug).slice(0, 3)); }).catch(() => {});
+          .then(page => { if (!cancelled) setMore(page.items.filter(p => p.slug !== slug).slice(0, 4)); }).catch(() => {});
       })
       .catch(e => { if (!cancelled) {setProof(null);if(e?.status!==404)setError("Could not load this proof. Please try again.");} })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -1869,17 +1854,17 @@ export function BuilderPage({ username }: { username: string }) {
   if (loading) return <main id="main-content" className="container page-section"><LoadingSkeleton/></main>;
   if(error)return <main id="main-content" className="container page-section"><p role="alert">{error}</p><button className="btn" onClick={()=>setRetry(v=>v+1)}>Try again</button></main>;
   if (!profile) return <NotFoundCard/>;
-  return <main id="main-content"><section className="hero"><div className="container"><div className="card card-pad" style={{ padding: 34 }}><div className="person" style={{ alignItems: "start" }}><span className="avatar avatar-lg">{profile.avatarUrl?<img src={profile.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:profile.username.slice(0, 2).toUpperCase()}</span><div style={{ flex: 1 }}><div className="eyebrow">Public Proof Builder profile</div><h1 className="page-title" style={{ marginTop: 7 }}>@{profile.username}</h1><p className="lede">{profile.headline}</p><div className="actions">{profile.domain&&<span className="badge">{profile.domain}</span>}<span className="badge"><MapPin size={12}/>{profile.location}</span><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(window.location.href)}><Copy size={14}/> Share profile</button>{profile.allowMessages && profile.builderId && <Link className="btn btn-sm" href={roleAppHref("company", `/messages?builderId=${profile.builderId}`)}><MessageCircle size={14}/> Message</Link>}</div></div></div><div className="tag-row" style={{ marginTop: 24 }}>{profile.skills.map((skill) => <span className="tag" key={skill.slug}>{skill.name} ({skill.publishedProofCount})</span>)}</div></div><StatsStrip items={[["Loaded proofs", work.length], ["Core skills", profile.skills.length], ["Experience", profile.experience.length]]}/></div></section><section className="page-section compact"><div className="container detail-grid"><div><div className="section-head"><div><div className="eyebrow">Portfolio</div><h2>Selected work</h2></div><span className="tiny">{work.length} public projects</span></div><div className="stack">{work.map((proof) => <RealProofCard proof={proof} key={proof.id}/>)}</div><EmptyWhen items={work} title="No published proofs yet"/>{moreError&&<p role="alert">{moreError}</p>}{cursor&&<button className="btn btn-secondary" disabled={moreBusy} onClick={more}>Load more projects</button>}</div><aside className="stack"><div className="card card-pad"><h3>About</h3><p className="subtle">{profile.bio}</p><div className="list" style={{ marginTop: 18 }}>{profile.email && <InfoRow icon={Mail} label={profile.email}/>} {profile.phone && <InfoRow icon={Phone} label={profile.phone}/>}</div>{profile.socialLinks.length > 0 && <div className="actions" style={{ marginTop: 18 }}>{profile.socialLinks.map((link) => <a className="btn btn-secondary btn-sm" href={link.url} target="_blank" rel="noreferrer" key={link.id}><ExternalLink size={13}/>{link.label}</a>)}</div>}</div>{profile.badges.length>0&&<div className="card card-pad"><h3>Challenge badges</h3><div className="tag-row" style={{marginTop:12}}>{profile.badges.map(badge=><span className="tag" key={badge.id}>{badge.label}</span>)}</div></div>}<ProfileList title="Challenge results" items={profile.challengeHistory.map(item=>({title:item.challenge.title,meta:`${item.challenge.company.displayName} · ${item.winnerRank?`Rank ${item.winnerRank}`:item.status.replace(/_/g," ").toLowerCase()}`,detail:item.proofTitle}))}/><ProfileList title="Experience" items={profile.experience.map((item) => ({ title: item.role, meta: `${item.company} - ${new Date(item.startDate).getFullYear()}${item.isCurrent ? " - present" : item.endDate ? ` - ${new Date(item.endDate).getFullYear()}` : ""}`, detail: item.description ?? undefined }))}/><ProfileList title="Education" items={profile.education.map((item) => ({ title: item.degree ?? item.institution, meta: item.institution, detail: item.description ?? undefined }))}/></aside></div></section></main>;
+  return <main id="main-content"><section className="hero"><div className="container"><div className="card card-pad" style={{ padding: 34 }}><div className="person" style={{ alignItems: "start" }}><span className="avatar avatar-lg">{profile.avatarUrl?<img src={profile.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:profile.username.slice(0, 2).toUpperCase()}</span><div style={{ flex: 1 }}><div className="eyebrow">Public Proof Builder profile</div><h1 className="page-title" style={{ marginTop: 7 }}>@{profile.username}</h1><p className="lede">{profile.headline}</p><div className="actions">{profile.domain&&<span className="badge">{profile.domain}</span>}<span className="badge"><MapPin size={12}/>{profile.location}</span><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(window.location.href)}><Copy size={14}/> Share profile</button>{profile.allowMessages && profile.builderId && <Link className="btn btn-sm" href={roleAppHref("company", `/messages?builderId=${profile.builderId}`)}><MessageCircle size={14}/> Message</Link>}</div></div></div><div className="tag-row" style={{ marginTop: 24 }}>{profile.skills.map((skill) => <span className="tag" key={skill.slug}>{skill.name} ({skill.publishedProofCount})</span>)}</div></div><StatsStrip items={[["Loaded proofs", work.length], ["Core skills", profile.skills.length], ["Experience", profile.experience.length]]}/></div></section><section className="page-section compact"><div className="container detail-grid"><div><div className="section-head"><div><div className="eyebrow">Portfolio</div><h2>Selected work</h2></div><span className="tiny">{work.length} public projects</span></div><div className="stack profile-works">{work.map((proof) => <RealProofCard proof={proof} key={proof.id}/>)}</div><EmptyWhen items={work} title="No published proofs yet"/>{moreError&&<p role="alert">{moreError}</p>}{cursor&&<button className="btn btn-secondary" disabled={moreBusy} onClick={more}>Load more projects</button>}</div><aside className="stack"><div className="card card-pad"><h3>About</h3><p className="subtle">{profile.bio}</p><div className="list" style={{ marginTop: 18 }}>{profile.email && <InfoRow icon={Mail} label={profile.email}/>} {profile.phone && <InfoRow icon={Phone} label={profile.phone}/>}</div>{profile.socialLinks.length > 0 && <div className="actions" style={{ marginTop: 18 }}>{profile.socialLinks.map((link) => <a className="btn btn-secondary btn-sm" href={link.url} target="_blank" rel="noreferrer" key={link.id}><ExternalLink size={13}/>{link.label}</a>)}</div>}</div>{profile.badges.length>0&&<div className="card card-pad"><h3>Challenge badges</h3><div className="tag-row" style={{marginTop:12}}>{profile.badges.map(badge=><span className="tag" key={badge.id}>{badge.label}</span>)}</div></div>}<ProfileList title="Challenge results" items={profile.challengeHistory.map(item=>({title:item.challenge.title,meta:`${item.challenge.company.displayName} · ${item.winnerRank?`Rank ${item.winnerRank}`:item.status.replace(/_/g," ").toLowerCase()}`,detail:item.proofTitle}))}/><ProfileList title="Experience" items={profile.experience.map((item) => ({ title: item.role, meta: `${item.company} - ${new Date(item.startDate).getFullYear()}${item.isCurrent ? " - present" : item.endDate ? ` - ${new Date(item.endDate).getFullYear()}` : ""}`, detail: item.description ?? undefined }))}/><ProfileList title="Education" items={profile.education.map((item) => ({ title: item.degree ?? item.institution, meta: item.institution, detail: item.description ?? undefined }))}/></aside></div></section></main>;
 }
 
 function RealProofCard({ proof }: { proof: PublicProofDto }) {
   return (
-    <article className="card card-pad" style={{ borderRadius: 16, border: "1px solid #e5e7eb", transition: "transform 0.2s, box-shadow 0.2s" }}>
-      {proof.thumbnailUrl&&<img src={proof.thumbnailUrl} alt={proof.title} style={{width:"100%",borderRadius:12,marginBottom:18}} loading="lazy"/>}
+    <article className="card card-pad profile-work" style={{ borderRadius: 16, border: "1px solid #e5e7eb", transition: "transform 0.2s, box-shadow 0.2s" }}>
+      {proof.thumbnailUrl?<img src={proof.thumbnailUrl} alt={proof.title} style={{width:"100%",borderRadius:12,marginBottom:18}} loading="lazy"/>:<span className="profile-work-blank" aria-hidden="true"><FileText size={28}/></span>}
       <div className="program-card-top" style={{ marginBottom: 12 }}>
         <div>
           <div className="eyebrow" style={{ color: "var(--primary-hover)", fontWeight: 700 }}>{proof.skillCategory?.name ?? proof.skills[0]?.name ?? "Proof"}</div>
-          <h2 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "4px 0 0" }}>{proof.title}</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "4px 0 0" }}><Link className="profile-work-title" href={`/proofs/${proof.slug}`}>{proof.title}</Link></h2>
         </div>
         <ProofBadge value={proof.status} />
       </div>

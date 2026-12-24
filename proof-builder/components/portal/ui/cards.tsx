@@ -75,6 +75,7 @@ function Busy({ label, children }: { label: string; children: ReactNode }) {
 export function RowsSkeleton({ label, rows = 4, height = 160 }: { label: string; rows?: number; height?: number }) {
   return <Busy label={label}>{Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={height} radius={4} index={i} />)}</Busy>;
 }
-export function GridSkeleton({ label, cards = 8, height = 240, minWidth = 220, max = 4 }: { label: string; cards?: number; height?: number; minWidth?: number; max?: number }) {
-  return <Busy label={label}><Grid columns={{ minWidth, max }} gap={5}>{Array.from({ length: cards }, (_, i) => <Skeleton key={i} height={height} radius={4} index={i} />)}</Grid></Busy>;
+export function GridSkeleton({ label, cards = 8, height = 240, minWidth = 220, max = 4, gridClass }: { label: string; cards?: number; height?: number; minWidth?: number; max?: number; /** The class of the grid that is coming, when a stylesheet lays it out. */ gridClass?: string }) {
+  const blocks = Array.from({ length: cards }, (_, i) => <Skeleton key={i} height={height} radius={4} index={i} />);
+  return <Busy label={label}>{gridClass ? <div className={gridClass}>{blocks}</div> : <Grid columns={{ minWidth, max }} gap={5}>{blocks}</Grid>}</Busy>;
 }
