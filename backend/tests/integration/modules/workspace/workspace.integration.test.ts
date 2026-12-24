@@ -10,7 +10,7 @@ let routes:typeof import('@/modules/workspace/workspace.routes.js');
 const companyId=randomUUID(),builderId=randomUUID(),recruiterId=randomUUID(),proofId=randomUUID(),otherCompanyId=randomUUID();
 const recruiter:Actor={userId:recruiterId,platformRole:'COMPANY_USER',memberships:[{companyId,role:'RECRUITER'}]};
 const builder:Actor={userId:builderId,platformRole:'BUILDER',memberships:[]};
-const files={resolveUrl:vi.fn(async()=>null)};
+const files={resolveUrl:vi.fn(async()=>null),resolveUrlFromObject:vi.fn(async()=>null)};
 function app(actor:Actor){const server=express();server.use(express.json());server.use((req,_res,next)=>{req.auth=actor;next();});server.use(routes.createWorkspaceRoutes(files as unknown as Parameters<typeof routes.createWorkspaceRoutes>[0]));const errors:ErrorRequestHandler=(e,_req,res,_next)=>{res.status(e.status??500).json({error:e.code??e.message});};server.use(errors);return server;}
 beforeAll(async()=>{
  db=await startTestDatabase();process.env.DATABASE_URL=db.databaseUrl;

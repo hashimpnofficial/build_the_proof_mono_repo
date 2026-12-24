@@ -15,7 +15,9 @@ const owner: Actor = { userId: ownerId, platformRole: 'BUILDER', memberships: []
 const recruiter: Actor = { userId: randomUUID(), platformRole: 'COMPANY_USER', memberships: [{ companyId, role: 'RECRUITER' }] };
 let actor: Actor = owner, skillId = '', n = 0;
 const link = (id: string) => 'https://media.test/' + id + '.png';
-const files = { resolveUrl: async (id: string) => link(id), resolveUrlFromObject: async (o: { id: string } | null) => (o ? link(o.id) : null) };
+const fromObject = async (o: { id: string } | null) => (o ? link(o.id) : null);
+// Like the real file service: the same signing is also reachable from resolveUrl.
+const files = { resolveUrl: Object.assign(async (id: string) => link(id), { fromObject }), resolveUrlFromObject: fromObject };
 
 async function upload(proofId: string, sortOrder: number, extra: { mimeType?: string; status?: 'READY' | 'PENDING' } = {}) {
   const id = randomUUID();
