@@ -51,3 +51,31 @@ test('video evidence: upload, video block, YouTube embed, and playback on the pu
   await expect(publicPage.getByText('Video unavailable')).toHaveCount(0);await inspect(publicPage,'public-uploaded-proof-video',390);
   test.info().annotations.push({type:'created-proof',description:id});
 });
+
+test('a video plays in its own shape: upright stays upright, wide fills the column, and neither gets black bars',async({page})=>{
+  test.setTimeout(240000);
+  const fixture=name=>fileURLToPath(new URL('../fixtures/'+name,import.meta.url));
+  const boxes=async(on,scope)=>{
+    await expect(on.locator(scope+' video')).toHaveCount(2);
+    for(const index of [0,1])await expect.poll(()=>on.locator(scope+' video').nth(index).evaluate(el=>el.readyState),{timeout:20000}).toBeGreaterThanOrEqual(1);
+    return on.locator(scope+' video').evaluateAll(all=>all.map(el=>{const b=el.getBoundingClientRect(),column=el.closest('figure, .pc-block').getBoundingClientRect();return{box:b.width/b.height,own:el.videoWidth/el.videoHeight,fills:b.width/column.width,height:b.height/innerHeight,centred:Math.abs((b.left+b.right)-(column.left+column.right))<4};}));
+  };
+  const check=([upright,wide])=>{
+    expect(upright.own).toBeLessThan(1);expect(wide.own).toBeGreaterThan(1);
+    // The box has the shape of the picture, so there is no room left for bars.
+    for(const video of [upright,wide]){expect(Math.abs(video.box/video.own-1)).toBeLessThan(0.01);expect(video.centred).toBe(true);}
+    expect(upright.height).toBeLessThan(0.9);expect(wide.fills).toBeGreaterThan(0.98);
+  };
+  await login(page,5002,'builder1@demo.test');
+  await newProof(page,'Video shapes '+Date.now(),'One upright and one wide video.');
+  for(const name of ['upright-video.webm','evidence-video.webm'])await addFiles(page,'Video',fixture(name));
+  await expect(page.locator('.pc-block video')).toHaveCount(2);await expect(saveState(page)).toHaveText('Draft saved',{timeout:30000});
+  check(await boxes(page,'.pc-block'));
+  const id=await publish(page);check(await boxes(page,'.proof-blocks'));
+  const proof=(await (await page.request.get('http://localhost:4000/api/v1/public/proofs?limit=50')).json()).data.find(p=>p.id===id);
+  expect(proof.contentBlocks.map(block=>block.ratio<1)).toEqual([true,false]);
+  for(const width of [390,1440]){
+    await page.setViewportSize({width,height:width<640?844:900});await page.goto('http://localhost:5001/proofs/'+proof.slug);await ready(page);
+    check(await boxes(page,'.proof-blocks'));await inspect(page,'video-shapes',width);
+  }
+});

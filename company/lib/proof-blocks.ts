@@ -17,7 +17,7 @@ export type ProofFileLike = {
 };
 /** What a page needs to show a stored file. `src` is a signed address, so it is never saved. */
 export type Media = { objectId?: string; src?: string | null; name?: string; mimeType?: string | null; sizeBytes?: number | null; preview?: DocumentPreview | null };
-/** `ratio` is the width divided by the height, saved at upload so a page can hold the right space before the image loads. */
+/** `ratio` is the width divided by the height, saved at upload so a page can hold the right space before the image or video loads. */
 /** `page` is set when the image is one page of the document `objectId`. */
 export type GridItem = Media & { caption?: string; ratio?: number; page?: number };
 /** `gap` is one choice for the whole proof, kept on every block so that it travels with them into snapshots. */
@@ -25,7 +25,7 @@ export type ShowBlock = { gap?: boolean } & (
   | { id: string; type: "heading"; value: string }
   | { id: string; type: "text"; value: string; heading?: string }
   | ({ id: string; type: "image"; caption?: string; ratio?: number } & Media)
-  | ({ id: string; type: "video"; url?: string; caption?: string } & Media)
+  | ({ id: string; type: "video"; url?: string; caption?: string; ratio?: number } & Media)
   | { id: string; type: "grid"; items: GridItem[] }
   | ({ id: string; type: "file"; caption?: string } & Media)
   | { id: string; type: "link"; url: string; title?: string; note?: string }
@@ -55,7 +55,7 @@ function readBlock(raw: unknown, files: Map<string, ProofFileLike>): ShowBlock |
     case "text":
     case "paragraph": return { id, type: "text", value, heading: text(block.heading), ...gap };
     case "image": return objectId ? { id, type: "image", caption, ...shape(block.ratio), ...gap, ...media(objectId, url, files) } : null;
-    case "video": return objectId ? { id, type: "video", caption, ...gap, ...media(objectId, url, files) } : url ? { id, type: "video", url, caption, ...gap } : null;
+    case "video": return objectId ? { id, type: "video", caption, ...shape(block.ratio), ...gap, ...media(objectId, url, files) } : url ? { id, type: "video", url, caption, ...gap } : null;
     case "file": return objectId ? { id, type: "file", caption, ...gap, ...media(objectId, url, files) } : null;
     case "link": return url ? { id, type: "link", url, title: text(block.title), note: text(block.note), ...gap } : null;
     case "grid": {

@@ -18,6 +18,18 @@ export function isVideo(file: VideoLike): boolean {
 }
 
 /**
+ * The box a video plays in, so that it has the video's own shape and no black bars. `ratio` is the
+ * width divided by the height. An upright video is as tall as most of the screen and no wider than
+ * its picture; any other fills the column.
+ */
+export function videoBox(ratio: number | null | undefined): { aspectRatio: number; width: string } | undefined {
+  return ratio ? { aspectRatio: ratio, width: ratio < 1 ? `min(100%, ${(85 * ratio).toFixed(2)}svh)` : "100%" } : undefined;
+}
+
+/** The shape of a linked video's player. Only a YouTube Shorts link says that it is upright. */
+export const embedRatio = (raw: string) => (/youtube\.com\/shorts\//.test(raw) ? 9 / 16 : 16 / 9);
+
+/**
  * The player address for a YouTube, Vimeo or Loom link, or null for anything else (which keeps
  * the plain "Open video" link). Only https links from those hosts are turned into players, and
  * the video id is checked against a strict pattern, so a pasted link can never choose the frame's

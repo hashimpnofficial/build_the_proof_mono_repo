@@ -168,7 +168,7 @@ export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
           case "grid": return <PictureGrid key={block.id} items={block.items} numberOf={numberOf} onOpen={setActive} isSpaced={isSpaced} />;
           case "video": return (
             <VStack key={block.id} gap={0} className={`[&_figcaption]:pb-4 [&_figure]:m-0! ${isSpaced ? "" : "[&_.media-embed]:rounded-none! [&_.media-video]:rounded-none!"}`}>
-              <VideoBlockView block={{ type: "video", objectId: block.objectId, url: block.objectId ? block.src : block.url, caption: block.caption }} />
+              <VideoBlockView block={{ type: "video", objectId: block.objectId, url: block.objectId ? block.src : block.url, caption: block.caption, ratio: block.ratio }} />
             </VStack>
           );
           case "file": {

@@ -134,3 +134,9 @@ test('a document waits for its pages, and they are never saved with the proof', 
   assert.deepEqual(canvas.pendingPreviews(blocks), [{ key: 'c-one', objectId: 'one' }]);
   assert.deepEqual(toSavedBlocks(blocks)[0], { id: 'c-one', type: 'file', objectId: 'one' });
 });
+
+test('a video keeps its shape when it is saved, a file has none', () => {
+  const [video, report] = drop([file('clip.mov', ''), file('report.pdf', 'application/pdf')]);
+  const saved = toSavedBlocks([{ ...video, objectId: 'one', upload: undefined, ratio: 0.5625 }, { ...report, objectId: 'two', upload: undefined, ratio: 2 }]);
+  assert.deepEqual(saved.map(b => [b.type, b.ratio]), [['video', 0.5625], ['file', undefined]]);
+});

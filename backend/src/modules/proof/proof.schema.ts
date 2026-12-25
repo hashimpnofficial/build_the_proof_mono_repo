@@ -7,7 +7,7 @@ const blockId = z.string().min(1).max(100);
 const caption = z.string().max(500).optional();
 // Blocks touch unless the builder asks for a gap. The editor sets it the same on every block.
 const gap = z.boolean().optional();
-/** An image's width divided by its height, so a page can keep its shape before it loads. */
+/** An image's or a video's width divided by its height, so a page can keep its shape before it loads. */
 const ratio = z.number().min(0.01).max(100).optional();
 export const contentBlock = z.discriminatedUnion('type', [
   z.object({ id: z.string().min(1).max(100), type: z.literal('heading'), value: z.string().max(300), gap }).strict(),
@@ -15,7 +15,7 @@ export const contentBlock = z.discriminatedUnion('type', [
   z.object({ id: z.string().min(1).max(100), type: z.literal('image'), objectId: z.string().guid(), ratio, caption: z.string().max(500).optional(), gap }).strict(),
   // A video block holds a link (url) or an uploaded file (objectId), never both. A discriminated
   // union member cannot carry a refinement, so proof.service.validateBlocks enforces that rule.
-  z.object({ id: z.string().min(1).max(100), type: z.literal('video'), url: httpsUrl.optional(), objectId: z.string().guid().optional(), caption: z.string().max(500).optional(), gap }).strict(),
+  z.object({ id: z.string().min(1).max(100), type: z.literal('video'), url: httpsUrl.optional(), objectId: z.string().guid().optional(), ratio, caption: z.string().max(500).optional(), gap }).strict(),
   z.object({ id: blockId, type: z.literal('grid'), items: z.array(z.object({ objectId: z.string().guid(), caption, ratio }).strict()).min(2).max(10), gap }).strict(),
   // Any upload that is not an image or a video: PDFs, slides, spreadsheets, archives.
   z.object({ id: blockId, type: z.literal('file'), objectId: z.string().guid(), caption, gap }).strict(),

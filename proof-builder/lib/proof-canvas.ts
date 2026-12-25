@@ -145,7 +145,7 @@ export function toSavedBlocks(blocks: DraftBlock[]): SavedBlock[] {
         return items.length > 1 ? [{ id, type, items, ...gap }] : items.length === 1 ? [{ id, type: "image", ...items[0], ...gap }] : [];
       }
       case "video": if (!block.objectId && block.url) return [{ id, type, url: block.url, ...optional("caption", block.caption, 500), ...gap }]; // falls through
-      default: return block.objectId ? [{ id, type, objectId: block.objectId, ...optional("caption", block.caption, 500), ...(block.type === "image" ? shape(block) : {}), ...gap }] : [];
+      default: return block.objectId ? [{ id, type, objectId: block.objectId, ...optional("caption", block.caption, 500), ...(block.type === "file" ? {} : shape(block)), ...gap }] : [];
     }
   });
 }
