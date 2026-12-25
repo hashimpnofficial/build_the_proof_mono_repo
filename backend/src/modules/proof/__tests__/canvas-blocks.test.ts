@@ -51,9 +51,9 @@ describe('canvas block schema', () => {
     }
   });
 
-  it('keeps the shape of an image, as a sensible number', () => {
-    const image = (ratio: unknown) => valid({ id: 'i', type: 'image', objectId: ONE, ratio }), grid = (ratio: unknown) => valid({ id: 'g', type: 'grid', items: [{ objectId: ONE, ratio }, { objectId: TWO }] });
-    for (const check of [image, grid]) expect([0.8, 1.7778, 0, -1, 1e9, '0.8', Number.NaN].map(check)).toEqual([true, true, false, false, false, false, false]);
+  it('keeps the shape of an image or a video, as a sensible number', () => {
+    const image = (ratio: unknown) => valid({ id: 'i', type: 'image', objectId: ONE, ratio }), video = (ratio: unknown) => valid({ id: 'v', type: 'video', objectId: ONE, ratio }), grid = (ratio: unknown) => valid({ id: 'g', type: 'grid', items: [{ objectId: ONE, ratio }, { objectId: TWO }] });
+    for (const check of [image, video, grid]) expect([0.8, 1.7778, 0, -1, 1e9, '0.8', Number.NaN].map(check)).toEqual([true, true, false, false, false, false, false]);
   });
 
   it('rejects plain http links, long titles and unknown keys', () => {

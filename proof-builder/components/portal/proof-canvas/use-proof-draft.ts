@@ -250,11 +250,19 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
     const added = apart ? files.flatMap(file => blocksForFiles([file], preview)) : blocksForFiles(files, preview);
     insert(added, at);
     void pump();
-    // Each image's shape is saved with it, so the finished page can lay itself out before the image arrives.
+    // Each image's and video's shape is saved with it, so the finished page can lay itself out before they arrive.
+    const saveShape = (key: string, width: number, height: number) => { if (width && height) setUpload(key, { ratio: Math.min(100, Math.max(0.01, Number((width / height).toFixed(4)))) }); };
     for (const { key: uploadKey, src } of added.flatMap(block => (block.type === "grid" ? block.items : block.type === "image" ? [{ key: block.id, src: block.src }] : []))) {
       const image = new Image();
-      image.onload = () => { if (image.naturalHeight) setUpload(uploadKey, { ratio: Math.min(100, Math.max(0.01, Number((image.naturalWidth / image.naturalHeight).toFixed(4)))) }); };
+      image.onload = () => saveShape(uploadKey, image.naturalWidth, image.naturalHeight);
       image.src = src!;
+    }
+    for (const block of added) {
+      if (block.type !== "video") continue;
+      const video = document.createElement("video");
+      video.preload = "metadata";
+      video.onloadedmetadata = () => saveShape(block.id, video.videoWidth, video.videoHeight);
+      video.src = block.src!;
     }
     return null;
   }, [insert, pump, setUpload]);

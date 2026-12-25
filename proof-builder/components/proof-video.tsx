@@ -3,7 +3,7 @@
 // apiClient import differs. Keep them otherwise identical.
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "@/lib/api/client";
-import { toEmbedUrl } from "@/lib/video";
+import { embedRatio, toEmbedUrl, videoBox } from "@/lib/video";
 
 type UploadedVideo = { objectId?: string | null; url?: string | null; label?: string | null; filename?: string | null };
 
@@ -12,8 +12,10 @@ type UploadedVideo = { objectId?: string | null; url?: string | null; label?: st
  * an hour for public ones), so when playback or seeking fails the player asks for a fresh link
  * once and carries on from the same moment.
  */
-export function UploadedVideoPlayer({ file, title }: { file: UploadedVideo; title?: string }) {
+export function UploadedVideoPlayer({ file, title, ratio }: { file: UploadedVideo; title?: string; /** Its saved shape, so the page holds the right space before the video loads. */ ratio?: number }) {
   const [url, setUrl] = useState(file.url ?? null), [state, setState] = useState<"ok" | "failed" | "unsupported">("ok");
+  // Videos from before shapes were saved are measured here.
+  const [measured, setMeasured] = useState<number>();
   const video = useRef<HTMLVideoElement>(null), resumeAt = useRef(0), retried = useRef(false);
   const name = title || file.label || file.filename || "Project video";
   useEffect(() => { setUrl(file.url ?? null); setState("ok"); retried.current = false; }, [file.url]);
@@ -36,6 +38,7 @@ export function UploadedVideoPlayer({ file, title }: { file: UploadedVideo; titl
     <video
       ref={video}
       className="media-video"
+      style={videoBox(measured ?? ratio)}
       // #t=0.1 makes the browser draw the first frame instead of a blank box.
       src={url + "#t=0.1"}
       controls
@@ -47,6 +50,7 @@ export function UploadedVideoPlayer({ file, title }: { file: UploadedVideo; titl
         retried.current = false;
         // iPhone videos (HEVC) load with sound but no picture in browsers that cannot decode them.
         if (video.current?.videoWidth === 0) { setState("unsupported"); return; }
+        if (video.current) setMeasured(video.current.videoWidth / video.current.videoHeight);
         if (resumeAt.current && video.current) { video.current.currentTime = resumeAt.current; resumeAt.current = 0; }
       }}
       onError={() => void refresh()}
@@ -59,7 +63,7 @@ export function VideoLink({ url, caption }: { url: string; caption?: string | nu
   const embed = toEmbedUrl(url);
   if (!embed) return <a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer">{caption || "Open video"}</a>;
   return (
-    <div className="media-embed">
+    <div className="media-embed" style={videoBox(embedRatio(url))}>
       <iframe
         src={embed}
         title={caption || "Project video"}
@@ -72,7 +76,7 @@ export function VideoLink({ url, caption }: { url: string; caption?: string | nu
   );
 }
 
-export type VideoBlock = { type?: string; url?: string | null; objectId?: string | null; caption?: string | null };
+export type VideoBlock = { type?: string; url?: string | null; objectId?: string | null; caption?: string | null; ratio?: number };
 
 /** A video story block, uploaded or linked, with its caption. */
 export function VideoBlockView({ block }: { block: VideoBlock }) {
@@ -81,7 +85,7 @@ export function VideoBlockView({ block }: { block: VideoBlock }) {
   if (!block.objectId && !toEmbedUrl(block.url)) return <VideoLink url={block.url!} caption={block.caption} />;
   return (
     <figure className="media-video-figure">
-      {block.objectId ? <UploadedVideoPlayer file={{ objectId: block.objectId, url: block.url }} title={block.caption ?? undefined} /> : <VideoLink url={block.url!} caption={block.caption} />}
+      {block.objectId ? <UploadedVideoPlayer file={{ objectId: block.objectId, url: block.url }} title={block.caption ?? undefined} ratio={block.ratio} /> : <VideoLink url={block.url!} caption={block.caption} />}
       {block.caption && <figcaption className="tiny subtle">{block.caption}</figcaption>}
     </figure>
   );

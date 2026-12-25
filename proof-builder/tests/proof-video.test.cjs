@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '../lib/video.ts'), 'utf8');
 const code = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
 const mod = {exports: {}};
 new Function('exports', 'module', code)(mod.exports, mod);
-const {toEmbedUrl, isVideo} = mod.exports;
+const {toEmbedUrl, isVideo, videoBox, embedRatio} = mod.exports;
 
 const YT = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ';
 
@@ -48,6 +48,15 @@ test('isVideo trusts the stored type, then the label, then the file extension', 
   assert.equal(isVideo({presentation: 'VIDEO', url: 'https://youtu.be/x'}), false); // a link, not a file
   assert.equal(isVideo({url: 'https://bucket.test/proofs/p/evidence/o.mov?X-Amz-Signature=1'}), true);
   assert.equal(isVideo({url: 'https://bucket.test/a.pdf'}), false);
+});
+
+test('a video gets a box of its own shape: wide ones fill the column, upright ones fit the screen', () => {
+  assert.deepEqual(videoBox(16 / 9), {aspectRatio: 16 / 9, width: '100%'});
+  assert.deepEqual(videoBox(1), {aspectRatio: 1, width: '100%'});
+  assert.deepEqual(videoBox(0.5625), {aspectRatio: 0.5625, width: 'min(100%, 47.81svh)'});
+  for (const unknown of [undefined, null, 0, NaN]) assert.equal(videoBox(unknown), undefined);
+  assert.equal(embedRatio('https://www.youtube.com/shorts/dQw4w9WgXcQ'), 9 / 16);
+  assert.equal(embedRatio('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 16 / 9);
 });
 
 test('builder, public and company ship the same video code', () => {

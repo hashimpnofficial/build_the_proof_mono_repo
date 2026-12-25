@@ -92,7 +92,7 @@ function BlockBody({ draft, block, hasCaptions }: { draft: ProofDraft; block: Dr
     case "video": return (
       <VStack gap={0} className={block.gap ? undefined : "[&_.media-embed]:rounded-none! [&_.media-video]:rounded-none!"}>
         {block.url && !block.objectId && !block.upload ? <VideoLink url={block.url} caption={block.caption} />
-          : <VStack gap={0} className="relative overflow-hidden bg-muted"><UploadedVideoPlayer file={{ objectId: block.objectId, url: block.src }} title={block.caption ?? block.name} />{block.upload && <UploadNote upload={block.upload} name={block.name} onRetry={() => draft.retry(block.id, block.upload!.file)} />}</VStack>}
+          : <VStack gap={0} className="relative overflow-hidden"><UploadedVideoPlayer file={{ objectId: block.objectId, url: block.src }} title={block.caption ?? block.name} ratio={block.ratio} />{block.upload && <UploadNote upload={block.upload} name={block.name} onRetry={() => draft.retry(block.id, block.upload!.file)} />}</VStack>}
         {hasCaptions && <Caption value={block.caption} onChange={caption => set({ caption })} />}
       </VStack>
     );
