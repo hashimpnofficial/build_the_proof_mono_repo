@@ -18,7 +18,7 @@ Google sign-in is optional. Configure the Google client ID and secret in app.env
 
 ## Release
 
-Run `deployment/deploy.sh [sha]` on the server (GitHub Actions does this after CI on `main`). It builds every image first, then starts them: the migration service runs `prisma migrate deploy` before the API starts. Runtime containers run as the Node user. The `converter` container turns uploaded documents into page pictures; it has no secrets and no internet access, and `bash converter/test.sh` checks it. PostgreSQL and application ports are not exposed publicly. Caddy provisions HTTPS certificates.
+Run `deployment/deploy.sh [sha]` on the server (GitHub Actions does this after CI on `main`). It builds every image first, then starts them: the migration service runs `prisma migrate deploy` before the API starts. Runtime containers run as the Node user. The `converter` container turns uploaded documents into page pictures and makes the small pictures on cards; it has no secrets and no internet access, and `bash converter/test.sh` checks it. PostgreSQL and application ports are not exposed publicly. Caddy provisions HTTPS certificates.
 
 Before upgrading an existing database, make a consistent pg_dump backup and verify restoration in a disposable database. The owner-publication migration archives old review and verification tables/status histories under the legacy schema, disables retired global administrator accounts, maps approved proofs to owner-published proofs, and returns unfinished review states to drafts. Company team roles are preserved. Review these mappings against staging data before release. Reverting this migration requires restoring a backup; old application versions cannot use the new schema safely.
 

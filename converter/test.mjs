@@ -8,6 +8,16 @@ const convert = async (type, body) => {
   const response = await fetch(`${base}/convert?type=${type}`, { method: 'POST', body });
   return { status: response.status, ...(await response.json()) };
 };
+const card = async (type, body) => {
+  const response = await fetch(`${base}/card?type=${type}`, { method: 'POST', body });
+  return { status: response.status, bytes: Buffer.from(await response.arrayBuffer()) };
+};
+/** Width, height and see-through areas from a WebP's first chunk. */
+function webp(bytes) {
+  assert.equal(bytes.toString('latin1', 0, 4) + bytes.toString('latin1', 8, 12), 'RIFFWEBP', 'is a WebP');
+  if (bytes.toString('latin1', 12, 16) === 'VP8X') return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1, clear: Boolean(bytes[20] & 0x10) };
+  return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff, clear: false };
+}
 /** Width and height from a JPEG's frame header. */
 function shape(base64) {
   const bytes = Buffer.from(base64, 'base64');
@@ -46,6 +56,24 @@ await check('damaged files are refused and the next file still works', async () 
   assert.equal((await convert('pdf', Buffer.from('%PDF-1.4 not really a pdf'))).status, 422);
   assert.equal((await convert('pptx', (await fixture('slides.pptx')).subarray(0, 3000))).status, 422);
   assert.equal((await convert('pdf', await fixture('pages-35.pdf'))).status, 200);
+});
+await check('a large picture becomes a small one that keeps its see-through areas', async () => {
+  const file = await fixture('see-through.png'), result = await card('png', file);
+  assert.equal(result.status, 200); assert.deepEqual(webp(result.bytes), { width: 1200, height: 600, clear: true });
+});
+await check('a phone photo taken sideways is turned upright', async () => {
+  const { width, height } = webp((await card('jpg', await fixture('sideways.jpg'))).bytes); // Stored as 600x300.
+  assert.deepEqual([width, height], [300, 600]);
+});
+await check('a video that starts black gives a frame that shows something', async () => {
+  const result = await card('mp4', await fixture('black-start.mp4'));
+  assert.equal(result.status, 200); assert.equal(webp(result.bytes).width, 320);
+  assert.ok(result.bytes.length > 1000, `only ${result.bytes.length} bytes, so the frame is empty`);
+});
+await check('damaged pictures and videos are refused', async () => {
+  assert.equal((await card('png', Buffer.from('not a picture'))).status, 422);
+  assert.equal((await card('mp4', (await fixture('black-start.mp4')).subarray(0, 500))).status, 422);
+  assert.equal((await card('pdf', await fixture('pages-35.pdf'))).status, 404);
 });
 await check('unknown types and oversized files are refused', async () => {
   assert.equal((await convert('zip', Buffer.from('x'))).status, 404);

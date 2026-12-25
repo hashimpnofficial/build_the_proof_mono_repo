@@ -9,7 +9,7 @@ private S3 bucket and email goes through Resend; both are outside the instance.
 | API (Express, Prisma)       | EC2 `m7i-flex.large`, Sydney, a container           | `backend/Dockerfile`, `deployment/compose.yml` |
 | Migrations                  | a one-shot container before each API start          | `backend/Dockerfile` (`migrate` target)     |
 | Public site, Builder, Company (Next.js) | the same instance, three containers     | `*/Dockerfile`, `deployment/compose.yml`    |
-| Page pictures of documents  | the same instance, a container without secrets or internet | `converter/`, `deployment/compose.yml` |
+| Page and card pictures      | the same instance, a container without secrets or internet | `converter/`, `deployment/compose.yml` |
 | Postgres 16                 | the same instance, a container                      | `deployment/compose.yml`                    |
 | HTTPS, routing              | Caddy on the same instance, automatic Let's Encrypt | `deployment/Caddyfile`                      |
 | Uploads                     | private S3 bucket, same region, instance role       | step 6                                      |

@@ -84,9 +84,9 @@ services:
     expose: [4000]
     networks: [default, converter]
 
-  # Turns uploaded documents into page pictures. It opens files from strangers, so it gets no settings file and no
+  # Turns uploaded documents into page pictures and makes the small pictures on cards. It opens files from strangers, so it gets no settings file and no
   # secrets, its network has no way out, and it cannot write to its own disk. The API works without it: documents
-  # then show as files until it is back.
+  # then show as files, and cards load the full images, until it is back.
   converter:
     build: {context: ../converter}
     image: build-proof/converter

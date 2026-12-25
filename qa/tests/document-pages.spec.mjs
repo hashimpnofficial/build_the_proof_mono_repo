@@ -47,7 +47,23 @@ test('documents are read inside the proof, and their first page is the card pict
 
   await page.goto('http://localhost:5001/proofs');await ready(page);
   const card=page.locator('.proofs-explore-grid').locator('article, .proof-card, li').filter({hasText:title}).first();
-  await expect.poll(()=>card.locator('img').first().getAttribute('src')).toContain('.pptx.pages/1.jpg');
+  await expect.poll(()=>card.locator('img').first().getAttribute('src')).toContain('.pptx.card.webp');
+});
+
+test('cards load a small picture of an image and a frame of a video',async({page})=>{
+  test.setTimeout(180000);
+  await login(page,5002,'builder1@demo.test');
+  for(const [kind,name] of [['Image','see-through.png'],['Video','black-start.mp4']]){
+    const title=kind+' card '+Date.now();
+    await newProof(page,title,'Work with one file.');await addFiles(page,kind,[fixture(name)]);
+    await expect(saveState(page)).toHaveText('Draft saved',{timeout:30000});
+    await publish(page);
+    // The small picture is made in the background, so the list may show the full one, or none, for a moment.
+    await expect.poll(async()=>(await (await page.request.get('http://localhost:4000/api/v1/public/proofs?limit=50')).json()).data.find(p=>p.title===title)?.thumbnailUrl,{timeout:60000}).toContain(name.slice(-4)+'.card.webp');
+    await page.goto('http://localhost:5001/proofs');await ready(page);
+    const image=page.locator('.proofs-explore-grid').locator('article, .proof-card, li').filter({hasText:title}).first().locator('img').first();
+    await image.scrollIntoViewIfNeeded();await expect.poll(()=>image.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  }
 });
 
 test('a page whose link has run out gets a new one, not the document',async({page})=>{
