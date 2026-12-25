@@ -13,7 +13,7 @@ async function check(){guard();const builder=await login('builder1@demo.test'),o
  assert.ok(proofs.filter(p=>proofSeedIds.has(p.id)).every(p=>p.thumbnailUrl));
  const portfolio=await all('/public/builders/aisha-patel/proofs?limit=1');assert.equal(portfolio.filter(p=>proofSeedIds.has(p.id)).length,2);assert.ok(portfolio.every(p=>p.owner.username==='aisha-patel'));
  await call('/public/proofs/demo-project-25',undefined,'GET',undefined,404);await call('/public/proofs/demo-project-49',undefined,'GET',undefined,404);await call('/public/builders/samira-khan',undefined,'GET',undefined,404);
- const media=await fetch(proofs.find(p=>proofSeedIds.has(p.id))!.thumbnailUrl);assert.equal(media.status,200);assert.equal(media.headers.get('content-type'),'image/png');assert.equal(media.headers.get('cross-origin-resource-policy'),'cross-origin');assert.ok((await media.arrayBuffer()).byteLength>1000);
+ const media=await fetch(proofs.find(p=>proofSeedIds.has(p.id))!.thumbnailUrl);assert.equal(media.status,200);assert.match(media.headers.get('content-type')??'',/^image\/(webp|png)$/);/* The small card picture, or the seeded PNG until it is made. */assert.equal(media.headers.get('cross-origin-resource-policy'),'cross-origin');assert.ok((await media.arrayBuffer()).byteLength>1000);
  const bookmarks=await all('/bookmarks?limit=3',builder);assert.equal(bookmarks.length,16);assert.equal(new Set(bookmarks.map(x=>x.type+x.id)).size,16);assert.ok(bookmarks.every(x=>x.imageUrl&&x.type!=='challenge'));
  // Builders no longer see challenges among their bookmarks, but the saved ones are kept.
  assert.equal((await all('/bookmarks?type=challenge&limit=3',builder)).length,3);
