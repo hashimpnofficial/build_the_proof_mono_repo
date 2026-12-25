@@ -15,6 +15,7 @@ import type { Actor } from '@/types/actor.js';
 import * as repo from './file.repository.js';
 import { toFileUrlDto, type FileUrlDto } from './file.mapper.js';
 import { requestCache } from '@/middleware/request-context.js';
+import { CARD_TYPES, cardPicture, pictureOf } from '@/lib/card-picture.js';
 import { DOCUMENT_TYPES, pageKey, pageShapes, previewPage } from '@/lib/document-pages.js';
 
 export interface FileServiceDeps {
@@ -35,8 +36,8 @@ export interface FileServiceDeps {
    * wires the real check once it exists.
    */
   isInUse?: (objectId: string) => Promise<boolean>;
-  /** Set when documents are turned into page pictures. Called after an upload; it must not make the upload wait. */
-  onDocument?: () => void;
+  /** Set when pictures are made from proof files. Called after an upload; it must not make the upload wait. */
+  onProofFile?: () => void;
 }
 
 export interface CreateUploadInput {
@@ -186,14 +187,16 @@ export function createFileService(deps: FileServiceDeps) {
       }
     }
 
-    if (object.purpose === 'PROOF_EVIDENCE' && DOCUMENT_TYPES[detectedMime]) deps.onDocument?.();
+    if ((object.purpose === 'PROOF_EVIDENCE' || object.purpose === 'PROOF_COVER') && (DOCUMENT_TYPES[detectedMime] || CARD_TYPES[detectedMime])) deps.onProofFile?.();
 
     return ready;
   }
 
-  /** A document goes together with its page pictures. */
+  /** A file goes together with the pictures made from it. */
   async function deleteStored(object: StorageObject): Promise<void> {
     for (const index of pageShapes(object).keys()) await deps.storage.delete(pageKey(object.key, index + 1));
+    const card = cardPicture(object);
+    if (card) await deps.storage.delete(card.key);
     await deps.storage.delete(object.key);
   }
 
@@ -275,10 +278,10 @@ export function createFileService(deps: FileServiceDeps) {
     return url;
   }
 
-  /** The first page of a document as a picture, for a caller that knows only its id. Same rules as resolveUrl. */
-  async function firstPage(objectId: string): Promise<string | null> {
+  /** What a card shows for a file, for a caller that knows only its id. Same rules as resolveUrl. */
+  async function card(objectId: string): Promise<string | null> {
     const object = await objectForRequest(objectId);
-    return object && resolveUrlFromObject(previewPage(object, 1));
+    return object && resolveUrlFromObject(pictureOf(object));
   }
 
   async function resolveUrls(ids: string[], privateAccess = false): Promise<Map<string, string | null>> {
@@ -286,5 +289,5 @@ export function createFileService(deps: FileServiceDeps) {
     return new Map(await Promise.all(objects.map(async object => [object.id, await resolveUrlFromObject(object, privateAccess)] as const)));
   }
 
-  return { createUpload, completeUpload, getSignedUrl, deleteObject, resolveUrl: Object.assign(resolveUrl, {fromObject: resolveUrlFromObject, firstPage, previews: Boolean(deps.onDocument)}) as typeof resolveUrl & {fromObject?: typeof resolveUrlFromObject; firstPage?: typeof firstPage; previews?: boolean}, resolveUrlFromObject, resolveUrls };
+  return { createUpload, completeUpload, getSignedUrl, deleteObject, resolveUrl: Object.assign(resolveUrl, {fromObject: resolveUrlFromObject, card, previews: Boolean(deps.onProofFile)}) as typeof resolveUrl & {fromObject?: typeof resolveUrlFromObject; card?: typeof card; previews?: boolean}, resolveUrlFromObject, resolveUrls };
 }

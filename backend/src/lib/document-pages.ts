@@ -11,8 +11,8 @@ export const MAX_PREVIEW_PAGES = 30;
 
 export interface PageShape { width: number; height: number }
 type Signable = Pick<StorageObject, 'id' | 'key' | 'status'>;
-/** Every query that shows a proof has to load these columns; without them a finished document would look unfinished. */
-export type Previewed = Signable & { mimeType?: string; previewStatus: StorageObject['previewStatus']; previewPages: Prisma.JsonValue; previewPageCount: number | null };
+/** Every query that shows a proof has to load these columns; without them a finished document would look unfinished and cards would load the full files. */
+export type Previewed = Signable & { mimeType?: string; previewStatus: StorageObject['previewStatus']; previewPages: Prisma.JsonValue; previewPageCount: number | null; cardStatus: StorageObject['cardStatus'] };
 
 /** Pages are stored beside their document: `<key>.pages/1.jpg` and so on. */
 export const pageKey = (key: string, page: number) => `${key}.pages/${page}.jpg`;

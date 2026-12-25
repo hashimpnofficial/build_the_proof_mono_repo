@@ -248,12 +248,21 @@ Archiving a proof does **not** delete its evidence. Archived means "hidden from 
 
 A PDF, Word, PowerPoint or Excel file uploaded to a proof is turned into page pictures, so it can be read inside the proof.
 
-- `document-preview.ts` works from the database: every READY `PROOF_EVIDENCE` document whose `previewStatus` is null, one at a time. An upload starts it and a cron run every minute catches the rest, including files from before the feature. An upload or a publish never waits for it.
+- `picture-job.ts` works from the database: every READY `PROOF_EVIDENCE` document whose `previewStatus` is null, one at a time. An upload starts it and a cron run every minute catches the rest, including files from before the feature. An upload or a publish never waits for it.
 - The work happens in the `converter` container (LibreOffice and `pdftoppm`). It opens files from strangers, so it has no secrets, no internet and a memory limit. `CONVERTER_URL` turns the feature on; without it documents show as files.
 - The first 30 pages are stored as `<key>.pages/1.jpg` and so on, at most 1800 pixels on the long side. `previewPages` has their sizes and `previewPageCount` counts all pages.
 - An unreadable file is marked FAILED at once, any other failure after three tries. To try again, set `previewStatus` to null and `previewAttempts` to 0.
 - Page links are signed with the same lifetime as the file and only handed out with it. `GET /files/:objectId/url?page=n` gives a fresh link to one page under the same rules, for a page that stayed open too long. Deleting the file deletes its pages.
-- A page that shows one proof gets `files[].preview`. Lists get only the first page, as `thumbnailUrl`, when the proof has no cover or image.
+- A page that shows one proof gets `files[].preview`. Lists get only one picture, as `thumbnailUrl` (section 8b).
+
+## 8b. Card pictures
+
+Cards show one small picture instead of the full file, which can be many megabytes.
+
+- The same job and container make it for every READY proof image, cover and video, and from the first page of a document: a WebP of at most 1200 pixels wide, stored as `<key>.card.webp`. A video gives the most detailed of five frames, because many start in black.
+- `cardStatus` and `cardAttempts` work like the preview columns: null means none made yet, so files from before the feature are picked up. To try again, set `cardStatus` to null and `cardAttempts` to 0.
+- `thumbnailUrl` is the cover, or else the first image, or else the first document or video on the page. Until the small picture exists, or when it cannot be made, an image shows in full, a document shows its first page and a video shows nothing.
+- The proof page itself always shows the full files. Deleting a file deletes its card picture.
 
 ## 9. `StorageObject`
 

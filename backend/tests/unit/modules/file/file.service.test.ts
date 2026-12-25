@@ -30,7 +30,7 @@ function aStorageObject(overrides: Partial<StorageObject> = {}): StorageObject {
     previewStatus: null,
     previewAttempts: 0,
     previewPageCount: null,
-    previewPages: null,
+    previewPages: null, cardStatus: null, cardAttempts: 0,
     ...overrides,
   };
 }

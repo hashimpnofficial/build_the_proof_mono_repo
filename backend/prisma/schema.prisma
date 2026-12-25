@@ -580,6 +580,9 @@ model StorageObject {
   previewPageCount Int?
   /// [{width, height}] in pixels, one for each picture.
   previewPages     Json?
+  /// The small picture for cards, stored beside the file as `<key>.card.webp`. Null: none made yet.
+  cardStatus       PreviewStatus?
+  cardAttempts     Int            @default(0)
 
   proofFiles ProofFile[]
 

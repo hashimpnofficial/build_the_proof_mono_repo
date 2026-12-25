@@ -60,27 +60,32 @@ export function findPendingOlderThan(cutoff: Date, limit = 500, tx: Tx = prisma)
   });
 }
 
-// Page pictures of documents (document-preview.ts).
+// Pictures made from proof files (picture-job.ts): the pages of a document, and one small picture for cards.
+export type PictureKind = 'pages' | 'card';
 
 /** The next proof document without pages: fewest tries first, so a bad file never holds up the others, then the newest. */
-export function nextWithoutPreview(mimeTypes: string[], skip: string[]): Promise<StorageObject | null> {
+export function nextWithoutPages(mimeTypes: string[], skip: string[]): Promise<StorageObject | null> {
   return prisma.storageObject.findFirst({
     where: { purpose: 'PROOF_EVIDENCE', status: 'READY', previewStatus: null, mimeType: { in: mimeTypes }, id: { notIn: skip } },
     orderBy: [{ previewAttempts: 'asc' }, { readyAt: 'desc' }],
   });
 }
 
-// updateMany, because the document may be deleted at any point during the work.
-export async function startPreview(id: string): Promise<void> {
-  await prisma.storageObject.updateMany({ where: { id }, data: { previewAttempts: { increment: 1 } } });
+/** The next proof file without a card picture, in the same order. A document needs its pages first. */
+export function nextWithoutCard(mimeTypes: string[], skip: string[]): Promise<StorageObject | null> {
+  return prisma.storageObject.findFirst({
+    where: { purpose: { in: ['PROOF_EVIDENCE', 'PROOF_COVER'] }, status: 'READY', cardStatus: null, OR: [{ mimeType: { in: mimeTypes } }, { previewStatus: 'READY' }], id: { notIn: skip } },
+    orderBy: [{ cardAttempts: 'asc' }, { readyAt: 'desc' }],
+  });
 }
 
-export async function releasePreview(id: string): Promise<void> {
-  await prisma.storageObject.updateMany({ where: { id }, data: { previewAttempts: { decrement: 1 } } });
+// updateMany, because the file may be deleted at any point during the work.
+export async function countAttempt(kind: PictureKind, id: string, by: 1 | -1): Promise<void> {
+  await prisma.storageObject.updateMany({ where: { id }, data: kind === 'card' ? { cardAttempts: { increment: by } } : { previewAttempts: { increment: by } } });
 }
 
 /** False when the document is gone. */
-export async function finishPreview(id: string, preview: { pageCount: number; pages: PageShape[] }): Promise<boolean> {
+export async function finishPages(id: string, preview: { pageCount: number; pages: PageShape[] }): Promise<boolean> {
   const { count } = await prisma.storageObject.updateMany({
     where: { id, status: 'READY' },
     data: { previewStatus: 'READY', previewPageCount: preview.pageCount, previewPages: preview.pages as unknown as Prisma.InputJsonValue },
@@ -88,11 +93,17 @@ export async function finishPreview(id: string, preview: { pageCount: number; pa
   return count > 0;
 }
 
-export async function failPreview(id: string): Promise<void> {
-  await prisma.storageObject.updateMany({ where: { id }, data: { previewStatus: 'FAILED' } });
+/** False when the file is gone. */
+export async function finishCard(id: string): Promise<boolean> {
+  return (await prisma.storageObject.updateMany({ where: { id, status: 'READY' }, data: { cardStatus: 'READY' } })).count > 0;
 }
 
-/** Documents whose last try never reported back, for example because the API stopped in the middle. */
-export async function failSpentPreviews(attempts: number): Promise<void> {
+export async function failPicture(kind: PictureKind, id: string): Promise<void> {
+  await prisma.storageObject.updateMany({ where: { id }, data: kind === 'card' ? { cardStatus: 'FAILED' } : { previewStatus: 'FAILED' } });
+}
+
+/** Files whose last try never reported back, for example because the API stopped in the middle. */
+export async function failSpentPictures(attempts: number): Promise<void> {
   await prisma.storageObject.updateMany({ where: { previewStatus: null, previewAttempts: { gte: attempts } }, data: { previewStatus: 'FAILED' } });
+  await prisma.storageObject.updateMany({ where: { cardStatus: null, cardAttempts: { gte: attempts } }, data: { cardStatus: 'FAILED' } });
 }

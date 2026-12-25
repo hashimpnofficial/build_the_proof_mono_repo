@@ -4,8 +4,8 @@ import { withProofMedia, type MediaResolver } from '@/lib/media.js';
 import { snapshotThumbnail } from '@/modules/application/snapshot-thumbnail.js';
 
 const shape = { width: 1800, height: 1013 };
-const deck = { id: 'deck', key: 'k/deck.pptx', status: 'READY' as const, mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', originalName: 'Deck.pptx', sizeBytes: 9, previewStatus: 'READY' as const, previewPages: [shape, shape], previewPageCount: 40 };
-const image = { id: 'image', key: 'k/image.png', status: 'READY' as const, mimeType: 'image/png', previewStatus: null, previewPages: null, previewPageCount: null };
+const deck = { id: 'deck', key: 'k/deck.pptx', status: 'READY' as const, mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', originalName: 'Deck.pptx', sizeBytes: 9, previewStatus: 'READY' as const, previewPages: [shape, shape], previewPageCount: 40, cardStatus: null };
+const image = { id: 'image', key: 'k/image.png', status: 'READY' as const, mimeType: 'image/png', previewStatus: null, previewPages: null, previewPageCount: null, cardStatus: null };
 const waiting = { ...deck, previewStatus: null, previewPages: null, previewPageCount: null }, failed = { ...waiting, previewStatus: 'FAILED' as const };
 const zip = { ...waiting, id: 'zip', key: 'k/a.zip', mimeType: 'application/zip' };
 const sign = async (object: { key: string; status: string } | null) => (object?.status === 'READY' ? `https://files.test/${object.key}` : null);
@@ -38,10 +38,10 @@ describe('documents in a proof', () => {
     expect(proofPicture({ contentBlocks: [{ id: 'c-1', type: 'text' }], coverObjectId: null, files: [{ objectId: 'deck', sortOrder: 0, object: deck }] })).toBeNull();
   });
   it('uses the first page for a proof that was sent with an application', async () => {
-    const firstPage = vi.fn(async (id: string) => `https://files.test/${id}/1.jpg`), resolve = Object.assign(async (id: string) => `https://files.test/${id}`, { firstPage });
+    const card = vi.fn(async (id: string) => `https://files.test/${id}/1.jpg`), resolve = Object.assign(async (id: string) => `https://files.test/${id}`, { card });
     const sent = (...files: { objectId: string; mimeType: string }[]) => snapshotThumbnail({ files }, resolve);
     expect(await sent({ objectId: 'deck', mimeType: deck.mimeType })).toBe('https://files.test/deck/1.jpg');
-    expect(await sent({ objectId: 'deck', mimeType: deck.mimeType }, { objectId: 'image', mimeType: 'image/png' })).toBe('https://files.test/image');
+    expect(await sent({ objectId: 'deck', mimeType: deck.mimeType }, { objectId: 'image', mimeType: 'image/png' })).toBe('https://files.test/image/1.jpg');
   });
   it('shows the document that comes first on the page, not the one that finished uploading first', async () => {
     const report = { ...deck, id: 'report', key: 'k/report.pdf' }, uploaded = [report, deck];
@@ -49,7 +49,38 @@ describe('documents in a proof', () => {
     expect(proofPicture({ contentBlocks, coverObjectId: null, files: uploaded.map((object, sortOrder) => ({ objectId: object.id, sortOrder, object })) })?.key).toBe(page);
     const list = await withProofMedia({ contentBlocks, files: uploaded.map(file) }, resolver(), uploaded.map(object => ({ objectId: object.id, object })));
     expect(list.thumbnailUrl).toBe('https://files.test/' + page);
-    const resolve = Object.assign(async (id: string) => `https://files.test/${id}`, { firstPage: async (id: string) => `https://files.test/${id}/1.jpg` });
+    const resolve = Object.assign(async (id: string) => `https://files.test/${id}`, { card: async (id: string) => `https://files.test/${id}/1.jpg` });
     expect(await snapshotThumbnail({ contentBlocks, files: uploaded.map(object => ({ objectId: object.id, mimeType: object.mimeType })) }, resolve)).toBe('https://files.test/deck/1.jpg');
+  });
+});
+
+describe('small card pictures', () => {
+  const small = { cardStatus: 'READY' as const }, video = { ...image, id: 'video', key: 'k/film.mov', mimeType: 'video/quicktime' };
+  type Any = Omit<typeof image, 'cardStatus'> & { cardStatus: 'READY' | 'FAILED' | null };
+  const stored = (objects: Any[]) => objects.map((object, sortOrder) => ({ objectId: object.id, sortOrder, object }));
+  /** The card picture in a list, which has to match the one for saved proofs and talent. */
+  async function card(objects: Any[], coverObjectId: string | null = null, contentBlocks: unknown = []) {
+    const { thumbnailUrl } = await withProofMedia({ files: objects.map(file), coverObjectId, contentBlocks }, resolver(), stored(objects));
+    expect(proofPicture({ contentBlocks, coverObjectId, files: stored(objects) })?.key ?? null).toBe(thumbnailUrl?.replace('https://files.test/', '') ?? null);
+    return thumbnailUrl?.replace('https://files.test/k/', '') ?? null;
+  }
+  it('replaces the full image once it is made, and the proof itself keeps the full one', async () => {
+    expect(await card([image])).toBe('image.png'); expect(await card([{ ...image, cardStatus: 'FAILED' }])).toBe('image.png');
+    expect(await card([{ ...image, ...small }])).toBe('image.png.card.webp');
+    const shown = await withProofMedia({ files: [file(image)] }, resolver(), stored([{ ...image, ...small }]), { pages: true });
+    expect(shown.files[0]!.url).toBe('https://files.test/k/image.png');
+  });
+  it('uses the small picture of the cover', async () => {
+    const cover = { ...image, ...small, id: 'cover', key: 'k/cover.png' };
+    expect(await card([{ ...image, ...small }, cover], 'cover', [{ id: 'c-1', type: 'image', objectId: 'image' }])).toBe('cover.png.card.webp');
+  });
+  it('shows a frame of a video when the proof has no image, and nothing until it is made', async () => {
+    expect(await card([video])).toBeNull(); expect(await card([{ ...video, ...small }])).toBe('film.mov.card.webp');
+    expect(await card([{ ...video, ...small }, { ...image, ...small }])).toBe('image.png.card.webp');
+  });
+  it('uses whichever of a document and a video comes first on the page', async () => {
+    const objects = [{ ...deck, ...small }, { ...video, ...small }] as unknown as Any[], block = (id: string) => ({ id: 'c-' + id, type: 'file', objectId: id });
+    expect(await card(objects, null, [block('video'), block('deck')])).toBe('film.mov.card.webp');
+    expect(await card(objects, null, [block('deck'), block('video')])).toBe('deck.pptx.card.webp');
   });
 });
