@@ -195,7 +195,10 @@ button.wf-stage-picture { cursor: zoom-in; }
 /* ---------- Touch: a finger needs about 44px ---------- */
 @media (pointer: coarse) {
   .company-workspace .mobile-side-toggle { min-width: 44px; min-height: 44px; }
-  .company-workspace .btn, .chat-tabs button, .skill-selector button { min-height: 44px; }
+  .company-workspace .btn, .chat-tabs button, .skill-selector button, .profile-tabs button { min-height: 44px; }
+  .company-workspace .talent-save, .company-workspace .job-menu-button, .company-workspace .talent-actions .icon-button { width: 44px; height: 44px; }
+  .company-workspace .job-menu { margin: -10px -12px 0 -8px; }
+  .company-workspace .talent-select { width: 28px; height: 28px; }
   /* Text links grow a tappable area without moving what is around them. */
   .company-workspace .text-link { position: relative; }
   .company-workspace .text-link::before { content: ""; position: absolute; inset: -14px -4px; }

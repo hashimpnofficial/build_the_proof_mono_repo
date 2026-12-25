@@ -61,12 +61,23 @@ test('text boxes do not zoom, placeholders fit and buttons are big enough to tap
     const boxes=[...document.querySelectorAll('input,select,textarea')].filter(seen).filter(e=>!/checkbox|radio|file|range|color/.test(e.type));
     return{small:boxes.filter(e=>parseFloat(getComputedStyle(e).fontSize)<16).map(e=>e.outerHTML.slice(0,90)),
       cut:boxes.filter(e=>{if(!e.placeholder||e.tagName!=='INPUT')return false;const s=getComputedStyle(e);pen.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;return pen.measureText(e.placeholder).width>e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)+1;}).map(e=>e.placeholder),
-      short:[...document.querySelectorAll('.astryx-button,.btn,.chat-tabs button,.explore-chips button,.site-footer a')].filter(seen).filter(e=>e.getBoundingClientRect().height<43.5).map(e=>(e.getAttribute('aria-label')||e.textContent).trim().slice(0,30)+' '+e.getBoundingClientRect().height)};
+      short:[...document.querySelectorAll('.astryx-button,.btn,.chat-tabs button,.explore-chips button,.site-footer a,.talent-save,.talent-actions .icon-button,.job-menu-button,.profile-tabs button')].filter(seen).filter(e=>e.getBoundingClientRect().height<43.5).map(e=>(e.getAttribute('aria-label')||e.textContent).trim().slice(0,30)+' '+e.getBoundingClientRect().height)};
   });
   const check=async urls=>{for(const url of urls){await open(page,url);const r=await look();expect(r,url).toEqual({small:[],cut:[],short:[]});}};
   await check(['/','/proofs','/contact','/builders/aisha-patel'].map(r=>'http://localhost:5001'+r));
   await login(page,5002,'builder1@demo.test');await check(['dashboard','proofs','explore','opportunities','applications','bookmarks','messages','settings'].map(r=>builder+r));
   await login(page,5005,'orbit-commerce-owner@demo.test');await check(['dashboard','talent','saved-talent','opportunities','applications','challenges/new','messages','settings'].map(r=>'http://localhost:5005/company/'+r));
+});
+test('company forms show every step, and the saved talent tools fit',async({page})=>{
+  test.setTimeout(120000);const company='http://localhost:5005/company/';await login(page,5005,'orbit-commerce-owner@demo.test');
+  for(const width of [360,390])for(const route of ['opportunities/new','challenges/new']){
+    await page.setViewportSize({width,height:844});await open(page,company+route);
+    const steps=page.getByRole('navigation',{name:'Form progress'}).getByRole('button');await expect(steps).toHaveCount(4);
+    // Every step is inside the bar, with its whole name.
+    expect(await steps.evaluateAll(all=>all.filter(b=>{const box=b.getBoundingClientRect(),bar=b.parentElement.getBoundingClientRect(),name=b.querySelector('strong');return box.right>bar.right+1||name.scrollWidth>b.clientWidth;}).map(b=>b.textContent)),route+' '+width).toEqual([]);
+  }
+  await page.setViewportSize({width:390,height:844});await open(page,company+'saved-talent');
+  const tops=await Promise.all(['Export','Remove'].map(async name=>(await page.getByRole('button',{name,exact:true}).boundingBox()).y));expect(tops[0]).toBe(tops[1]);
 });
 test('fact tiles leave no gap at the end',async({page})=>{
   await login(page,5002,'builder1@demo.test');await open(page,builder+'opportunities/fieldnote-finance/demo-role-10');
