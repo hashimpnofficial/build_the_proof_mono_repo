@@ -105,3 +105,18 @@ test('activity extends the session: a refresh pushes its expiry a full 30 days o
   expect(extended).toBeGreaterThan(29 * DAY);
   expect(extended).toBeLessThan(31 * DAY);
 });
+test('someone on the company setup page can sign out',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await login(page,5005,'orbit-commerce-owner@demo.test');
+  // Show the page a new account gets: setup not finished, no company yet and none remembered.
+  await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});
+  await page.route('**/api/v1/auth/me',async route=>{if(route.request().method()!=='GET')return route.continue();const response=await route.fetch(),body=await response.json();await route.fulfill({response,json:{...body,data:{...body.data,onboardingCompletedAt:null}}});});
+  await page.route(/\/api\/v1\/companies(\?|$)/,async route=>{if(route.request().method()!=='GET')return route.continue();const response=await route.fetch(),body=await response.json();await route.fulfill({response,json:{...body,data:[]}});});
+  await page.goto('http://localhost:5005/company/dashboard');
+  await expect(page.getByRole('heading',{name:'Set up your company'})).toBeVisible();
+  const out=page.getByRole('button',{name:'Sign out'});expect((await out.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({path:'test-results/setup-390.png'});
+  await out.click();await expect(page).toHaveURL('http://localhost:5001/login');
+  await page.unrouteAll();await page.goto('http://localhost:5005/company/dashboard');
+  await expect(page.getByRole('heading',{name:'Sign in to Company Portal'})).toBeVisible();
+});
