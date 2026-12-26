@@ -156,6 +156,8 @@ button.wf-stage-picture { cursor: zoom-in; }
 .wf-key { font-family: monospace; letter-spacing: .05em; word-break: break-all; }
 
 /* ---------- Setup ---------- */
+.setup-exit { display: flex; align-items: center; justify-content: flex-end; gap: 16px; max-width: 1080px; margin: 0 auto; padding: 12px 20px 0; } .setup-exit p { margin: 0; }
+.setup-exit .text-link { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .wf-setup { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; max-width: 1080px; margin: 0 auto; padding: 24px 20px 48px; }
 .wf-setup .wf-stages, .wf-setup > .wf-full { grid-column: 1 / -1; }
 .wf-group { display: grid; gap: 18px; } .wf-group + .wf-group { padding-top: 28px; border-top: 1px solid var(--border); }

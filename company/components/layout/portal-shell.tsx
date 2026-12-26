@@ -100,7 +100,16 @@ function Shell({ children }: { children: React.ReactNode }) {
   if (!profile) return <div className="fullscreen-login">{children}</div>;
   if (profile.role === "company" && profile.onboardingCompletedAt === null) {
     if (loading) return <main id="main-content"><Skeleton /></main>;
-    if (!company) return <main id="main-content" className="fullscreen-login"><OnboardingFlow /></main>;
+    // No menu here yet, so this is the only way out for someone who signed in with the wrong account.
+    if (!company) return (
+      <main id="main-content" className="fullscreen-login">
+        <div className="setup-exit">
+          {logoutError && <p role="alert">{logoutError}</p>}
+          <button type="button" className="text-link" onClick={() => void signOut()}><LogOut size={16} /> Sign out</button>
+        </div>
+        <OnboardingFlow />
+      </main>
+    );
   }
 
   const recruit = Boolean(company && canRecruit(company));
