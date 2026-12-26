@@ -173,7 +173,7 @@ input[type=file]::file-selector-button:hover { background: var(--surface); }
 .topbar-mobile-actions .account-pop-panel { left: auto; right: 0; bottom: auto; top: calc(100% + 8px); }
 @media (min-width: 1024px) { .app-topbar.is-home { display: none; } }
 
-.mobile-nav-dialog { margin: 0; inset: 0 auto 0 0; width: min(320px, 88vw); max-height: 100dvh; height: 100dvh; padding: 0; border: 0; border-radius: 0 20px 20px 0; background: var(--panel); box-shadow: var(--shadow-2); }
+.mobile-nav-dialog { margin: 0; inset: 0 auto 0 0; width: min(320px, 88vw); max-height: 100dvh; height: 100dvh; padding: 0; border: 0; border-radius: 0 20px 20px 0; background: var(--panel); color: var(--text); box-shadow: var(--shadow-2); }
 .mobile-nav-dialog[open] { display: block; }
 .mobile-nav-inner { display: flex; flex-direction: column; gap: 14px; min-height: 100%; padding: 16px; overflow-y: auto; }
 .mobile-nav-dialog::backdrop { background: rgba(17, 24, 39, .35); }

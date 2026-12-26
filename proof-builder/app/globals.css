@@ -9,6 +9,9 @@
 @import "./media.css";
 
 :root {
+  /* Light only. The library says "light dark", which gives dialogs white text on a dark-mode device. */
+  color-scheme: light;
+
   /* Google Light Theme Tokens */
   --background: #ffffff;
   --surface: #f8f9fa;
