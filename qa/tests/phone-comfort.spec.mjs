@@ -84,3 +84,15 @@ test('fact tiles leave no gap at the end',async({page})=>{
   const wide=await page.getByRole('list',{name:'About this role'}).evaluate(el=>{const last=el.lastElementChild.getBoundingClientRect(),all=el.getBoundingClientRect();return Math.abs(last.right-all.right);});
   expect(wide).toBeLessThan(2);
 });
+test('a phone in dark mode still shows the light pages, menu included',async({page})=>{
+  // The library's stylesheet says pages support dark mode; ours are light only. A native dialog took
+  // the browser's dark text colour from that, so the company name was white on white in the menu.
+  await page.emulateMedia({colorScheme:'dark'});
+  await login(page,5005,'orbit-commerce-owner@demo.test');await open(page,'http://localhost:5005/company/dashboard');
+  await page.getByRole('button',{name:'Open navigation'}).click();
+  const name=page.getByRole('dialog',{name:'Navigation'}).locator('.company-switcher strong');await expect(name).toBeVisible();
+  await expect(name).toHaveCSS('color','rgb(17, 24, 39)');
+  for(const url of ['http://localhost:5005/company/dashboard','http://localhost:5002/login','http://localhost:5001/']){
+    await page.goto(url);await expect(page.locator('html'),url).toHaveCSS('color-scheme','light');
+  }
+});
