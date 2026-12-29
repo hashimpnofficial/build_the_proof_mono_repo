@@ -220,7 +220,7 @@ export interface BuilderApplicationDto {
   updatedAt: string;
   withdrawnAt: string | null;
   proofs: { proofId: string; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotPublishedAt: string; proofAvailable: boolean; /** Only when one application is opened. */ thumbnailUrl?: string | null }[];
-  stageEvents: { id: string; fromStage: ApplicationStageValue | null; toStage: ApplicationStageValue; createdAt: string }[];
+  stageEvents: { id: string; fromStage: ApplicationStageValue | null; toStage: ApplicationStageValue; createdAt: string; /** What the company wrote to the candidate with this move. */ message?: string | null }[];
   interviews?: InterviewDto[];
 }
 
@@ -230,6 +230,9 @@ export interface InterviewDto {
   durationMinutes: number;
   type: "PHONE" | "VIDEO" | "IN_PERSON" | "TECHNICAL" | "PANEL";
   location: string | null;
+  /** Always an https address. Older interviews may hold their link in `location`. */
+  meetingUrl?: string | null;
+  instructions?: string | null;
   status: "SCHEDULED" | "COMPLETED" | "CANCELLED" | "RESCHEDULED";
   createdAt: string;
 }

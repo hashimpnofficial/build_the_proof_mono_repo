@@ -10,7 +10,7 @@ const load = name => {
   new Function('exports', 'module', code)(mod.exports, mod);
   return mod.exports;
 };
-const {groupOf, groupCounts, trackSteps} = load('application-groups.ts');
+const {groupOf, groupCounts, trackSteps, timeline} = load('application-groups.ts');
 const {postedAgo, deadlineInfo, span} = load('dates.ts');
 const app = (stage, events = [], extra = {}) => ({stage, withdrawnAt: null, createdAt: '2026-09-12T10:00:00Z', stageEvents: events.map(([toStage, createdAt]) => ({toStage, createdAt})), ...extra});
 const states = a => trackSteps(a).map(s => s.state);
@@ -57,4 +57,26 @@ test('challenge length reads in days or weeks, and is unknown without both dates
   assert.equal(span('2026-09-01T00:00:00Z', '2026-09-03T00:00:00Z'), '2 days');
   assert.equal(span('2026-09-01T00:00:00Z', '2026-09-29T00:00:00Z'), '4 weeks');
   assert.equal(span(null, '2026-09-29T00:00:00Z'), null);
+});
+
+test('the timeline tells the reached steps with their dates and messages, then what is still open', () => {
+  const a = app('SHORTLISTED', [['SHORTLISTED', '2026-09-18T00:00:00Z'], ['UNDER_REVIEW', '2026-09-14T00:00:00Z']]);
+  a.stageEvents[0].message = 'We liked your work.';
+  const steps = timeline(a, 2);
+  assert.deepEqual(steps.map(s => [s.title, s.state]), [['Application submitted', 'done'], ['Under review', 'done'], ['Shortlisted', 'current'], ['Interview', 'todo'], ['Final result', 'todo']]);
+  assert.equal(steps[0].text, 'Your application and 2 proofs were sent.');
+  assert.equal(steps[2].message, 'We liked your work.');
+  assert.equal(steps[3].text, null);
+  assert.equal(timeline(a, 1)[0].text, 'Your application and proof were sent.');
+  assert.equal(timeline(a, 0)[0].text, 'Your application was sent.');
+});
+test('an application that ended shows only what happened, and how it ended', () => {
+  const rejected = app('REJECTED', [['REJECTED', '2026-09-20T00:00:00Z']]);
+  rejected.stageEvents[0].message = 'Thank you for applying.';
+  assert.deepEqual(timeline(rejected, 0).map(s => s.title), ['Application submitted', 'Not selected']);
+  assert.equal(timeline(rejected, 0)[1].message, 'Thank you for applying.');
+  const withdrawn = timeline(app('UNDER_REVIEW', [], {withdrawnAt: '2026-09-20T00:00:00Z'}), 0);
+  assert.deepEqual(withdrawn.map(s => s.title), ['Application submitted', 'Under review', 'Withdrawn']);
+  assert.equal(withdrawn[2].at, '2026-09-20T00:00:00Z');
+  assert.deepEqual(timeline(app('HIRED'), 0).map(s => s.state), ['done', 'done', 'done', 'done', 'done']);
 });

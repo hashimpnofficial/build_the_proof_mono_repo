@@ -22,6 +22,14 @@ export function meetingLink(place: string | null | undefined): string | null {
   try { return new URL(text).href; } catch { return null; }
 }
 
+const MODE: Record<string, string> = { VIDEO: "Video call", PHONE: "Phone call", IN_PERSON: "In person", TECHNICAL: "Technical interview", PANEL: "Panel interview" };
+/** How to join an interview: its link, what kind of meeting it is, and a place when that is not just the link again. */
+export function howToJoin(i: { type: string; location: string | null; meetingUrl?: string | null }): { link: string | null; mode: string; place: string | null } {
+  const placeLink = meetingLink(i.location), link = meetingLink(i.meetingUrl) ?? placeLink;
+  const isMeet = link !== null && new URL(link).hostname === "meet.google.com";
+  return { link, mode: isMeet ? "Google Meet" : MODE[i.type] ?? "Interview", place: placeLink ? null : i.location?.trim() || null };
+}
+
 type Meeting = { scheduledAt: string; durationMinutes: number; status: string };
 /** The interview to get ready for: planned, and not finished yet. */
 export function nextInterview<T extends Meeting>(list: readonly T[] | undefined, now = new Date()): T | null {

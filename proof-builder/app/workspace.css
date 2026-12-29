@@ -39,6 +39,7 @@
 /* Decorative washes. */
 .wash-home { background: linear-gradient(105deg, #d6eaff 0%, #e6f3ff 45%, #f4f9ff 80%, #fbfdff 100%); }
 .wash-hero { background: linear-gradient(100deg, #e1edff 0%, #e6efff 48%, #ece6ff 78%, #f6e3fb 100%); }
+.wash-sky { background: linear-gradient(105deg, #e3edff 0%, #d5e4ff 55%, #c3d9ff 100%); }
 .wash-panel { background: linear-gradient(100deg, #eaf2ff 0%, #edf4ff 60%, #e3eeff 100%); }
 .wash-night { background: radial-gradient(90% 160% at 74% 50%, #0c3b33 0%, #071b24 42%, #050b16 100%); }
 .text-brand-gradient { background: linear-gradient(90deg, #0062ff 0%, #0a86e6 55%, #08a3b8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }

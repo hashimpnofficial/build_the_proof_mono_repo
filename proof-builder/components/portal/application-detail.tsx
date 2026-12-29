@@ -13,7 +13,7 @@ import { DetailSkeleton } from "@/components/common/skeleton";
 import { apiClient } from "@/lib/api/client";
 import { trackSteps } from "@/lib/application-groups";
 import { fullDay } from "@/lib/dates";
-import { interviewStatus, meetingLink, nextInterview } from "@/lib/role-detail";
+import { howToJoin, interviewStatus, nextInterview } from "@/lib/role-detail";
 import { publicAppHref } from "@/lib/role-apps";
 import { formatEnumLabel } from "@/lib/utils";
 import type { BuilderApplicationDto, InterviewDto } from "@/types";
@@ -26,7 +26,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday:
 
 /** The interview to get ready for: a calendar leaf, what it is, and the link when there is one. */
 function InterviewTicket({ interview, company }: { interview: InterviewDto; company: string }) {
-  const at = new Date(interview.scheduledAt), link = meetingLink(interview.location);
+  const at = new Date(interview.scheduledAt), { link, mode, place } = howToJoin(interview);
   return (
     <HStack as="section" aria-label="Next interview" className="flex-col overflow-hidden rounded-2xl bg-accent-muted sm:flex-row">
       <VStack aria-hidden="true" justify="center" className="shrink-0 bg-accent-bg px-6 py-5 text-white">
@@ -35,9 +35,10 @@ function InterviewTicket({ interview, company }: { interview: InterviewDto; comp
       </VStack>
       <HStack gap={4} align="center" justify="between" wrap="wrap" className="min-w-0 flex-1 px-6 py-5">
         <VStack gap={0.5} className="min-w-0">
-          <Heading level={2} weight="semibold">{formatEnumLabel(interview.type)} interview</Heading>
+          <Heading level={2} weight="semibold">{mode === "Google Meet" ? "Interview on Google Meet" : `${formatEnumLabel(interview.type)} interview`}</Heading>
           <Text as="p">{when(interview.scheduledAt)}</Text>
-          <Text as="p" color="secondary" className="[overflow-wrap:anywhere]">{interview.durationMinutes} minutes with {company}{interview.location && !link ? `. Place: ${interview.location}` : ""}</Text>
+          <Text as="p" color="secondary" className="[overflow-wrap:anywhere]">{interview.durationMinutes} minutes with {company}{place ? `. Place: ${place}` : ""}</Text>
+          {interview.instructions && <Text as="p" className="mt-2 max-w-2xl whitespace-pre-wrap [overflow-wrap:anywhere]"><Text type="inherit" weight="semibold">Interview Instructions: </Text>{interview.instructions}</Text>}
         </VStack>
         {link && <Button variant="primary" size="lg" label="Open meeting link" icon={<Video size={18} />} href={link} target="_blank" rel="noreferrer" className="h-11 px-6" />}
       </HStack>
@@ -89,11 +90,11 @@ export function ApplicationDetail({ id }: { id: string }) {
   const next = isOpen ? nextInterview(app.interviews) : null;
   const others = (app.interviews ?? []).filter(i => i.id !== next?.id);
   const history = [
-    ...(app.withdrawnAt ? [{ id: "withdrawn", text: "You withdrew your application", at: app.withdrawnAt }] : []),
-    ...[...app.stageEvents].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(e => ({ id: e.id, text: STAGE_TEXT[e.toStage] ?? formatEnumLabel(e.toStage), at: e.createdAt })),
+    ...(app.withdrawnAt ? [{ id: "withdrawn", text: "You withdrew your application", at: app.withdrawnAt, message: null }] : []),
+    ...[...app.stageEvents].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(e => ({ id: e.id, text: STAGE_TEXT[e.toStage] ?? formatEnumLabel(e.toStage), at: e.createdAt, message: e.message })),
   ];
   // Older applications have no event for the day they were sent.
-  if (!app.stageEvents.some(e => e.toStage === "APPLIED")) history.push({ id: "applied", text: STAGE_TEXT.APPLIED!, at: app.createdAt });
+  if (!app.stageEvents.some(e => e.toStage === "APPLIED")) history.push({ id: "applied", text: STAGE_TEXT.APPLIED!, at: app.createdAt, message: null });
 
   return (
     <VStack gap={8}>
@@ -128,7 +129,7 @@ export function ApplicationDetail({ id }: { id: string }) {
         <VStack as="section" gap={2} className="min-w-0 flex-[2_1_280px]">
           <Heading level={2} weight="semibold">What has happened</Heading>
           <ul className="list-none p-0">
-            {history.map((h, i) => <li key={h.id} className="flex justify-between gap-4 border-b border-border py-2.5"><Text weight={i === 0 ? "semibold" : "normal"}>{h.text}</Text><Text color="secondary" className="shrink-0">{fullDay(h.at)}</Text></li>)}
+            {history.map((h, i) => <li key={h.id} className="flex justify-between gap-4 border-b border-border py-2.5"><VStack className="min-w-0"><Text weight={i === 0 ? "semibold" : "normal"}>{h.text}</Text>{h.message && h.message !== app.candidateMessage && <Text size="sm" color="secondary" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{h.message}</Text>}</VStack><Text color="secondary" className="shrink-0">{fullDay(h.at)}</Text></li>)}
           </ul>
           {others.length > 0 && <>
             <Heading level={3} weight="semibold" className="mt-3">{next ? "Other interviews" : "Interviews"}</Heading>

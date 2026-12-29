@@ -22,13 +22,50 @@ test('application: shows the work sent and the coming interview with its link', 
   await expect(work.getByRole('link', { name: /^View proof: / })).toHaveAttribute('href', /\/proofs\/demo-project-/);
 });
 
-test('application: the company message reaches the builder; the private note and reason do not', async ({ page, playwright }) => {
-  const id = uid(16, 3), message = 'Thank you for showing us your dashboard work. We chose someone with more retail experience.';
-  const reason = 'Private reason: salary range did not match our budget.';
+/** Signs a company owner in to the API, for the half of a test that happens on the company's side. */
+async function companyApi(playwright) {
   const company = await playwright.request.newContext({ extraHTTPHeaders: { Origin: 'http://localhost:5005' } });
   const signedIn = await company.post(API + '/auth/login', { data: { email: 'orbit-commerce-owner@demo.test', password } });
   expect(signedIn.status()).toBe(200);
-  const { accessToken } = (await signedIn.json()).data, headers = accessToken ? { Authorization: 'Bearer ' + accessToken } : {};
+  const { accessToken } = (await signedIn.json()).data;
+  return { company, headers: accessToken ? { Authorization: 'Bearer ' + accessToken } : {} };
+}
+
+test('my applications: a planned interview shows in the timeline and in recent updates', async ({ page, playwright }) => {
+  const id = uid(16, 0), before = sql(`SELECT stage FROM applications WHERE id = '${id}'`), started = sql('SELECT now()');
+  const { company, headers } = await companyApi(playwright);
+  try {
+    sql(`UPDATE applications SET stage = 'SHORTLISTED' WHERE id = '${id}'`);
+    const planned = await company.post(`${API}/applications/${id}/interviews`, { headers, data: { scheduledAt: new Date(Date.now() + 36e5).toISOString(), durationMinutes: 30, type: 'VIDEO', meetingUrl: 'https://meet.google.com/abc-defg-hij', instructions: 'Bring two projects.', notes: 'Private: ask about salary.' } });
+    expect(planned.status()).toBe(201);
+    await login(page, 5002, 'builder1@demo.test');
+    await open(page, 'applications');
+    const title = page.getByTestId('application-card').filter({ hasText: 'Orbit Commerce' }).first().getByRole('button', { name: /^Show the timeline/ });
+    await title.click();
+    await expect(title).toHaveAttribute('aria-pressed', 'true');
+    const timeline = page.getByTestId('application-timeline');
+    for (const text of ['Interview Scheduled', 'Action Required', 'Google Meet', 'Bring two projects.', 'Final result']) await expect(timeline).toContainText(text);
+    await expect(timeline.getByRole('link', { name: /^Open meeting link/ })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+    await expect(main(page)).not.toContainText('Private: ask about salary.');
+    await expect(page.getByRole('region', { name: 'Recent Updates' })).toContainText('Interview scheduled');
+    // On a phone the timeline opens under its card, and closes again.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await title.click();
+    await expect(timeline).toHaveCount(0);
+    await title.click();
+    await expect(timeline).toBeVisible();
+  } finally {
+    await company.dispose();
+    sql(`DELETE FROM interview_schedules WHERE "applicationId" = '${id}' AND "createdAt" >= '${started}'`);
+    sql(`DELETE FROM application_stage_events WHERE "applicationId" = '${id}' AND "createdAt" >= '${started}'`);
+    sql(`UPDATE applications SET stage = '${before}' WHERE id = '${id}'`);
+  }
+});
+
+test('application: the company message reaches the builder; the private note and reason do not', async ({ page, playwright }) => {
+  const id = uid(16, 3), message = 'Thank you for showing us your dashboard work. We chose someone with more retail experience.';
+  const reason = 'Private reason: salary range did not match our budget.';
+  const { company, headers } = await companyApi(playwright);
   const application = (await (await company.get(API + '/applications/' + id, { headers })).json()).data;
   if (application.stage !== 'REJECTED') {
     const rejected = await company.post(`${API}/applications/${id}/reject`, { headers, data: { reason, candidateMessage: message, expectedUpdatedAt: application.updatedAt } });
@@ -55,18 +92,22 @@ test('job: pay and deadline are shown, and picking work then agreeing sends an a
   await expect(facts).toContainText('Pay each month');
   await expect(facts).toContainText(/Last day to apply|Closes in/);
 
-  const send = page.getByRole('button', { name: 'Send application' }), choice = page.getByTestId('proof-choice').and(page.locator(':enabled')).first();
+  const send = page.getByRole('button', { name: 'Send Application' }), choice = page.getByTestId('proof-choice').and(page.locator(':enabled')).first();
   await choice.click();
   await expect(choice).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('1 of 5 chosen')).toBeVisible();
   await expect(send).toBeDisabled();
   await page.getByRole('checkbox', { name: /^I agree to share/ }).check();
-  await page.getByLabel(/^Note to Orbit Commerce/).fill('My dashboard proof fits this role best.');
+  await page.getByLabel(/^Cover Letter/).fill('My dashboard proof fits this role best.');
   await send.click();
   await expect(page.getByRole('heading', { name: 'Your application was sent' })).toBeVisible();
   await page.getByRole('link', { name: 'Track this application' }).click();
   await expect(page).toHaveURL(/\/user\/applications\/[a-f0-9-]+$/);
   await expect(page.getByText('My dashboard proof fits this role best.')).toBeVisible();
+  // The job page remembers it, instead of offering the form again.
+  await open(page, 'opportunities/orbit-commerce/demo-role-1');
+  await expect(page.getByRole('heading', { name: 'You applied for this role' })).toBeVisible();
+  await expect(send).toHaveCount(0);
 });
 
 test('following: unfollow and follow again from the list', async ({ page }) => {
