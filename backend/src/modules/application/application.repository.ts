@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma.js';
+import type { Actor } from '@/types/actor.js';
 import type { Prisma, PrismaClient, ApplicationStage, OpportunityStatus } from '@prisma/client';
 
 type Tx = Prisma.TransactionClient | PrismaClient;
@@ -52,6 +53,16 @@ export async function findById(id: string, tx: Tx = prisma) {
     where: { id },
     include: includeRelations,
   });
+}
+
+/** A builder's own application to a job, for the public job page. One per job, so a withdrawn one counts too. */
+export async function viewerContext(opportunityId: string, actor: Actor | null) {
+  if (actor?.platformRole !== 'BUILDER') return null;
+  const own = await prisma.application.findUnique({
+    where: { opportunityId_builderId: { opportunityId, builderId: actor.userId } },
+    select: { id: true, stage: true },
+  });
+  return own ? { hasApplied: true, applicationId: own.id, applicationStage: own.stage } : null;
 }
 
 export type AttachProofData = {

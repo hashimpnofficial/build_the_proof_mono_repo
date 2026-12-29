@@ -60,6 +60,17 @@ afterAll(async () => {
   if (db) await stopTestDatabase(db);
 });
 
+describe('the job page', () => {
+  it('knows the builder who applied, and nobody else', async () => {
+    const { viewerContext } = await import('@/modules/application/application.repository.js');
+    const app = await applied('SHORTLISTED'), other = await applied('APPLIED', closedJobId);
+    expect(await viewerContext(jobId, app.builder)).toEqual({ hasApplied: true, applicationId: app.id, applicationStage: 'SHORTLISTED' });
+    expect(await viewerContext(jobId, other.builder)).toBeNull();
+    expect(await viewerContext(jobId, recruiter)).toBeNull();
+    expect(await viewerContext(jobId, null)).toBeNull();
+  });
+});
+
 describe('scheduling an interview', () => {
   it.each(['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED'] as const)('moves a candidate from %s to Interview and tells them once', async stage => {
     const app = await applied(stage);

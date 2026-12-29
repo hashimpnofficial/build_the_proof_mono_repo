@@ -19,9 +19,8 @@ export interface OpportunityPublicServiceDeps {
   fileService?: Pick<FileService, 'resolveUrl'>;
   /**
    * The caller's application context for a given opportunity — governs the
-   * detail response's `viewer` block. Injected because the Application module
-   * doesn't exist until ticket 120; without one, every viewer reads null,
-   * which is simply correct until then (nobody can have applied yet).
+   * detail response's `viewer` block. Injected so this module does not depend on
+   * the Application module; without one, every viewer reads null.
    */
   getViewerContext?: (opportunityId: string, actor: Actor | null) => Promise<ViewerContext | null>;
 }
