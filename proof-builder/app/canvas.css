@@ -127,23 +127,23 @@ input[type=file]::file-selector-button:hover { background: var(--surface); }
 .rail-link.active .rail-label { font-weight: 600; }
 .rail-create:focus-visible, .rail-link:focus-visible { outline: none; }
 .rail-create:focus-visible .rail-create-dot, .rail-link:focus-visible .rail-icon { box-shadow: var(--ring); outline: 2px solid var(--primary); outline-offset: 1px; }
-.rail-company { display: grid; place-items: center; width: 44px; height: 44px; margin: 2px 0 2px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
-.rail-company .company-avatar { width: 34px; height: 34px; border-radius: 10px; }
-.rail-company:hover { background: var(--surface-hover); }
-.side-panel .company-switcher { margin: 0 0 4px; }
 .rail-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 12px; }
 .notification-dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--tone-red); border: 2px solid var(--bg); }
 
 .account-pop { position: relative; }
 .account-pop .avatar { color: var(--primary-text); }
-.account-pop > summary { list-style: none; cursor: pointer; border-radius: 50%; display: grid; place-items: center; }
+.account-pop > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; border-radius: var(--radius-control); list-style: none; cursor: pointer; }
+.account-pop > summary:hover, .account-pop[open] > summary { background: var(--surface-hover); }
+.account-name { max-width: 180px; overflow: hidden; font-size: var(--text-nav); font-weight: 600; line-height: var(--leading-nav); text-overflow: ellipsis; white-space: nowrap; }
+.company-pop .company-avatar { width: 34px; height: 34px; border-radius: 10px; }
+.company-pop .pop-panel button { justify-content: space-between; } .company-pop .pop-panel button span { min-width: 0; overflow-wrap: anywhere; } .company-pop .pop-panel { max-height: min(420px, 70vh); overflow-y: auto; }
 .account-pop > summary::-webkit-details-marker { display: none; }
 .account-pop > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.account-pop-panel { position: absolute; left: calc(100% + 10px); bottom: 0; z-index: 40; min-width: 230px; display: grid; gap: 2px; padding: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-2); }
-.account-pop-panel strong { padding: 8px 10px 10px; font-size: var(--text-nav); font-weight: 500; line-height: var(--leading-nav); border-bottom: 1px solid var(--border); margin-bottom: 4px; }
-.account-pop-panel a, .account-pop-panel button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: var(--text-nav); font-weight: 500; line-height: var(--leading-nav); text-align: left; text-decoration: none; cursor: pointer; }
-.account-pop-panel a:hover, .account-pop-panel button:hover { background: var(--surface); }
-.account-pop-panel [role=alert] { margin: 4px 10px; color: var(--danger); font-size: var(--text-card-desc); line-height: var(--leading-card-desc); }
+.account-pop .pop-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; min-width: 230px; display: grid; gap: 2px; padding: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-2); }
+.account-pop .pop-panel strong { padding: 8px 10px 10px; font-size: var(--text-nav); font-weight: 500; line-height: var(--leading-nav); border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.account-pop .pop-panel a, .account-pop .pop-panel button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: var(--text-nav); font-weight: 500; line-height: var(--leading-nav); text-align: left; text-decoration: none; cursor: pointer; }
+.account-pop .pop-panel a:hover, .account-pop .pop-panel button:hover { background: var(--surface); }
+.account-pop .pop-panel [role=alert] { margin: 4px 10px; color: var(--danger); font-size: var(--text-card-desc); line-height: var(--leading-card-desc); }
 
 .side-panel { position: sticky; top: 0; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 16px 12px 16px 4px; }
 .side-panel[hidden] { display: none; }
@@ -169,9 +169,11 @@ input[type=file]::file-selector-button:hover { background: var(--surface); }
 .app-topbar .topbar-search-wrap { flex: 1; max-width: 560px; }
 .app-panel > .portal-content { max-width: 1440px; margin: 0 auto; padding: 28px 32px 48px; }
 .mobile-only { display: none !important; }
-.topbar-mobile-actions { margin-left: auto; align-items: center; gap: 6px; }
-.topbar-mobile-actions .account-pop-panel { left: auto; right: 0; bottom: auto; top: calc(100% + 8px); }
-@media (min-width: 1024px) { .app-topbar.is-home { display: none; } }
+.topbar-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.topbar-actions > * + * { position: relative; } .topbar-actions > * + *::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: -6px; width: 1px; background: var(--border); }
+.topbar-actions .notification-dot { border-color: var(--panel); }
+/* Home has no search here, so the actions lie on its banner. */
+@media (min-width: 1024px) { .app-panel { position: relative; } .app-topbar.is-home { position: absolute; inset: 0 0 auto; border: 0; background: none; backdrop-filter: none; } }
 
 .mobile-nav-dialog { margin: 0; inset: 0 auto 0 0; width: min(320px, 88vw); max-height: 100dvh; height: 100dvh; padding: 0; border: 0; border-radius: 0 20px 20px 0; background: var(--panel); color: var(--text); box-shadow: var(--shadow-2); }
 .mobile-nav-dialog[open] { display: block; }
@@ -187,6 +189,7 @@ input[type=file]::file-selector-button:hover { background: var(--surface); }
   .mobile-only { display: flex !important; }
   .rail-icon-btn.mobile-only { justify-content: center; align-items: center; }
   .app-topbar { padding: 0 16px; }
+  .topbar-actions .company-pop, .account-name, .account-arrow { display: none; } .topbar-actions { gap: 6px; } .topbar-actions > * + *::before { content: none; }
   .app-panel > .portal-content { padding: 20px 16px 40px; }
 }
 
