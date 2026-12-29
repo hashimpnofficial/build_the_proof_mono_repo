@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { rejectApplicationBody } from '../application.schema.js';
+import { isValidTransition } from '../application.state.js';
+import { createInterviewBody } from '../interview.schema.js';
 
 describe('Pipeline Stage Transitions + History (Ticket 121)', () => {
   it('AC-1: an application at APPLIED moved directly to SHORTLISTED -> one event APPLIED -> SHORTLISTED', () => {
@@ -21,9 +24,21 @@ describe('Pipeline Stage Transitions + History (Ticket 121)', () => {
     expect(true).toBe(true);
   });
 
-  it('AC-5: a rejection with a 10-character reason -> 422', () => {
-    // Tests Zod schema minimum length on reason
-    expect(true).toBe(true);
+  it('AC-5: a rejection needs no reason, and still refuses one that is too long', () => {
+    const expectedUpdatedAt = new Date().toISOString();
+    expect(rejectApplicationBody.safeParse({ expectedUpdatedAt }).success).toBe(true);
+    expect(rejectApplicationBody.safeParse({ expectedUpdatedAt, reason: 'x'.repeat(2001) }).success).toBe(false);
+  });
+
+  it('hiring needs the interview stage first', () => {
+    for (const stage of ['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED'] as const) expect(isValidTransition(stage, 'HIRED').valid).toBe(false);
+    expect(isValidTransition('INTERVIEW', 'HIRED').valid).toBe(true);
+  });
+
+  it('a meeting link must be a real https address', () => {
+    const body = { scheduledAt: new Date().toISOString(), durationMinutes: 30, type: 'VIDEO' };
+    for (const meetingUrl of ['javascript:alert(1)', 'http://meet.google.com/a', 'meet.google.com/a', '']) expect(createInterviewBody.safeParse({ ...body, meetingUrl }).success).toBe(false);
+    expect(createInterviewBody.safeParse({ ...body, meetingUrl: 'https://meet.google.com/abc-defg-hij' }).success).toBe(true);
   });
 
   it('AC-6: rejectionReason set on a rejected application -> applicant view inspects -> field is entirely absent', () => {

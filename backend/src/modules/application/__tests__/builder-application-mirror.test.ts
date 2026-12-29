@@ -55,11 +55,17 @@ describe('Builder Application Mirror (Ticket 123)', () => {
         {
           id: 'se-1', applicationId: 'app-1', fromStage: 'APPLIED', toStage: 'REJECTED',
           actorId: 'recruiter-1', note: 'DANGEROUS_INTERNAL_EVENT_NOTE', // The dangerous data
+          candidateMessage: 'Thank you for applying.',
           createdAt: new Date()
         }
       ],
       proofs: [],
-      interviews: []
+      interviews: [{
+        id: 'iv-1', applicationId: 'app-1', scheduledAt: new Date(), durationMinutes: 30, type: 'VIDEO', location: null,
+        meetingUrl: 'https://meet.google.com/abc-defg-hij', instructions: 'Bring your portfolio.',
+        notes: 'DANGEROUS_INTERVIEW_NOTE', // The dangerous data
+        status: 'SCHEDULED', createdById: 'recruiter-1', createdAt: new Date(), updatedAt: new Date(),
+      }]
     };
 
     const dto = toBuilderApplicationDto(mockApp);
@@ -87,6 +93,10 @@ describe('Builder Application Mirror (Ticket 123)', () => {
     expect((dto as Record<string, unknown>).rejectionReason).toBeUndefined();
     expect((dto.stageEvents[0] as Record<string, unknown>).note).toBeUndefined();
     
+    expect(JSON.stringify(dto)).not.toMatch(/DANGEROUS|DO_NOT_LEAK/);
+    expect(dto.stageEvents[0]!.message).toBe('Thank you for applying.');
+    expect(dto.interviews[0]).toMatchObject({ meetingUrl: 'https://meet.google.com/abc-defg-hij', instructions: 'Bring your portfolio.' });
+
     // Verify candidateMessage (the authorized outbound message) IS included
     expect(dto.candidateMessage).toBe('Sorry, not a fit.');
   });

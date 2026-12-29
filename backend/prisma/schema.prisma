@@ -829,7 +829,10 @@ model ApplicationStageEvent {
   toStage       ApplicationStage
   actorId       String?
   actor         User?             @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// Only the company's team reads this.
   note          String?
+  /// What the company told the candidate with this move.
+  candidateMessage String?
   createdAt     DateTime          @default(now())
 
   @@map("application_stage_events")
@@ -1043,6 +1046,10 @@ model InterviewSchedule {
   durationMinutes Int
   type            InterviewType
   location        String?
+  /// Where to join online. Always an https address.
+  meetingUrl      String?
+  /// What the candidate reads before the interview. `notes` stay with the company's team.
+  instructions    String?
   notes           String?
   status          InterviewStatus @default(SCHEDULED)
 

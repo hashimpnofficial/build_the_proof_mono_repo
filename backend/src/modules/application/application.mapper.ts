@@ -4,6 +4,7 @@ type BuilderProfileSnapshot = {
   username?: string | null;
   headline?: string | null;
   avatarObjectId?: string | null;
+  skills?: { skill: { id: string; name: string } }[];
 };
 
 export type ApplicationFull = Application & {
@@ -33,6 +34,7 @@ export function toCompanyApplicationDto(app: ApplicationFull, avatarUrl: string 
       username: app.builder.builderProfile?.username || 'unknown',
       displayName: app.builder.displayName,
       headline: app.builder.builderProfile?.headline || null,
+      skills: app.builder.builderProfile?.skills?.map(s => s.skill) ?? [],
       avatarUrl,
       // Strictly no email or phone here, regardless of privacy settings
     },
@@ -51,6 +53,7 @@ export function toCompanyApplicationDto(app: ApplicationFull, avatarUrl: string 
       toStage: e.toStage,
       actorId: e.actorId,
       note: e.note, // internal note visible to company
+      message: e.candidateMessage,
       createdAt: e.createdAt,
     })),
     interviews: app.interviews?.map(i => ({
@@ -59,6 +62,8 @@ export function toCompanyApplicationDto(app: ApplicationFull, avatarUrl: string 
       durationMinutes: i.durationMinutes,
       type: i.type,
       location: i.location,
+      meetingUrl: i.meetingUrl,
+      instructions: i.instructions,
       notes: i.notes,
       status: i.status,
       createdAt: i.createdAt,
@@ -108,6 +113,7 @@ export function toBuilderApplicationDto(app: ApplicationFull, logoUrl: string | 
       fromStage: e.fromStage,
       toStage: e.toStage,
       createdAt: e.createdAt,
+      message: e.candidateMessage, // what the company chose to say
       // Note is strictly omitted here
     })),
     interviews: app.interviews?.map(i => ({
@@ -116,6 +122,8 @@ export function toBuilderApplicationDto(app: ApplicationFull, logoUrl: string | 
       durationMinutes: i.durationMinutes,
       type: i.type,
       location: i.location,
+      meetingUrl: i.meetingUrl,
+      instructions: i.instructions,
       status: i.status,
       // Internal notes strictly omitted for builder
     })) || [],

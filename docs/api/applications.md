@@ -352,7 +352,7 @@ Backward movement is permitted **one step at a time** because mis-clicks happen 
 }
 ```
 
-`reason` **required, ≥ 20 characters. Internal — never shown to the applicant.** `candidateMessage` is optional and is what the applicant sees.
+`reason` is optional, ≤ 2,000 characters. **Internal — never shown to the applicant.** `candidateMessage` is optional and is what the applicant sees.
 
 Separating them is deliberate. An honest internal reason is what makes a pipeline auditable and a hiring process improvable; sending it verbatim to a candidate is a different act requiring different words. One field with a flag would eventually leak the wrong one.
 
@@ -411,3 +411,13 @@ getAttachableProof(proofId: string, ownerId: string): Promise<AttachableProof>
 which returns `{ id, title, summary, slug, verifiedAt }` or throws — `PROOF_NOT_OWNED_BY_APPLICANT` or `PROOF_NOT_ATTACHABLE`.
 
 Keeping the seam one function wide means the proof module can change its internals freely, and the two modules can be implemented in parallel against a single agreed signature.
+
+### Interviews
+
+`POST /applications/:id/interviews` takes `scheduledAt` (in the future), `durationMinutes`, `type`, and optionally `location`, `meetingUrl` (`https://` only), `instructions` and `notes`. It moves an `APPLIED`, `UNDER_REVIEW` or `SHORTLISTED` application to `INTERVIEW` in the same transaction. `PATCH` and `DELETE /applications/:id/interviews/:interviewId` change or cancel it. The applicant is notified each time something they can see changes.
+
+`instructions` and `meetingUrl` are shown to the applicant. `notes` are **internal** and never leave the company side.
+
+### Numbered pages and counts
+
+`GET /companies/:companyId/applications?page=2&limit=10` returns `meta.page` and `meta.total` in place of a cursor. `q` matches the applicant's name or a skill on their profile. `stage-counts?jobStatus=PUBLISHED` counts only applications to jobs in that status (repeatable).
