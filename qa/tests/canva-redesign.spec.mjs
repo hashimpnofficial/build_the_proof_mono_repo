@@ -12,8 +12,8 @@ for (const [port, email] of [[5005, 'orbit-commerce-owner@demo.test']]) {
     await ready(page);
     // The Next.js dev-mode badge sits in the bottom-left corner on dev servers only; keep it out of the way.
     await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
-    await page.locator('.rail .account-pop > summary').click();
-    const signOut = page.locator('.rail .account-pop-panel').getByRole('button', { name: /Sign out/ });
+    await page.getByLabel('Account menu').click();
+    const signOut = page.locator('.app-topbar .pop-panel').getByRole('button', { name: /Sign out/ });
     await expect(signOut).toBeVisible();
     // A real pointer at the button's centre must hit the button, not content behind a clipped panel.
     const hit = await signOut.evaluate(el => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el.contains(top); });

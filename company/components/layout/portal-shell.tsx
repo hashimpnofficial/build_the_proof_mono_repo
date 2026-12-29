@@ -4,7 +4,7 @@ import { ShellSkeleton } from "@/components/common/skeleton";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, Briefcase, ChevronDown, HelpCircle, LogOut, Menu, PanelLeft, Search, Settings, X } from "@/lib/icons";
+import { Bell, Briefcase, Building2, Check, ChevronDown, HelpCircle, LogOut, Menu, PanelLeft, Search, Settings, X } from "@/lib/icons";
 import { useWorkspace, WorkspaceProvider, canRecruit } from "@/lib/workspace";
 import { publicAppHref } from "@/lib/role-apps";
 import { logout, apiClient } from "@/lib/api/client";
@@ -13,7 +13,7 @@ import { companyNav, isNavActive as isActive, type NavItem } from "@/lib/navigat
 import { readSidebarMode, writeSidebarMode, type SidebarMode } from "@/lib/sidebar-pref";
 import { OnboardingFlow } from "@/components/auth/onboarding-flow";
 import { SessionLost } from "@/components/common/session-lost";
-import { Drawer, Skeleton } from "@/components/portal/ui";
+import { Drawer, Pop, Skeleton } from "@/components/portal/ui";
 
 type Notification = { id: string; title: string; href: string; readAt: string | null; createdAt: string };
 type RecentRole = { id: string; title: string; status: string };
@@ -53,24 +53,6 @@ function RecentRoles({ companyId }: { companyId: string }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Closes when you click elsewhere, press Escape or choose a link, so it is never left open over the page. */
-function AccountMenu({ initials, name, children }: { initials: string; name: string; children: React.ReactNode }) {
-  const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const close = () => { if (ref.current) ref.current.open = false; };
-    const onPointer = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close(); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && ref.current?.open) { close(); ref.current.querySelector("summary")?.focus(); } };
-    document.addEventListener("pointerdown", onPointer); document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("pointerdown", onPointer); document.removeEventListener("keydown", onKey); };
-  }, []);
-  return (
-    <details ref={ref} className="account-pop">
-      <summary aria-label="Account menu" title={name}><span className="avatar">{initials}</span><span className="account-name">{name}</span></summary>
-      <div className="account-pop-panel" onClick={e => { if ((e.target as HTMLElement).closest("a") && ref.current) ref.current.open = false; }}><strong>{name}</strong>{children}</div>
-    </details>
   );
 }
 
@@ -118,6 +100,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   const onHome = isActive(pathname, "dashboard");
   function toggle() { const next: SidebarMode = panelOpen ? "rail" : "open"; setMode(next); writeSidebarMode(next); }
   const companyLogo = company ? <span className="avatar company-avatar">{company.logoUrl ? <img src={company.logoUrl} alt="" /> : company.displayName.slice(0, 1)}</span> : null;
+  const moreCompanies = hasMoreCompanies && <button type="button" className="btn btn-secondary btn-sm" disabled={loadingCompanies} onClick={() => void loadMoreCompanies()}>{loadingCompanies ? "Loading companies…" : "Load more companies"}</button>;
+  // On a phone the top bar has no room for the company, so it is in the menu.
   const switcher = company && (
     <>
       <div className="company-switcher">
@@ -125,8 +109,16 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div><strong>{company.displayName}</strong>{companies.length > 1 ? <select aria-label="Select company" value={company.id} onChange={e => selectCompany(e.target.value)}>{companies.map(c => <option key={c.id} value={c.id}>{c.displayName}</option>)}</select> : <small>Company workspace</small>}</div>
         {companies.length > 1 && <ChevronDown size={16} />}
       </div>
-      {hasMoreCompanies && <button type="button" className="btn btn-secondary btn-sm" disabled={loadingCompanies} onClick={() => void loadMoreCompanies()}>{loadingCompanies ? "Loading companies…" : "Load more companies"}</button>}
+      {moreCompanies}
     </>
+  );
+  const companyMenu = company && (
+    <Pop className="account-pop company-pop" label={"Company: " + company.displayName} title={company.displayName} summary={<>{companyLogo}<ChevronDown size={16} /></>}>
+      <strong>{company.displayName}</strong>
+      {companies.length > 1 && companies.map(c => <button key={c.id} type="button" data-close="" aria-pressed={c.id === company.id} onClick={() => selectCompany(c.id)}><span>{c.displayName}</span>{c.id === company.id && <Check size={16} />}</button>)}
+      {moreCompanies}
+      <Link href="/company/profile"><Building2 size={16} /> Company profile</Link>
+    </Pop>
   );
   const railLink = (item: NavItem) => {
     const active = isActive(pathname, item.path);
@@ -142,12 +134,13 @@ function Shell({ children }: { children: React.ReactNode }) {
     </button>
   );
   const account = (
-    <AccountMenu initials={profile.initials} name={profile.name}>
+    <Pop className="account-pop" label="Account menu" title={profile.name} summary={<><span className="avatar">{profile.initials}</span><span className="account-name">{profile.name}</span><ChevronDown size={16} className="account-arrow" /></>}>
+      <strong>{profile.name}</strong>
       <Link href="/company/settings?section=security"><Settings size={16} /> Account settings</Link>
       <Link href={publicAppHref("/contact")}><HelpCircle size={16} /> Help and support</Link>
       <button type="button" onClick={() => void signOut()}><LogOut size={16} /> Sign out</button>
       {logoutError && <p role="alert">{logoutError}</p>}
-    </AccountMenu>
+    </Pop>
   );
   const allLinks = [...nav.primary, ...nav.footer];
 
@@ -161,7 +154,6 @@ function Shell({ children }: { children: React.ReactNode }) {
         </div>
         {panelOpen ? (
           <div className="side-scroll">
-            {switcher}
             {nav.create && <Link className="btn side-create" href={"/company/" + nav.create.path}><nav.create.icon size={18} /> {nav.create.label}</Link>}
             <nav aria-label="Main"><FullNav items={allLinks} pathname={pathname} /></nav>
             {company && (
@@ -173,7 +165,6 @@ function Shell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         ) : <>
-          {company && <button type="button" className="rail-company" title={company.displayName} aria-label={"Company: " + company.displayName + ". Open side panel to switch"} onClick={toggle}>{companyLogo}</button>}
           {nav.create && (
             <Link className={"rail-create" + (isActive(pathname, nav.create.path) ? " active" : "")} href={"/company/" + nav.create.path} title={nav.create.label} aria-label={nav.create.label} aria-current={isActive(pathname, nav.create.path) ? "page" : undefined}>
               <span className="rail-create-dot" aria-hidden="true"><nav.create.icon size={20} weight="bold" /></span>
@@ -181,14 +172,14 @@ function Shell({ children }: { children: React.ReactNode }) {
           )}
           <nav className="rail-nav" aria-label="Main">{nav.primary.map(railLink)}</nav>
         </>}
-        <div className={panelOpen ? "side-foot" : "rail-foot"}>{!panelOpen && nav.footer.map(railLink)}{bell}{account}</div>
+        {!panelOpen && <div className="rail-foot">{nav.footer.map(railLink)}</div>}
       </aside>
 
       <div className="app-panel">
         <header className={"app-topbar" + (onHome ? " is-home" : "")}>
           <button type="button" className="rail-icon-btn mobile-only" aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)}><Menu size={20} /></button>
           {!onHome && <form className="global-search" onSubmit={e => { e.preventDefault(); router.push("/company/talent?q=" + encodeURIComponent(query)); }}><Search size={20} /><input value={query} onChange={e => setQuery(e.target.value)} aria-label="Search talent" placeholder="Search talent" /><kbd>Enter</kbd></form>}
-          <div className="topbar-mobile-actions mobile-only">{bell}{account}</div>
+          <div className="topbar-actions">{bell}{companyMenu}{account}</div>
         </header>
         <main id="main-content" className="portal-content">{children}</main>
       </div>

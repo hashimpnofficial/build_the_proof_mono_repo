@@ -21,15 +21,18 @@ export function jobListQuery({ q, status, sort }: { q: string; status: string; s
   return params.toString();
 }
 
-export type JobLook = { icon: "code" | "megaphone" | "chart" | "palette" | "briefcase"; tone: "blue" | "violet" | "green" | "amber" };
+export type JobLook = { icon: "code" | "megaphone" | "chart" | "pen" | "image" | "video" | "cube" | "briefcase"; tone: "blue" | "violet" | "green" | "amber" | "red" };
+const LOOKS: [RegExp, JobLook][] = [
+  [/market|advertis|sales|social|\bseo\b|communicat/i, { icon: "megaphone", tone: "green" }],
+  [/content|video|film|motion|animat|youtube/i, { icon: "video", tone: "red" }],
+  [/product/i, { icon: "cube", tone: "amber" }],
+  [/graphic|illustrat|photo|visual|brand/i, { icon: "image", tone: "violet" }],
+  [/design|\bui\b|\bux\b|creative/i, { icon: "pen", tone: "blue" }],
+  [/data|analy|financ|account|research/i, { icon: "chart", tone: "violet" }],
+  [/develop|engineer|program|software|web|cloud|devops|\bai\b|machine/i, { icon: "code", tone: "green" }],
+];
 /** Icon and tint for a job card, read from its category and title. */
-export function jobLook(text: string): JobLook {
-  if (/market|advertis|sales|content|social|seo|communicat/i.test(text)) return { icon: "megaphone", tone: "violet" };
-  if (/design|\bui\b|\bux\b|creative|illustrat|film|video/i.test(text)) return { icon: "palette", tone: "amber" };
-  if (/data|analy|financ|account|research/i.test(text)) return { icon: "chart", tone: "green" };
-  if (/develop|engineer|program|software|web|cloud|devops|\bai\b|machine/i.test(text)) return { icon: "code", tone: "blue" };
-  return { icon: "briefcase", tone: "blue" };
-}
+export const jobLook = (text: string): JobLook => LOOKS.find(([words]) => words.test(text))?.[1] ?? { icon: "briefcase", tone: "blue" };
 
 type Skill = { id: string; name: string; categoryId?: string | null };
 /** Skills to offer: matches for what was typed (names that start with it first), or the job category's skills before typing. */

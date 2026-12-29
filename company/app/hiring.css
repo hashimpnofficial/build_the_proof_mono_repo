@@ -17,7 +17,7 @@
 /* ---------- Job cards ---------- */
 .job-icon { display: grid; place-items: center; flex: 0 0 auto; width: 52px; height: 52px; border-radius: 12px; }
 .job-icon-blue { background: #e3efff; color: #1a66d6; } .job-icon-violet { background: #efe6fd; color: #7627c4; }
-.job-icon-green { background: #e0f5e8; color: #157a3c; } .job-icon-amber { background: #fff1d1; color: #9a6400; }
+.job-icon-green { background: #e0f5e8; color: #157a3c; } .job-icon-amber { background: #fff1d1; color: #9a6400; } .job-icon-red { background: #fde5e8; color: #d3223f; }
 .company-workspace .job-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; font-size: var(--text-card-desc); line-height: var(--leading-card-desc); color: var(--text-secondary); }
 .job-facts > span:not(.badge) { display: inline-flex; align-items: center; gap: 5px; }
 
@@ -151,12 +151,5 @@
 .side-scroll { display: flex; flex: 1 1 auto; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .side-scroll > * { flex: 0 0 auto; }
 .side-create { justify-content: center; }
-.side-foot { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
-.side-foot .account-pop { flex: 1; min-width: 0; }
-.company-workspace .side-foot .account-pop > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; border-radius: var(--radius-control); }
-.side-foot .account-pop > summary:hover { background: var(--surface-hover); }
-.account-name { display: none; min-width: 0; overflow: hidden; font-size: var(--text-nav); font-weight: 500; line-height: var(--leading-nav); text-overflow: ellipsis; white-space: nowrap; }
-.side-foot .account-name { display: block; }
-.side-foot .account-pop-panel { left: 0; bottom: calc(100% + 8px); }
 @media (min-width: 1024px) { .company-workspace.app-frame[data-sidebar=open] { grid-template-columns: var(--panel-w) minmax(0, 1fr); } }
 .sk-shell .sk-rail { width: 64px; }

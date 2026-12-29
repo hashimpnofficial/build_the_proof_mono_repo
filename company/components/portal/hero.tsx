@@ -2,10 +2,10 @@
 import type { ReactNode } from "react";
 
 /** Banner at the top of a list page: what it is, one line of context and decorative artwork. */
-export function PageHero({ eyebrow, title, text, art }: { eyebrow: string; title: ReactNode; text: string; art: ReactNode }) {
+export function PageHero({ eyebrow, title, text, art, action }: { eyebrow: string; title: ReactNode; text: string; art: ReactNode; action?: ReactNode }) {
   return (
     <header className="page-hero">
-      <div className="page-hero-copy"><p className="page-hero-eyebrow">{eyebrow}</p><h1 className="page-hero-title">{title}</h1><p className="page-hero-text">{text}</p></div>
+      <div className="page-hero-copy"><p className="page-hero-eyebrow">{eyebrow}</p><h1 className="page-hero-title">{title}</h1><p className="page-hero-text">{text}</p>{action}</div>
       <div className="page-hero-art" aria-hidden="true">{art}</div>
     </header>
   );
@@ -33,6 +33,27 @@ export function BriefcaseArt() {
         <rect x="292" y="106" width="112" height="82" rx="12" fill="#fff" /><circle cx="318" cy="132" r="9" fill="#2563eb" /><path d="M303 158c1-18 29-18 30 0z" fill="#2563eb" />
         <path d="M344 128h44M344 142h34M344 156h40M304 172h82" stroke="#c4d7fb" strokeWidth="6" strokeLinecap="round" />
       </g>
+    </svg>
+  );
+}
+
+/** A candidate's page on top of a folder, with a paper plane: applications arriving. */
+export function ApplicationsArt() {
+  return (
+    <svg {...svg} viewBox="0 0 420 210" preserveAspectRatio="xMaxYMax slice">
+      <defs>
+        <linearGradient id="ap-back" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#7fb0ff" /><stop offset="1" stopColor="#0d5be8" /></linearGradient>
+        <linearGradient id="ap-page" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffffff" /><stop offset="1" stopColor="#e3edff" /></linearGradient>
+        <filter id="ap-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#1c3f94" floodOpacity=".2" /></filter>
+      </defs>
+      <path d="M0 210C70 130 150 90 220 0h200v210z" fill="#b5d2ff" opacity=".5" /><path d="M330 210c30-50 60-70 90-86v86z" fill="#fff" opacity=".45" />
+      <g filter="url(#ap-shadow)"><rect x="66" y="78" width="150" height="190" rx="16" fill="url(#ap-back)" transform="rotate(-17 140 170)" /></g>
+      <g filter="url(#ap-shadow)" transform="rotate(-10 220 150)">
+        <rect x="122" y="34" width="186" height="240" rx="16" fill="url(#ap-page)" /><rect x="140" y="54" width="56" height="58" rx="14" fill="#cfe0ff" /><circle cx="168" cy="76" r="11" fill="#1267f1" /><path d="M150 103c2-20 34-20 36 0z" fill="#1267f1" />
+        <path d="M212 64h74M212 80h50M212 96h38M142 134h98M142 150h64M142 166h118M142 182h84" stroke="#b7cffb" strokeWidth="7" strokeLinecap="round" />
+      </g>
+      <g filter="url(#ap-shadow)"><circle cx="318" cy="106" r="40" fill="#0b5cff" /><path d="M298 108l42-20-12 40-11-13z" fill="#fff" /><path d="M340 88l-23 27 1 14 6-9z" fill="#cfe0ff" /></g>
+      <path d="M350 56l-5-15M364 64l12-14M371 78l16-4" stroke="#0b5cff" strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
 }
