@@ -81,7 +81,7 @@ test('company forms show every step, and the saved talent tools fit',async({page
 });
 test('fact tiles leave no gap at the end',async({page})=>{
   await login(page,5002,'builder1@demo.test');await open(page,builder+'opportunities/fieldnote-finance/demo-role-10');
-  const wide=await page.getByRole('list',{name:'About this role'}).evaluate(el=>{const last=el.lastElementChild.getBoundingClientRect(),all=el.getBoundingClientRect();return Math.abs(last.right-all.right);});
+  const wide=await page.getByRole('list',{name:'About this role'}).evaluate(el=>{const last=el.lastElementChild.getBoundingClientRect(),all=el.getBoundingClientRect(),inner=parseFloat(getComputedStyle(el).paddingRight);return Math.abs(last.right-(all.right-inner));});
   expect(wide).toBeLessThan(2);
 });
 test('a phone in dark mode still shows the light pages, menu included',async({page})=>{
