@@ -47,8 +47,10 @@ function useProofs(firstId: string) {
 function SubmitForm({ challenge, submission, onSent, onCancel }: { challenge: ChallengeDto; submission: ChallengeSubmissionDto | null; onSent: (s: ChallengeSubmissionDto) => void; onCancel?: () => void }) {
   const draft = submission ? null : challenge.draft ?? null, company = challenge.company.displayName;
   const [startId] = useState(submission?.proofId ?? draft?.proofId ?? ""), { proofs, error: loadError, reload } = useProofs(startId);
-  const [proofId, setProofId] = useState(startId), [note, setNote] = useState(submission?.note ?? draft?.note ?? ""), [checked, setChecked] = useState<number[]>(draft?.checked ?? []);
+  const [picked, setProofId] = useState(startId), [note, setNote] = useState(submission?.note ?? draft?.note ?? ""), [checked, setChecked] = useState<number[]>(draft?.checked ?? []);
   const [shareConsent, setShareConsent] = useState(Boolean(submission)), [busy, setBusy] = useState<"send" | "draft" | "">(""), [failure, setFailure] = useState(""), [saved, setSaved] = useState(draft ? "Your saved draft was restored." : "");
+  // A proof picked earlier may have been deleted or archived since.
+  const proofId = proofs?.some(p => p.id === picked) ? picked : "";
   const asked = listItems(challenge.brief.deliverables), hasAll = asked.every((_, i) => checked.includes(i)), noteTooLong = note.length > NOTE_MAX;
   const next = !proofs?.length ? "" : !proofId ? "Pick a proof first." : !hasAll ? "Tick everything in the list to send your proof." : !shareConsent ? "Agree to share the proof to send it." : "";
   const newProof = "/user/proofs/new?" + new URLSearchParams({ challengeId: challenge.id, challengeTitle: challenge.title, challengeCompany: company }).toString();

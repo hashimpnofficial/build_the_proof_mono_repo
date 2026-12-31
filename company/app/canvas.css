@@ -50,6 +50,9 @@
 body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: var(--text-body); line-height: var(--leading-body); -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { color: var(--text); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* The page area takes focus from the skip link and from clicks on empty space, and a menu opened with the mouse
+   takes it for its rows. Neither is a control itself, so they get no ring. */
+#astryx-app-shell-main:focus-visible, [role=menu]:focus-visible { outline: none; }
 .subtle { color: var(--muted); }
 
 /* ---------- Buttons ---------- */

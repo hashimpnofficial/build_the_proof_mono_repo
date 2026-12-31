@@ -1,20 +1,23 @@
 /* eslint-disable @next/next/no-img-element -- API media uses signed URLs. */
 "use client";
 import NextLink from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, FileText, MoreVertical, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRight, FileText, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
+import { DropdownMenu, DropdownMenuDivider, DropdownMenuGroup, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@astryxdesign/core/DropdownMenu";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
-import { deleteProof, updateProof } from "@/lib/data";
+import { archiveProof, restoreProof, updateProof } from "@/lib/data";
 import { formatEnumLabel } from "@/lib/utils";
 import type { ProofDto } from "@/types";
 import { More, State, useCollection, useDebounced } from "./collections";
+import { DeleteProofDialog } from "./delete-proof-dialog";
 import { GridSkeleton } from "./ui/cards";
 import { Pick, SearchBox } from "./ui/controls";
 import { WavesArt } from "./ui/art";
@@ -22,33 +25,41 @@ import { PageHero } from "./ui/hero";
 
 const STATUS_COLOR = { DRAFT: "yellow", PUBLISHED: "green", FEATURED: "blue", ARCHIVED: "red" } as const;
 
-/** Edit, visibility and delete for one proof. Delete asks first. */
-function ProofCardMenu({ proof, onChanged }: { proof: ProofDto; onChanged: () => void }) {
-  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [confirming, setConfirming] = useState(false);
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true); setError("");
-    try { await action(); setConfirming(false); onChanged(); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not update this proof."); }
-    finally { setBusy(false); }
-  }
-  const editable = ["DRAFT", "PUBLISHED", "FEATURED"].includes(proof.status);
+const VISIBILITIES = ["PUBLIC", "UNLISTED", "PRIVATE"] as const;
+
+/** What the owner can do with one proof. An archived proof has to be restored before it can be changed. */
+function ProofCardMenu({ proof, isBusy, onRun, onDelete }: { proof: ProofDto; isBusy: boolean; onRun: (action: () => Promise<unknown>) => void; onDelete: () => void }) {
+  const router = useRouter();
   return (
-    <details className="proof-menu">
-      <summary aria-label={"Actions for " + (proof.title || "untitled proof")}><MoreVertical size={18} /></summary>
-      <div className="proof-menu-panel">
-        {editable && <NextLink href={"/user/proofs/" + proof.id + "?edit=1"}>{proof.status === "DRAFT" ? "Continue draft" : "Edit proof"}</NextLink>}
-        <div className="proof-menu-group" role="group" aria-label="Visibility"><span>Visibility</span>{(["PUBLIC", "UNLISTED", "PRIVATE"] as const).map(v => <button type="button" key={v} aria-pressed={proof.visibility === v} disabled={busy || proof.visibility === v} onClick={() => void run(() => updateProof(proof.id, { visibility: v }))}>{formatEnumLabel(v)}</button>)}</div>
-        {confirming
-          ? <div className="proof-menu-confirm" role="alertdialog" aria-label="Confirm delete"><p>Delete this proof? It is removed from your profile and search.</p><button type="button" className="danger" disabled={busy} onClick={() => void run(() => deleteProof(proof.id))}>{busy ? "Deleting…" : "Delete proof"}</button><button type="button" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button></div>
-          : <button type="button" className="danger" onClick={() => setConfirming(true)}>Delete…</button>}
-        {error && <p role="alert" className="proof-menu-error">{error}</p>}
-      </div>
-    </details>
+    <DropdownMenu alignment="end" hasChevron={false} menuWidth={200} menuMaxHeight={420} data-testid="proof-menu"
+      button={{ label: "Actions for " + (proof.title || "untitled proof"), variant: "ghost", isIconOnly: true, icon: <MoreVertical size={18} />, isDisabled: isBusy }}>
+      {proof.status === "ARCHIVED"
+        ? <DropdownMenuItem label="Restore" icon={<ArchiveRestore size={16} />} onClick={() => onRun(() => restoreProof(proof.id))} />
+        : <>
+          <DropdownMenuItem label={proof.status === "DRAFT" ? "Continue draft" : "Edit proof"} icon={<Pencil size={16} />} onClick={() => router.push("/user/proofs/" + proof.id + "?edit=1")} />
+          <DropdownMenuDivider />
+          <DropdownMenuGroup title="Visibility">
+            <DropdownMenuRadioGroup label="Visibility" value={proof.visibility} hasCloseOnSelect onChange={v => onRun(() => updateProof(proof.id, { visibility: v as ProofDto["visibility"] }))}>
+              {VISIBILITIES.map(v => <DropdownMenuRadioItem key={v} value={v} label={formatEnumLabel(v)} />)}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
+          <DropdownMenuDivider />
+          <DropdownMenuItem label="Archive" icon={<Archive size={16} />} onClick={() => onRun(() => archiveProof(proof.id))} />
+        </>}
+      <DropdownMenuItem label="Delete" icon={<Trash2 size={16} />} variant="destructive" onClick={onDelete} />
+    </DropdownMenu>
   );
 }
 
 function ProofCard({ proof, onChanged }: { proof: ProofDto; onChanged: () => void }) {
   const href = "/user/proofs/" + proof.id, title = proof.title || "Untitled proof";
+  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [isDeleting, setIsDeleting] = useState(false);
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true); setError("");
+    try { await action(); onChanged(); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not update this proof."); }
+    finally { setBusy(false); }
+  }
   return (
     <Card padding={0} data-testid="proof-card" className="relative flex min-w-0 flex-col overflow-visible transition-shadow hover:shadow-med">
       <NextLink href={href} tabIndex={-1} aria-hidden="true" className="block aspect-[5/3] overflow-hidden rounded-t-[15px] bg-muted">
@@ -57,8 +68,9 @@ function ProofCard({ proof, onChanged }: { proof: ProofDto; onChanged: () => voi
       <VStack gap={2} padding={3} className="flex-1">
         <HStack align="center" justify="between" gap={2}>
           <HStack align="center" gap={2} className="min-w-0 max-sm:hidden"><HStack aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#8b2cf5]" /><Text size="sm" weight="medium" maxLines={1} hasTruncateTooltip={false}>{proof.skillCategory?.name ?? "Uncategorized"}</Text></HStack>
-          <HStack align="center" gap={1} className="max-sm:w-full max-sm:justify-between"><Token label={formatEnumLabel(proof.status)} color={STATUS_COLOR[proof.status as keyof typeof STATUS_COLOR] ?? "default"} /><ProofCardMenu proof={proof} onChanged={onChanged} /></HStack>
+          <HStack align="center" gap={1} className="max-sm:w-full max-sm:justify-between"><Token label={formatEnumLabel(proof.status)} color={STATUS_COLOR[proof.status as keyof typeof STATUS_COLOR] ?? "default"} /><ProofCardMenu proof={proof} isBusy={busy} onRun={action => void run(action)} onDelete={() => setIsDeleting(true)} /></HStack>
         </HStack>
+        {error && <p role="alert" className="m-0 text-sm text-error">{error}</p>}
         <Heading level={2} weight="semibold" maxLines={2} hasTruncateTooltip={false} className="type-card-title"><NextLink href={href} className="hover:underline">{title}</NextLink></Heading>
         {proof.summary && <Text as="p" size="sm" color="secondary" maxLines={2} hasTruncateTooltip={false} className="max-sm:hidden">{proof.summary}</Text>}
         {proof.skills.length > 0 && <HStack gap={1} wrap="wrap" className="max-sm:hidden">{proof.skills.slice(0, 3).map(s => <Token key={s.id} label={s.name} size="sm" />)}</HStack>}
@@ -67,6 +79,7 @@ function ProofCard({ proof, onChanged }: { proof: ProofDto; onChanged: () => voi
           <Link href={href} weight="semibold" size="sm" label={"View project: " + title}><HStack as="span" gap={1} align="center">View project <ArrowRight size={14} aria-hidden="true" /></HStack></Link>
         </HStack>
       </VStack>
+      <DeleteProofDialog proof={proof} isOpen={isDeleting} onOpenChange={setIsDeleting} onDeleted={onChanged} />
     </Card>
   );
 }

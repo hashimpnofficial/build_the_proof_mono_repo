@@ -14,7 +14,7 @@ Lifecycle: [`../workflows/proof-lifecycle.md`](../workflows/proof-lifecycle.md) 
 | `GET` | `/proofs` | builder (own) |
 | `GET` | `/proofs/:id` | owner / reviewer / admin |
 | `PATCH` | `/proofs/:id` | owner, editable states |
-| `DELETE` | `/proofs/:id` | owner, `DRAFT` only |
+| `DELETE` | `/proofs/:id` | owner |
 | `POST` | `/proofs/:id/files/upload-url` | owner |
 | `POST` | `/proofs/:id/files/:objectId/complete` | owner |
 | `POST` | `/proofs/:id/links` | owner |
@@ -178,13 +178,13 @@ Any subset of the create fields. Same validation.
 
 ### `DELETE /proofs/:id` → `204`
 
-**`DRAFT` only.** Cascades to evidence rows and storage objects.
+Any status. Cascades to evidence rows. Its files are removed from storage after the commit, except those a company still has in a copy it was sent.
 
 | Status | Code | When |
 |---|---|---|
-| `409` | `PROOF_DELETE_NOT_ALLOWED` | any other status. `details.alternative = "archive"` |
+| `404` | `PROOF_NOT_FOUND` | no such proof, or not the owner |
 
-Anything past draft is archived, never deleted — a verified proof may be attached to a live application.
+Applications and challenge entries keep their snapshot. Such an application reports `proofAvailable: false`.
 
 ---
 

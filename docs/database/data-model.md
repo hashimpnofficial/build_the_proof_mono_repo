@@ -384,9 +384,9 @@ A skipped transition (`APPLIED → SHORTLISTED`) is **one row with both endpoint
 
 The seam between the two modules, and the only place they meet.
 
-Stores a **snapshot** — `snapshotTitle`, `snapshotSummary`, `snapshotSlug`, `snapshotVerifiedAt` — alongside the FK. The company therefore always sees what was actually submitted, even if the builder later archives the proof or it is re-verified with different content. The live proof stays linked for the "view full proof" action; the record is stable.
+Stores a **snapshot** — `snapshotTitle`, `snapshotSummary`, `snapshotSlug`, `snapshotVerifiedAt` — alongside the proof's id. The company therefore always sees what was actually submitted, even if the builder later archives or deletes the proof or it is re-verified with different content. The live proof stays linked for the "view full proof" action; the record is stable.
 
-Unique on `(applicationId, proofId)`. `onDelete: Restrict` on the proof.
+Unique on `(applicationId, proofId)`. `proofId` is a plain id that outlives the proof. `liveProofId` is the foreign key, with `onDelete: SetNull`, so it is null once the builder deletes the proof.
 
 Attachments are frozen after the application leaves `PROOF_REVIEW` — a candidate cannot swap their evidence after a company has evaluated it.
 

@@ -6,6 +6,7 @@ import { Token } from "@astryxdesign/core/Token";
 import { ProofShowcase, type ShowcaseAction } from "@/components/proof-showcase";
 import { pageFiles } from "@/lib/proof-cover";
 import dynamic from "next/dynamic";
+import { DeleteProofDialog } from "./delete-proof-dialog";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Fragment } from "react";
 import {
@@ -22,7 +23,6 @@ import {
 } from "@/components/common";
 import {
   archiveProof,
-  deleteProof,
   emptyAppData,
   getProof,
   restoreProof,
@@ -133,6 +133,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
   const [message, setMessage] = useState("");
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { profile } = useAuthProfile();
   // The editor is open exactly when the URL says ?edit=1, so the editor's Exit link (same path,
   // no query) closes it, and a reload or a shared link reopens the same view.
@@ -155,10 +156,10 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
     ...(proof.status === "DRAFT" ? [{ key: "publish", label: busy ? "Publishing…" : "Publish", name: "Publish proof", icon: Send, onPress: () => void submit(), busy }] : []),
     ...(shared ? [{ key: "public", label: "Public page", icon: ExternalLink, href: publicUrl }] : []),
   ];
-  const overflow: ShowcaseAction[] = editable ? [
-    { key: "archive", label: "Archive", icon: Archive, onPress: () => void moveTo("archive"), disabled: busy },
-    { key: "delete", label: "Delete", icon: Trash2, onPress: () => void handleDelete(), disabled: busy },
-  ] : [];
+  const overflow: ShowcaseAction[] = [
+    ...(editable ? [{ key: "archive", label: "Archive", icon: Archive, onPress: () => void moveTo("archive"), disabled: busy }] : []),
+    { key: "delete", label: "Delete", icon: Trash2, onPress: () => setIsDeleting(true), disabled: busy },
+  ];
 
   async function submit() {
     setBusy(true);
@@ -172,21 +173,6 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
         error instanceof Error ? error.message : "Could not publish this proof."
       );
     } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (!proof) return;
-    if (!window.confirm(`Delete "${proof.title || "this proof"}"? This cannot be undone.`)) return;
-    setBusy(true);
-    try {
-      await deleteProof(proof.id);
-      window.location.assign("/user/proofs");
-    } catch (error) {
-      setFailure(
-        error instanceof Error ? error.message : "Could not delete this proof."
-      );
       setBusy(false);
     }
   }
@@ -208,7 +194,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
     }
   }
 
-  return (
+  return (<>
     <ProofShowcase
       proof={{ ...proof, files: pageFiles(proof) }}
       owner={{ name: profile?.name || "You", username: profile?.username, avatarUrl: profile?.avatarUrl, href: "/user/profile" }}
@@ -219,6 +205,7 @@ function OwnerProofPage({ id, data }: { id: string } & DataProfileProps) {
       overflow={overflow}
       share={shared ? publicUrl : undefined}
     />
-  );
+    <DeleteProofDialog proof={proof} isOpen={isDeleting} onOpenChange={setIsDeleting} onDeleted={() => window.location.assign("/user/proofs")} />
+  </>);
 }
 

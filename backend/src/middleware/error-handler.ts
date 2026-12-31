@@ -60,7 +60,6 @@ const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
   PROOF_TRANSITION_BLOCKED: 'This proof cannot be submitted in its current state.',
   PROOF_ALREADY_CLAIMED: 'This proof has already been claimed by another reviewer.',
   PROOF_NOT_CLAIMED_BY_YOU: 'This proof is not claimed by you.',
-  PROOF_DELETE_NOT_ALLOWED: 'This proof cannot be deleted. You may archive it instead.',
   PROOF_FEATURED_LIMIT_REACHED: 'The maximum number of featured proofs has been reached.',
   PROOF_FEATURE_LIMIT_EXCEEDED: 'The maximum number of featured proofs has been reached.',
   PROOF_EVIDENCE_LIMIT_REACHED: 'The maximum number of evidence items for this proof has been reached.',

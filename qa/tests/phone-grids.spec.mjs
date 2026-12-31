@@ -48,12 +48,14 @@ test('more work by the same builder sits two to a row on a phone',async({page})=
 test('the menu of a proof stays on the screen in both columns',async({page})=>{
   await login(page,5002,'builder1@demo.test');await page.goto('http://localhost:5002/user/proofs');await ready(page);
   for(const n of [0,1]){
-    const menu=page.locator('.proof-grid .proof-menu').nth(n);await menu.locator('summary').click();
-    const box=await menu.locator('.proof-menu-panel').boundingBox();
+    await page.locator('.proof-grid').getByRole('button',{name:/^Actions for /}).nth(n).tap();
+    const menu=page.getByRole('menu').filter({visible:true});await expect(menu).toHaveCount(1);
+    const box=await menu.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(390);
-    // Visible is not enough: a card with hidden overflow would cut the panel off.
-    const onTop=await menu.locator('.proof-menu-panel').evaluate(el=>[...el.querySelectorAll('a,button')].every(b=>{b.scrollIntoView({block:'center',behavior:'instant'});const r=b.getBoundingClientRect();return[r.left+4,r.right-4].every(x=>b.contains(document.elementFromPoint(x,r.top+r.height/2)));}));
-    expect(onTop).toBe(true);await menu.locator('summary').click();
+    // Visible is not enough: a card with hidden overflow would cut the menu off.
+    // Polled, because the menu grows into place when it opens.
+    await expect.poll(()=>menu.evaluate(el=>[...el.querySelectorAll('[role^=menuitem]')].every(b=>{b.scrollIntoView({block:'nearest',behavior:'instant'});const r=b.getBoundingClientRect();return[r.left+4,r.right-4].every(x=>b.contains(document.elementFromPoint(x,r.top+r.height/2)));}))).toBe(true);
+    await page.keyboard.press('Escape');await expect(menu).toHaveCount(0);
   }
 });
 test('the work and About on a public profile do not overlap on a phone',async({page})=>{
