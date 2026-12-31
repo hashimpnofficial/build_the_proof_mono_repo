@@ -33,7 +33,7 @@ test('builder proofs sit two to a row on a phone',async({page})=>{
 });
 test('company proofs sit two to a row on a phone',async({page})=>{
   await login(page,5005,'orbit-commerce-owner@demo.test');
-  await check(page,5005,[['/company/talent','.talent-proofs'],['/company/builders/'+uid(1,0),'.portfolio-project-grid'],['/company/applications','.wf-works'],['/company/applications?job='+JOB,'.wf-works'],['/company/opportunities/'+JOB,'.wf-works']]);
+  await check(page,5005,[['/company/talent','.talent-proofs'],['/company/builders/'+uid(1,0),'.portfolio-project-grid'],['/company/opportunities/'+JOB,'.wf-works']]);
 });
 test('submissions to a challenge sit two to a row on a phone',async({page})=>{
   await login(page,5005,'paperlane-studio-owner@demo.test');

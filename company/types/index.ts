@@ -225,9 +225,9 @@ export interface CompanyApplicationDto {
   createdAt: string;
   updatedAt: string;
   withdrawnAt: string | null;
-  applicant: { id: string; username: string; displayName: string; headline: string | null; avatarUrl: string | null };
+  applicant: { id: string; username: string; displayName: string; headline: string | null; avatarUrl: string | null; skills: { id: string; name: string }[] };
   proofs: { proofId: string; snapshot?: { roleTitle?:string|null;clientName?:string|null;durationText?:string|null;tools?:string[];skills?:{id:string;name:string}[];contentBlocks?:{id:string;type:string;value?:string;url?:string;objectId?:string;caption?:string}[]; description?:string; challenge?:string|null; contribution?:string|null; outcome?:string|null; approach?:string|null; solution?:string|null; keyOutcomes?:string|null; methods?:string|null; files?:{mimeType?:string|null;filename?:string|null;id:string;label:string|null;description?:string|null;url:string|null;objectId:string|null}[] }; snapshotTitle: string; snapshotSummary: string; snapshotSlug: string; snapshotPublishedAt: string|null; proofAvailable: boolean; thumbnailUrl?: string|null }[];
-  stageEvents: { id: string; fromStage: ApplicationStageValue | null; toStage: ApplicationStageValue; actorId: string | null; note: string | null; createdAt: string }[];
+  stageEvents: { id: string; fromStage: ApplicationStageValue | null; toStage: ApplicationStageValue; actorId: string | null; /** Private to the team. */ note: string | null; /** Sent to the candidate. */ message: string | null; createdAt: string }[];
   interviews: InterviewDto[];
 }
 
@@ -237,6 +237,9 @@ export interface InterviewDto {
   durationMinutes: number;
   type: "PHONE" | "VIDEO" | "IN_PERSON" | "TECHNICAL" | "PANEL";
   location: string | null;
+  meetingUrl: string | null;
+  /** The candidate reads these; `notes` stay with the team. */
+  instructions: string | null;
   notes: string | null;
   status: "SCHEDULED" | "COMPLETED" | "CANCELLED" | "RESCHEDULED";
   createdAt: string;

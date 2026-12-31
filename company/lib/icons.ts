@@ -22,5 +22,6 @@ export {
   FolderIcon as Folder, ArrowSquareOutIcon as ExternalLink,
   MegaphoneIcon as Megaphone, PaletteIcon as Palette, ChartBarIcon as ChartBar,
   MoneyIcon as Money, CopyIcon as Copy, PhoneIcon as Phone, UserMinusIcon as UserMinus,
+  PenNibIcon as Pen, CubeIcon as Cube, VideoCameraIcon as Video, FunnelIcon as Funnel, XCircleIcon as XCircle,
   SidebarSimpleIcon as PanelLeft, QuestionIcon as HelpCircle,
 } from "@phosphor-icons/react";

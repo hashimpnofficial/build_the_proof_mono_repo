@@ -149,13 +149,13 @@ test('hire: pick a job on the proof page, send, and the builder receives the inv
   expect(invites.some(i => i.opportunity.title === job && i.message === 'Your checkout work is what we need.')).toBe(true);
 });
 
-test('sidebar: icons only when closed, one list of names when open, and the account menu is on top in both', async ({ page }) => {
+test('sidebar: icons only when closed, one list of names when open; the account menu is in the top bar', async ({ page }) => {
   await login(page, 5005, owner); await ready(page); await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
   const side = page.getByRole('complementary', { name: 'Company navigation' });
   await expect(side.getByRole('link', { name: 'Challenges' })).toHaveCount(0);
   const names = () => side.getByText('Find talent', { exact: true }).evaluateAll(all => all.filter(el => el.getBoundingClientRect().width > 2).length);
   const signOutOnTop = async () => {
-    await side.getByLabel('Account menu').click(); const out = side.getByRole('button', { name: 'Sign out' }); await expect(out).toBeVisible();
+    const top = page.getByRole('banner').first(); await top.getByLabel('Account menu').click(); const out = top.getByRole('button', { name: 'Sign out' }); await expect(out).toBeVisible();
     expect(await out.evaluate(el => { const r = el.getBoundingClientRect(); return [0.05, 0.5, 0.95].every(x => el.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2))); })).toBe(true);
     await page.keyboard.press('Escape'); await expect(out).toBeHidden();
   };

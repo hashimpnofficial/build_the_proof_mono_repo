@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Briefcase, Calendar, ChartBar, Code2, Megaphone, MoreVertical, Palette, Plus, Search, Users, type LucideIcon } from "@/lib/icons";
+import { useEffect, useState } from "react";
+import { ArrowRight, Briefcase, Calendar, ChartBar, Code2, Cube, ImageIcon, Megaphone, Pen, Plus, Search, Users, Video, type LucideIcon } from "@/lib/icons";
 import { ListSkeleton } from "@/components/common/skeleton";
 import { StatusBadge } from "@/components/common";
 import { archiveOpportunity, closeOpportunity, duplicateOpportunity, publishOpportunity, restoreOpportunity } from "@/lib/data";
@@ -12,39 +12,20 @@ import { usePagedCollection } from "@/lib/workspace-api";
 import type { OpportunityDto } from "@/types";
 import { BriefcaseArt, PageHero } from "./hero";
 import type { DataProfileProps } from "./shared";
-import { Empty, Feedback } from "./ui";
+import { ActionMenu, Empty, Feedback } from "./ui";
 
-const ICONS: Record<JobLook["icon"], LucideIcon> = { code: Code2, megaphone: Megaphone, chart: ChartBar, palette: Palette, briefcase: Briefcase };
+const ICONS: Record<JobLook["icon"], LucideIcon> = { code: Code2, megaphone: Megaphone, chart: ChartBar, pen: Pen, image: ImageIcon, video: Video, cube: Cube, briefcase: Briefcase };
 export const shortDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 export const applicants = (n: number) => n + (n === 1 ? " applicant" : " applicants");
 
-export function JobIcon({ text }: { text: string }) {
+export function JobIcon({ text, size = 26 }: { text: string; size?: number }) {
   const look = jobLook(text), Icon = ICONS[look.icon];
-  return <span className={"job-icon job-icon-" + look.tone} aria-hidden="true"><Icon size={26} weight="duotone" /></span>;
+  return <span className={"job-icon job-icon-" + look.tone} aria-hidden="true"><Icon size={size} weight="duotone" /></span>;
 }
 
 const LABEL: Record<JobAction, string> = { edit: "Edit", publish: "Publish", close: "Close", archive: "Archive", restore: "Restore", duplicate: "Duplicate" };
 const RUN = { publish: publishOpportunity, close: closeOpportunity, archive: archiveOpportunity, restore: restoreOpportunity, duplicate: duplicateOpportunity };
 const DONE = { publish: "is now active", close: "is closed", archive: "is archived", restore: "is restored" };
-
-/** The three-dot menu on a job card. Closes on Escape, on a click elsewhere and after a choice. */
-function JobMenu({ title, actions, busy, onChoose }: { title: string; actions: JobAction[]; busy: boolean; onChoose: (action: JobAction) => void }) {
-  const [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
-    document.addEventListener("pointerdown", away); document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", key); };
-  }, [open]);
-  if (!actions.length) return null;
-  return (
-    <div className="job-menu" ref={box}>
-      <button type="button" ref={button} className="job-menu-button" aria-label={"Actions for " + title} aria-expanded={open} disabled={busy} onClick={() => setOpen(v => !v)}><MoreVertical size={20} weight="bold" /></button>
-      {open && <div className="job-menu-list">{actions.map(a => <button type="button" key={a} onClick={() => { setOpen(false); onChoose(a); }}>{LABEL[a]}</button>)}</div>}
-    </div>
-  );
-}
 
 export function OpportunitiesPage({ data, profile }: DataProfileProps) {
   const company = data.company!, recruit = canRecruit(company), router = useRouter();
@@ -87,7 +68,7 @@ export function OpportunitiesPage({ data, profile }: DataProfileProps) {
                 <JobIcon text={(category ?? "") + " " + job.title} />
                 <div className="job-card-name"><h2><Link href={href}>{job.title}</Link></h2><p>{category ?? "No category"}</p></div>
                 <StatusBadge value={jobStatusLabel(job.status)} />
-                <JobMenu title={job.title} actions={jobActions(job.status, { manage, recruit })} busy={busy === job.id} onChoose={a => void choose(job, a)} />
+                <ActionMenu label={"Actions for " + job.title} isBusy={busy === job.id} items={jobActions(job.status, { manage, recruit }).map(a => ({ label: LABEL[a], onClick: () => void choose(job, a) }))} />
               </div>
               <p className="job-facts"><span><Calendar size={15} />{shortDay(job.createdAt)}</span><span><Users size={15} />{applicants(job.applicationCount)}</span></p>
               <p className="job-card-text">{job.description || "No description yet."}</p>

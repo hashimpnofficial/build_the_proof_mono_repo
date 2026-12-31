@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useId, useRef } from "react";
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
 import { DashboardSkeleton } from "@/components/common/skeleton";
-import { X, FileText, ArrowRight, type LucideIcon } from "@/lib/icons";
+import { X, FileText, ArrowRight, MoreVertical, type LucideIcon } from "@/lib/icons";
 
 export function RibbonArt(){return <div className="ribbon-art" aria-hidden="true"><span className="ribbon mint"/><span className="ribbon blue"/><span className="ribbon yellow"/><span className="ribbon coral"/><div className="art-note">Real skills.<br/>Real people.<br/>Real impact.</div></div>;}
 export function PageBanner({title,accent,description,children,large=false}:{title:string;accent?:string;description:string;children?:React.ReactNode;large?:boolean}){return <section className={"page-banner"+(large?" large":"")}><div className="banner-copy"><h1>{title} {accent&&<span>{accent}</span>}</h1><p>{description}</p>{children&&<div className="actions">{children}</div>}</div></section>;}
@@ -16,8 +17,45 @@ export function InputField({label,value,onChange,type="text",required=false,maxL
 }
 export function Stepper({steps,step,onChange}:{steps:string[];step:number;onChange:(n:number)=>void}){return <nav className="stepper" aria-label="Form progress">{steps.map((label,i)=><button type="button" key={label} onClick={()=>onChange(i)} aria-current={step===i?"step":undefined} className={step===i?"active":step>i?"complete":""}><span>{i+1}</span><strong>{label}</strong></button>)}</nav>;}
 export function ActionTile({icon:Icon,title,description,href,tone="blue"}:{icon:LucideIcon;title:string;description:string;href:string;tone?:string}){return <a href={href} className={"action-tile "+tone}><span className="icon-box"><Icon size={28}/></span><h3>{title}</h3><p>{description}</p><ArrowRight className="tile-arrow" size={24}/></a>;}
-export function Drawer({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){
+/** Opens a dialog over the page, and gives the focus back to what opened it. */
+export function useModal(){
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const el=ref.current;const previous=document.activeElement as HTMLElement;el?.showModal();return()=>{el?.close();requestAnimationFrame(()=>{const target=previous?.isConnected?previous:previous?.id?document.getElementById(previous.id):null;target?.focus();});};},[]);
+  return ref;
+}
+export function Drawer({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){
+  const ref=useModal();
   return <dialog ref={ref} aria-label={title} className="workspace-drawer" onCancel={onClose} onClick={e=>{if(e.target===e.currentTarget)onClose();}}><div className="drawer-head"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close" onClick={onClose}><X size={20}/></button></div><div className="drawer-content">{children}</div></dialog>;
+}
+
+/** A button that opens a small panel. It closes on Escape, on a click elsewhere and after a link or a button marked data-close. */
+export function Pop({label,summary,title,className="",children}:{label?:string;summary:React.ReactNode;title?:string;className?:string;children:React.ReactNode}){
+  const ref=useRef<HTMLDetailsElement>(null);
+  useEffect(()=>{
+    const close=()=>{if(ref.current)ref.current.open=false;};
+    const onPointer=(e:PointerEvent)=>{if(!ref.current?.contains(e.target as Node))close();};
+    const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape"&&ref.current?.open){close();ref.current.querySelector("summary")?.focus();}};
+    document.addEventListener("pointerdown",onPointer);document.addEventListener("keydown",onKey);
+    return()=>{document.removeEventListener("pointerdown",onPointer);document.removeEventListener("keydown",onKey);};
+  },[]);
+  return <details ref={ref} className={className}><summary aria-label={label} title={title}>{summary}</summary><div className="pop-panel" onClick={e=>{if((e.target as HTMLElement).closest("a,[data-close]")&&ref.current)ref.current.open=false;}}>{children}</div></details>;
+}
+
+export type MenuItem={label:string;href?:string;onClick?:()=>void};
+/** The three-dot menu on a card or a row. Closes on Escape, on a click elsewhere and after a choice. */
+export function ActionMenu({label,items,isBusy=false,isUp=false}:{label:string;items:MenuItem[];isBusy?:boolean;/** Opens above the button, for the last rows of a list. */isUp?:boolean}){
+  const [open,setOpen]=useState(false),box=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null),id=useId();
+  useEffect(()=>{
+    if(!open)return;
+    const away=(e:PointerEvent)=>{if(!box.current?.contains(e.target as Node))setOpen(false);};
+    const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){setOpen(false);button.current?.focus();}};
+    document.addEventListener("pointerdown",away);document.addEventListener("keydown",key);
+    return()=>{document.removeEventListener("pointerdown",away);document.removeEventListener("keydown",key);};
+  },[open]);
+  if(!items.length)return null;
+  // The button takes the focus back first, so a dialog opened from here returns it to a button that still exists.
+  return <div className="job-menu" ref={box}>
+    <button type="button" id={id} ref={button} className="job-menu-button" aria-label={label} aria-expanded={open} disabled={isBusy} onClick={()=>setOpen(v=>!v)}><MoreVertical size={20} weight="bold"/></button>
+    {open&&<div className={"job-menu-list"+(isUp?" up":"")}>{items.map(item=>item.href?<Link key={item.label} href={item.href}>{item.label}</Link>:<button type="button" key={item.label} onClick={()=>{button.current?.focus();setOpen(false);item.onClick?.();}}>{item.label}</button>)}</div>}
+  </div>;
 }

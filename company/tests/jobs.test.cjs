@@ -34,7 +34,10 @@ test('all statuses asks for archived jobs too, and one letter is not a search', 
 });
 test('cards get an icon that fits the work', () => {
   assert.equal(jobLook('Marketing Intern').icon, 'megaphone');
-  assert.equal(jobLook('UI/UX Designer').icon, 'palette');
+  assert.equal(jobLook('UI/UX Designer').icon, 'pen');
+  assert.equal(jobLook('Graphic Designer').icon, 'image');
+  assert.equal(jobLook('Product Designer').icon, 'cube');
+  assert.equal(jobLook('Content Creator').icon, 'video');
   assert.equal(jobLook('Data Analyst').icon, 'chart');
   assert.equal(jobLook('AI Specialist').icon, 'code');
   assert.equal(jobLook('Chief of staff').icon, 'briefcase');

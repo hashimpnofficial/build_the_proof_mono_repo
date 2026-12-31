@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { apiClient, getAccessToken, getRefreshToken, refreshAccessToken } from "./api/client";
+import type { InterviewData } from "./interview-form";
 import { keepIfUnchanged } from "./keep-if-unchanged";
 import type {
   CompanyApplicationDto,
@@ -373,9 +374,9 @@ export async function listCompanyApplications(companyId: string, params: Record<
   return res.data as CompanyApplicationDto[];
 }
 
-export async function getStageCounts(companyId: string, opportunityId?: string) {
-  const query = opportunityId ? `?opportunityId=${opportunityId}` : "";
-  const res = await apiClient(`/companies/${companyId}/applications/stage-counts${query}`);
+export async function getStageCounts(companyId: string, only: { opportunityId?: string; jobStatus?: string } = {}) {
+  const query = new URLSearchParams(Object.entries(only).filter((e): e is [string, string] => Boolean(e[1]))).toString();
+  const res = await apiClient(`/companies/${companyId}/applications/stage-counts${query && "?" + query}`);
   return res.data as StageCounts;
 }
 
@@ -384,13 +385,13 @@ export async function getStageCountsByRole(companyId: string) {
   return res.data as Record<string, StageCounts>;
 }
 
-export async function updateApplicationStage(applicationId: string, toStage: string, expectedUpdatedAt: string, note?: string) {
-  const res = await apiClient(`/applications/${applicationId}/stage`, { method: 'POST', body: JSON.stringify({ toStage, expectedUpdatedAt, note }) });
+export async function updateApplicationStage(applicationId: string, toStage: string, expectedUpdatedAt: string, words: { note?: string; candidateMessage?: string } = {}) {
+  const res = await apiClient(`/applications/${applicationId}/stage`, { method: 'POST', body: JSON.stringify({ toStage, expectedUpdatedAt, ...words }) });
   return res.data as CompanyApplicationDto;
 }
 
-export async function rejectApplication(applicationId: string, reason: string, expectedUpdatedAt: string, candidateMessage?: string) {
-  const res = await apiClient(`/applications/${applicationId}/reject`, { method: 'POST', body: JSON.stringify({ reason, expectedUpdatedAt, candidateMessage }) });
+export async function rejectApplication(applicationId: string, expectedUpdatedAt: string, words: { reason?: string; candidateMessage?: string } = {}) {
+  const res = await apiClient(`/applications/${applicationId}/reject`, { method: 'POST', body: JSON.stringify({ expectedUpdatedAt, ...words }) });
   return res.data as CompanyApplicationDto;
 }
 
@@ -424,12 +425,12 @@ export async function listTalentProofs(params: ListTalentProofsParams = {}) {
 }
 
 // INTERVIEWS & PROFILES (Added for Interview feature)
-export async function scheduleInterview(applicationId: string, data: { scheduledAt: string; durationMinutes: number; type: string; location?: string; notes?: string }) {
+export async function scheduleInterview(applicationId: string, data: InterviewData) {
   const res = await apiClient(`/applications/${applicationId}/interviews`, { method: 'POST', body: JSON.stringify(data) });
   return res.data;
 }
 
-export async function updateInterview(applicationId: string, interviewId: string, data: Record<string, unknown>) {
+export async function updateInterview(applicationId: string, interviewId: string, data: InterviewData) {
   const res = await apiClient(`/applications/${applicationId}/interviews/${interviewId}`, { method: 'PATCH', body: JSON.stringify(data) });
   return res.data;
 }
