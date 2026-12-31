@@ -1,7 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {load} = require('./load-ts.cjs');
-const {payFact, meetingLink, nextInterview, interviewStatus, listItems} = load('lib/role-detail.ts');
+const {payFact, meetingLink, howToJoin, nextInterview, interviewStatus, listItems} = load('lib/role-detail.ts');
 const {kindOf, dayLabel, groupByDay} = load('lib/notification-groups.ts');
 
 test('pay shows the range, one number when both ends match, and survives an odd currency', () => {
@@ -14,6 +14,14 @@ test('pay shows the range, one number when both ends match, and survives an odd 
 test('only a web address becomes a meeting link', () => {
   assert.equal(meetingLink(' https://meet.example.com/abc '), 'https://meet.example.com/abc');
   for (const place of ['Office, 3rd floor', 'javascript:alert(1)', 'meet.example.com', 'https://', '', null]) assert.equal(meetingLink(place), null, String(place));
+});
+
+test('how to join names Google Meet by its link, keeps a real place, and reads links saved in the place field', () => {
+  const at = (type, location, meetingUrl) => howToJoin({type, location, meetingUrl});
+  assert.deepEqual(at('VIDEO', null, 'https://meet.google.com/abc-defg-hij'), {link: 'https://meet.google.com/abc-defg-hij', mode: 'Google Meet', place: null});
+  assert.deepEqual(at('VIDEO', 'https://example.com/room'), {link: 'https://example.com/room', mode: 'Video call', place: null});
+  assert.deepEqual(at('IN_PERSON', ' Kochi office '), {link: null, mode: 'In person', place: 'Kochi office'});
+  assert.equal(at('VIDEO', null, 'https://meet.google.com.evil.test/a').mode, 'Video call');
 });
 
 test('the next interview is the soonest one still planned, including one under way', () => {

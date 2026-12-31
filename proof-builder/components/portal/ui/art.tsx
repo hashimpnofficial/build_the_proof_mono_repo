@@ -53,6 +53,45 @@ export function DoorArt({ className = "" }: { className?: string }) {
   );
 }
 
+/** A drawing tablet, a pen pot and a plant on a desk, used on the job page. */
+export function DeskArt({ className = "" }: { className?: string }) {
+  return (
+    <svg {...svg} viewBox="0 0 460 260" className={className} preserveAspectRatio="xMaxYMax meet">
+      <defs>
+        <linearGradient id="desk-screen" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffffff" /><stop offset="1" stopColor="#dfeaff" /></linearGradient>
+        <linearGradient id="desk-mark" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#5a9bff" /><stop offset="1" stopColor="#0052e0" /></linearGradient>
+        <linearGradient id="desk-leaf" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#4cc487" /><stop offset="1" stopColor="#0f7a4b" /></linearGradient>
+        <linearGradient id="desk-pot" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#ffffff" /><stop offset="1" stopColor="#d9e3f5" /></linearGradient>
+        <filter id="desk-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#1c3f94" floodOpacity=".22" /></filter>
+      </defs>
+      <circle cx="250" cy="130" r="190" fill="#b9d3ff" opacity=".5" />
+      <path d="M0 260c70-60 180-84 300-78 70 4 120 12 160 26v52H0z" fill="#fff" opacity=".85" />
+      <g filter="url(#desk-shadow)">
+        <path d="M150 206h168l26 22a6 6 0 01-4 10H132a6 6 0 01-5-9l14-19a10 10 0 019-4z" fill="#c3cfe6" /><path d="M160 211h150l14 12H150z" fill="#93a3c4" />
+        <g transform="rotate(-7 226 120)">
+          <rect x="128" y="42" width="200" height="154" rx="14" fill="#10163a" /><rect x="141" y="54" width="174" height="130" rx="6" fill="url(#desk-screen)" />
+          <rect x="196" y="78" width="46" height="46" rx="14" fill="url(#desk-mark)" /><rect x="222" y="104" width="46" height="46" rx="14" fill="#8dbbff" opacity=".9" /><circle cx="209" cy="138" r="15" fill="#2f74ee" opacity=".75" />
+        </g>
+      </g>
+      <g filter="url(#desk-shadow)"><path d="M80 184l-15-66" stroke="#10163a" strokeWidth="8" strokeLinecap="round" /><path d="M66 122l-5-20" stroke="#2f74ee" strokeWidth="6" strokeLinecap="round" /><path d="M54 176h54l-4 48a10 10 0 01-10 9H68a10 10 0 01-10-9z" fill="#1c2350" /><ellipse cx="81" cy="176" rx="27" ry="7" fill="#0b0f2c" /></g>
+      <g filter="url(#desk-shadow)">
+        <path d="M398 160c-6-40-2-74 6-104 12 32 12 68 2 104zM396 162c-22-26-42-40-58-48 4 26 22 44 50 54zM408 162c20-30 34-42 48-50-2 28-14 46-40 56zM394 160c-18-34-24-58-26-80 22 16 34 42 34 76zM410 158c8-34 18-52 32-68 4 28-6 50-26 72z" fill="url(#desk-leaf)" />
+        <path d="M372 158h62l-6 58a12 12 0 01-12 11h-26a12 12 0 01-12-11z" fill="url(#desk-pot)" />
+      </g>
+    </svg>
+  );
+}
+
+/** A paper plane and the path it flew, for the corner of the apply form. */
+export function PlaneArt({ className = "" }: { className?: string }) {
+  return (
+    <svg {...svg} viewBox="0 0 190 90" className={className}>
+      <path d="M12 74c26-2 48-8 52-24 3-13-14-16-17-4-4 16 20 28 44 22 20-5 30-16 40-26" stroke="#fff" strokeWidth="2.5" strokeDasharray="5 6" strokeLinecap="round" />
+      <path d="M182 8l-58 26 22 7 8 23z" fill="#fff" /><path d="M182 8l-36 33 3 21 7-13z" fill="#dbe8ff" />
+    </svg>
+  );
+}
+
 /** Soft overlapping sheets, used behind call-to-action banners and the Settings hero. */
 export function SheetsArt({ className = "" }: { className?: string }) {
   return (
