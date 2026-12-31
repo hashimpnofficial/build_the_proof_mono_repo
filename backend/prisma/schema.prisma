@@ -806,8 +806,11 @@ model ProofSkill {
 model ApplicationProof {
   applicationId String
   application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  /// The proof that was sent. Kept after the builder deletes it, so it is not a foreign key.
   proofId       String
-  proof         Proof       @relation(fields: [proofId], references: [id], onDelete: Restrict)
+  /// The same proof while it still exists, null once the builder deletes it.
+  liveProofId   String?
+  proof         Proof?      @relation(fields: [liveProofId], references: [id], onDelete: SetNull)
 
   snapshotTitle       String
   snapshotSummary     String
@@ -818,6 +821,7 @@ model ApplicationProof {
   consentedAt         DateTime?
 
   @@id([applicationId, proofId])
+  @@index([liveProofId])
   @@map("application_proofs")
 }
 

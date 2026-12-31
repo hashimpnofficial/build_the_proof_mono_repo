@@ -16,9 +16,8 @@ export function canEditProof(actor: Actor, proof: Proof): boolean {
 }
 
 export function canDeleteProof(actor: Actor, proof: Proof): boolean {
-  if (actor.userId !== proof.ownerId) return false;
-  // Can only delete if DRAFT
-  return proof.status === 'DRAFT';
+  // In any status. Companies keep the snapshot they were sent.
+  return actor.userId === proof.ownerId;
 }
 
 export function canReadProof(actor: Actor, proof: Proof): boolean {

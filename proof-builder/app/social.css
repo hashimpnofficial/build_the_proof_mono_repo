@@ -151,10 +151,6 @@ a.explore-owner:hover { color: var(--primary); }
   .swipe-row > *, .explore-chips > * { flex: 0 0 auto; }
   .explore-page .live-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .explore-page .live-search { grid-column: 1 / -1; max-width: none; }
-  /* The menu is wider than half a phone, so it opens from its card's outer edge towards the middle. */
-  .proof-grid .proof-menu { position: static; }
-  .proof-grid .proof-menu-panel { top: auto; right: auto; left: 0; margin-top: 6px; }
-  .proof-grid > :nth-child(even) .proof-menu-panel { right: 0; left: auto; }
 }
 
 /* The rail grew to nine destinations (Explore, Profile). On short desktop windows, show icons only so
@@ -242,10 +238,8 @@ a.explore-owner:hover { color: var(--primary); }
 
 /* A finger needs about 44px. Small round buttons keep their look and get a larger area around them. */
 @media (pointer: coarse) {
-  .astryx-button, .workspace .btn, .explore-chips button, .chat-tabs button, .proof-menu-panel :is(a, button), .explore-page .input { min-height: 44px; }
+  .astryx-button, .workspace .btn, .explore-chips button, .chat-tabs button, .explore-page .input { min-height: 44px; }
   .astryx-button { min-width: 44px; }
-  .proof-menu > summary { width: 44px; height: 44px; }
-  .proof-menu-panel :is(a, button) { display: flex; align-items: center; }
   .skill-chip-on { padding-block: 0; }
   .skill-chip-on button { width: 36px; height: 44px; }
 }

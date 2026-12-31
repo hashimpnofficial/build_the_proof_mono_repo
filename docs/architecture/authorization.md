@@ -99,7 +99,7 @@ Middleware is a **coarse gate**. Anything depending on the resource's state — 
 | Read `SUBMITTED` proof | — | — | ✅ | ✅ ¹ | ✅ |
 | Read `UNDER_REVIEW` proof | — | — | ✅ | ✅ ² | ✅ |
 | Update proof | — | — | ✅* `DRAFT`, `REVISION_REQUESTED` | — | ✅ |
-| Delete proof | — | — | ✅* `DRAFT` only | — | ✅ |
+| Delete proof | — | — | ✅* | — | ✅ |
 | Attach / remove evidence | — | — | ✅* editable states | — | ✅ |
 | Submit for review | — | — | ✅* `DRAFT`, `REVISION_REQUESTED` | — | — |
 | Claim / release | — | — | — | ✅ | ✅ |

@@ -7,11 +7,15 @@ type BuilderProfileSnapshot = {
   skills?: { skill: { id: string; name: string } }[];
 };
 
+/** The proof as it is now, or null once the builder deleted it. */
+type LiveProof = { status: ProofStatus; visibility: ProofVisibility };
+const isLive = (proof: LiveProof | null) => proof !== null && proof.visibility !== 'PRIVATE' && (proof.status === 'PUBLISHED' || proof.status === 'FEATURED');
+
 export type ApplicationFull = Application & {
   opportunity: Opportunity & { company: Company; office?: { city: string; region: string | null; country: string } | null };
   builder: User & { builderProfile?: BuilderProfileSnapshot | null };
   stageEvents: ApplicationStageEvent[];
-  proofs: (ApplicationProof & { proof: { status: ProofStatus; visibility:ProofVisibility } })[];
+  proofs: (ApplicationProof & { proof: LiveProof | null })[];
   interviews?: InterviewSchedule[];
 };
 
@@ -45,7 +49,7 @@ export function toCompanyApplicationDto(app: ApplicationFull, avatarUrl: string 
       snapshotSummary: p.snapshotSummary,
       snapshotSlug: p.snapshotSlug,
       snapshotPublishedAt: p.snapshotPublishedAt,
-      proofAvailable: p.proof.visibility !== 'PRIVATE' && (p.proof.status === 'PUBLISHED' || p.proof.status === 'FEATURED'),
+      proofAvailable: isLive(p.proof),
     })),
     stageEvents: app.stageEvents.map(e => ({
       id: e.id,
@@ -106,7 +110,7 @@ export function toBuilderApplicationDto(app: ApplicationFull, logoUrl: string | 
       snapshotSummary: p.snapshotSummary,
       snapshotSlug: p.snapshotSlug,
       snapshotPublishedAt: p.snapshotPublishedAt,
-      proofAvailable: p.proof.visibility !== 'PRIVATE' && (p.proof.status === 'PUBLISHED' || p.proof.status === 'FEATURED'),
+      proofAvailable: isLive(p.proof),
     })),
     stageEvents: app.stageEvents.map(e => ({
       id: e.id,

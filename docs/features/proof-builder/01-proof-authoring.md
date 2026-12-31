@@ -80,14 +80,14 @@ The old system enforced size in `storage.rules` and had **no MIME restriction at
 | State | Edit | Delete |
 |---|:-:|:-:|
 | `DRAFT` | ✅ | ✅ |
-| `REVISION_REQUESTED` | ✅ | ❌ |
-| everything else | ❌ | ❌ |
+| `REVISION_REQUESTED` | ✅ | ✅ |
+| everything else | ❌ | ✅ |
 
-Editing outside those two states is `409 PROOF_NOT_EDITABLE`, naming the current status. Deleting outside `DRAFT` is `409 PROOF_DELETE_NOT_ALLOWED`, with `details.alternative = "archive"`.
+Editing outside those two states is `409 PROOF_NOT_EDITABLE`, naming the current status.
 
-Only drafts delete because anything past draft may be referenced: a submitted proof is in a reviewer's queue, and a verified proof may be attached to a live application. Archiving is the answer for everything else, and it keeps the record.
+The owner can delete a proof in any status. A company that was sent the proof keeps its snapshot and the files in it. Archiving is for hiding a proof while keeping it.
 
-Deleting a draft cascades to its evidence rows and removes the storage prefix — **after** the transaction commits, never inside it.
+Deleting cascades to the evidence rows and removes the files nothing else uses — **after** the transaction commits, never inside it.
 
 ---
 
@@ -112,7 +112,7 @@ The template shapes the form; the resulting proof is an ordinary proof. `templat
 | AC-7 | a `VERIFIED` proof | the owner edits it | `409 PROOF_NOT_EDITABLE` with `details.currentStatus` |
 | AC-8 | a `DRAFT` proof | a different user edits it | `404` — not `403` |
 | AC-9 | a `DRAFT` proof | the owner deletes it | `204`; evidence rows and storage objects are gone |
-| AC-10 | a `VERIFIED` proof | the owner deletes it | `409` with `details.alternative = "archive"` |
+| AC-10 | a `VERIFIED` proof | the owner deletes it | `204`; an application it was sent with keeps its snapshot, with `proofAvailable: false` |
 | AC-11 | a 26 MB file | requested for upload | `413 FILE_TOO_LARGE` with `details.maxBytes` |
 | AC-12 | a proof already holding 95 MB | a 10 MB file is requested | `422 PROOF_STORAGE_QUOTA_EXCEEDED` with current and limit |
 | AC-13 | a proof with 20 evidence items | a 21st is attached | `422 PROOF_EVIDENCE_LIMIT_REACHED` |

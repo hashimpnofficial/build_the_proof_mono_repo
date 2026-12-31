@@ -5,6 +5,7 @@ import * as repo from './proof.repository.js';
 import * as policy from './proof.policy.js';
 import { blockObjectIds, placedFiles } from '@/lib/content-blocks.js';
 import { slugify } from '@/lib/slug.js';
+import { logger } from '@/lib/logger.js';
 import { prisma } from '@/lib/prisma.js';
 import type { createFileService } from '@/modules/file/file.service.js';
 import { enforceTransition } from './proof.state.js';
@@ -185,8 +186,8 @@ export function createProofService(deps: { fileService: FileService }) {
   // Ownership is checked before state: a non-owner gets 404 (the proof doesn't
   // exist "to them"), never 403 — 403 would confirm the proof exists (AC-8).
   // Edit/delete grant no ADMIN bypass here — canEditProof/canDeleteProof don't
-  // either, so this only rules out the case the policy functions can't yet
-  // distinguish (non-owner) from the case they can (owner, wrong state).
+  // either, so this only rules out the case canEditProof can't distinguish
+  // (non-owner) from the case it can (owner, wrong state).
   function assertOwnerOrNotFound(actor: Actor, proof: { ownerId: string }) {
     if (proof.ownerId !== actor.userId) {
       throw new NotFoundError('PROOF_NOT_FOUND');
@@ -227,15 +228,23 @@ export function createProofService(deps: { fileService: FileService }) {
   }
 
   async function deleteProof(actor: Actor, id: string) {
-    const proof = await repo.findById(id);
-    if (!proof) throw new NotFoundError('PROOF_NOT_FOUND');
-    assertOwnerOrNotFound(actor, proof);
+    const objectIds = await prisma.$transaction(async tx => {
+      // Sending a proof to a company takes a share lock, so its copy is saved before the proof goes.
+      await tx.$queryRaw`SELECT id FROM proofs WHERE id = ${id} FOR UPDATE`;
+      const proof = await repo.findById(id, tx);
+      if (!proof || !policy.canDeleteProof(actor, proof)) throw new NotFoundError('PROOF_NOT_FOUND');
+      await repo.deleteProof(id, tx);
+      return new Set(proof.files.map(f => f.objectId).filter(objectId => objectId !== null));
+    });
 
-    if (!policy.canDeleteProof(actor, proof)) {
-      throw new ConflictError('PROOF_DELETE_NOT_ALLOWED', { alternative: 'archive' });
+    // After the commit (BR-100). A file that a company's copy still shows is in use, so it stays.
+    for (const objectId of objectIds) {
+      try {
+        await deps.fileService.deleteObject(objectId, actor);
+      } catch (err) {
+        if (!(err instanceof ConflictError && err.code === 'FILE_IN_USE')) logger.warn({ err, objectId, proofId: id }, 'could not remove a file of a deleted proof');
+      }
     }
-
-    await repo.deleteProof(id);
   }
 
   async function getProof(actor: Actor, id: string) {

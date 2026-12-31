@@ -101,7 +101,7 @@ Attaching a proof to a job application or a challenge submission uses the same c
 | 9 | `unfeature` | `FEATURED` | `VERIFIED` | owner | — | `POST /proofs/:id/unfeature` |
 | 10 | `archive` | `VERIFIED`, `FEATURED`, `REJECTED` | `ARCHIVED` | owner, `ADMIN` | — | `POST /proofs/:id/archive` |
 | 11 | `restore` | `ARCHIVED` | *pre-archive state* | owner, `ADMIN` | featured limit if returning to `FEATURED` | `POST /proofs/:id/restore` |
-| 12 | `delete` | `DRAFT` | *(row removed)* | owner, `ADMIN` | — | `DELETE /proofs/:id` |
+| 12 | `delete` | any | *(row removed)* | owner, `ADMIN` | — | `DELETE /proofs/:id` |
 
 **Anything not in this table is `409 PROOF_INVALID_TRANSITION`**, with `details.allowedFrom` naming the legal source states.
 
@@ -168,7 +168,7 @@ Every transition runs in **one transaction** with its `ProofStatusEvent`. The tw
 | `unfeature` | clear `featuredAt` · event |
 | `archive` | set `archivedAt` · clear `featuredAt` (freeing a slot) · event |
 | `restore` | clear `archivedAt` · read the pre-archive state from the event log · event |
-| `delete` | delete proof (cascades to evidence) · `deletePrefix('proofs/{id}/')` **after commit** |
+| `delete` | delete proof (cascades to evidence) · delete its files that nothing else uses **after commit** |
 
 ### `claim` is a conditional update
 
@@ -239,7 +239,7 @@ Every line is a `ProofStatusEvent` row. `GET /proofs/:id/history` returns exactl
 |---|---|
 | `verify` | the proof becomes attachable to an application |
 | `archive` on an attached proof | the application keeps its **snapshot**; the live link reports `proofAvailable: false` |
-| `delete` | impossible for an attached proof — only drafts delete, and a draft cannot be attached. `onDelete: Restrict` is the backstop |
+| `delete` on an attached proof | the application keeps its **snapshot** and the files in it; `proofAvailable: false` |
 
 A company evaluating an application never loses the record because a builder changed their mind about a proof. See [`application-pipeline.md`](application-pipeline.md) §6.
 

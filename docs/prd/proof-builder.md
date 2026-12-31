@@ -271,7 +271,7 @@ Public projections are produced by a **dedicated mapper**, not by omitting field
 | **AC-5** | an `UNDER_REVIEW` proof | the reviewer requests revision with no reason | the request is rejected with `422`; with a reason ≥ 20 chars, status becomes `REVISION_REQUESTED` |
 | **AC-6** | a `REVISION_REQUESTED` proof | the builder edits and resubmits | status returns to `SUBMITTED` and the claim is cleared |
 | **AC-7** | a `VERIFIED` proof | the **owner** attempts to edit it | the request is rejected with `403` |
-| **AC-8** | a `VERIFIED` proof | the owner attempts to delete it | the request is rejected with `409` naming archive as the alternative |
+| **AC-8** | a `VERIFIED` proof | the owner attempts to delete it | the proof is deleted; a company that was sent it keeps its snapshot |
 | **AC-9** | a builder with 6 featured proofs | they feature a 7th | the request is rejected with `422` naming the limit of 6 |
 | **AC-10** | a `DRAFT` proof | any unauthenticated request reads its slug | `404` — never `403`, so the URL does not confirm existence |
 | **AC-11** | a public proof response | it is inspected | it contains no reviewer notes, no rejection reason, no storage keys, and no owner email |

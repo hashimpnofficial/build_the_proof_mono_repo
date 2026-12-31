@@ -33,13 +33,14 @@ Every business rule, numbered, with its enforcement point and the requirement it
 |---|---|---|---|
 | **BR-04** | A proof owner can **never** reach `VERIFIED` or `FEATURED` by any route. No endpoint accepts a status as a writable field. | 🔒 ⚙️ | PB-08 |
 | **BR-05** | A proof is editable only in `DRAFT` and `REVISION_REQUESTED`. | ⚙️ | PB-04 |
-| **BR-06** | A proof may be hard-deleted only in `DRAFT`. Everything else is archived. | ⚙️ | PB-05 |
+| **BR-06** | The owner may hard-delete a proof in any status. A company that was sent the proof keeps its snapshot and the files in it. | ⚙️ | PB-05 |
 | **BR-07** | A proof's `slug` is frozen once it reaches `VERIFIED`. | ⚙️ | PB-16 |
 | **BR-08** | A proof's `skillCategoryId` is chosen by the builder and is required. It is never defaulted. | ✔️ | PB-01 |
 
-> BR-04 and BR-06 are direct ports of the two Firestore rules that were genuine business rules:
-> `resource.data.status != 'Published' && request.resource.data.status != 'Published'` for updates, and
-> `resource.data.status == 'Draft'` for deletes.
+> BR-04 is a direct port of the Firestore rule for updates:
+> `resource.data.status != 'Published' && request.resource.data.status != 'Published'`.
+>
+> BR-06 allowed deletes only in `DRAFT` until 2026-12-31. Archiving stays available for a builder who wants to hide a proof and keep it.
 >
 > BR-08 fixes a real defect: the old code never asked for a category. It silently defaulted to the first enrolled program's category, falling back to `"programming"`.
 

@@ -230,7 +230,7 @@ Public-proof responses embed a fresh signed URL per evidence item, so a client n
 | Trigger | Effect |
 |---|---|
 | Evidence removed from an editable proof | `StorageObject` row deleted, bytes deleted |
-| Proof hard-deleted (drafts only) | `deletePrefix('proofs/{proofId}/')` |
+| Proof hard-deleted | each of its files is deleted, unless something else still uses it, such as a snapshot a company was sent |
 | New resume uploaded | previous object deleted after the new one is `READY` |
 | New avatar or logo uploaded | same replace-then-delete order |
 | User account deleted | `deletePrefix('users/{userId}/')`, and every owned proof's prefix |

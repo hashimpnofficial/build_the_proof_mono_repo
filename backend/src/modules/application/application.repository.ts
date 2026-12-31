@@ -40,7 +40,7 @@ export async function createApplication(
       },
       proofs: {
         createMany: {
-          data: data.proofs,
+          data: data.proofs.map(proof => ({ ...proof, liveProofId: proof.proofId })),
         }
       }
     },
@@ -81,6 +81,7 @@ export async function attachProof(applicationId: string, proofData: AttachProofD
     data: {
       applicationId,
       ...proofData,
+      liveProofId: proofData.proofId,
     }
   });
 }

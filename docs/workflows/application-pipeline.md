@@ -169,14 +169,14 @@ A candidate cannot swap their evidence after a company has evaluated it. Before 
 
 ### The snapshot
 
-`ApplicationProof` stores `snapshotTitle`, `snapshotSummary`, `snapshotSlug` and `snapshotVerifiedAt` alongside the foreign key.
+`ApplicationProof` stores `snapshotTitle`, `snapshotSummary`, `snapshotSlug` and `snapshotVerifiedAt` alongside the proof's id.
 
 | What happens to the proof | What the company sees |
 |---|---|
 | Nothing | the snapshot, plus a live link (`proofAvailable: true`) |
 | Archived by the builder | the snapshot, no live link (`proofAvailable: false`) |
 | Re-verified with different content | the **snapshot as submitted**, plus a link to the current version |
-| Deleted | impossible — only drafts delete, and a draft cannot be attached. `onDelete: Restrict` is the backstop |
+| Deleted by the builder | the snapshot and its files, no live link (`proofAvailable: false`) |
 
 The company always sees what was actually submitted. A builder cannot retroactively change the evidence a hiring decision was made on, and cannot erase it either.
 

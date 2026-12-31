@@ -41,6 +41,7 @@ import { createCompanyService } from '@/modules/company/company.service.js';
 import { createFileController } from '@/modules/file/file.controller.js';
 import { createFileRoutes } from '@/modules/file/file.routes.js';
 import { createFileService } from '@/modules/file/file.service.js';
+import { isFileInUse } from '@/modules/file/file-usage.js';
 import { createConverter } from '@/modules/file/converter.client.js';
 import { createPictureJob } from '@/modules/file/picture-job.js';
 import { createSkillController } from '@/modules/skill/skill.controller.js';
@@ -180,17 +181,6 @@ async function isVisible({ object, actor }: { object: StorageObject; actor: Acto
   return actor.userId === object.uploadedById;
 }
 
-async function isInUse(objectId: string): Promise<boolean> {
-  if (await prisma.company.count({ where: { OR: [{ coverObjectId: objectId }, { galleryObjectIds: { has: objectId } }] } })) return true;
-  if (await prisma.companyChallenge.count({ where: { resourceObjectIds: { has: objectId } } })) return true;
-  if (await prisma.messageAttachment.count({ where: { objectId } })) return true;
-  if (await prisma.challengeSubmission.count({ where: { evidenceObjectIds: { has: objectId } } })) return true;
-  if (await prisma.applicationProof.count({ where: { evidenceObjectIds: { has: objectId } } })) return true;
-  if (await prisma.builderProfile.count({ where: { OR: [{avatarObjectId: objectId}, {resumeObjectId: objectId}] } })) return true;
-  if (await prisma.proofFile.count({ where: { objectId } })) return true;
-  return (await findByLogoObjectId(objectId)) !== null;
-}
-
 const pictures = env.CONVERTER_URL ? createPictureJob({ storage, converter: createConverter(env.CONVERTER_URL), logger }) : null;
 const fileService = createFileService({
   storage,
@@ -198,7 +188,7 @@ const fileService = createFileService({
   publicUrlTtlSeconds: env.STORAGE_SIGNED_URL_TTL,
   privateUrlTtlSeconds: env.STORAGE_PRIVATE_URL_TTL,
   isVisible,
-  isInUse,
+  isInUse: isFileInUse,
   ...(pictures ? { onProofFile: () => void pictures.run() } : {}),
 });
 const fileController = createFileController({ fileService });
