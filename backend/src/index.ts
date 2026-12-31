@@ -79,6 +79,7 @@ import { createBuilderResumeService } from '@/modules/builder-profile/builder-re
 import { createBuilderResumeController } from '@/modules/builder-profile/builder-resume.controller.js';
 import { createBuilderResumeRoutes } from '@/modules/builder-profile/builder-resume.routes.js';
 import { applicationRoutes } from '@/modules/application/application.routes.js';
+import { viewerContext } from '@/modules/application/application.repository.js';
 import { setApplicationFileResolver } from '@/modules/application/application.controller.js';
 import { proofTemplateRoutes } from '@/modules/proof-template/proof-template.routes.js';
 import { createServer } from '@/server.js';
@@ -220,10 +221,8 @@ const opportunityController = createOpportunityController({countApplications: id
     for (const row of rows) { const value = counts.get(row.opportunityId) ?? {total:0,new:0}; value.total += row._count; if (row.stage === "APPLIED") value.new += row._count; counts.set(row.opportunityId,value); }
     return counts;
   } }) });
-// getViewerContext stays at its conservative default (always null) until
-// ticket 120 wires the real check.
 const opportunityPublicController = createOpportunityPublicController({
-  opportunityPublicService: createOpportunityPublicService({ fileService }),
+  opportunityPublicService: createOpportunityPublicService({ fileService, getViewerContext: viewerContext }),
 });
 const proofController = createProofController({
   resolve:Object.assign((objectId: string)=>fileService.resolveUrl(objectId,true),{fromObject:(object: Pick<StorageObject,"id"|"key"|"status">|null)=>fileService.resolveUrlFromObject(object,true),previews:Boolean(pictures)}),

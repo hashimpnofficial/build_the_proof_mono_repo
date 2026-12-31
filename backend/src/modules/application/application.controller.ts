@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import type { OpportunityStatus } from '@prisma/client';
 import * as service from './application.service.js';
 import { toCompanyApplicationDto, toBuilderApplicationDto, type ApplicationFull } from './application.mapper.js';
 import { snapshotThumbnail } from './snapshot-thumbnail.js';
@@ -46,7 +47,8 @@ export async function updateStage(req: Request, res: Response) {
     id,
     req.body.toStage,
     req.body.note,
-    new Date(req.body.expectedUpdatedAt)
+    new Date(req.body.expectedUpdatedAt),
+    req.body.candidateMessage
   );
   res.json({ data: toCompanyApplicationDto(application) });
 }
@@ -65,6 +67,17 @@ export async function bulkStage(req: Request, res: Response) {
 export async function listCompanyApplications(req: Request, res: Response) {
   const { companyId } = req.params as { companyId: string };
   const limit=Number(req.query.limit??20);
+  if (req.query.page) {
+    const page=Number(req.query.page);
+    const [applications,total]=await Promise.all([
+      service.getCompanyApplications(req.auth!, companyId, {...req.query,page,limit}),
+      service.countCompanyApplications(req.auth!, companyId, req.query),
+    ]);
+    return res.json({
+      data: await Promise.all(applications.map(item => companyDto(item, 'first'))),
+      meta: { nextCursor: null, hasMore: page*limit<total, page, total },
+    });
+  }
   const applications = await service.getCompanyApplications(req.auth!, companyId, {...req.query,limit:limit+1});
   const hasMore=applications.length>limit,items=applications.slice(0,limit);
   res.json({
@@ -85,7 +98,7 @@ export async function listBuilderApplications(req: Request, res: Response) {
 
 export async function getStageCounts(req: Request, res: Response) {
   const { companyId } = req.params as { companyId: string };
-  const counts = await service.getStageCounts(req.auth!, companyId, req.query.opportunityId as string);
+  const counts = await service.getStageCounts(req.auth!, companyId, req.query.opportunityId as string, req.query.jobStatus as OpportunityStatus | OpportunityStatus[]);
   res.json({ data: counts });
 }
 

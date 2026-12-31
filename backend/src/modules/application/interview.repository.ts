@@ -5,26 +5,8 @@ export async function createInterview(data: Prisma.InterviewScheduleUncheckedCre
   return prisma.interviewSchedule.create({ data });
 }
 
-export async function updateInterview(id: string, data: Prisma.InterviewScheduleUncheckedUpdateInput) {
-  return prisma.interviewSchedule.update({
-    where: { id },
-    data,
-  });
-}
-
 export async function deleteInterview(id: string) {
   return prisma.interviewSchedule.delete({ where: { id } });
-}
-
-export async function findInterviewById(id: string) {
-  return prisma.interviewSchedule.findUnique({
-    where: { id },
-    include: {
-      application: {
-        include: { opportunity: true }
-      }
-    }
-  });
 }
 
 export async function listInterviewsByApplication(applicationId: string) {

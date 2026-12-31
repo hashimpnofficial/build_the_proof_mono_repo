@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma.js';
-import type { Prisma, PrismaClient, ApplicationStage } from '@prisma/client';
+import type { Actor } from '@/types/actor.js';
+import type { Prisma, PrismaClient, ApplicationStage, OpportunityStatus } from '@prisma/client';
 
 type Tx = Prisma.TransactionClient | PrismaClient;
 
@@ -8,7 +9,8 @@ const includeRelations = {
     include: { company: true, office: { select: { city: true, region: true, country: true } } },
   },
   builder: {
-    include: { builderProfile: true }, // Include builder profile for avatar/headline
+    // Avatar, headline and the skills shown beside the name.
+    include: { builderProfile: { include: { skills: { select: { skill: { select: { id: true, name: true } } } } } } },
   },
   stageEvents: { orderBy: { createdAt: 'desc' as const } },
   proofs: { include: { proof: { select: { status: true, visibility:true } } } },
@@ -53,6 +55,16 @@ export async function findById(id: string, tx: Tx = prisma) {
   });
 }
 
+/** A builder's own application to a job, for the public job page. One per job, so a withdrawn one counts too. */
+export async function viewerContext(opportunityId: string, actor: Actor | null) {
+  if (actor?.platformRole !== 'BUILDER') return null;
+  const own = await prisma.application.findUnique({
+    where: { opportunityId_builderId: { opportunityId, builderId: actor.userId } },
+    select: { id: true, stage: true },
+  });
+  return own ? { hasApplied: true, applicationId: own.id, applicationStage: own.stage } : null;
+}
+
 export type AttachProofData = {
   proofId: string;
   snapshotTitle: string;
@@ -88,19 +100,23 @@ export async function updateStage(
   actorId: string,
   note?: string,
   expectedUpdatedAt?: Date,
-  tx: Tx = prisma
+  tx: Tx = prisma,
+  candidateMessage?: string
 ) {
   return tx.application.update({
     where: expectedUpdatedAt ? { id, updatedAt: expectedUpdatedAt } : { id },
     data: {
       stage: toStage,
       stageChangedAt: new Date(),
+      // The application keeps the latest message; every move keeps its own in the history.
+      candidateMessage: candidateMessage || null,
       stageEvents: {
         create: {
           fromStage,
           toStage,
           actorId,
           note: note ?? null,
+          candidateMessage: candidateMessage || null,
         }
       }
     },
@@ -111,7 +127,7 @@ export async function updateStage(
 export async function rejectApplication(
   id: string,
   fromStage: ApplicationStage,
-  reason: string,
+  reason?: string,
   candidateMessage?: string,
   actorId?: string,
   expectedUpdatedAt?: Date,
@@ -122,14 +138,15 @@ export async function rejectApplication(
     data: {
       stage: 'REJECTED',
       stageChangedAt: new Date(),
-      rejectionReason: reason,
-      candidateMessage: candidateMessage ?? null,
+      rejectionReason: reason || null,
+      candidateMessage: candidateMessage || null,
       stageEvents: {
         create: {
           fromStage,
           toStage: 'REJECTED',
           actorId: actorId ?? null,
-          note: reason, // Rejection reason is logged as a note on the event internally
+          note: reason || null, // Rejection reason is logged as a note on the event internally
+          candidateMessage: candidateMessage || null,
         }
       }
     },
@@ -157,11 +174,11 @@ export async function withdrawApplication(id: string, tx: Tx = prisma) {
   });
 }
 
-export async function getStageCounts(companyId: string, opportunityId?: string, tx: Tx = prisma) {
+export async function getStageCounts(companyId: string, opportunityId?: string, jobStatus?: OpportunityStatus | OpportunityStatus[], tx: Tx = prisma) {
   const counts = await tx.application.groupBy({
     by: ['stage'],
     where: { 
-      opportunity: { companyId },
+      opportunity: { companyId, ...(jobStatus && { status: { in: [jobStatus].flat() } }) },
       ...(opportunityId && { opportunityId }),
       withdrawnAt: null 
     },
@@ -194,7 +211,7 @@ export async function getStageCountsByOpportunity(companyId: string, tx: Tx = pr
   return byRole;
 }
 
-export async function listCompanyApplications(companyId: string, filters: {
+type CompanyApplicationFilters = {
   opportunityId?: string;
   stage?: string | string[];
   hasProofs?: boolean;
@@ -204,8 +221,11 @@ export async function listCompanyApplications(companyId: string, filters: {
   skillId?: string | string[];
   includeWithdrawn?: boolean;
   limit?: number;
+  page?: number;
   cursor?: string;
-}, tx: Tx = prisma) {
+};
+
+function companyApplicationsWhere(companyId: string, filters: CompanyApplicationFilters): Prisma.ApplicationWhereInput {
   const where: Prisma.ApplicationWhereInput = {
     opportunity: { companyId },
   };
@@ -234,7 +254,7 @@ export async function listCompanyApplications(companyId: string, filters: {
     where.builder = {
       OR: [
         { displayName: { contains: filters.q, mode: 'insensitive' } },
-        // If we had profile table joined, we'd add headline search here
+        { builderProfile: { skills: { some: { skill: { name: { contains: filters.q, mode: 'insensitive' } } } } } },
       ]
     };
   }
@@ -246,10 +266,18 @@ export async function listCompanyApplications(companyId: string, filters: {
     where.withdrawnAt = null;
   }
 
+  return where;
+}
+
+export async function countCompanyApplications(companyId: string, filters: CompanyApplicationFilters, tx: Tx = prisma) {
+  return tx.application.count({ where: companyApplicationsWhere(companyId, filters) });
+}
+
+export async function listCompanyApplications(companyId: string, filters: CompanyApplicationFilters, tx: Tx = prisma) {
   return tx.application.findMany({
-    where,
+    where: companyApplicationsWhere(companyId, filters),
     orderBy: [{createdAt:'desc'},{id:'desc'}],
-    ...(filters.cursor?{cursor:{id:filters.cursor},skip:1}:{}),
+    ...(filters.page?{skip:(filters.page-1)*(filters.limit??20)}:filters.cursor?{cursor:{id:filters.cursor},skip:1}:{}),
     ...(filters.limit !== undefined ? { take: filters.limit } : {}),
     include: includeRelations,
   });

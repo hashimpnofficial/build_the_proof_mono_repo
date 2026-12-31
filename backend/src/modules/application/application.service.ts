@@ -5,7 +5,7 @@ import * as policy from './application.policy.js';
 import { isValidTransition, STAGE_ORDINALS } from './application.state.js';
 import type { ErrorCode } from '@/lib/error-codes.js';
 import { getAttachableProof } from '@/modules/proof/proof.service.js';
-import type { ApplicationStage } from '@prisma/client';
+import type { ApplicationStage, OpportunityStatus } from '@prisma/client';
 import { notify } from '@/modules/workspace/workspace.notifications.js';
 import { prisma } from '@/lib/prisma.js';
 
@@ -16,7 +16,7 @@ type CreateApplicationData = {
 };
 
 type RejectApplicationData = {
-  reason: string;
+  reason?: string;
   candidateMessage?: string;
   expectedUpdatedAt: string;
 };
@@ -31,6 +31,7 @@ type ApplicationFilters = {
   skillId?: string | string[];
   includeWithdrawn?: boolean;
   limit?: number;
+  page?: number;
   cursor?: string;
   companySlug?: string;
   outcome?: 'HIRED' | 'REJECTED';
@@ -146,7 +147,7 @@ Message from the company: ${extra}` : ''}` },
   });
 }
 
-export async function updateStage(actor: Actor, id: string, toStage: ApplicationStage, note?: string, expectedUpdatedAt?: Date) {
+export async function updateStage(actor: Actor, id: string, toStage: ApplicationStage, note?: string, expectedUpdatedAt?: Date, candidateMessage?: string) {
   const app = await repo.findById(id);
   if (!app) throw new NotFoundError('APPLICATION_NOT_FOUND');
 
@@ -170,8 +171,8 @@ export async function updateStage(actor: Actor, id: string, toStage: Application
 
   try {
     return await prisma.$transaction(async tx => {
-      const updated = await repo.updateStage(id, app.stage, toStage, actor.userId, note, expectedUpdatedAt, tx);
-      if (app.stage !== toStage) await notifyBuilderOfStage(tx, app, toStage, updated.stageChangedAt);
+      const updated = await repo.updateStage(id, app.stage, toStage, actor.userId, note, expectedUpdatedAt, tx, candidateMessage);
+      if (app.stage !== toStage) await notifyBuilderOfStage(tx, app, toStage, updated.stageChangedAt, candidateMessage);
       return updated;
     });
   } catch (e: unknown) {
@@ -235,12 +236,16 @@ export async function getCompanyApplications(actor: Actor, companyId: string, fi
   return repo.listCompanyApplications(companyId, filters);
 }
 
+export async function countCompanyApplications(actor: Actor, companyId: string, filters: ApplicationFilters) {
+  return repo.countCompanyApplications(companyId, filters);
+}
+
 export async function getBuilderApplications(actor: Actor, filters: ApplicationFilters) {
   return repo.listBuilderApplications(actor.userId, filters);
 }
 
-export async function getStageCounts(actor: Actor, companyId: string, opportunityId?: string) {
-  return repo.getStageCounts(companyId, opportunityId);
+export async function getStageCounts(actor: Actor, companyId: string, opportunityId?: string, jobStatus?: OpportunityStatus | OpportunityStatus[]) {
+  return repo.getStageCounts(companyId, opportunityId, jobStatus);
 }
 
 export async function getStageCountsByRole(actor: Actor, companyId: string) {
@@ -306,8 +311,8 @@ export async function getHistory(actor: Actor, id: string) {
   }
 
   return app.stageEvents.map(event => actor.userId === app.builderId
-    ? {id:event.id,fromStage:event.fromStage,toStage:event.toStage,createdAt:event.createdAt}
-    : {id:event.id,fromStage:event.fromStage,toStage:event.toStage,createdAt:event.createdAt,note:event.note,actorId:event.actorId});
+    ? {id:event.id,fromStage:event.fromStage,toStage:event.toStage,createdAt:event.createdAt,message:event.candidateMessage}
+    : {id:event.id,fromStage:event.fromStage,toStage:event.toStage,createdAt:event.createdAt,message:event.candidateMessage,note:event.note,actorId:event.actorId});
 }
 
 export async function getApplicationById(actor: Actor, id: string) {
