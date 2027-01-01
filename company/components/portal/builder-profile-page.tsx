@@ -1,46 +1,48 @@
 "use client";
+/** /company/builders/:id: the shared profile page, with Save talent, Message and the work a builder sent to this company. */
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowLeft, FileText, Star, MapPin, Link2, Grid2X2 } from "@/lib/icons";
+import { Bookmark, MessageSquare } from "lucide-react";
+import { BuilderProfileView, WorkGrid, type WorkItem } from "@/components/builder-profile-view";
+import { isImage } from "@/components/media-gallery";
+import type { ProfileData } from "@/lib/profile-view";
+import { canRecruit } from "@/lib/workspace";
 import { usePagedCollection } from "@/lib/workspace-api";
+import { proofHref, useBuilderReview, type PortfolioProof, type ReviewContext } from "./portfolio-data";
 import { Empty, Feedback, Skeleton } from "./ui";
-import { useBuilderReview, type PortfolioProof } from "./portfolio-data";
-import { BuilderAvatar, BuilderActions, ProjectCard } from "./portfolio-elements";
+
+/** What may still be shown of a builder whose profile is no longer open to companies: what came with their application. */
+const profileFrom = ({ name, profile }: ReviewContext): ProfileData => ({
+  username: profile?.username ?? name, displayName: name, headline: profile?.headline ?? null, bio: profile?.bio ?? null, location: profile?.location ?? null,
+  skills: [], badges: [], challengeHistory: [], experience: [], education: [], socialLinks: [],
+});
 
 export function BuilderProfilePage({ builderId }: { builderId: string }) {
-  const review = useBuilderReview(builderId), { profile: p, context } = review;
-  const [tab, setTab] = useState("proofs");
-  const proofs = usePagedCollection<PortfolioProof>(review.base + "/proofs?limit=12&featured=" + (tab === "featured" ? "true" : "false"), Boolean(p));
+  const review = useBuilderReview(builderId), { profile, context } = review;
+  const proofs = usePagedCollection<PortfolioProof>(review.base + "/proofs?limit=24", Boolean(profile));
   if (review.result.loading || review.shared.loading) return <Skeleton />;
-  if (!p && !context) return <Empty title="Builder profile unavailable" description={review.shared.error || review.result.error || "This profile is private or no longer available."} action={<Link className="btn btn-secondary" href="/company/talent">Back to talent</Link>} />;
-  const name = p?.name ?? context!.name;
-  const links = p?.socialLinks.filter(link => /^https?:\/\//.test(link.url)) ?? [];
-  function projects(items: PortfolioProof[], snapshot = false) {
-    return <div className="portfolio-project-grid">{items.map(proof => <ProjectCard key={proof.id} proof={proof} builderId={builderId} query={review.query} snapshot={snapshot} />)}</div>;
-  }
-  return <div className="builder-portfolio">
-    <Feedback error message={review.error} />
-    <section className="portfolio-hero-shell">
-      <Link className="portfolio-back" href="/company/talent"><ArrowLeft size={17} />Find talent</Link>
-      <header className="portfolio-hero">
-        <BuilderAvatar name={name} url={p?.avatarUrl} />
-        <div className="portfolio-identity">
-          <div className="portfolio-name-row"><div><p className="subtle">@{p?.username ?? context?.profile?.username ?? "builder"}</p><h1>{name}</h1></div><BuilderActions review={review} /></div>
-          {p && <div className="portfolio-stats">
-            <div><span className="portfolio-stat-icon"><FileText size={23} /></span><span><strong>{p.proofCount}</strong>published proofs</span></div>
-            <div><span className="portfolio-stat-icon featured"><Star size={23} /></span><span><strong>{p.featuredCount}</strong>featured</span></div>
-            <div><span className="portfolio-stat-icon"><Grid2X2 size={23} /></span><span><strong>{p.skills.length}</strong>skills</span></div>
-          </div>}
-          {(p?.headline || context?.profile?.headline) && <h2 className="portfolio-headline">{p?.headline ?? context?.profile?.headline}</h2>}
-          <p className="portfolio-bio">{p?.bio ?? context?.profile?.bio}</p>
-          <div className="portfolio-links">{(p?.location || context?.profile?.location) && <span><MapPin size={18} />{p?.location ?? context?.profile?.location}</span>}{links.map(link => <a key={link.id} href={link.url} target="_blank" rel="noreferrer"><Link2 size={18} />{link.label} ↗</a>)}</div>
-        </div>
-      </header>
-    </section>
-    {context && <section className="shared-work"><div className="panel-head"><div><h2>Submitted proof snapshots</h2><p className="subtle">Work shared with your company at submission time.</p></div><Link className="btn btn-secondary" href={context.sourceHref}>Back to review</Link></div>{projects(context.proofs, true)}</section>}
-    {!p && <p className="feedback">The current portfolio is unavailable. You can review the work shared with your company above.</p>}
-    {p && <><nav className="portfolio-tabs" aria-label="Builder portfolio sections">{[["proofs", "Proofs"], ["featured", "Featured"], ["about", "About"]].map(([key, label]) => <button key={key} type="button" aria-current={tab === key ? "page" : undefined} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>)}</nav>
-      {tab === "about" ? <div className="portfolio-about"><section><h2>Skills</h2><div className="tag-row">{p.skills.map(skill => <span className="skill-tag" key={skill.id}>{skill.name}</span>)}</div><h2>Experience</h2>{p.experience.length ? p.experience.map(entry => <div className="portfolio-about-entry" key={entry.id}><h3>{entry.role}</h3><p>{entry.company}</p><p className="subtle">{entry.description}</p></div>) : <p className="subtle">No experience provided.</p>}</section><section><h2>Education</h2>{p.education.length ? p.education.map(entry => <div className="portfolio-about-entry" key={entry.id}><h3>{entry.institution}</h3><p>{entry.degree}</p></div>) : <p className="subtle">No education provided.</p>}{(p.email || p.phone) && <><h2>Contact</h2>{p.email && <p>{p.email}</p>}{p.phone && <p>{p.phone}</p>}</>}</section></div> : <><Feedback error message={proofs.error} />{proofs.loading ? <Skeleton /> : proofs.items.length ? projects(proofs.items) : <Empty title={tab === "featured" ? "No featured work yet" : "No published proofs yet"} description="Published work will appear here." />}{proofs.cursor && <button type="button" className="btn btn-secondary load-more" disabled={proofs.busy} onClick={proofs.more}>Load more proofs</button>}</>}
+  if (!profile && !context) return <Empty title="Builder profile unavailable" description={review.shared.error || review.result.error || "This profile is private or no longer available."} action={<Link className="btn btn-secondary" href="/company/talent">Back to talent</Link>} />;
+
+  const workItem = (proof: PortfolioProof, isSnapshot = false): WorkItem => ({
+    id: proof.id, title: proof.title, href: proofHref(builderId, proof.id, review.query, isSnapshot), category: proof.skillCategory?.name, views: isSnapshot ? undefined : proof.metrics?.views,
+    picture: proof.thumbnailUrl ?? proof.files.find(isImage)?.url,
+  });
+  return <BuilderProfileView
+    profile={profile ?? profileFrom(context!)}
+    actions={profile && canRecruit(review.company) && <>
+      <button type="button" className={profile.saved ? "btn btn-secondary" : "btn"} disabled={review.busy} aria-pressed={profile.saved} onClick={() => void review.save()}><Bookmark size={16} aria-hidden="true" /> {profile.saved ? "Saved talent" : "Save talent"}</button>
+      <button type="button" className="btn btn-secondary" disabled={review.busy} onClick={() => void review.message()}><MessageSquare size={16} aria-hidden="true" /> Message</button>
     </>}
-  </div>;
+    notices={<>
+      <Feedback error message={review.error} />
+      {!profile && <p className="sp-private-note" role="status">This profile is not open to companies now. You can still see the work that was shared with yours.</p>}
+    </>}
+    sharedWork={context && <section className="sp-shared" aria-labelledby="shared-work">
+      <div className="sp-shared-head">
+        <div><h2 id="shared-work">Submitted proof snapshots</h2><p>Work shared with your company at submission time.</p></div>
+        <Link className="btn btn-secondary" href={context.sourceHref}>Back to review</Link>
+      </div>
+      <WorkGrid items={context.proofs.map(proof => workItem(proof, true))} />
+    </section>}
+    work={profile ? { items: proofs.items.map(proof => workItem(proof)), isLoading: proofs.loading, error: proofs.error, hasMore: Boolean(proofs.cursor), isBusy: proofs.busy, onMore: () => void proofs.more() } : null}
+  />;
 }

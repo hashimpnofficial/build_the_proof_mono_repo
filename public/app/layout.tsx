@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./fonts.css";
 import "./globals.css";
+import "./profile.css";
 import { SITE_URL } from "@/lib/server-api";
 
 const description = "Real projects, supporting evidence, and builder portfolios.";

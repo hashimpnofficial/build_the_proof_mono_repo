@@ -9,10 +9,10 @@ import { withProofMedia } from '@/lib/media.js';
 import { toPublicProofDto } from '@/modules/proof/proof-public.mapper.js';
 import type { createFileService } from '@/modules/file/file.service.js';
 import { getApplicantProfile } from '@/modules/application/application.service.js';
+import { getPublicProfile } from '@/modules/builder-profile/builder-portfolio.service.js';
 import { talentProofsPage, talentProofsQuery } from './talent-proofs.repository.js';
 
 const eligibleProof: Prisma.ProofWhereInput = { visibility: 'PUBLIC', status: { in: ['PUBLISHED', 'FEATURED'] }, archivedAt: null };
-const profileInclude = { user: true, skills: { include: { skill: true } }, experience: true, education: true, socialLinks: true } as const;
 export function createPortfolioRoutes(files: ReturnType<typeof createFileService>) {
   const router = Router();
   async function sharedProof(proofId:string,snapshot:Prisma.JsonValue){
@@ -48,7 +48,7 @@ export function createPortfolioRoutes(files: ReturnType<typeof createFileService
   });
   router.use('/companies/:companyId/talent/:builderId', requireAuth, requireCompanyRole('VIEWER'));
   async function visible(builderId: string) {
-    const profile = await prisma.builderProfile.findFirst({ where: { userId: z.string().guid().parse(builderId), visibility: { in: ['PUBLIC', 'COMPANY_ONLY'] }, user: { status: 'ACTIVE', role: 'BUILDER' } }, include: profileInclude });
+    const profile = await prisma.builderProfile.findFirst({ where: { userId: z.string().guid().parse(builderId), visibility: { in: ['PUBLIC', 'COMPANY_ONLY'] }, user: { status: 'ACTIVE', role: 'BUILDER' } } });
     if (!profile) throw new NotFoundError('PROFILE_NOT_FOUND');
     return profile;
   }
@@ -59,7 +59,9 @@ export function createPortfolioRoutes(files: ReturnType<typeof createFileService
       prisma.proof.count({ where: { ownerId: p.userId, ...eligibleProof, status: 'FEATURED' } }),
       prisma.savedTalent.findUnique({ where: { companyId_builderId: { companyId: req.params.companyId!, builderId: p.userId } } }),
     ]);
-    res.json(ok({ id: p.userId, name: p.user.displayName, username: p.username, headline: p.headline, bio: p.bio, location: p.location, avatarUrl: p.avatarObjectId ? await files.resolveUrl(p.avatarObjectId) : null, visibility: p.visibility, email: p.showEmail ? p.user.email : null, phone: p.showPhone ? p.phone : null, skills: p.skills.map(s => ({ id: s.skillId, name: s.skill.name, slug: s.skill.slug })), experience: p.experience, education: p.education, socialLinks: p.socialLinks, proofCount, featuredCount, saved: Boolean(saved) }));
+    // The same profile everyone sees, so the company's page cannot drift from it, plus what only a company needs.
+    const profile = await getPublicProfile(p.username, req.auth!);
+    res.json(ok({ ...profile, id: p.userId, name: profile.displayName, avatarUrl: p.avatarObjectId ? await files.resolveUrl(p.avatarObjectId) : null, proofCount, featuredCount, saved: Boolean(saved) }));
   });
   router.get('/companies/:companyId/talent/:builderId/proofs', async (req, res) => {
     const p = await visible(req.params.builderId!);

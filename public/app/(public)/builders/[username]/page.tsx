@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BuilderPage } from "@/components/public/public-pages";
+import { BuilderPage } from "@/components/public/builder-page";
 import { excerpt, lookupPublic } from "@/lib/server-api";
 
 type Params = { params: Promise<{ username: string }> };
-interface PublicBuilder { username: string; headline: string | null; bio: string | null }
+interface PublicBuilder { username: string; displayName?: string | null; headline: string | null; bio: string | null }
 
 const lookup = (username: string) => lookupPublic<PublicBuilder>(`/public/builders/${encodeURIComponent(username)}`);
 
@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const result = await lookup(username);
   if (result.status === "not-found") return { title: "Builder not found", robots: { index: false } };
   if (result.status !== "ok") return {};
-  const title = `@${result.data.username}${result.data.headline ? `: ${result.data.headline}` : ""}`;
+  const title = `${result.data.displayName || result.data.username}${result.data.headline ? `: ${result.data.headline}` : ""}`;
   const description = excerpt(result.data.bio) ?? excerpt(result.data.headline) ?? "A Proof Builder portfolio on Build The Proof.";
   const url = `/builders/${username}`;
   return {

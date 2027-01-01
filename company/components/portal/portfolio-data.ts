@@ -5,17 +5,13 @@ import { useWorkspace } from "@/lib/workspace";
 import { apiClient } from "@/lib/api/client";
 import { useResource } from "@/lib/workspace-api";
 import type { GalleryFile } from "@/components/media-gallery";
+import type { ProfileData } from "@/lib/profile-view";
 
-export type BuilderProfile = {
-  id: string; name: string; username: string; headline: string | null; bio: string | null;
-  location: string | null; avatarUrl: string | null; email: string | null; phone: string | null;
-  saved: boolean; proofCount: number; featuredCount: number; visibility: "PUBLIC" | "COMPANY_ONLY";
-  skills: { id: string; name: string }[]; socialLinks: { id: string; label: string; url: string }[];
-  experience: { id: string; role: string; company: string; description: string | null }[];
-  education: { id: string; institution: string; degree: string | null }[];
-};
+/** The profile everyone sees, plus what only a company needs: the id to invite or save, and whether they are saved. */
+export type BuilderProfile = ProfileData & { id: string; name: string; saved: boolean; visibility: "PUBLIC" | "COMPANY_ONLY" };
 export type PortfolioProof = {
   id: string; slug?: string; title: string; summary?: string; description?: string;
+  skillCategory?: { name: string } | null; metrics?: { views: number };
   thumbnailUrl?: string | null; files: GalleryFile[]; skills?: { id: string; name: string }[];
   contentBlocks?: { id: string; type: string; value?: string; caption?: string; objectId?: string; url?: string }[];
   approach?: string | null; solution?: string | null; outcome?: string | null; keyOutcomes?: string | null;
