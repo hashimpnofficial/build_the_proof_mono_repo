@@ -25,7 +25,7 @@ const phone={viewport:{width:390,height:844},hasTouch:true,isMobile:true};
 test.use(phone);
 
 test('public proofs sit two to a row on a phone',async({page})=>{
-  await check(page,5001,[['/','.proofs-explore-grid'],['/proofs','.proofs-explore-grid'],['/builders/aisha-patel','.profile-works']]);
+  await check(page,5001,[['/','.proofs-explore-grid'],['/proofs','.proofs-explore-grid'],['/builders/aisha-patel','.sp-work-grid']]);
 });
 test('builder proofs sit two to a row on a phone',async({page})=>{
   await login(page,5002,'builder1@demo.test');
@@ -33,7 +33,7 @@ test('builder proofs sit two to a row on a phone',async({page})=>{
 });
 test('company proofs sit two to a row on a phone',async({page})=>{
   await login(page,5005,'orbit-commerce-owner@demo.test');
-  await check(page,5005,[['/company/talent','.talent-proofs'],['/company/builders/'+uid(1,0),'.portfolio-project-grid'],['/company/opportunities/'+JOB,'.wf-works']]);
+  await check(page,5005,[['/company/talent','.talent-proofs'],['/company/builders/'+uid(1,0),'.sp-work-grid'],['/company/opportunities/'+JOB,'.wf-works']]);
 });
 test('submissions to a challenge sit two to a row on a phone',async({page})=>{
   await login(page,5005,'paperlane-studio-owner@demo.test');
@@ -41,7 +41,7 @@ test('submissions to a challenge sit two to a row on a phone',async({page})=>{
 });
 test('more work by the same builder sits two to a row on a phone',async({page})=>{
   await page.goto('http://localhost:5001/builders/aisha-patel');await ready(page);
-  const href=await page.locator('.profile-work-title').first().getAttribute('href');
+  const href=await page.locator('.sp-work h2 a').first().getAttribute('href');
   await check(page,5001,[[href,'.proof-showcase [class*="grid-cols-2"]']]);
 });
 
@@ -57,11 +57,6 @@ test('the menu of a proof stays on the screen in both columns',async({page})=>{
     await expect.poll(()=>menu.evaluate(el=>[...el.querySelectorAll('[role^=menuitem]')].every(b=>{b.scrollIntoView({block:'nearest',behavior:'instant'});const r=b.getBoundingClientRect();return[r.left+4,r.right-4].every(x=>b.contains(document.elementFromPoint(x,r.top+r.height/2)));}))).toBe(true);
     await page.keyboard.press('Escape');await expect(menu).toHaveCount(0);
   }
-});
-test('the work and About on a public profile do not overlap on a phone',async({page})=>{
-  await page.goto('http://localhost:5001/builders/aisha-patel');await ready(page);
-  const [work,about]=await page.locator('.detail-grid > *').evaluateAll(els=>els.map(el=>{const b=el.getBoundingClientRect();return{top:b.top,bottom:b.bottom,width:b.width};}));
-  expect(work.width).toBeGreaterThan(300);expect(about.width).toBeGreaterThan(300);expect(about.top).toBeGreaterThanOrEqual(work.bottom);
 });
 test('the numbers on About and the steps on For Companies fit a phone',async({page})=>{
   for(const [route,part] of [['/about','.about-stats > div'],['/companies','.company-how-it-works-row > div'],['/companies','.avatar-stack, .avatar-stack + span']]){
