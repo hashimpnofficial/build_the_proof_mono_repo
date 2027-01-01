@@ -8,12 +8,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { createProof, getProof, removeEvidence, reorderEvidence, submitProofForReview, updateProof, uploadProofFile, type ProofFormInput } from "@/lib/data";
+import { createProof, getProof, getWebsite, removeEvidence, reorderEvidence, submitProofForReview, updateProof, uploadProofFile, type ProofFormInput } from "@/lib/data";
 import { cropImage } from "@/lib/crop-image";
 import type { GithubImport } from "@/lib/github";
 import { createSaveQueue, type SaveState } from "@/lib/proof-autosave";
 import { composeBlocks, hasWork, isCanvasLayout, proofTypeLabel } from "@/lib/proof-blocks";
-import { blockForLink, blocksForFiles, checkFiles, draftFrom, isDocument, moveBlock, newId, patchUpload, pendingPreviews, pendingUploads, placedImages, placedObjectIds, setGap, splitGrid, toSavedBlocks, uploadsIn, withCurrentGap, type DraftBlock } from "@/lib/proof-canvas";
+import { blockForLink, blocksForFiles, checkFiles, draftFrom, isDocument, moveBlock, newId, patchSite, patchUpload, pendingPreviews, pendingSites, pendingUploads, placedImages, placedObjectIds, setGap, splitGrid, toSavedBlocks, uploadsIn, withCurrentGap, type DraftBlock, type WebsiteAnswer } from "@/lib/proof-canvas";
 import { proofChecklist } from "@/lib/proof-checklist";
 import { pageFiles } from "@/lib/proof-cover";
 import { isImage } from "@/components/media-gallery";
@@ -233,6 +233,30 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
     return () => clearInterval(timer);
   }, [waitingFor, setUpload]);
 
+  // The server opens a pasted website and takes its picture. Like the pages above, nothing waits for it.
+  const setSite = useCallback((url: string, site: WebsiteAnswer | null) => {
+    changeBlocks(all => patchSite(all, url, site));
+    if (undoRef.current) undoRef.current = { ...undoRef.current, block: patchSite([undoRef.current.block], url, site)[0]! };
+  }, [changeBlocks]);
+  const waitingSites = pendingSites(blocks).join("\n");
+  useEffect(() => {
+    if (!waitingSites) return;
+    let checks = 0, isAsking = false, isGone = false;
+    const ask = async () => {
+      if (isAsking || document.hidden) return;
+      if (++checks > PREVIEW_CHECKS) { for (const url of waitingSites.split("\n")) setSite(url, null); return; }
+      isAsking = true;
+      await Promise.all(waitingSites.split("\n").map(url => getWebsite(url).then(site => { if (!isGone) setSite(url, site); }, () => { /* The next check tries again. */ })));
+      isAsking = false;
+    };
+    void ask();
+    const timer = setInterval(() => void ask(), PREVIEW_CHECK_MS);
+    return () => { isGone = true; clearInterval(timer); };
+  }, [waitingSites, setSite]);
+  const refreshSite = useCallback(async (url: string) => {
+    try { setSite(url, await getWebsite(url, true)); } catch (cause) { setError(messageOf(cause, "A new picture could not be taken. Please try again.")); }
+  }, [setSite]);
+
   const insert = useCallback((added: DraftBlock[], at?: number) => changeBlocks(all => {
     const index = at ?? all.length;
     return [...all.slice(0, index), ...withCurrentGap(added, all), ...all.slice(index)];
@@ -341,7 +365,7 @@ export function useProofDraft({ initial, prefill }: { initial?: ProofDto; prefil
     proof, values, blocks, coverId, cover, coverError, uploadCover, removeCover, checklist, error, undo, isLive, isDirty, isPublishing, saveState, unfinished, failed,
     typeLabel: proofTypeLabel(values.proofType),
     change: useCallback(<K extends keyof ProofFormInput>(field: K, value: ProofFormInput[K]) => setValues(old => ({ ...old, [field]: value })), []),
-    setCoverId, setError, saveNow, publish, addFiles, removeBlock, removeItem, undoRemove,
+    setCoverId, setError, saveNow, publish, addFiles, removeBlock, removeItem, undoRemove, refreshSite,
     addText: useCallback((at?: number) => { const id = newId(); insert([{ id, type: "text", value: "" }], at); return id; }, [insert]),
     addLink: useCallback((url: string, at?: number): boolean => { const block = blockForLink(url); if (block) insert([block], at); return Boolean(block); }, [insert]),
     updateBlock: useCallback((id: string, patch: object) => changeBlocks(all => all.map(block => (block.id === id ? ({ ...block, ...patch } as DraftBlock) : block))), [changeBlocks]),

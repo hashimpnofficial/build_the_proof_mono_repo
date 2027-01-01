@@ -2,7 +2,7 @@
  * What the canvas editor does to a proof's blocks, kept apart from the screen so it can be tested:
  * turning dropped files and pasted links into blocks, tracking uploads, and deciding what is saved.
  */
-import { CANVAS_ID_PREFIX, hasGap, type GridItem, type ShowBlock } from "./proof-blocks";
+import { CANVAS_ID_PREFIX, hasGap, type GridItem, type ShowBlock, type Website } from "./proof-blocks";
 import { toEmbedUrl } from "./video";
 
 const MB = 1024 * 1024;
@@ -14,6 +14,8 @@ export const MAX_GRID = 10;
 export const FILE_ACCEPT = ".png,.jpg,.jpeg,.webp,.mp4,.m4v,.webm,.mov,.pdf,.docx,.pptx,.xlsx,.zip";
 export const IMAGE_ACCEPT = ".png,.jpg,.jpeg,.webp";
 
+/** The server's answer while editing. `isWaiting` is also true while an older picture is being replaced. */
+export type WebsiteAnswer = Website & { isWaiting?: boolean };
 /** A file on its way up. A failed one keeps its file, so it can be tried again. */
 export type Upload = { file: File; status: "waiting" | "uploading" | "failed"; error?: string };
 export type DraftItem = GridItem & { key: string; upload?: Upload };
@@ -64,9 +66,9 @@ export function blocksForFiles(files: File[], preview: (file: File) => string): 
   return blocks;
 }
 
-/** A pasted address: a player when the video can play in the page, otherwise a card. Null unless it is https. */
+/** A pasted address: a player when the video can play in the page, otherwise a website or link. "yourname.com" is enough. Null unless it is https. */
 export function blockForLink(raw: string): DraftBlock | null {
-  const url = raw.trim();
+  const typed = raw.trim(), url = /^[^\s/:@]+\.[^\s/:@]{2,}(?:[/?#]|$)/.test(typed) ? `https://${typed}` : typed;
   try { if (new URL(url).protocol !== "https:") return null; } catch { return null; }
   return toEmbedUrl(url) ? { id: newId(), type: "video", url } : { id: newId(), type: "link", url };
 }
@@ -87,6 +89,14 @@ export const isDocument = (name: string) => /\.(pdf|docx|pptx|xlsx)$/i.test(name
 /** Uploaded documents whose pages are still being made. */
 export function pendingPreviews(blocks: DraftBlock[]): { key: string; objectId: string }[] {
   return blocks.flatMap(block => (block.type === "file" && block.objectId && block.preview?.status === "PENDING" ? [{ key: block.id, objectId: block.objectId }] : []));
+}
+
+/** Linked websites the server is still taking a picture of, or has not been asked about. Null means it takes none. */
+export function pendingSites(blocks: DraftBlock[]): string[] {
+  return [...new Set(blocks.flatMap(block => (block.type === "link" && (block.site === undefined || block.site?.status === "PENDING" || (block.site as WebsiteAnswer | null)?.isWaiting) ? [block.url] : [])))];
+}
+export function patchSite(blocks: DraftBlock[], url: string, site: WebsiteAnswer | null): DraftBlock[] {
+  return blocks.map(block => (block.type === "link" && block.url === url ? { ...block, site } : block));
 }
 
 /** Every upload that has not finished, including failed ones. */
@@ -139,7 +149,7 @@ export function toSavedBlocks(blocks: DraftBlock[]): SavedBlock[] {
     switch (block.type) {
       case "heading": return block.value.trim() ? [{ id, type, value: block.value.slice(0, 300), ...gap }] : [];
       case "text": return block.value.trim() || block.heading?.trim() ? [{ id, type, value: block.value.slice(0, 10000), ...optional("heading", block.heading, 300), ...gap }] : [];
-      case "link": return [{ id, type, url: block.url, ...optional("title", block.title, 120), ...optional("note", block.note, 500), ...gap }];
+      case "link": return [{ id, type, url: block.url, ...optional("title", block.title, 120), ...optional("note", block.note, 500), ...(block.display ? { display: block.display } : {}), ...gap }];
       case "grid": {
         const items = block.items.filter(item => item.objectId).map(item => ({ objectId: item.objectId, ...optional("caption", item.caption, 500), ...shape(item) }));
         return items.length > 1 ? [{ id, type, items, ...gap }] : items.length === 1 ? [{ id, type: "image", ...items[0], ...gap }] : [];

@@ -1,4 +1,5 @@
 "use client";
+import type { WebsiteAnswer } from '@/lib/proof-canvas';
 import { uploadMedia } from "./media-upload";
 import { usePathname } from 'next/navigation';
 
@@ -286,6 +287,12 @@ export async function deleteProof(proofId: string): Promise<void> {
 
 export async function getProof(proofId: string): Promise<ProofDto> {
   const res = await apiClient(`/proofs/${proofId}`);
+  return res.data;
+}
+
+/** How far a linked website is, or a new picture of it. Null when the server takes no pictures. */
+export async function getWebsite(url: string, refresh = false): Promise<WebsiteAnswer | null> {
+  const res = await apiClient('/website-previews', { method: 'POST', body: JSON.stringify({ url, refresh }) });
   return res.data;
 }
 
