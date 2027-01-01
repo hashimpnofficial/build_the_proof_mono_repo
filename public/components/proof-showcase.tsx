@@ -20,7 +20,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { freshFileUrl, ImageLightbox, MediaImage, type GalleryFile } from "@/components/media-gallery";
 import { VideoBlockView } from "@/components/proof-video";
-import { composeBlocks, documentDetail, documentPages, gridWidths, hasGap, hasWork, proofTypeLabel, type GridItem, type ProofFileLike, type ShowBlock } from "@/lib/proof-blocks";
+import { composeBlocks, documentDetail, documentPages, gridWidths, hasGap, hasWork, proofTypeLabel, shownSite, type GridItem, type ProofFileLike, type ShowBlock, type Website } from "@/lib/proof-blocks";
 
 type Maybe = string | null | undefined;
 export type ShowcaseProof = {
@@ -138,6 +138,49 @@ function DocumentBlock({ block, pages, numberOf, onOpen, isSpaced }: { block: Ex
 
 const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 
+/** The top bar of a website's frame: whose page this is, and a way to it. The address always shows, so nobody mistakes the site for ours. */
+function SiteBar({ url, name, children }: { url: string; name: string; children?: React.ReactNode }) {
+  return (
+    <HStack gap={3} align="center" className="min-h-14 border-b border-border bg-surface px-4 py-1.5 pointer-coarse:[&_.astryx-button]:min-h-11">
+      <span aria-hidden="true" className="hidden shrink-0 gap-1.5 @md:flex">{["bg-[#ff5f57]", "bg-[#febc2e]", "bg-[#28c840]"].map(color => <i key={color} className={`size-2.5 rounded-full ${color}`} />)}</span>
+      <Text size="sm" weight="medium" maxLines={1} className="min-w-0 flex-1" wordBreak="break-all">{hostOf(url)}</Text>
+      {children}
+      <Button size="lg" label={`Open ${name} in a new tab`} href={url} target="_blank" rel="noreferrer" endContent={<ArrowUpRight size={16} /> as never}>Open website</Button>
+    </HStack>
+  );
+}
+
+/**
+ * A linked website, shown in the page: the site itself when it allows that, otherwise a picture of it.
+ * The live site answers only after a click, so scrolling down the proof never gets caught inside it.
+ */
+function WebsiteBlock({ block, site, isSpaced }: { block: Extract<ShowBlock, { type: "link" }>; site: Website; isSpaced: boolean }) {
+  const [isOn, setOn] = useState(false), [isLoaded, setLoaded] = useState(false), [isWhole, setWhole] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const name = block.title ?? site.title ?? hostOf(block.url), { picture } = site, isLive = site.canEmbed;
+  const isLong = !isLive && picture && picture.height > picture.width;
+  return (
+    <VStack as="section" aria-label={`Website: ${name}`} gap={0}>
+      <VStack gap={0} data-website={isLive ? "live" : "picture"} className={`overflow-hidden ${isSpaced ? "rounded-xl border border-border" : "border-b border-border"}`}>
+        <SiteBar url={block.url} name={name}>{isOn && <Button size="lg" variant="ghost" label="Stop exploring" onClick={() => setOn(false)} />}</SiteBar>
+        <div className={`relative overflow-hidden bg-muted ${isLive ? "h-[80vh] max-h-[800px] min-h-96" : isLong && !isWhole ? "max-h-[80vh]" : ""}`}>
+          {picture && !(isLive && isLoaded) && <img src={picture.url} width={picture.width} height={picture.height} loading="lazy" alt={isLive ? "" : `Picture of ${name}`} className="block h-auto w-full" />}
+          {isLive && <>
+            {/* It may run and keep its own data, but not download files or move this page elsewhere. The server never marks our own sites as canEmbed. */}
+            <iframe ref={frame} src={block.url} title={name} loading="lazy" inert={!isOn} referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+              onLoad={() => setLoaded(true)} className={`absolute inset-0 size-full border-0 bg-white ${isLoaded ? "" : "opacity-0"}`} />
+            {!isOn && <button type="button" onClick={() => { setOn(true); requestAnimationFrame(() => frame.current?.focus({ preventScroll: true })); }} className="group absolute inset-0 flex cursor-pointer items-end justify-center border-0 bg-transparent p-6 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-accent">
+              <span className="inline-flex min-h-11 items-center rounded-full bg-[#0b0b45] px-5 text-sm font-semibold text-white shadow-lg transition-transform duration-150 group-hover:scale-105">Explore this website</span>
+            </button>}
+          </>}
+          {isLong && !isWhole && <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/40 to-transparent p-6"><Button size="lg" label="Show the whole page" onClick={() => setWhole(true)} /></div>}
+        </div>
+      </VStack>
+      {(block.title || block.note) && <VStack gap={0.5} className={isSpaced ? "pt-2" : "px-5 pb-5 pt-3"}>{block.title && <Text weight="semibold" wordBreak="break-word">{block.title}</Text>}{block.note && <Text as="p" size="sm" color="secondary" wordBreak="break-word">{block.note}</Text>}</VStack>}
+    </VStack>
+  );
+}
+
 /** The work itself, in order. Every image on the page shares one full-screen viewer. */
 export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
   const [active, setActive] = useState<number | null>(null);
@@ -177,7 +220,11 @@ export function ProofBlocks({ blocks }: { blocks: ShowBlock[] }) {
               ? <DocumentBlock key={block.id} block={block} pages={pages} numberOf={numberOf} onOpen={setActive} isSpaced={isSpaced} />
               : <OpenRow key={block.id} isSpaced={isSpaced} Icon={FileText} title={block.name ?? "Document"} detail={documentDetail(block)} note={block.caption} objectId={block.objectId} />;
           }
-          case "link": return <OpenRow key={block.id} isSpaced={isSpaced} Icon={Link2} title={block.title ?? hostOf(block.url)} detail={block.url} note={block.note} href={block.url} />;
+          case "link": {
+            const site = shownSite(block);
+            if (site) return <WebsiteBlock key={block.id} block={block} site={site} isSpaced={isSpaced} />;
+            return <OpenRow key={block.id} isSpaced={isSpaced} Icon={Link2} title={block.title ?? hostOf(block.url)} detail={block.url} note={block.note} href={block.url} />;
+          }
         }
       })}
       <ImageLightbox images={images.map(asGalleryFile)} active={active} onActive={setActive} />

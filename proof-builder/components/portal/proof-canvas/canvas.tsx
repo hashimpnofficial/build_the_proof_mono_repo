@@ -58,11 +58,11 @@ function LinkBox({ draft, adder, at }: { draft: ProofDraft; adder: Adder; at: nu
   return (
     <VStack gap={3} className="rounded-xl border border-border bg-muted p-4">
       <HStack gap={2} align="end" wrap="wrap">
-        <TextInput label="Link" hasAutoFocus type="url" placeholder="https://" value={url} onChange={value => { setUrl(value); setWrong(false); }} onEnter={submit} containerClassName="min-w-56 flex-1"
-          status={isWrong ? { type: "error", message: "Use a full address that starts with https://" } : undefined} />
+        <TextInput label="Link" hasAutoFocus type="url" placeholder="yourname.com" value={url} onChange={value => { setUrl(value); setWrong(false); }} onEnter={submit} containerClassName="min-w-56 flex-1"
+          status={isWrong ? { type: "error", message: "Use a website address, such as https://yourname.com" } : undefined} />
         <HStack gap={2}><Button size="lg" variant="primary" label="Add link" isDisabled={!url.trim()} onClick={submit} /><Button size="lg" variant="ghost" label="Cancel" onClick={() => adder.setLinkAt(null)} /></HStack>
       </HStack>
-      <Text as="p" size="sm" color="secondary">A live site, repository, Figma or Drive link. YouTube, Vimeo and Loom links play in the page.</Text>
+      <Text as="p" size="sm" color="secondary">Your website or portfolio shows inside the proof. YouTube, Vimeo and Loom links play in the page. Other links, such as Figma or Drive, work too.</Text>
     </VStack>
   );
 }

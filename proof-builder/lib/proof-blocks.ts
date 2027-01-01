@@ -15,6 +15,8 @@ export type ProofFileLike = {
   id?: string; kind?: string; objectId?: string | null; url?: string | null; label?: string | null;
   filename?: string | null; mimeType?: string | null; presentation?: string | null; description?: string | null; sizeBytes?: number | null; preview?: DocumentPreview | null;
 };
+/** A linked website (backend lib/website.ts). `picture` is the whole page; `canEmbed` says the site itself may run in a frame. */
+export type Website = { status: "PENDING" | "READY" | "FAILED"; title: string | null; canEmbed: boolean; picture: { url: string; width: number; height: number } | null };
 /** What a page needs to show a stored file. `src` is a signed address, so it is never saved. */
 export type Media = { objectId?: string; src?: string | null; name?: string; mimeType?: string | null; sizeBytes?: number | null; preview?: DocumentPreview | null };
 /** `ratio` is the width divided by the height, saved at upload so a page can hold the right space before the image or video loads. */
@@ -28,7 +30,8 @@ export type ShowBlock = { gap?: boolean } & (
   | ({ id: string; type: "video"; url?: string; caption?: string; ratio?: number } & Media)
   | { id: string; type: "grid"; items: GridItem[] }
   | ({ id: string; type: "file"; caption?: string } & Media)
-  | { id: string; type: "link"; url: string; title?: string; note?: string }
+  /** `display` is the builder's choice to keep a plain link. `site` comes from the server and is never saved. */
+  | { id: string; type: "link"; url: string; title?: string; note?: string; display?: "link"; site?: Website | null }
 );
 
 const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value : undefined);
@@ -57,7 +60,7 @@ function readBlock(raw: unknown, files: Map<string, ProofFileLike>): ShowBlock |
     case "image": return objectId ? { id, type: "image", caption, ...shape(block.ratio), ...gap, ...media(objectId, url, files) } : null;
     case "video": return objectId ? { id, type: "video", caption, ...shape(block.ratio), ...gap, ...media(objectId, url, files) } : url ? { id, type: "video", url, caption, ...gap } : null;
     case "file": return objectId ? { id, type: "file", caption, ...gap, ...media(objectId, url, files) } : null;
-    case "link": return url ? { id, type: "link", url, title: text(block.title), note: text(block.note), ...gap } : null;
+    case "link": return url ? { id, type: "link", url, title: text(block.title), note: text(block.note), ...(block.display === "link" ? { display: "link" as const } : {}), ...(block.site && typeof block.site === "object" ? { site: block.site as Website } : {}), ...gap } : null;
     case "grid": {
       const items = (Array.isArray(block.items) ? block.items : []).flatMap((item: Record<string, unknown> | null) => {
         const itemId = text(item?.objectId);
@@ -100,6 +103,11 @@ const extensionOf = (name: string | undefined) => (name?.includes(".") ? name.sp
 export function documentPages(file: Media): GridItem[] {
   const pages = file.preview?.pages ?? [], count = file.preview?.pageCount ?? pages.length;
   return pages.map(({ url, width, height }, index) => ({ objectId: file.objectId, page: index + 1, src: url, ratio: width / height, mimeType: "image/jpeg", caption: `${file.name ?? "Document"}, page ${index + 1} of ${count}` }));
+}
+
+/** The website to show for a link, or null when the page shows the link itself. */
+export function shownSite(block: { display?: "link"; site?: Website | null }): Website | null {
+  return block.display !== "link" && block.site && (block.site.canEmbed || block.site.picture) ? block.site : null;
 }
 
 /** What a document is, in a few words: "PPTX, 12 pages", or its size while the pages are not known. */

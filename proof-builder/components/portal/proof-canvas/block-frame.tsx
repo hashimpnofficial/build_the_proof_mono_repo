@@ -13,8 +13,8 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { MediaImage } from "@/components/media-gallery";
 import { GRID_TILE, useGrid } from "@/components/proof-showcase";
 import { UploadedVideoPlayer, VideoLink } from "@/components/proof-video";
-import { documentDetail, documentPages, type Media } from "@/lib/proof-blocks";
-import type { DraftBlock, DraftItem, Upload } from "@/lib/proof-canvas";
+import { documentDetail, documentPages, shownSite, type Media } from "@/lib/proof-blocks";
+import type { DraftBlock, DraftItem, Upload, WebsiteAnswer } from "@/lib/proof-canvas";
 import type { ProofDraft } from "./use-proof-draft";
 
 const NAME: Record<DraftBlock["type"], string> = { heading: "Heading", text: "Text", image: "Image", video: "Video", grid: "Grid", file: "File", link: "Link" };
@@ -77,6 +77,31 @@ function PageStrip({ file }: { file: Media }) {
   );
 }
 
+/** What visitors will see of a linked website, and the choices about it. */
+function SitePanel({ draft, block }: { draft: ProofDraft; block: Extract<DraftBlock, { type: "link" }> }) {
+  const site = block.site as WebsiteAnswer | null | undefined, shown = shownSite(block), isLink = block.display === "link";
+  if (site === null) return null;
+  const isWaiting = !site || site.status === "PENDING" || site.isWaiting;
+  const about = isLink ? "Visitors see this as a link."
+    : shown?.canEmbed ? "Visitors can explore the live website in your proof."
+    : shown ? "This website can't run inside other pages, so visitors see this picture of it."
+    : isWaiting ? "" : "This website couldn't be opened, so visitors see it as a link.";
+  return (
+    <VStack gap={2}>
+      {shown?.picture && <div tabIndex={0} role="group" aria-label={`Picture of ${block.url}`} className="h-64 overflow-y-auto rounded-lg border border-border bg-muted">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a signed API address. */}
+        <img src={shown.picture.url} width={shown.picture.width} height={shown.picture.height} alt="" className="block h-auto w-full" />
+      </div>}
+      <HStack gap={2} align="center" wrap="wrap" className="px-1">
+        {isWaiting && <Spinner size="sm" />}
+        <Text as="p" size="sm" color="secondary" className="min-w-0 flex-1 basis-56"><span role="status">{isWaiting ? "Getting the website ready. You can keep working or publish now." : about}</span></Text>
+        {!isWaiting && !isLink && <Button size="lg" variant="ghost" label={site.status === "FAILED" ? "Try again" : "Take a new picture"} onClick={() => void draft.refreshSite(block.url)} />}
+        {(isLink || shown) && <Button size="lg" variant="ghost" label={isLink ? "Show website" : "Show as link"} onClick={() => draft.updateBlock(block.id, { display: isLink ? undefined : "link" })} />}
+      </HStack>
+    </VStack>
+  );
+}
+
 function BlockBody({ draft, block, hasCaptions }: { draft: ProofDraft; block: DraftBlock; hasCaptions: boolean }) {
   const set = (patch: object) => draft.updateBlock(block.id, patch);
   switch (block.type) {
@@ -110,6 +135,7 @@ function BlockBody({ draft, block, hasCaptions }: { draft: ProofDraft; block: Dr
     case "link": return (
       <VStack>
         <HStack gap={3} align="center" className="min-h-14 rounded-lg bg-muted px-4 py-3"><Link2 size={22} aria-hidden="true" className="shrink-0 text-accent" /><Text wordBreak="break-all">{block.url}</Text></HStack>
+        <SitePanel draft={draft} block={block} />
         <input className="pc-quiet" aria-label="Link title" placeholder="Title, e.g. Live demo (optional)" maxLength={120} value={block.title ?? ""} onChange={event => set({ title: event.target.value })} />
         <input className="pc-quiet" aria-label="What the link shows" placeholder="What it shows (optional)" maxLength={500} value={block.note ?? ""} onChange={event => set({ note: event.target.value })} />
       </VStack>

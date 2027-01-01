@@ -114,3 +114,12 @@ test('a document without pages stays a file with its size', () => {
   }
   assert.equal(documentDetail({ name: 'One.docx', preview: { status: 'READY', pageCount: 1, pages: [] } }), 'DOCX, 1 page');
 });
+
+test('a link shows its website unless there is none or the builder keeps the link', () => {
+  const { composeBlocks, shownSite } = load('lib/proof-blocks.ts');
+  const site = { status: 'READY', title: 'Me', canEmbed: false, picture: { url: 'https://signed.test/1', width: 1280, height: 3000 } };
+  const shown = more => shownSite(composeBlocks({ contentBlocks: [{ id: 'c-1', type: 'link', url: 'https://me.test', ...more }] })[0]);
+  assert.equal(shown({ site }), site);
+  assert.equal(shown({ site: { ...site, canEmbed: true, picture: null } }).canEmbed, true);
+  for (const more of [{}, { site: null }, { site: { ...site, picture: null } }, { site, display: 'link' }]) assert.equal(shown(more), null);
+});

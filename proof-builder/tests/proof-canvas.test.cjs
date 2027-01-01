@@ -66,7 +66,9 @@ test('a failed upload keeps its file for another try and does not hold back the 
 test('links: a video plays, anything else is a card, and only https is taken', () => {
   assert.equal(blockForLink('https://www.youtube.com/watch?v=abcdefghijk').type, 'video');
   assert.equal(blockForLink(' https://github.com/me/app ').url, 'https://github.com/me/app');
-  for (const bad of ['http://example.com', 'example.com', 'javascript:alert(1)', '']) assert.equal(blockForLink(bad), null, bad);
+  assert.equal(blockForLink('workgrad.in').url, 'https://workgrad.in');
+  assert.equal(blockForLink('www.me.com/work?a=1').url, 'https://www.me.com/work?a=1');
+  for (const bad of ['http://example.com', 'hello', 'me@example.com', 'my site.com', 'javascript:alert(1)', '']) assert.equal(blockForLink(bad), null, bad);
 });
 
 test('limits are explained before anything uploads', () => {
@@ -133,6 +135,16 @@ test('a document waits for its pages, and they are never saved with the proof', 
   const blocks = [block('one', 'PENDING'), block('two', 'READY'), block('three', 'FAILED')];
   assert.deepEqual(canvas.pendingPreviews(blocks), [{ key: 'c-one', objectId: 'one' }]);
   assert.deepEqual(toSavedBlocks(blocks)[0], { id: 'c-one', type: 'file', objectId: 'one' });
+});
+
+test('a website waits for its picture, is asked about once per address, and only the choice is saved', () => {
+  const site = (status, more = {}) => ({ status, title: null, canEmbed: false, picture: null, ...more });
+  const link = (id, url, site, more = {}) => ({ id: 'c-' + id, type: 'link', url, ...(site === undefined ? {} : { site }), ...more });
+  const blocks = [link('new', 'https://a.test'), link('again', 'https://a.test'), link('pending', 'https://b.test', site('PENDING')), link('ready', 'https://c.test', site('READY')), link('renewing', 'https://d.test', site('READY', { isWaiting: true })), link('off', 'https://e.test', null)];
+  assert.deepEqual(canvas.pendingSites(blocks), ['https://a.test', 'https://b.test', 'https://d.test']);
+  const answered = canvas.patchSite(blocks, 'https://a.test', site('FAILED'));
+  assert.deepEqual(answered.map(block => block.site?.status), ['FAILED', 'FAILED', 'PENDING', 'READY', 'READY', undefined]);
+  assert.deepEqual(toSavedBlocks([link('ready', 'https://c.test', site('READY'), { display: 'link' }), blocks[3]]), [{ id: 'c-ready', type: 'link', url: 'https://c.test', display: 'link' }, { id: 'c-ready', type: 'link', url: 'https://c.test' }]);
 });
 
 test('a video keeps its shape when it is saved, a file has none', () => {

@@ -24,7 +24,7 @@ test('one proof, start to finish: the same order on the canvas, the owner page, 
   await page.getByRole('button', { name: 'Link', exact: true }).first().click();
   await page.getByLabel('Link', { exact: true }).fill('http://example.com');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Use a full address that starts with https://').first()).toBeVisible();
+  await expect(page.getByText('Use a website address, such as https://yourname.com').first()).toBeVisible();
   await page.getByLabel('Link', { exact: true }).fill('https://example.com/demo');
   await page.keyboard.press('Enter');
   await expect.poll(() => kinds(page)).toEqual(['grid', 'text', 'link']);
