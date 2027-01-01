@@ -591,6 +591,27 @@ model StorageObject {
   @@map("storage_objects")
 }
 
+/// A website linked from a proof. One row for each address, shared by every proof that links to it.
+model WebsitePreview {
+  id        String         @id @default(uuid())
+  url       String         @unique
+  /// Null: waiting for its picture.
+  status    PreviewStatus?
+  attempts  Int            @default(0)
+  title     String?
+  /// Whether the site lets other sites show it in a frame.
+  canEmbed  Boolean        @default(false)
+  /// The size of the whole-page picture, in pixels.
+  width     Int?
+  height    Int?
+  /// When the stored pictures were taken. Null: there are none.
+  checkedAt DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([status, attempts])
+  @@map("website_previews")
+}
+
 model ProofTemplate {
   id                String   @id @default(uuid())
   slug              String   @unique

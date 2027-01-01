@@ -16,6 +16,7 @@ import * as repo from './file.repository.js';
 import { toFileUrlDto, type FileUrlDto } from './file.mapper.js';
 import { requestCache } from '@/middleware/request-context.js';
 import { CARD_TYPES, cardPicture, pictureOf } from '@/lib/card-picture.js';
+import type { WebsiteLookup } from '@/lib/website.js';
 import { DOCUMENT_TYPES, pageKey, pageShapes, previewPage } from '@/lib/document-pages.js';
 
 export interface FileServiceDeps {
@@ -289,5 +290,5 @@ export function createFileService(deps: FileServiceDeps) {
     return new Map(await Promise.all(objects.map(async object => [object.id, await resolveUrlFromObject(object, privateAccess)] as const)));
   }
 
-  return { createUpload, completeUpload, getSignedUrl, deleteObject, resolveUrl: Object.assign(resolveUrl, {fromObject: resolveUrlFromObject, card, previews: Boolean(deps.onProofFile)}) as typeof resolveUrl & {fromObject?: typeof resolveUrlFromObject; card?: typeof card; previews?: boolean}, resolveUrlFromObject, resolveUrls };
+  return { createUpload, completeUpload, getSignedUrl, deleteObject, resolveUrl: Object.assign(resolveUrl, {fromObject: resolveUrlFromObject, card, previews: Boolean(deps.onProofFile)}) as typeof resolveUrl & {fromObject?: typeof resolveUrlFromObject; card?: typeof card; previews?: boolean; website?: WebsiteLookup}, resolveUrlFromObject, resolveUrls };
 }

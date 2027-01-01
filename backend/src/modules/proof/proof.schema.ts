@@ -19,7 +19,7 @@ export const contentBlock = z.discriminatedUnion('type', [
   z.object({ id: blockId, type: z.literal('grid'), items: z.array(z.object({ objectId: z.string().guid(), caption, ratio }).strict()).min(2).max(10), gap }).strict(),
   // Any upload that is not an image or a video: PDFs, slides, spreadsheets, archives.
   z.object({ id: blockId, type: z.literal('file'), objectId: z.string().guid(), caption, gap }).strict(),
-  z.object({ id: blockId, type: z.literal('link'), url: httpsUrl, title: z.string().trim().max(120).optional(), note: z.string().trim().max(500).optional(), gap }).strict(),
+  z.object({ id: blockId, type: z.literal('link'), url: httpsUrl, title: z.string().trim().max(120).optional(), note: z.string().trim().max(500).optional(), display: z.enum(['site', 'link']).optional(), gap }).strict(),
 ]);
 export const createProofBody = z.object({
   title: z.string().trim().max(100).default(''),

@@ -1,5 +1,6 @@
 import { inPageOrder, placedFiles } from '@/lib/content-blocks.js';
 import type { MediaResolver } from '@/lib/media.js';
+import { websiteCard } from '@/lib/website.js';
 
 type SentFile = { objectId: string | null; mimeType: string | null };
 const record = (value: unknown): Record<string, unknown> | null =>
@@ -7,7 +8,7 @@ const record = (value: unknown): Record<string, unknown> | null =>
 const text = (value: unknown) => (typeof value === 'string' ? value : null);
 
 /**
- * A link to the cover, or else the first picture, or else its first document or video, in the copy of a proof that was sent with an application. It comes
+ * A link to the cover, or else the first picture, or else its first document, video or website, in the copy of a proof that was sent with an application. It comes
  * from that copy, not the live proof, which may have changed since. Same choice as withProofMedia.
  */
 export async function snapshotThumbnail(snapshot: unknown, resolve: MediaResolver): Promise<string | null> {
@@ -28,5 +29,5 @@ export async function snapshotThumbnail(snapshot: unknown, resolve: MediaResolve
     const picture = file.objectId && await resolve.card?.(file.objectId);
     if (picture) return picture;
   }
-  return null;
+  return websiteCard(sent?.contentBlocks, resolve.website);
 }

@@ -64,6 +64,9 @@ const envSchema = z
     /** Makes page and card pictures (converter/). Without it, documents show as files and cards load the full images. */
     CONVERTER_URL: z.string().url().optional(),
 
+    /** Takes pictures of linked websites (website-camera/). Without it, websites show as links. */
+    WEBSITE_CAMERA_URL: z.string().url().optional(),
+
     CORS_ORIGINS: z
       .string()
       .default('')
