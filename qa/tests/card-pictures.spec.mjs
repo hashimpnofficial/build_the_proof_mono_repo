@@ -10,7 +10,7 @@ const shapes = [['tall', 1122, 1402], ['very tall', 400, 2000], ['wide', 1918, 8
 
 for (const [name, stylesheet, cover] of [
   ['Find Talent', 'company/app/hiring.css', 'talent-proof-cover'],
-  ['builder profile', 'proof-builder/app/social.css', 'sp-work-picture'],
+  ['builder profile', 'proof-builder/app/profile.css', 'sp-work-picture'],
 ]) {
   test(`${name}: a card never cuts off its picture`, async ({ page }) => {
     await page.setContent(`<style>${readFileSync(resolve(root, stylesheet), 'utf8')}</style>`

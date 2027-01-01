@@ -1,3 +1,4 @@
+import type { ProfileData } from "@/lib/profile-view";
 export type CategorySlug = "marketing" | "programming" | "finance";
 export type UserRole = "user" | "mentor" | "partner" | "company";
 export type ProofStatus = "Draft" | "Pending Verification" | "Under Review" | "Changes Requested" | "Verified" | "Published" | "Rejected";
@@ -130,26 +131,8 @@ export interface PublicProofDto {
   metrics: { views: number; bookmarks: number; shares: number };
 }
 
-export interface PublicBuilderProfileDto {
-  avatarUrl?:string|null;
-  id: string;
-  builderId?: string;
-  username: string;
-  headline: string | null;
-  bio: string | null;
-  avatarObjectId: string | null;
-  location: string | null;
-  domain?: string | null;
-  showEmail: boolean;
-  showPhone: boolean;
-  allowMessages: boolean;
-  email: string | null;
-  phone: string | null;
-  visibility: string;
-  badges: { id: string; type: string; label: string; awardedAt: string; challenge: { id: string; title: string; company: { displayName: string; slug: string } } }[];
-  challengeHistory: { id: string; status: string; winnerRank: number | null; submittedAt: string; proofTitle: string; challenge: { id: string; title: string; resultsPublishedAt: string | null; company: { displayName: string; slug: string } } }[];
-  skills: { slug: string; name: string; publishedProofCount: number }[];
-  experience: { id: string; company: string; role: string; startDate: string; endDate: string | null; isCurrent: boolean; description: string | null }[];
-  education: { id: string; institution: string; degree: string | null; field: string | null; startDate: string | null; endDate: string | null; isCurrent: boolean; description: string | null }[];
-  socialLinks: { id: string; label: string; url: string }[];
+/** The profile everyone sees (lib/profile-view.ts), plus who may write to this builder. */
+export interface PublicBuilderProfileDto extends ProfileData {
+  id: string; builderId?: string; visibility: string;
+  allowMessages: boolean; allowBuilderMessages?: boolean;
 }

@@ -148,7 +148,7 @@ export async function list(
     q?: string;
     limit: number;
     cursor?: string | undefined;
-    sort?: 'createdAt' | 'updatedAt';
+    sort?: 'createdAt' | 'updatedAt' | 'publishedAt';
     order?: 'asc' | 'desc';
   },
   tx: Tx = prisma
