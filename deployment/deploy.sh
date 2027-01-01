@@ -65,7 +65,8 @@ main() {
   git update-ref refs/deployed/live HEAD
 
   docker image prune -f >/dev/null
-  docker builder prune -f --filter until=168h >/dev/null
+  # By size, not age: several deploys in one week once left 20 GB of it on this 40 GB disk, next to the database.
+  docker builder prune -f --max-used-space 8GB >/dev/null
   echo "==> Deployed $(git rev-parse --short HEAD)"
 }
 
