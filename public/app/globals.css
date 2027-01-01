@@ -1714,8 +1714,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .about-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 32px 0 48px; padding: 44px 0; border-block: 1px solid #e5e7eb; }
 .about-stats > div { min-width: 0; padding: 0 16px; text-align: center; }
 .about-stats > div + div { border-left: 1px solid #e5e7eb; }
-.profile-work-title { color: inherit; text-decoration: none; }
-.profile-work-blank { display: none; }
 
 @media (max-width: 768px) {
   .detail-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1727,7 +1725,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .company-how-it-works-row > div:nth-child(even) { align-self: flex-start; padding: 0 14px !important; transform: rotate(90deg); }
 
   /* Proofs sit two to a row on phones, so a card keeps only its picture, title, maker and views. */
-  .proofs-explore-grid, .profile-works, .proof-skeleton .sk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .proofs-explore-grid, .proof-skeleton .sk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
   .proof-card-premium { border-radius: 14px; }
   .proof-card-thumb-wrap { aspect-ratio: 3 / 2; }
   .proof-card-category-tag, .proof-card-published-badge, .proof-card-desc, .proof-card-creator-role, .proof-card-tags, .proof-card-btn { display: none; }
@@ -1739,15 +1737,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .proof-card-creator-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
   .proof-card-footer { padding-top: 0; border-top: 0; }
 
-  .profile-work { position: relative; min-width: 0; padding: 0; overflow: hidden; }
-  .profile-work > img, .profile-work-blank { width: 100%; aspect-ratio: 3 / 2; margin: 0 !important; border-radius: 0 !important; object-fit: cover; }
-  .profile-work-blank { display: grid; place-items: center; background: #f1f5f9; color: var(--muted); }
-  .profile-work .program-card-top { margin: 0 !important; padding: 10px 10px 4px; }
-  .profile-work .program-card-top > :not(:first-child), .profile-work .eyebrow, .profile-work .subtle, .profile-work .tag-row, .profile-work .btn { display: none; }
-  .profile-work h2 { display: -webkit-box; margin: 0 !important; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 14px !important; line-height: 1.35; overflow-wrap: anywhere; }
-  .profile-work .proof-meta { margin-top: 0; padding: 0 10px 10px !important; border-top: 0 !important; }
-  /* "Open full proof" is hidden, so the title's link covers the card. */
-  .profile-work-title::after { content: ""; position: absolute; inset: 0; }
 }
 /* Text under 16px in a field makes iPhones zoom in on it, and a finger needs about 44px to hit. */
 @media (max-width: 640px), (pointer: coarse) {
@@ -1799,3 +1788,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (max-width: 860px) { .sk-side { display: none; } .sk-main { padding: 0 16px 24px; } .sk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; display: none; } .sk-frame { animation: none; } }
 @media (prefers-color-scheme: dark) { :root[data-theme="dark"] { --skeleton-base: #20242b; --skeleton-highlight: #2a2f38; } }
+/* A builder's profile runs the full width, and its header touches the edges. The room beside it is the builder app's. */
+.profile-page { container-type: inline-size; --gutter: 24px; }
+.profile-page > .sp-profile { --bleed-x: max(var(--gutter), calc((100cqw - 1480px) / 2 + var(--gutter))); padding: 0 var(--bleed-x) 64px; }
+@media (max-width: 1023px) { .profile-page { --gutter: 16px; } }

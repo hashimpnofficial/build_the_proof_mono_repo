@@ -9,7 +9,7 @@ import { ImageLightbox, type GalleryFile } from "@/components/media-gallery";
 import { ProofBlocks } from "@/components/proof-showcase";
 import { apiClient } from "@/lib/api/client";
 import { updateApplicationNotes } from "@/lib/data";
-import { composeBlocks, hasWork } from "@/lib/proof-blocks";
+import { composeBlocks, hasWork, type GridItem } from "@/lib/proof-blocks";
 import { dayText, isFinal } from "@/lib/review";
 import { publicAppHref } from "@/lib/role-apps";
 import { howToJoin, interviewStatus } from "@/lib/role-detail";
@@ -29,7 +29,7 @@ const dateTime = (iso: string) => new Date(iso).toLocaleString(undefined, { day:
 /** The pictures of a proof as it was sent, in page order. */
 function picturesOf(proof: SentProof): GalleryFile[] {
   if (!proof.snapshot) return [];
-  return composeBlocks(proof.snapshot).flatMap(b => b.type === "image" ? [b] : b.type === "grid" ? b.items : []).map(m => ({ objectId: m.objectId, url: m.src ?? null, mimeType: m.mimeType, label: m.caption, filename: m.name }));
+  return composeBlocks(proof.snapshot).flatMap((b): GridItem[] => b.type === "image" ? [b] : b.type === "grid" ? b.items : []).map(m => ({ objectId: m.objectId, url: m.src ?? null, mimeType: m.mimeType, label: m.caption, filename: m.name }));
 }
 
 export function SentWork({ proofs }: { proofs: SentProof[] }) {

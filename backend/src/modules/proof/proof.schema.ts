@@ -63,7 +63,7 @@ export const proofQuery = z.object({
   skillCategoryId: z.string().guid().optional(),
   skillId: z.union([z.string().guid(), z.array(z.string().guid())]).optional(),
   q: z.string().trim().min(2).max(100).optional(),
-  sort: z.enum(['createdAt', 'updatedAt']).default('createdAt'),
+  sort: z.enum(['createdAt', 'updatedAt', 'publishedAt']).default('createdAt'),
   order: z.enum(['asc', 'desc']).default('desc'),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   cursor: z.string().guid().optional(),

@@ -7,7 +7,7 @@ import { ThemeRoot } from "@/components/layout/theme-root";
 import { ProofShowcase } from "@/components/proof-showcase";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -16,14 +16,11 @@ import {
   Check,
   ChevronDown,
   Code,
-  Copy,
-  ExternalLink,
   Eye,
   FileCheck2,
   FileText,
   Heart,
   Mail,
-  MapPin,
   Megaphone,
   MessageCircle,
   Palette,
@@ -37,12 +34,12 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import { LoadingSkeleton, ProofBadge } from "@/components/common";
+import { LoadingSkeleton } from "@/components/common";
 import { ReportButton } from "@/components/report-button";
-import { getPublicBuilderProfile, getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
+import { getPublicBuilderProofs, getPublicProofBySlug, listPublicProofs, recordProofView } from "@/lib/api/public-data";
 import { roleAppHref } from "@/lib/role-apps";
 import { CONTACT_PHONE, telHref, whatsappHref } from "@/lib/site-config";
-import type { PublicBuilderProfileDto, PublicProofDto } from "@/types";
+import type { PublicProofDto } from "@/types";
 
 const CATEGORIES = [
  {name:"Programming",slug:"programming",icon:Code,bg:"#ebf4fe",color:"#0066FF"},
@@ -1830,63 +1827,6 @@ export function ProofDetailPage({ slug }: { slug: string }) {
   );
 }
 
-export function BuilderPage({ username }: { username: string }) {
-  const generation=useRef(0);
-  const [profile, setProfile] = useState<PublicBuilderProfileDto | null>(null);
-  const [cursor,setCursor]=useState<string|null>(null),[moreBusy,setMoreBusy]=useState(false),[moreError,setMoreError]=useState("");
-  const [work, setWork] = useState<PublicProofDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error,setError]=useState(""); const [retry,setRetry]=useState(0);
-
-  useEffect(() => {
-    let cancelled = false;const current=++generation.current;setLoading(true);setError("");setMoreBusy(false);setMoreError('');
-    Promise.all([getPublicBuilderProfile(username), getPublicBuilderProofs(username)])
-      .then(([profileResult, proofsResult]) => {
-        if (cancelled) return;
-        setProfile(profileResult);
-        setWork(proofsResult.items);setCursor(proofsResult.nextCursor);
-      })
-      .catch(e=>{if(!cancelled){setProfile(null);if(e?.status!==404)setError("Could not load this profile. Please try again.");}})
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true;generation.current=current+1; };
-  }, [username,retry]);
-
-  async function more(){if(!cursor||moreBusy)return;const current=generation.current;setMoreBusy(true);setMoreError('');try{const page=await getPublicBuilderProofs(username,cursor);if(current!==generation.current)return;setWork(old=>[...old,...page.items.filter(p=>!old.some(o=>o.id===p.id))]);setCursor(page.nextCursor);}catch{if(current===generation.current)setMoreError('Could not load more projects. Please retry.');}finally{if(current===generation.current)setMoreBusy(false);}}
-  if (loading) return <main id="main-content" className="container page-section"><LoadingSkeleton/></main>;
-  if(error)return <main id="main-content" className="container page-section"><p role="alert">{error}</p><button className="btn" onClick={()=>setRetry(v=>v+1)}>Try again</button></main>;
-  if (!profile) return <NotFoundCard/>;
-  return <main id="main-content"><section className="hero"><div className="container"><div className="card card-pad" style={{ padding: 34 }}><div className="person" style={{ alignItems: "start" }}><span className="avatar avatar-lg">{profile.avatarUrl?<img src={profile.avatarUrl} alt="" style={{width:"100%",height:"100%",borderRadius:"50%"}}/>:profile.username.slice(0, 2).toUpperCase()}</span><div style={{ flex: 1 }}><div className="eyebrow">Public Proof Builder profile</div><h1 className="page-title" style={{ marginTop: 7 }}>@{profile.username}</h1><p className="lede">{profile.headline}</p><div className="actions">{profile.domain&&<span className="badge">{profile.domain}</span>}<span className="badge"><MapPin size={12}/>{profile.location}</span><button className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(window.location.href)}><Copy size={14}/> Share profile</button>{profile.allowMessages && profile.builderId && <Link className="btn btn-sm" href={roleAppHref("company", `/messages?builderId=${profile.builderId}`)}><MessageCircle size={14}/> Message</Link>}</div></div></div><div className="tag-row" style={{ marginTop: 24 }}>{profile.skills.map((skill) => <span className="tag" key={skill.slug}>{skill.name} ({skill.publishedProofCount})</span>)}</div></div><StatsStrip items={[["Loaded proofs", work.length], ["Core skills", profile.skills.length], ["Experience", profile.experience.length]]}/></div></section><section className="page-section compact"><div className="container detail-grid"><div><div className="section-head"><div><div className="eyebrow">Portfolio</div><h2>Selected work</h2></div><span className="tiny">{work.length} public projects</span></div><div className="stack profile-works">{work.map((proof) => <RealProofCard proof={proof} key={proof.id}/>)}</div><EmptyWhen items={work} title="No published proofs yet"/>{moreError&&<p role="alert">{moreError}</p>}{cursor&&<button className="btn btn-secondary" disabled={moreBusy} onClick={more}>Load more projects</button>}</div><aside className="stack"><div className="card card-pad"><h3>About</h3><p className="subtle">{profile.bio}</p><div className="list" style={{ marginTop: 18 }}>{profile.email && <InfoRow icon={Mail} label={profile.email}/>} {profile.phone && <InfoRow icon={Phone} label={profile.phone}/>}</div>{profile.socialLinks.length > 0 && <div className="actions" style={{ marginTop: 18 }}>{profile.socialLinks.map((link) => <a className="btn btn-secondary btn-sm" href={link.url} target="_blank" rel="noreferrer" key={link.id}><ExternalLink size={13}/>{link.label}</a>)}</div>}</div>{profile.badges.length>0&&<div className="card card-pad"><h3>Challenge badges</h3><div className="tag-row" style={{marginTop:12}}>{profile.badges.map(badge=><span className="tag" key={badge.id}>{badge.label}</span>)}</div></div>}<ProfileList title="Challenge results" items={profile.challengeHistory.map(item=>({title:item.challenge.title,meta:`${item.challenge.company.displayName} · ${item.winnerRank?`Rank ${item.winnerRank}`:item.status.replace(/_/g," ").toLowerCase()}`,detail:item.proofTitle}))}/><ProfileList title="Experience" items={profile.experience.map((item) => ({ title: item.role, meta: `${item.company} - ${new Date(item.startDate).getFullYear()}${item.isCurrent ? " - present" : item.endDate ? ` - ${new Date(item.endDate).getFullYear()}` : ""}`, detail: item.description ?? undefined }))}/><ProfileList title="Education" items={profile.education.map((item) => ({ title: item.degree ?? item.institution, meta: item.institution, detail: item.description ?? undefined }))}/></aside></div></section></main>;
-}
-
-function RealProofCard({ proof }: { proof: PublicProofDto }) {
-  return (
-    <article className="card card-pad profile-work" style={{ borderRadius: 16, border: "1px solid #e5e7eb", transition: "transform 0.2s, box-shadow 0.2s" }}>
-      {proof.thumbnailUrl?<img src={proof.thumbnailUrl} alt={proof.title} style={{width:"100%",borderRadius:12,marginBottom:18}} loading="lazy"/>:<span className="profile-work-blank" aria-hidden="true"><FileText size={28}/></span>}
-      <div className="program-card-top" style={{ marginBottom: 12 }}>
-        <div>
-          <div className="eyebrow" style={{ color: "var(--primary-hover)", fontWeight: 700 }}>{proof.skillCategory?.name ?? proof.skills[0]?.name ?? "Proof"}</div>
-          <h2 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "4px 0 0" }}><Link className="profile-work-title" href={`/proofs/${proof.slug}`}>{proof.title}</Link></h2>
-        </div>
-        <ProofBadge value={proof.status} />
-      </div>
-      <p className="subtle" style={{ fontSize: 14, lineHeight: 1.5, color: "#64748b", margin: "0 0 16px" }}>{proof.summary}</p>
-      <div className="tag-row" style={{ marginBottom: 16 }}>
-        {proof.skills.slice(0, 4).map((skill) => (
-          <span className="proof-card-tag" key={skill.id}>{skill.name}</span>
-        ))}
-      </div>
-      <div className="proof-meta" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTop: "1px solid #f1f5f9" }}>
-        <span className="tiny" style={{ color: "var(--muted)", display: "inline-flex", alignItems: "center", gap: 4 }}>
-          <Eye size={13} /> {proof.metrics.views.toLocaleString()} views
-        </span>
-        <Link className="btn btn-secondary btn-sm" href={`/proofs/${proof.slug}`} style={{ fontSize: 12, fontWeight: 600 }}>
-          Open full proof →
-        </Link>
-      </div>
-    </article>
-  );
-}
-
 export function AudienceLandingPage({ audience = "companies" }: { audience?: "companies" }) {
   // Suppress unused parameter warning while maintaining interface compatibility
   void audience;
@@ -3428,8 +3368,4 @@ export function ContactPage() {
   );
 }
 
-function ProfileList({ title, items }: { title: string; items: { title: string; meta: string; detail?: string }[] }) { if (!items.length) return null; return <div className="card card-pad"><h3>{title}</h3><div className="stack" style={{ marginTop: 16 }}>{items.map((item) => <div className="list-row" key={`${item.title}-${item.meta}`}><div><strong>{item.title}</strong><div className="tiny">{item.meta}</div>{item.detail && <p className="subtle" style={{ fontSize: 13, margin: "6px 0 0" }}>{item.detail}</p>}</div></div>)}</div></div>; }
-function InfoRow({ icon: Icon, label }: { icon: typeof FileText; label: string }) { return <div className="list-row"><span className="person"><Icon size={16}/><span>{label}</span></span></div>; }
-function StatsStrip({ items }: { items: [string, string | number][] }) { return <div className="trust-strip">{items.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>; }
-function EmptyWhen<T>({ items, title }: { items: T[]; title: string }) { return items.length ? null : <div className="card empty"><div><Search size={32}/><h3>{title}</h3></div></div>; }
 function NotFoundCard() { return <LostPage title="We could not find that page" text="It may be private, or its owner may have taken it down."><Link className="btn" href="/proofs">Explore proofs</Link><Link className="btn btn-secondary" href="/">Go to home</Link></LostPage>; }

@@ -1,4 +1,4 @@
-/* Explore, builder profiles and the proof editor's live preview.
+/* Explore, Following and the proof editor's live preview. A builder's profile is in profile.css.
    Kept out of canvas.css, which must stay byte-identical to the company app's copy.
    Uses the canvas.css tokens only. */
 
@@ -9,6 +9,9 @@
 .sp-avatar-sm { width: 36px; height: 36px; font-size: 13px; }
 .sp-avatar-md { width: 48px; height: 48px; font-size: 16px; }
 .sp-avatar-xl { width: 150px; height: 150px; font-size: 44px; box-shadow: 0 0 0 4px var(--panel), 0 0 0 6px var(--border); }
+
+/* The profile header touches the edges of the workspace panel. */
+.workspace .sp-profile { --bleed-x: var(--page-x); --bleed-y: var(--page-y); }
 
 /* ---------- Explore cards ---------- */
 .explore-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 28px 22px; }
@@ -40,80 +43,6 @@ a.explore-owner:hover { color: var(--primary); }
 
 /* ---------- Proof opened from Explore ---------- */
 
-/* ---------- Builder profile ---------- */
-.sp-profile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-.sp-head { display: grid; gap: 28px; padding: 40px var(--page-x) 32px; }
-.sp-head-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 28px; }
-.sp-head .sp-avatar { background: var(--panel); border: 5px solid var(--panel); box-shadow: none; }
-.sp-head-info { display: grid; justify-items: start; gap: 10px; min-width: 0; }
-.sp-head h1 { margin: 0; font-size: var(--text-h1); line-height: var(--leading-h1); font-weight: 700; letter-spacing: var(--tracking-h1); overflow-wrap: anywhere; }
-.sp-bio { margin: 0; max-width: 620px; font-size: var(--text-hero-sub); line-height: var(--leading-hero-sub); white-space: pre-wrap; overflow-wrap: anywhere; }
-.sp-more-btn { padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-body); font-weight: 600; color: var(--primary-hover); cursor: pointer; }
-.sp-stats { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; padding: 0; font-size: var(--text-body); line-height: var(--leading-body); color: var(--muted); }
-.sp-stats strong { font-weight: 700; color: var(--text); }
-.sp-stats a { color: inherit; text-decoration: none; }
-.sp-stats a:hover { text-decoration: underline; }
-.sp-head-buttons { display: flex; flex-wrap: wrap; gap: 10px; align-self: start; }
-.sp-head-buttons .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding-inline: 18px; white-space: nowrap; }
-.sp-facts { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 0; padding: 0; }
-.sp-facts li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); }
-.sp-facts li > div { display: grid; min-width: 0; font-size: var(--text-body); line-height: var(--leading-body); }
-.sp-facts li > div > span { font-size: var(--text-meta); line-height: var(--leading-meta); color: var(--muted); }
-.sp-facts strong { font-weight: 600; overflow-wrap: anywhere; }
-.sp-facts .sp-open { color: var(--success); }
-.sp-facts a, .sp-skills a { font-weight: 600; color: var(--primary-hover); text-decoration: none; }
-.sp-facts a:hover, .sp-skills a:hover { text-decoration: underline; }
-.sp-fact-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
-.sp-skills { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; font-size: var(--text-body); }
-.sp-skills h2 { margin: 0; font-size: var(--text-h3); line-height: var(--leading-h3); font-weight: 600; }
-.sp-skills ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
-.sp-skills li { padding: 6px 12px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-hover); font-size: var(--text-pill); line-height: var(--leading-pill); font-weight: 500; }
-.sp-tabs { display: flex; gap: 28px; overflow-x: auto; border-bottom: 1px solid var(--border); }
-.sp-tabs button { min-height: 44px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: var(--text-nav); line-height: var(--leading-nav); font-weight: 600; color: var(--muted); cursor: pointer; }
-.sp-tabs button[aria-selected=true] { border-bottom-color: var(--primary); color: var(--text); }
-.sp-tabs button:hover { color: var(--text); }
-.sp-tabs button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.sp-work-grid { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; margin: 0 0 20px; padding: 0; }
-.sp-work { position: relative; min-width: 0; }
-.sp-work-picture { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 14px; background: var(--surface-hover); color: var(--muted); }
-.sp-work-picture img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.sp-work-lock { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: rgba(17, 24, 39, .82); color: #fff; font-size: var(--text-meta); line-height: var(--leading-meta); font-weight: 600; }
-.sp-work-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 12px; }
-.sp-work h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.sp-work h2 a { color: inherit; text-decoration: none; }
-.sp-work h2 a:hover { text-decoration: underline; }
-.sp-work-views { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
-.sp-work p, .sp-work-views { margin: 0; font-size: var(--text-card-desc); line-height: var(--leading-card-desc); color: var(--muted); }
-.sp-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
-.sp-links a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--primary-hover); text-decoration: none; }
-.sp-links a:hover { text-decoration: underline; }
-.sp-private-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 12px 16px; border-radius: var(--radius-control); background: var(--surface); font-size: var(--text-card-desc); line-height: var(--leading-card-desc); color: var(--text); }
-.sp-private-note a { font-weight: 600; color: var(--primary); }
-.sp-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.sp-muted { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; color: var(--muted); }
-
-.sp-badge-icon.sp-badge-challenge_winner { color: #b45309; }
-.sp-badge-icon.sp-badge-challenge_finalist { color: #6d28d9; }
-.sp-badge-icon.sp-badge-challenge_participant { color: #047857; }
-
-
-.sp-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 48px 16px; text-align: center; color: var(--muted); }
-.sp-empty h2 { margin: 8px 0 0; font-size: var(--text-h2); font-weight: 600; line-height: var(--leading-h2); color: var(--text); }
-.sp-empty p { margin: 0 0 10px; }
-.sp-empty .btn { display: inline-flex; align-items: center; gap: 6px; }
-
-.sp-achievements, .sp-about { display: grid; gap: 28px; padding-top: 8px; }
-.sp-achievements h2, .sp-about h2 { margin: 0 0 12px; font-size: var(--text-h2); line-height: var(--leading-h2); font-weight: 600; }
-.sp-badge-list { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; }
-.sp-badge-list li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-control); }
-.sp-badge-list li div { display: grid; gap: 2px; min-width: 0; }
-.sp-badge-list small { color: var(--muted); font-size: var(--text-meta); font-weight: 500; line-height: var(--leading-meta); }
-.sp-badge-icon { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); color: var(--muted); }
-.sp-timeline { list-style: none; display: grid; gap: 16px; margin: 0; padding: 0 0 0 16px; border-left: 2px solid var(--border); }
-.sp-timeline li { display: grid; gap: 2px; }
-.sp-timeline small { color: var(--muted); }
-.sp-timeline p { margin: 4px 0 0; color: var(--muted); font-size: var(--text-body); line-height: var(--leading-body); white-space: pre-wrap; }
-
 /* ---------- Proof editor: form + live preview ---------- */
 /* Linear-style: hairline surfaces, no resting shadows, one accent, tight display tracking. */
 /* The cards every step is built from: lift on hover, light up while you type in one. */
@@ -128,18 +57,7 @@ a.explore-owner:hover { color: var(--primary); }
 }
 @media (max-width: 599px) {
 }
-@media (max-width: 900px) {
-  .sp-work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 720px) {
-  .sp-head { gap: 20px; padding-block: 24px; }
-  .sp-head-top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .sp-head-buttons .btn { flex: 1 1 0; padding-inline: 12px; }
-  .sp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .sp-facts li { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
-  .sp-work-grid { gap: 20px 12px; }
-  .sp-work-line { gap: 8px; }
-  .sp-work h2 { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .sp-avatar-xl { width: 88px; height: 88px; font-size: 28px; }
   .explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
 }

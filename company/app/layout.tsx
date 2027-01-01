@@ -11,6 +11,7 @@ import "./work.css";
 import "./applications.css";
 import "./auth.css";
 import "./auth-frame.css";
+import "./profile.css";
 import { RoleLayout } from "@/components/layout/portal-layouts";
 
 export const metadata: Metadata = {
