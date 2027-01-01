@@ -44,6 +44,9 @@ import { createFileService } from '@/modules/file/file.service.js';
 import { isFileInUse } from '@/modules/file/file-usage.js';
 import { createConverter } from '@/modules/file/converter.client.js';
 import { createPictureJob } from '@/modules/file/picture-job.js';
+import { createCamera } from '@/modules/website/camera.client.js';
+import { createWebsiteRoutes } from '@/modules/website/website.routes.js';
+import { createWebsiteService } from '@/modules/website/website.service.js';
 import { createSkillController } from '@/modules/skill/skill.controller.js';
 import { createSkillRoutes } from '@/modules/skill/skill.routes.js';
 import { createOpportunityController } from '@/modules/opportunity/opportunity.controller.js';
@@ -191,6 +194,14 @@ const fileService = createFileService({
   isInUse: isFileInUse,
   ...(pictures ? { onProofFile: () => void pictures.run() } : {}),
 });
+const websites = env.WEBSITE_CAMERA_URL ? createWebsiteService({
+  storage,
+  camera: createCamera(env.WEBSITE_CAMERA_URL),
+  sign: picture => fileService.resolveUrlFromObject(picture),
+  ownHosts: [...env.CORS_ORIGINS, env.BUILDER_APP_URL].map(origin => new URL(origin).hostname).concat(env.COOKIE_DOMAIN ? [`.${env.COOKIE_DOMAIN.replace(/^\./, '')}`] : []),
+  logger,
+}) : null;
+if (websites) fileService.resolveUrl.website = websites.lookup;
 const fileController = createFileController({ fileService });
 const skillController = createSkillController();
 // hasActiveApplications stays at its conservative default (always false)
@@ -215,7 +226,7 @@ const opportunityPublicController = createOpportunityPublicController({
   opportunityPublicService: createOpportunityPublicService({ fileService, getViewerContext: viewerContext }),
 });
 const proofController = createProofController({
-  resolve:Object.assign((objectId: string)=>fileService.resolveUrl(objectId,true),{fromObject:(object: Pick<StorageObject,"id"|"key"|"status">|null)=>fileService.resolveUrlFromObject(object,true),previews:Boolean(pictures)}),
+  resolve:Object.assign((objectId: string)=>fileService.resolveUrl(objectId,true),{fromObject:(object: Pick<StorageObject,"id"|"key"|"status">|null)=>fileService.resolveUrlFromObject(object,true),previews:Boolean(pictures),...(websites?{website:websites.lookup}:{})}),
   privateUrlTtlSeconds: env.STORAGE_PRIVATE_URL_TTL,
   proofService: createProofService({ fileService }),
 });
@@ -244,6 +255,7 @@ apiRoutes.use(createWorkspaceRoutes(fileService, env.WORKSPACE_ENABLED));
 apiRoutes.use(createDirectMessageRoutes());
 apiRoutes.use(createModerationRoutes());
 apiRoutes.use(createBookmarkRoutes(fileService.resolveUrl));
+apiRoutes.use(createWebsiteRoutes(websites));
 apiRoutes.use('/auth', createAuthRoutes(authController, {sessionOrigin: sessionOrigin(env.CORS_ORIGINS), ...(process.env.LOCAL_DEMO==='1' && env.NODE_ENV==='development' && ['localhost','127.0.0.1','[::1]'].includes(new URL(env.DATABASE_URL).hostname) && new URL(env.DATABASE_URL).pathname==='/build_proof_demo' ? {login:createLoginRateLimiter({limit:1000}),refresh:createRefreshRateLimiter({limit:3000})} : {})}));
 apiRoutes.use(
   '/companies',
@@ -284,6 +296,7 @@ const stopEmailWorker = startEmailWorker(env, logger);
 const stopChallengeScheduler = startChallengeScheduler(logger);
 startOrphanSweepJob(storage, logger);
 const stopPictures = pictures?.start() ?? (() => {});
+const stopWebsites = websites?.start() ?? (() => {});
 
 const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'server listening');
@@ -291,5 +304,5 @@ const server = app.listen(env.PORT, () => {
 
 const shutdown = createGracefulShutdown({ server, prisma, logger });
 
-process.on('SIGTERM', () => {stopEmailWorker();stopChallengeScheduler();stopPictures();shutdown('SIGTERM');});
-process.on('SIGINT', () => {stopEmailWorker();stopChallengeScheduler();stopPictures();shutdown('SIGINT');});
+process.on('SIGTERM', () => {stopEmailWorker();stopChallengeScheduler();stopPictures();stopWebsites();shutdown('SIGTERM');});
+process.on('SIGINT', () => {stopEmailWorker();stopChallengeScheduler();stopPictures();stopWebsites();shutdown('SIGINT');});

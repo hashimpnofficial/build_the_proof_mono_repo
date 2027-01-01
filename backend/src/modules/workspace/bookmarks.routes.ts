@@ -7,6 +7,7 @@ import { NotFoundError, ForbiddenError, ValidationError } from '@/lib/errors.js'
 import { requireAuth, requirePlatformRole } from '@/middleware/authorize.js';
 import { validate } from '@/middleware/validate.js';
 import { proofPicture } from '@/lib/content-blocks.js';
+import { websiteCard } from '@/lib/website.js';
 import type { MediaResolver } from '@/lib/media.js';
 import { saveProof, unsaveProof } from '@/modules/proof/proof-public.service.js';
 
@@ -80,7 +81,7 @@ export function createBookmarkRoutes(resolve: MediaResolver) {
     const rows: Item[] = await Promise.all([
       ...proofs.map(async ({ proof: p, createdAt }): Promise<Item> => ({
         type: 'proof', id: p.id, title: p.title, description: p.summary, author: p.owner.displayName, href: '/proofs/' + p.slug,
-        imageUrl: await resolve.fromObject?.(proofPicture(p)) ?? null, savedAt: createdAt.toISOString(), skills: p.skills.map(s => s.skill.name), status: p.status,
+        imageUrl: await resolve.fromObject?.(proofPicture(p)) ?? await websiteCard(p.contentBlocks, resolve.website), savedAt: createdAt.toISOString(), skills: p.skills.map(s => s.skill.name), status: p.status,
         details: { views: p.metric?.views ?? 0, saves: p.metric?.bookmarks ?? 0, createdAt: p.createdAt.toISOString() },
       })),
       ...opportunities.map(async ({ opportunity: o, createdAt }): Promise<Item> => ({

@@ -1,5 +1,6 @@
 import { getAttachableProof } from '@/modules/proof/proof.service.js';
 import { placedFiles, proofPicture } from '@/lib/content-blocks.js';
+import { websiteCard } from '@/lib/website.js';
 import { snapshotThumbnail } from '@/modules/application/snapshot-thumbnail.js';
 import { createPortfolioRoutes } from './portfolio.routes.js';
 import { challengeMediaBody, validateChallengeMedia, withChallengeMedia } from './challenge-media.js';
@@ -96,7 +97,7 @@ export function createWorkspaceRoutes(files: FileService, enabled = true) {
       topProof: u.proofs[0] ? { title: u.proofs[0].title, line: (u.proofs[0].outcome || u.proofs[0].summary).slice(0, 140) } : null,
       allowMessages: u.builderProfile?.allowMessages ?? true, proofCount: result.rows.find(r=>r.id===u.id)!.proofCount,
       proofs: await Promise.all(u.proofs.slice(0,3).map(async p => {
-        return { id: p.id, slug: p.slug, title: p.title, thumbnailUrl: await files.resolveUrlFromObject(proofPicture(p)) };
+        return { id: p.id, slug: p.slug, title: p.title, thumbnailUrl: await files.resolveUrlFromObject(proofPicture(p)) ?? await websiteCard(p.contentBlocks, files.resolveUrl.website) };
       })),
     })));
     const visible=new Map(items.map(item=>[item.id,item]));

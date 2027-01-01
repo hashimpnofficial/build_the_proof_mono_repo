@@ -1,6 +1,7 @@
 import type { StorageObject } from '@prisma/client';
 import { cardPicture, pictureOf } from './card-picture.js';
 import { inPageOrder, placedFiles } from './content-blocks.js';
+import { websiteCard, type WebsiteLookup } from './website.js';
 import { DOCUMENT_TYPES, pageShapes, previewPage, type Previewed } from './document-pages.js';
 type MediaObject = Previewed & Partial<Pick<StorageObject, 'originalName' | 'sizeBytes'>>;
 export type MediaResolver = ((id: string) => Promise<string | null>) & {
@@ -9,6 +10,8 @@ export type MediaResolver = ((id: string) => Promise<string | null>) & {
   card?: (id: string) => Promise<string | null>;
   /** True when documents are being turned into pages, so one without pages is on its way. */
   previews?: boolean;
+  /** Pictures of a linked website. Missing when nothing takes them. */
+  website?: WebsiteLookup;
 };
 /** The pages of a document, for a page that shows the proof itself. Null when the file is not a document. */
 async function documentPreview(object: MediaObject | undefined, resolve: MediaResolver) {
@@ -17,7 +20,7 @@ async function documentPreview(object: MediaObject | undefined, resolve: MediaRe
   if (pages.length) return { status: 'READY' as const, pageCount: object.previewPageCount ?? pages.length, pages };
   return { status: !object.previewStatus && resolve.previews ? 'PENDING' as const : 'FAILED' as const, pageCount: null, pages: [] };
 }
-/** `pages` adds the page pictures of documents. Lists leave it out: a card needs only the first page. */
+/** `pages` adds the page pictures of documents and the websites behind links. Lists leave it out: a card needs only one picture. */
 export async function withProofMedia<T extends {files: {kind:string;objectId:string|null;url:string|null}[]}>(dto:T & {contentBlocks?:unknown;coverObjectId?:string|null},resolve:MediaResolver,loaded: {objectId:string|null;object?:MediaObject|null}[] = [],options: {pages?:boolean} = {}) {
   const objects = new Map(loaded.filter(file=>file.object).map(file=>[file.objectId,file.object!]));
   const urls = new Map<string,Promise<string|null>>();
@@ -32,6 +35,7 @@ export async function withProofMedia<T extends {files: {kind:string;objectId:str
     Array.isArray(dto.contentBlocks)?Promise.all(dto.contentBlocks.map(async block=>{
       if(block&&typeof block==='object'&&['image','video','file'].includes(block.type)&&typeof block.objectId==='string')return {...block,url:await urlFor(block.objectId)};
       if(block&&typeof block==='object'&&block.type==='grid'&&Array.isArray(block.items))return {...block,items:await Promise.all(block.items.map(async(item:{objectId:string})=>({...item,url:await urlFor(item.objectId)})))};
+      if(options.pages&&resolve.website&&block&&typeof block==='object'&&block.type==='link'&&typeof block.url==='string')return {...block,site:await resolve.website(block.url)};
       return block;
     })):dto.contentBlocks,
     dto.coverObjectId?urlFor(dto.coverObjectId):null,
@@ -41,5 +45,5 @@ export async function withProofMedia<T extends {files: {kind:string;objectId:str
   // The cover, or else the first image, or else the first document or video on the page. Its small picture once there is one.
   const main=objects.get((coverUrl?dto.coverObjectId:image?.objectId)??''),fullUrl=coverUrl??image?.url;
   const picture=fullUrl?main&&cardPicture(main):inPageOrder(contentBlocks,shown).map(file=>objects.get(file.objectId??'')).map(object=>object&&pictureOf(object)).find(Boolean);
-  return {...dto,contentBlocks,files,thumbnailUrl:(picture&&await resolve.fromObject?.(picture))||fullUrl||null};
+  return {...dto,contentBlocks,files,thumbnailUrl:(picture&&await resolve.fromObject?.(picture))||fullUrl||await websiteCard(dto.contentBlocks,resolve.website)};
 }

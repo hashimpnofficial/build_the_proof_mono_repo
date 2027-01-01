@@ -42,6 +42,7 @@ x-api-env: &api-env
   SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
   CONTACT_EMAIL: ${CONTACT_EMAIL:?Set CONTACT_EMAIL}
   CONVERTER_URL: http://converter:8080
+  WEBSITE_CAMERA_URL: http://website-camera:8080
 
 services:
   postgres:
@@ -82,7 +83,7 @@ services:
     depends_on:
       migrate: {condition: service_completed_successfully}
     expose: [4000]
-    networks: [default, converter]
+    networks: [default, converter, camera]
 
   # Turns uploaded documents into page pictures and makes the small pictures on cards. It opens files from strangers, so it gets no settings file and no
   # secrets, its network has no way out, and it cannot write to its own disk. The API works without it: documents
@@ -102,6 +103,40 @@ services:
     memswap_limit: 1200m
     cpus: 1
     pids_limit: 256
+
+  # Takes pictures of the websites that proofs link to. It runs pages from strangers, so like the converter it gets no
+  # secrets and its network has no way out: every address goes through website-proxy. Without it, websites show as links.
+  website-camera:
+    build: {context: ../website-camera}
+    image: build-proof/website-camera
+    restart: unless-stopped
+    logging: *logging
+    networks: [camera]
+    environment: {HOME: /tmp}
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1200m
+    memswap_limit: 1200m
+    cpus: 1
+    pids_limit: 256
+
+  # The camera's only way out. It refuses every address that is not public, such as this server's other containers and
+  # 169.254.169.254, where AWS hands out this server's credentials. Keep it off the default network.
+  website-proxy:
+    build: {context: ../website-proxy}
+    image: build-proof/website-proxy
+    restart: unless-stopped
+    logging: *logging
+    networks: [camera, internet]
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    pids_limit: 64
 
   public:
     build: {context: ../public, args: *ui-args}
@@ -142,6 +177,8 @@ services:
 
 networks:
   converter: {internal: true}
+  camera: {internal: true}
+  internet:
 
 volumes:
   postgres-data:
